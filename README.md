@@ -1,29 +1,33 @@
-# Seven
+# CrateZip
 
-Seven is a Rust archive engine with a Dioxus desktop interface and a command-line interface for macOS, Windows, and Linux. The Homebrew 7-Zip executable is useful for comparing archive compatibility. Seven runs independently of it.
+<img src="assets/branding/CrateZip-logo.svg" alt="CrateZip" width="460">
+
+CrateZip is a Rust archive manager with a desktop app and a command-line interface for macOS, Windows, and Linux. It runs independently of 7-Zip. Use 7-Zip as a comparator if you're testing archive compatibility.
+
+**Status:** Early source preview, not a claim of full 7-Zip parity. Windows sparse bundles have an x64 Wine check, not native NTFS acceptance. Android and iOS are prototypes. See the [format matrix](PARITY.md), [test results](PLATFORM-TESTS.md), and [license](LICENSE).
 
 ## Open the app
 
-On macOS, builds require Apple Silicon (arm64). Intel Macs and Rosetta are not supported by new Mac packages. Windows and Linux targets are unchanged. Open `dist/Seven.app` after building. To build it again with Rust 1.95 or later:
+On macOS, builds require Apple Silicon (arm64). Intel Macs and Rosetta are not supported by new Mac packages. Windows and Linux targets are unchanged. Open `dist/CrateZip.app` after building. To build it again with Rust 1.95 or later:
 
 ```sh
 ./scripts/bundle-macos.sh
-open dist/Seven.app
+open dist/CrateZip.app
 ```
 
 The script ad hoc signs the app for local use. During development, `cargo run --locked` launches the desktop interface directly. Build with `--no-default-features` for a CLI-only executable.
 
 ## Packages and file-manager actions
 
-The installer offers **Open Archive in Seven** and **Extract Here with Seven**. Right-click one archive or any one of its numbered parts. Extract Here reads the entire set and creates a new folder in the same directory. Portable packages run after unpacking and omit file-manager setup.
+The installer adds file-manager actions for opening and extracting archives. macOS labels use CrateZip; some legacy Windows and Linux integration labels still say Seven. Right-click one archive or any one of its numbered parts. Extract Here reads the entire set and creates a new folder in the same directory. Portable packages run after unpacking and omit file-manager setup.
 
 | Platform | Portable | Installer and context menu |
 | --- | --- | --- |
-| macOS | Unzip and open `Seven.app` | Install the `.pkg` to `/Applications`, then right-click in Finder and look under **Services**. If the services are missing after installation, run `/System/Library/CoreServices/pbs` to refresh the list, then check **Keyboard → Keyboard Shortcuts → Services** in System Settings. |
+| macOS | Unzip and open `CrateZip.app` | Install the `.pkg` to `/Applications`, then right-click in Finder and look under **Services**. If the services are missing after installation, run `/System/Library/CoreServices/pbs` to refresh the list, then check **Keyboard → Keyboard Shortcuts → Services** in System Settings. |
 | Windows | Unzip and open `seven-gui.exe` | Run the setup executable. On Windows 11, Explorer may show the actions under **Show more options**. The installer and uninstaller operate for the current user. |
 | Linux | Unpack and run `bin/seven-gui` | Unpack the installer and run `./install.py` with Python 3. Look for **Seven** in Dolphin and **Scripts** in Nautilus. The installer prints the uninstall command. |
 
-Build packages on each target OS. The [desktop package workflow](.github/workflows/packages.yml) builds the portable and installer variants on ARM64 and x86-64.
+Build packages on each target OS. The [test workflow](.github/workflows/tests.yml) is separate from local package builds. The package workflow is manual while public binary-distribution notices and native acceptance are being finished.
 
 | Platform | Build command | Requirements |
 | --- | --- | --- |
@@ -126,7 +130,7 @@ For an independent synthetic comparison on macOS/Linux with the reference codec 
 
 ## Post-quantum encryption
 
-Seven wraps an existing archive in a standard [age](https://age-encryption.org/v1) file using age's hybrid ML-KEM-768 + X25519 recipient. The encrypted payload includes the inner archive's member names and metadata. The outer file name is visible. This is not an extension to ZIP or 7z: unwrap it first with Seven or compatible age tooling, then open the resulting archive. Neither operation deletes or overwrites the original file.
+CrateZip wraps an existing archive in a standard [age](https://age-encryption.org/v1) file using age's hybrid ML-KEM-768 + X25519 recipient. The encrypted payload includes the inner archive's member names and metadata. The outer file name is visible. This is not an extension to ZIP or 7z: unwrap it first with CrateZip or compatible age tooling, then open the resulting archive. Neither operation deletes or overwrites the original file.
 
 In the desktop app, select **Post-quantum** in the sidebar:
 

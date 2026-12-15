@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+  <title>CrateZip standalone mark</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <polygon id="Crate_lid" data-name="Crate lid" points="101,172 252,87 411,168 257,252" fill="#77e9cb" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+    <polygon id="Left_panel" data-name="Left panel" points="101,195 246,273 246,424 101,344" fill="#30bea8" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+    <polygon id="Right_panel" data-name="Right panel" points="266,272 411,192 411,343 266,423" fill="#1b897f" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+    <polygon id="Zipper_tape_on_lid_and_face" data-name="Zipper tape on lid and face" points="235,229 259,241 290,224 290,408 266,422 246,412 246,272 235,266" fill="#174755" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+    <path id="Zipper_tooth_1" data-name="Zipper tooth 1" d="M253 264 L267 264 C268.657 264 270 265.343 270 267 L270 269 C270 270.657 268.657 272 267 272 L253 272 C251.343 272 250 270.657 250 269 L250 267 C250 265.343 251.343 264 253 264 Z" fill="#effef8" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+    <path id="Zipper_tooth_2" data-name="Zipper tooth 2" d="M262 278 L276 278 C277.657 278 279 279.343 279 281 L279 283 C279 284.657 277.657 286 276 286 L262 286 C260.343 286 259 284.657 259 283 L259 281 C259 279.343 260.343 278 262 278 Z" fill="#effef8" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+    <path id="Zipper_tooth_3" data-name="Zipper tooth 3" d="M253 292 L267 292 C268.657 292 270 293.343 270 295 L270 297 C270 298.657 268.657 300 267 300 L253 300 C251.343 300 250 298.657 250 297 L250 295 C250 293.343 251.343 292 253 292 Z" fill="#effef8" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+    <path id="Zipper_tooth_4" data-name="Zipper tooth 4" d="M262 306 L276 306 C277.657 306 279 307.343 279 309 L279 311 C279 312.657 277.657 314 276 314 L262 314 C260.343 314 259 312.657 259 311 L259 309 C259 307.343 260.343 306 262 306 Z" fill="#effef8" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+    <path id="Zipper_tooth_5" data-name="Zipper tooth 5" d="M253 320 L267 320 C268.657 320 270 321.343 270 323 L270 325 C270 326.657 268.657 328 267 328 L253 328 C251.343 328 250 326.657 250 325 L250 323 C250 321.343 251.343 320 253 320 Z" fill="#effef8" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+    <path id="Zipper_tooth_6" data-name="Zipper tooth 6" d="M262 334 L276 334 C277.657 334 279 335.343 279 337 L279 339 C279 340.657 277.657 342 276 342 L262 342 C260.343 342 259 340.657 259 339 L259 337 C259 335.343 260.343 334 262 334 Z" fill="#effef8" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+    <path id="Zipper_slider" data-name="Zipper slider" d="M255 351 L275 351 C278.314 351 281 353.686 281 357 L281 380 C281 383.314 278.314 386 275 386 L255 386 C251.686 386 249 383.314 249 380 L249 357 C249 353.686 251.686 351 255 351 Z" fill="#effef8" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+    <path id="Slider_opening" data-name="Slider opening" d="M260 359 L270 359 C272.209 359 274 360.791 274 363 L274 367 C274 369.209 272.209 371 270 371 L260 371 C257.791 371 256 369.209 256 367 L256 363 C256 360.791 257.791 359 260 359 Z" fill="#174755" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+    <polygon id="Lid_seam" data-name="Lid seam" points="173,133 196,120 306,182 282,195" fill="#44bba8" stroke="#30465b" stroke-width="4" stroke-miterlimit="10"/>
+  </g>
+</svg>

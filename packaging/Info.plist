@@ -2,11 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleDisplayName</key><string>Seven</string>
+    <key>CFBundleDisplayName</key><string>CrateZip</string>
     <key>CFBundleExecutable</key><string>seven-rust</string>
     <key>CFBundleIdentifier</key><string>local.seven.rust</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-    <key>CFBundleName</key><string>Seven</string>
+    <key>CFBundleName</key><string>CrateZip</string>
+    <key>CFBundleIconFile</key><string>CrateZip.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.3.9</string>
     <key>CFBundleVersion</key><string>11</string>
@@ -14,18 +15,18 @@
     <key>NSServices</key>
     <array>
         <dict>
-            <key>NSMenuItem</key><dict><key>default</key><string>Open Archive in Seven</string></dict>
+            <key>NSMenuItem</key><dict><key>default</key><string>Open Archive in CrateZip</string></dict>
             <key>NSMessage</key><string>handleArchive</string>
-            <key>NSPortName</key><string>Seven</string>
+            <key>NSPortName</key><string>CrateZip</string>
             <key>NSUserData</key><string>open</string>
             <key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.finder</string></dict>
             <key>NSRestricted</key><true/>
             <key>NSSendTypes</key><array><string>public.file-url</string><string>NSFilenamesPboardType</string></array>
         </dict>
         <dict>
-            <key>NSMenuItem</key><dict><key>default</key><string>Extract Here with Seven</string></dict>
+            <key>NSMenuItem</key><dict><key>default</key><string>Extract Here with CrateZip</string></dict>
             <key>NSMessage</key><string>handleArchive</string>
-            <key>NSPortName</key><string>Seven</string>
+            <key>NSPortName</key><string>CrateZip</string>
             <key>NSUserData</key><string>extract-here</string>
             <key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.finder</string></dict>
             <key>NSRestricted</key><true/>

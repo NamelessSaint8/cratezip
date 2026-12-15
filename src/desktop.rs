@@ -43,7 +43,7 @@ pub fn launch(initial_action: Option<ShellAction>) {
         let _ = sender.unbounded_send(action);
     }
     let window = WindowBuilder::new()
-        .with_title("Seven")
+        .with_title("CrateZip")
         .with_inner_size(LogicalSize::new(1050, 680))
         .with_min_inner_size(LogicalSize::new(675, 480));
     let config = Config::new()
@@ -455,8 +455,8 @@ fn app() -> Element {
         div { class: "app",
             aside { class: "sidebar",
                 div { class: "brand",
-                    span { class: "brand-mark", aria_hidden: "true", "7" }
-                    span { "Seven" }
+                    span { class: "brand-mark", aria_hidden: "true", dangerous_inner_html: include_str!("../assets/branding/CrateZip-mark.svg") }
+                    span { "CrateZip" }
                 }
                 nav { aria_label: "Workspace",
                     button {

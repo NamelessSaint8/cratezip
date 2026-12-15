@@ -2,9 +2,6 @@ name: Desktop packages
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
 
 permissions:
   contents: read
@@ -32,7 +29,7 @@ jobs:
         include:
           - runner: windows-2025
             target: x86_64-pc-windows-msvc
-          - runner: windows-11-arm
+          - runner: windows-11-vs2026-arm
             target: aarch64-pc-windows-msvc
     runs-on: ${{ matrix.runner }}
     steps:

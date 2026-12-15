@@ -2,20 +2,20 @@
 set -eu
 
 cd "$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-bundle="${SEVEN_APP_BUNDLE:-$PWD/dist/Seven.app}"
+bundle="${SEVEN_APP_BUNDLE:-$PWD/dist/CrateZip.app}"
 SEVEN_APP_BUNDLE="$bundle" ./scripts/bundle-macos.sh
 version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$bundle/Contents/Info.plist")
-release="$PWD/dist/Seven-$version-macOS-arm64"
+release="$PWD/dist/CrateZip-$version-macOS-arm64"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
 mkdir "$stage/installer" "$stage/portable"
-ditto "$bundle" "$stage/portable/Seven.app"
-plutil -remove NSServices "$stage/portable/Seven.app/Contents/Info.plist"
-plutil -replace CFBundleIdentifier -string local.seven.rust.portable "$stage/portable/Seven.app/Contents/Info.plist"
-codesign --force --sign - "$stage/portable/Seven.app"
-ditto -c -k --keepParent "$stage/portable/Seven.app" "$release-portable.zip"
+ditto "$bundle" "$stage/portable/CrateZip.app"
+plutil -remove NSServices "$stage/portable/CrateZip.app/Contents/Info.plist"
+plutil -replace CFBundleIdentifier -string local.seven.rust.portable "$stage/portable/CrateZip.app/Contents/Info.plist"
+codesign --force --sign - "$stage/portable/CrateZip.app"
+ditto -c -k --keepParent "$stage/portable/CrateZip.app" "$release-portable.zip"
 
-ditto "$bundle" "$stage/installer/Seven.app"
+ditto "$bundle" "$stage/installer/CrateZip.app"
 TMPDIR="$stage" pkgbuild --analyze --root "$stage/installer" "$stage/components.plist"
 plutil -replace 0.BundleIsRelocatable -bool NO "$stage/components.plist"
 TMPDIR="$stage" pkgbuild --root "$stage/installer" --install-location /Applications \

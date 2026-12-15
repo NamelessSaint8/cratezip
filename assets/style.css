@@ -33,7 +33,8 @@ p, h1, h2 { margin: 0; }
 .app { display: grid; grid-template-columns: 208px minmax(0, 1fr); height: 100vh; }
 .sidebar { display: flex; flex-direction: column; min-width: 0; padding: 24px 14px 16px; background: #131923; border-right: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px; font-size: 23px; font-weight: 700; letter-spacing: -.65px; }
-.brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--accent); color: var(--ink); font: 800 22px "SF Mono", ui-monospace, monospace; }
+.brand-mark { display: inline-flex; width: 32px; height: 32px; flex: 0 0 32px; }
+.brand-mark svg { width: 100%; height: 100%; }
 nav { display: grid; gap: 5px; margin-top: 35px; }
 .nav-button { text-align: left; border-color: transparent; background: transparent; color: var(--muted); }
 .nav-button.active { color: var(--accent); background: #20342f; border-color: #304c41; }

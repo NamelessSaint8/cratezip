@@ -3,7 +3,10 @@ name = "seven-rust"
 version = "0.3.9"
 edition = "2024"
 rust-version = "1.95"
-description = "Rust archive engine and Dioxus desktop file manager"
+description = "CrateZip archive engine and desktop file manager"
+license = "MIT"
+repository = "https://github.com/NamelessSaint8/cratezip"
+readme = "README.md"
 default-run = "seven-rust"
 
 [[bin]]

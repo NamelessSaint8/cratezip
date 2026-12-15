@@ -9,7 +9,7 @@ if [ "${SEVEN_TARGET:-$target}" != "$target" ]; then
 fi
 cargo build --locked --release --target "$target" --bin seven-rust
 binary="${CARGO_TARGET_DIR:-target}/$target/release/seven-rust"
-bundle="${SEVEN_APP_BUNDLE:-$PWD/dist/Seven.app}"
+bundle="${SEVEN_APP_BUNDLE:-$PWD/dist/CrateZip.app}"
 mkdir -p "$bundle/Contents/MacOS"
 if [ "$(lipo -archs "$binary")" != arm64 ]; then
     echo "Refusing to package a non-arm64 macOS executable." >&2
@@ -18,6 +18,7 @@ fi
 install -m 755 "$binary" "$bundle/Contents/MacOS/seven-rust"
 install -m 644 packaging/Info.plist "$bundle/Contents/Info.plist"
 mkdir -p "$bundle/Contents/Resources/licenses"
+install -m 644 packaging/CrateZip.icns "$bundle/Contents/Resources/CrateZip.icns"
 install -m 644 LICENSE "$bundle/Contents/Resources/licenses/Seven-MIT.txt"
 install -m 644 packaging/licenses/*.txt "$bundle/Contents/Resources/licenses/"
 find "$bundle/Contents" -type f -exec sh -ec '
