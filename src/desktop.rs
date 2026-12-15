@@ -10,6 +10,7 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 
 #[cfg(target_os = "macos")]
 #[path = "mac_services.rs"]
@@ -88,6 +89,7 @@ fn app() -> Element {
     let mut archive_password = use_signal(String::new);
     let mut page = use_signal(|| 0usize);
     let mut busy = use_signal(|| None::<&'static str>);
+    let mut extraction = use_signal(|| None::<Arc<crate::ExtractionControl>>);
     let mut notice = use_signal(|| None::<Notice>);
     let mut sources = use_signal(Vec::<PathBuf>::new);
     let mut format = use_signal(|| Format::SevenZip);
@@ -144,8 +146,14 @@ fn app() -> Element {
                         )));
                     }
                     Ok(archive) => {
+                        let control = Arc::new(crate::ExtractionControl::default());
+                        extraction.set(Some(control.clone()));
                         match background(move || {
-                            crate::extract_here_with_report(&archive.path, None)
+                            crate::extract_here_controlled(
+                                &archive.path,
+                                Default::default(),
+                                &control,
+                            )
                         })
                         .await
                         {
@@ -154,6 +162,7 @@ fn app() -> Element {
                             }
                             Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
                         }
+                        extraction.set(None);
                     }
                     Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
                 },
@@ -300,16 +309,18 @@ fn app() -> Element {
         notice.set(None);
         let password = take_archive_password(&mut archive_password);
         let selected = apple_volume();
+        let control = Arc::new(crate::ExtractionControl::default());
+        extraction.set(Some(control.clone()));
         match background(move || {
             let options = crate::ArchiveReadOptions {
                 password: password.as_deref(),
                 apple_volume: selected,
             };
             if let Some(output) = destination {
-                let count = crate::extract_with_options(&path, &output, options)?;
+                let count = crate::extract_controlled(&path, &output, options, &control)?;
                 Ok((output, count))
             } else {
-                crate::extract_here_with_options(&path, options)
+                crate::extract_here_controlled(&path, options, &control)
             }
         })
         .await
@@ -317,6 +328,7 @@ fn app() -> Element {
             Ok((output, count)) => notice.set(Some(extracted_notice(&output, count))),
             Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
         }
+        extraction.set(None);
         busy.set(None);
     };
     let add_files = move |_| async move {
@@ -753,6 +765,20 @@ fn app() -> Element {
                 footer { class: "status",
                     if let Some(message) = busy() {
                         p { role: "status", class: "running", "{message}" }
+                        if extraction.read().is_some() && message == "Extracting archive…" {
+                            button {
+                                onclick: move |_| {
+                                    if let Some(control) = extraction.read().as_ref() {
+                                        busy.set(Some(if control.cancel() {
+                                            "Cancelling extraction…"
+                                        } else {
+                                            "Finishing extraction…"
+                                        }));
+                                    }
+                                },
+                                "Cancel extraction"
+                            }
+                        }
                     } else {
                         match notice.read().as_ref() {
                             Some(Notice::Error(message)) => rsx! { p { role: "alert", class: "error", "{message}" } },

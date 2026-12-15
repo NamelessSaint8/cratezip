@@ -30,6 +30,7 @@ use std::fmt;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipReadOptions, ZipWriter};
 
@@ -289,9 +290,19 @@ pub fn extract_with_options(
     destination: &Path,
     options: ArchiveReadOptions<'_>,
 ) -> Result<ExtractionReport> {
+    extract_controlled(path, destination, options, &ExtractionControl::default())
+}
+
+pub(crate) fn extract_controlled(
+    path: &Path,
+    destination: &Path,
+    options: ArchiveReadOptions<'_>,
+    control: &ExtractionControl,
+) -> Result<ExtractionReport> {
     require_new_path(destination)?;
-    let (staging, count) = stage_extraction(path, parent_dir(destination), options)?;
-    publish_directory(staging.path(), destination)
+    let (staging, count) = stage_extraction(path, parent_dir(destination), options, control)?;
+    control
+        .publish(staging.path(), destination)
         .with_context(|| format!("Save extraction to {}", destination.display()))?;
     let _ = staging.keep();
     Ok(count)
@@ -328,15 +339,25 @@ pub fn extract_here_with_options(
     path: &Path,
     options: ArchiveReadOptions<'_>,
 ) -> Result<(PathBuf, ExtractionReport)> {
-    let (staging, count) = stage_extraction(path, parent_dir(path), options)?;
+    extract_here_controlled(path, options, &ExtractionControl::default())
+}
+
+pub(crate) fn extract_here_controlled(
+    path: &Path,
+    options: ArchiveReadOptions<'_>,
+    control: &ExtractionControl,
+) -> Result<(PathBuf, ExtractionReport)> {
+    let (staging, count) = stage_extraction(path, parent_dir(path), options, control)?;
     loop {
         let destination = suggested_destination(path)?;
-        match publish_directory(staging.path(), &destination) {
+        match control.publish(staging.path(), &destination) {
             Ok(()) => {
                 let _ = staging.keep();
                 return Ok((destination, count));
             }
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+                control.retry_publication();
+            }
             Err(error) => {
                 return Err(error)
                     .with_context(|| format!("Save extraction to {}", destination.display()));
@@ -345,10 +366,57 @@ pub fn extract_here_with_options(
     }
 }
 
+#[derive(Default, PartialEq, Eq)]
+enum ExtractionState {
+    #[default]
+    Running,
+    Cancelled,
+    Publishing,
+}
+
+#[derive(Default)]
+pub(crate) struct ExtractionControl(Mutex<ExtractionState>);
+
+impl ExtractionControl {
+    #[cfg(any(feature = "desktop", test))]
+    pub(crate) fn cancel(&self) -> bool {
+        let mut state = self.0.lock().unwrap();
+        if *state != ExtractionState::Running {
+            return false;
+        }
+        *state = ExtractionState::Cancelled;
+        true
+    }
+
+    fn check_cancelled(&self) -> Result<()> {
+        ensure!(
+            *self.0.lock().unwrap() != ExtractionState::Cancelled,
+            "Extraction cancelled before publication"
+        );
+        Ok(())
+    }
+
+    fn publish(&self, from: &Path, to: &Path) -> io::Result<()> {
+        {
+            let mut state = self.0.lock().unwrap();
+            if *state == ExtractionState::Cancelled {
+                return Err(io::Error::other("Extraction cancelled before publication"));
+            }
+            *state = ExtractionState::Publishing;
+        }
+        publish_directory(from, to)
+    }
+
+    fn retry_publication(&self) {
+        *self.0.lock().unwrap() = ExtractionState::Running;
+    }
+}
+
 fn stage_extraction(
     path: &Path,
     parent: &Path,
     options: ArchiveReadOptions<'_>,
+    control: &ExtractionControl,
 ) -> Result<(tempfile::TempDir, ExtractionReport)> {
     let password = options.password;
     let (mut archive, _, _) = Archive::open(path, password)?;
@@ -358,6 +426,7 @@ fn stage_extraction(
         .prefix(".seven-extract-")
         .tempdir_in(parent)
         .with_context(|| format!("Prepare extraction in {}", parent.display()))?;
+    control.check_cancelled()?;
     let skip_special = matches!(
         archive,
         Archive::Debian(_)
@@ -370,10 +439,12 @@ fn stage_extraction(
     let mut seen = HashSet::new();
     let count = if let Archive::Rar(archive) = archive {
         archive.extract(password, |entry| {
+            control.check_cancelled()?;
             open_staged_entry(staging.path(), &mut seen, entry)
-        })?
+        })
     } else {
         archive.process(password, |entry, member| {
+            control.check_cancelled()?;
             if skip_special && entry.kind == EntryKind::Special {
                 // Verify data if present, but never create the link or device.
                 io::copy(member, &mut io::sink())?;
@@ -393,8 +464,10 @@ fn stage_extraction(
                     .with_context(|| format!("Finish writing {}", entry.name))?;
             }
             Ok(())
-        })?
+        })
     };
+    control.check_cancelled()?;
+    let count = count?;
     Ok((
         staging,
         ExtractionReport {
@@ -963,4 +1036,57 @@ fn create_zip(items: &[InputEntry], file: &mut File, password: Option<&[u8]>) ->
         .into_inner()
         .map_err(|error| error.into_error())?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sha2::{Digest, Sha256};
+
+    #[test]
+    fn staged_extraction_cancellation_after_staging_starts() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let source = root.join("synthetic.txt");
+        fs::write(&source, b"staged cancellation fixture").unwrap();
+        let archive = root.join("protected.7z");
+        let password = b"cancellation fixture credential";
+        create_with_encryption(
+            &[source],
+            &archive,
+            CreateEncryption::Password {
+                password,
+                hide_names: true,
+            },
+        )
+        .unwrap();
+        let options = ArchiveReadOptions {
+            password: Some(password),
+            ..Default::default()
+        };
+        let sentinel = root.join("sentinel");
+        fs::write(&sentinel, b"keep existing data").unwrap();
+        let archive_hash = Sha256::digest(fs::read(&archive).unwrap());
+        let sentinel_hash = Sha256::digest(fs::read(&sentinel).unwrap());
+
+        let control = ExtractionControl::default();
+        let (staging, _) = stage_extraction(&archive, root, options, &control).unwrap();
+        assert!(staging.path().join("synthetic.txt").is_file());
+        let staging_path = staging.path().to_owned();
+        assert!(control.cancel());
+        let destination = root.join("destination");
+        let error = control.publish(staging.path(), &destination).unwrap_err();
+        assert_eq!(error.to_string(), "Extraction cancelled before publication");
+        drop(staging);
+        assert!(!staging_path.exists());
+        assert!(!destination.exists());
+        assert_eq!(Sha256::digest(fs::read(&archive).unwrap()), archive_hash);
+        assert_eq!(Sha256::digest(fs::read(&sentinel).unwrap()), sentinel_hash);
+
+        let control = ExtractionControl::default();
+        let (staging, _) = stage_extraction(&archive, root, options, &control).unwrap();
+        control.publish(staging.path(), &destination).unwrap();
+        assert!(!control.cancel());
+        assert!(destination.join("synthetic.txt").is_file());
+    }
 }
