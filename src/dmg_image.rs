@@ -279,6 +279,7 @@ impl DmgArchive {
                 kind: EntryKind::Directory,
                 size: 0,
                 has_stream: false,
+                metadata: Default::default(),
             });
             Some(entry_index)
         } else {
@@ -350,6 +351,7 @@ impl DmgArchive {
                         kind,
                         size,
                         has_stream: kind == EntryKind::File,
+                        metadata: Default::default(),
                     });
                 }
                 match status {

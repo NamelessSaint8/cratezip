@@ -205,6 +205,7 @@ impl SquashArchive {
                 kind,
                 size,
                 has_stream: kind == EntryKind::File,
+                metadata: Default::default(),
             });
         }
         Ok(Self {

@@ -233,6 +233,7 @@ impl IsoArchive {
                         },
                         size: if r.dir { 0 } else { r.size },
                         has_stream: !r.dir,
+                        metadata: Default::default(),
                     });
                     offsets.push(r.offset);
                 }

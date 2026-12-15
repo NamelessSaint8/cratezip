@@ -9,18 +9,25 @@ mod debian;
 pub mod desktop;
 mod dmg_encrypted;
 mod dmg_image;
+mod edit;
 mod initramfs;
 #[cfg(target_os = "ios")]
 mod ios_bridge;
 mod iso_image;
+mod manifest;
 pub mod pq;
 mod rar;
 mod rpm_archive;
+mod selection;
 mod seven;
 mod split;
 mod squash_image;
 mod streams;
 mod zip_span;
+
+pub use edit::{ArchiveEdit, edit_archive};
+pub use manifest::{ArchiveManifestEntry, MemberMetadata, MemberTime, manifest};
+pub use selection::Selection;
 
 use anyhow::{Context, Result, bail, ensure};
 use seven::SevenArchive;
@@ -112,6 +119,7 @@ pub struct Entry {
     pub kind: EntryKind,
     pub size: u64,
     has_stream: bool,
+    pub metadata: MemberMetadata,
 }
 
 pub struct ArchiveInfo {
@@ -187,6 +195,25 @@ pub fn inspect_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Res
         password_protected,
         apple_volumes,
     })
+}
+
+pub fn inspect_selected(
+    path: &Path,
+    options: ArchiveReadOptions<'_>,
+    selection: &Selection,
+) -> Result<ArchiveInfo> {
+    let mut info = inspect_with_options(path, options)?;
+    if !selection.is_empty() {
+        let mut selected = Vec::new();
+        for entry in info.entries {
+            if selection.matches(&safe_path(&entry.name)?) {
+                selected.push(entry);
+            }
+        }
+        ensure!(!selected.is_empty(), "No archive members match");
+        info.entries = selected;
+    }
+    Ok(info)
 }
 
 pub fn test(path: &Path) -> Result<usize> {
@@ -299,15 +326,16 @@ pub(crate) fn extract_controlled(
     options: ArchiveReadOptions<'_>,
     control: &ExtractionControl,
 ) -> Result<ExtractionReport> {
-    require_new_path(destination)?;
-    let (staging, count) = stage_extraction(path, parent_dir(destination), options, control)?;
-    control
-        .publish(staging.path(), destination)
-        .with_context(|| format!("Save extraction to {}", destination.display()))?;
-    let _ = staging.keep();
-    Ok(count)
+    extract_selected_controlled(
+        path,
+        Some(destination),
+        options,
+        &Selection::default(),
+        false,
+        control,
+    )
+    .map(|(_, report)| report)
 }
-
 /// Extract to a new folder alongside the archive, choosing a numbered name on collision.
 pub fn extract_here(path: &Path) -> Result<(PathBuf, usize)> {
     extract_here_with_password(path, None)
@@ -347,15 +375,52 @@ pub(crate) fn extract_here_controlled(
     options: ArchiveReadOptions<'_>,
     control: &ExtractionControl,
 ) -> Result<(PathBuf, ExtractionReport)> {
-    let (staging, count) = stage_extraction(path, parent_dir(path), options, control)?;
+    extract_selected_controlled(path, None, options, &Selection::default(), false, control)
+}
+
+/// Extract selected members into a new directory, optionally flattening file names.
+pub fn extract_selected(
+    path: &Path,
+    destination: Option<&Path>,
+    options: ArchiveReadOptions<'_>,
+    selection: &Selection,
+    flat: bool,
+) -> Result<(PathBuf, ExtractionReport)> {
+    extract_selected_controlled(
+        path,
+        destination,
+        options,
+        selection,
+        flat,
+        &ExtractionControl::default(),
+    )
+}
+
+fn extract_selected_controlled(
+    path: &Path,
+    destination: Option<&Path>,
+    options: ArchiveReadOptions<'_>,
+    selection: &Selection,
+    flat: bool,
+    control: &ExtractionControl,
+) -> Result<(PathBuf, ExtractionReport)> {
+    if let Some(destination) = destination {
+        require_new_path(destination)?;
+    }
+    let parent = parent_dir(destination.unwrap_or(path));
+    let (staging, count) = stage_extraction(path, parent, options, control, selection, flat)?;
     loop {
-        let destination = suggested_destination(path)?;
+        let exclusive = destination.is_some();
+        let destination = match destination {
+            Some(destination) => destination.to_owned(),
+            None => suggested_destination(path)?,
+        };
         match control.publish(staging.path(), &destination) {
             Ok(()) => {
                 let _ = staging.keep();
                 return Ok((destination, count));
             }
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+            Err(error) if !exclusive && error.kind() == io::ErrorKind::AlreadyExists => {
                 control.retry_publication();
             }
             Err(error) => {
@@ -417,6 +482,8 @@ fn stage_extraction(
     parent: &Path,
     options: ArchiveReadOptions<'_>,
     control: &ExtractionControl,
+    selection: &Selection,
+    flat: bool,
 ) -> Result<(tempfile::TempDir, ExtractionReport)> {
     let password = options.password;
     let (mut archive, _, _) = Archive::open(path, password)?;
@@ -436,22 +503,48 @@ fn stage_extraction(
             | Archive::Dmg(_)
     );
     let mut skipped_special = 0;
+    let mut entries = 0;
     let mut seen = HashSet::new();
-    let count = if let Archive::Rar(archive) = archive {
+    let mut flat_names = HashSet::new();
+    let mut open = |entry: &Entry| -> Result<Option<BufWriter<File>>> {
+        control.check_cancelled()?;
+        let relative = safe_path(&entry.name)?;
+        if !selection.matches(&relative) {
+            return Ok(None);
+        }
+        if skip_special && entry.kind == EntryKind::Special {
+            skipped_special += 1;
+            return Ok(None);
+        }
+        let relative = if flat && entry.kind == EntryKind::Directory {
+            return Ok(None);
+        } else if flat {
+            let name = relative
+                .file_name()
+                .context("Missing archive member filename")?;
+            ensure!(
+                flat_names.insert(name.to_string_lossy().to_ascii_lowercase()),
+                "Flat extraction filename collision: {}",
+                entry.name
+            );
+            PathBuf::from(name)
+        } else {
+            relative
+        };
+        let output = open_staged_entry(staging.path(), &mut seen, entry, relative)?;
+        entries += 1;
+        Ok(output)
+    };
+    let processed = if let Archive::Rar(archive) = archive {
         archive.extract(password, |entry| {
-            control.check_cancelled()?;
-            open_staged_entry(staging.path(), &mut seen, entry)
+            Ok(match open(entry)? {
+                Some(file) => Box::new(file),
+                None => Box::new(io::sink()),
+            })
         })
     } else {
         archive.process(password, |entry, member| {
-            control.check_cancelled()?;
-            if skip_special && entry.kind == EntryKind::Special {
-                // Verify data if present, but never create the link or device.
-                io::copy(member, &mut io::sink())?;
-                skipped_special += 1;
-                return Ok(());
-            }
-            if let Some(mut output) = open_staged_entry(staging.path(), &mut seen, entry)? {
+            if let Some(mut output) = open(entry)? {
                 let bytes = io::copy(member, &mut output)
                     .with_context(|| format!("Extract {}", entry.name))?;
                 ensure!(
@@ -462,16 +555,22 @@ fn stage_extraction(
                 output
                     .flush()
                     .with_context(|| format!("Finish writing {}", entry.name))?;
+            } else {
+                io::copy(member, &mut io::sink())?;
             }
             Ok(())
         })
     };
     control.check_cancelled()?;
-    let count = count?;
+    processed?;
+    ensure!(
+        (!flat && selection.is_empty()) || entries > 0,
+        "No extractable archive members match"
+    );
     Ok((
         staging,
         ExtractionReport {
-            entries: count - skipped_special,
+            entries,
             skipped_special,
         },
     ))
@@ -481,8 +580,8 @@ fn open_staged_entry(
     staging: &Path,
     seen: &mut HashSet<PathBuf>,
     entry: &Entry,
+    relative: PathBuf,
 ) -> Result<Option<BufWriter<File>>> {
-    let relative = safe_path(&entry.name)?;
     ensure!(
         !relative.as_os_str().is_empty() || entry.kind == EntryKind::Directory,
         "Unsafe archive path: {:?}",
@@ -728,6 +827,10 @@ impl Archive {
                 size: member.size(),
                 kind,
                 has_stream: true,
+                metadata: MemberMetadata {
+                    mtime: member.last_modified().map(MemberTime::Zip),
+                    mode: member.unix_mode().map(|mode| mode & 0o777),
+                },
             });
         }
         Ok(Self::Zip(zip, entries, protected))
@@ -826,6 +929,42 @@ pub enum CreateEncryption<'a> {
     },
 }
 
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ArchiveWriteOptions {
+    pub level: Option<u32>,
+    pub solid: Option<bool>,
+}
+
+impl ArchiveWriteOptions {
+    fn validate(self, format: Format, encryption: CreateEncryption<'_>) -> Result<()> {
+        if let Some(level) = self.level {
+            let supported = match format {
+                Format::Bzip2 | Format::TarBzip2 => (1..=9).contains(&level),
+                Format::Zip
+                | Format::SevenZip
+                | Format::Gzip
+                | Format::TarGzip
+                | Format::Xz
+                | Format::TarXz => level <= 9,
+                _ => false,
+            };
+            ensure!(
+                supported,
+                "Compression level {level} is unsupported for {format}"
+            );
+        }
+        ensure!(
+            self.solid.is_none() || format == Format::SevenZip,
+            "Solid mode is available only for 7z"
+        );
+        ensure!(
+            self.solid != Some(true) || matches!(encryption, CreateEncryption::None),
+            "Solid creation with password protection is unsupported"
+        );
+        Ok(())
+    }
+}
+
 pub fn create(paths: &[PathBuf], destination: &Path) -> Result<usize> {
     create_with_encryption(paths, destination, CreateEncryption::None)
 }
@@ -835,11 +974,26 @@ pub fn create_with_encryption(
     destination: &Path,
     encryption: CreateEncryption<'_>,
 ) -> Result<usize> {
+    create_with_options(
+        paths,
+        destination,
+        encryption,
+        ArchiveWriteOptions::default(),
+    )
+}
+
+pub fn create_with_options(
+    paths: &[PathBuf],
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<usize> {
     ensure!(!paths.is_empty(), "Choose at least one file or folder");
     require_new_path(destination)?;
     let format = Format::from_output_path(destination)
         .context("Choose a supported output extension: .7z, .zip, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, or .tar.zst")?;
 
+    settings.validate(format, encryption)?;
     let mut entries = Vec::new();
     let mut roots = HashSet::new();
     for path in paths {
@@ -893,13 +1047,14 @@ pub fn create_with_encryption(
         .prefix(".seven-create-")
         .tempfile_in(parent_dir(destination))?;
     match format {
-        Format::SevenZip => seven::create(&entries, staged.as_file_mut(), password)?,
+        Format::SevenZip => seven::create(&entries, staged.as_file_mut(), password, settings)?,
         Format::Zip => create_zip(
             &entries,
             staged.as_file_mut(),
             password.map(|(password, _)| password),
+            settings.level,
         )?,
-        other => streams::create(other, &entries, staged.as_file_mut())?,
+        other => streams::create(other, &entries, staged.as_file_mut(), settings.level)?,
     }
     staged.as_file().sync_all()?;
     staged
@@ -915,6 +1070,24 @@ pub fn create_numbered(
     archive_name: &str,
     bytes_per_volume: u64,
     encryption: CreateEncryption<'_>,
+) -> Result<(usize, usize)> {
+    create_numbered_with_options(
+        paths,
+        volume_folder,
+        archive_name,
+        bytes_per_volume,
+        encryption,
+        ArchiveWriteOptions::default(),
+    )
+}
+
+pub fn create_numbered_with_options(
+    paths: &[PathBuf],
+    volume_folder: &Path,
+    archive_name: &str,
+    bytes_per_volume: u64,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
 ) -> Result<(usize, usize)> {
     ensure!(
         bytes_per_volume >= 1024,
@@ -941,7 +1114,7 @@ pub fn create_numbered(
         .prefix(".seven-volumes-")
         .tempdir_in(parent_dir(volume_folder))?;
     let archive = staging.path().join(filename);
-    let items = create_with_encryption(paths, &archive, encryption)?;
+    let items = create_with_options(paths, &archive, encryption, settings)?;
     let mut input = io::BufReader::with_capacity(128 * 1024, File::open(&archive)?);
     let length = input.get_ref().metadata()?.len();
     let count = length.div_ceil(bytes_per_volume);
@@ -1006,11 +1179,21 @@ fn collect_input(path: &Path, name: String, entries: &mut Vec<InputEntry>) -> Re
     Ok(())
 }
 
-fn create_zip(items: &[InputEntry], file: &mut File, password: Option<&[u8]>) -> Result<()> {
+fn create_zip(
+    items: &[InputEntry],
+    file: &mut File,
+    password: Option<&[u8]>,
+    level: Option<u32>,
+) -> Result<()> {
     let mut zip = ZipWriter::new(io::BufWriter::new(file));
-    let options = SimpleFileOptions::default()
-        .compression_method(CompressionMethod::Deflated)
-        .large_file(true);
+    let options = SimpleFileOptions::default().large_file(true);
+    let options = if level == Some(0) {
+        options.compression_method(CompressionMethod::Stored)
+    } else {
+        options
+            .compression_method(CompressionMethod::Deflated)
+            .compression_level(level.map(i64::from))
+    };
     for item in items {
         if item.directory {
             zip.add_directory(&item.name, SimpleFileOptions::default())?;
@@ -1070,7 +1253,15 @@ mod tests {
         let sentinel_hash = Sha256::digest(fs::read(&sentinel).unwrap());
 
         let control = ExtractionControl::default();
-        let (staging, _) = stage_extraction(&archive, root, options, &control).unwrap();
+        let (staging, _) = stage_extraction(
+            &archive,
+            root,
+            options,
+            &control,
+            &Selection::default(),
+            false,
+        )
+        .unwrap();
         assert!(staging.path().join("synthetic.txt").is_file());
         let staging_path = staging.path().to_owned();
         assert!(control.cancel());
@@ -1084,9 +1275,114 @@ mod tests {
         assert_eq!(Sha256::digest(fs::read(&sentinel).unwrap()), sentinel_hash);
 
         let control = ExtractionControl::default();
-        let (staging, _) = stage_extraction(&archive, root, options, &control).unwrap();
+        let (staging, _) = stage_extraction(
+            &archive,
+            root,
+            options,
+            &control,
+            &Selection::default(),
+            false,
+        )
+        .unwrap();
         control.publish(staging.path(), &destination).unwrap();
         assert!(!control.cancel());
         assert!(destination.join("synthetic.txt").is_file());
+    }
+}
+
+#[cfg(test)]
+mod edit_transaction_tests {
+    use super::*;
+    use std::io::BufRead;
+    use std::process::{Command, Stdio};
+
+    #[test]
+    #[ignore = "child process for the interruption test"]
+    fn phase3_edit_worker() {
+        let Some(root) = std::env::var_os("CRATEZIP_EDIT_TEST_DIR") else {
+            return;
+        };
+        let root = PathBuf::from(root);
+        edit::edit_with_test_barrier(&root.join("source.zip"), "item", &root.join("new"), || {
+            println!("staged-before-publish");
+            io::stdout().flush()?;
+            loop {
+                std::thread::park();
+            }
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn phase3_precommit_worker_interruption() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let source = root.join("item");
+        let archive = root.join("source.zip");
+        let new = root.join("new");
+        fs::write(&source, b"previous payload").unwrap();
+        fs::write(&new, b"updated payload").unwrap();
+        create(&[source], &archive).unwrap();
+        let before = fs::read(&archive).unwrap();
+
+        let error = edit::edit_with_test_barrier(&archive, "item", &new, || {
+            bail!("Controlled validation failure before publication")
+        })
+        .unwrap_err();
+        assert!(error.to_string().contains("Controlled validation"));
+        assert_eq!(fs::read(&archive).unwrap(), before);
+        assert!(!fs::read_dir(root).unwrap().any(|e| {
+            e.unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".seven-edit-")
+        }));
+
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--ignored",
+                "--exact",
+                "--nocapture",
+                "edit_transaction_tests::phase3_edit_worker",
+            ])
+            .env("CRATEZIP_EDIT_TEST_DIR", root)
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let reader = io::BufReader::new(child.stdout.take().unwrap());
+        let ready = reader
+            .lines()
+            .any(|line| line.unwrap() == "staged-before-publish");
+        let competing = ready.then(|| {
+            edit_archive(
+                &archive,
+                ArchiveEdit::Update {
+                    member: "item",
+                    input: &new,
+                },
+            )
+        });
+        if ready {
+            let _ = child.kill();
+        }
+        assert!(!child.wait().unwrap().success());
+        assert!(ready, "worker did not reach the pre-publication barrier");
+        let rejected = competing.unwrap().unwrap_err();
+        assert!(rejected.to_string().contains("already being edited"));
+        assert_eq!(fs::read(&archive).unwrap(), before);
+        assert_eq!(test(&archive).unwrap(), 1);
+        edit_archive(
+            &archive,
+            ArchiveEdit::Update {
+                member: "item",
+                input: &new,
+            },
+        )
+        .unwrap();
+        let out = root.join("retry");
+        extract(&archive, &out).unwrap();
+        assert_eq!(fs::read(out.join("item")).unwrap(), b"updated payload");
+        println!("case_id=EDIT-P3-ABORT status=pass");
+        println!("case_id=EDIT-P3-CONTENTION status=pass");
     }
 }

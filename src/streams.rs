@@ -194,6 +194,7 @@ impl StreamArchive {
                 kind: entry.kind,
                 size,
                 has_stream: entry.has_stream,
+                metadata: entry.metadata,
             });
             Ok(())
         })?;
@@ -211,6 +212,7 @@ impl StreamArchive {
                 kind: EntryKind::File,
                 size: STREAM_LENGTH,
                 has_stream: true,
+                metadata: Default::default(),
             };
             visit(&entry, &mut decoded)?;
             io::copy(&mut decoded, &mut io::sink())?;
@@ -242,6 +244,15 @@ pub(super) fn process_tar(
             kind,
             size: member.size(),
             has_stream: kind == EntryKind::File,
+            metadata: super::MemberMetadata {
+                mtime: member
+                    .header()
+                    .mtime()
+                    .ok()
+                    .and_then(|seconds| i64::try_from(seconds).ok())
+                    .map(super::MemberTime::Unix),
+                mode: member.header().mode().ok().map(|mode| mode & 0o777),
+            },
         };
         let mut limited = (&mut member).take(entry.size);
         visit(&entry, &mut limited)?;
@@ -302,7 +313,12 @@ fn looks_like_tar(mut source: impl Read, allow_empty: bool) -> Result<bool> {
     Ok(bytes[0] != 0 && header.cksum().ok() == Some(sum) && header.entry_size().is_ok())
 }
 
-pub(super) fn create(format: Format, entries: &[InputEntry], output: &mut File) -> Result<()> {
+pub(super) fn create(
+    format: Format,
+    entries: &[InputEntry],
+    output: &mut File,
+    level: Option<u32>,
+) -> Result<()> {
     if !format.tar() {
         ensure!(
             entries.len() == 1 && !entries[0].directory,
@@ -317,17 +333,19 @@ pub(super) fn create(format: Format, entries: &[InputEntry], output: &mut File) 
             if !format.tar() {
                 builder = builder.filename(entries[0].name.as_bytes());
             }
-            let mut writer = builder.write(out, GzipLevel::default());
+            let mut writer =
+                builder.write(out, level.map_or_else(GzipLevel::default, GzipLevel::new));
             write_payload(format, entries, &mut writer)?;
             writer.finish()?
         }
         Format::Bzip2 | Format::TarBzip2 => {
-            let mut writer = BzEncoder::new(out, BzipLevel::default());
+            let mut writer =
+                BzEncoder::new(out, level.map_or_else(BzipLevel::default, BzipLevel::new));
             write_payload(format, entries, &mut writer)?;
             writer.finish()?
         }
         Format::Xz | Format::TarXz => {
-            let mut writer = liblzma::write::XzEncoder::new(out, 3);
+            let mut writer = liblzma::write::XzEncoder::new(out, level.unwrap_or(3));
             write_payload(format, entries, &mut writer)?;
             writer.finish()?
         }

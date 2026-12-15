@@ -1,0 +1,491 @@
+use crate::{
+    EntryKind, InputEntry, collect_input, safe_path, selection::slash_path, seven,
+    split::parent_dir,
+};
+use anyhow::{Context, Result, ensure};
+use sevenz_rust2::{ArchiveEntry, ArchiveWriter};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::BTreeMap,
+    fs::{File, OpenOptions},
+    io::{self, BufWriter, Read, Seek, Write},
+    path::Path,
+};
+use zip::{CompressionMethod, ZipArchive, ZipWriter, write::SimpleFileOptions};
+
+pub enum ArchiveEdit<'a> {
+    Add(&'a [std::path::PathBuf]),
+    Update { member: &'a str, input: &'a Path },
+    Delete { member: &'a str, recursive: bool },
+    Rename { from: &'a str, to: &'a str },
+}
+
+/// Apply an explicit edit to a single-file unencrypted ZIP or 7z archive.
+pub fn edit_archive(path: &Path, edit: ArchiveEdit<'_>) -> Result<()> {
+    edit_before_publish(path, edit, || Ok(()))
+}
+
+fn edit_before_publish(
+    path: &Path,
+    edit: ArchiveEdit<'_>,
+    before_publish: impl FnOnce() -> Result<()>,
+) -> Result<()> {
+    ensure!(
+        path.symlink_metadata()?.is_file(),
+        "Choose a regular archive file"
+    );
+    let extension = path
+        .extension()
+        .and_then(|part| part.to_str())
+        .unwrap_or_default();
+    let mut original = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)
+        .with_context(|| format!("Open {} for editing", path.display()))?;
+    original
+        .try_lock()
+        .context("Archive is already being edited or cannot be locked")?;
+    check_identity(&original, path)?;
+    let permissions = original.metadata()?.permissions();
+    let mut magic = [0u8; 6];
+    original.read_exact(&mut magic)?;
+    let zip = extension.eq_ignore_ascii_case("zip")
+        && (magic.starts_with(b"PK\x03\x04") || magic.starts_with(b"PK\x05\x06"));
+    let seven_zip = extension.eq_ignore_ascii_case("7z") && &magic == seven::MAGIC;
+    ensure!(
+        zip || seven_zip,
+        "Editing requires a single-file ZIP or 7z archive"
+    );
+    let snapshot = fingerprint(&mut original)?;
+    let mut staged = tempfile::Builder::new()
+        .prefix(".seven-edit-")
+        .tempfile_in(parent_dir(path))?;
+    if zip {
+        rewrite_zip(&mut original, staged.as_file_mut(), edit)?;
+    } else {
+        rewrite_seven(&mut original, staged.as_file_mut(), edit)?;
+    }
+    crate::test(staged.path()).context("Verify the replacement archive")?;
+    staged.as_file().set_permissions(permissions)?;
+    staged.as_file().sync_all()?;
+    before_publish()?;
+    check_identity(&original, path)?;
+    ensure!(
+        fingerprint(&mut original)? == snapshot,
+        "Archive changed during editing"
+    );
+    check_identity(&original, path)?;
+    publish(staged, path).with_context(|| format!("Replace {}", path.display()))?;
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn publish(staged: tempfile::NamedTempFile, path: &Path) -> Result<()> {
+    staged.persist(path)?;
+    Ok(())
+}
+
+#[cfg(windows)]
+fn publish(mut staged: tempfile::NamedTempFile, path: &Path) -> Result<()> {
+    use std::mem::{offset_of, size_of};
+    use std::os::windows::{ffi::OsStrExt, fs::OpenOptionsExt, io::AsRawHandle};
+    use windows_sys::Wdk::Storage::FileSystem::{
+        FILE_RENAME_POSIX_SEMANTICS, FILE_RENAME_REPLACE_IF_EXISTS,
+    };
+    use windows_sys::Win32::Storage::FileSystem::{
+        DELETE, FILE_RENAME_INFO, FileRenameInfoEx, SetFileInformationByHandle,
+    };
+
+    let replacement = OpenOptions::new().access_mode(DELETE).open(staged.path())?;
+    let absolute = std::path::absolute(path)?;
+    let name: Vec<u16> = absolute.as_os_str().encode_wide().chain([0]).collect();
+    let name_bytes = size_of::<u16>() * name.len();
+    let name_offset = offset_of!(FILE_RENAME_INFO, FileName);
+    let buffer_size = (name_offset + name_bytes).max(size_of::<FILE_RENAME_INFO>());
+    let mut buffer = vec![0usize; buffer_size.div_ceil(size_of::<usize>())];
+    let info = buffer.as_mut_ptr().cast::<FILE_RENAME_INFO>();
+
+    // The aligned buffer holds the header and its trailing UTF-16 name. The
+    // flags let Windows replace the archive while its edit lock is still held.
+    let result = unsafe {
+        (*info).Anonymous.Flags = FILE_RENAME_REPLACE_IF_EXISTS | FILE_RENAME_POSIX_SEMANTICS;
+        (*info).FileNameLength = (name_bytes - size_of::<u16>()).try_into()?;
+        info.cast::<u8>()
+            .add(name_offset)
+            .cast::<u16>()
+            .copy_from_nonoverlapping(name.as_ptr(), name.len());
+        SetFileInformationByHandle(
+            replacement.as_raw_handle(),
+            FileRenameInfoEx,
+            info.cast(),
+            buffer_size.try_into()?,
+        )
+    };
+    if result == 0 {
+        return Err(io::Error::last_os_error().into());
+    }
+    staged.disable_cleanup(true);
+    Ok(())
+}
+
+fn fingerprint(file: &mut File) -> Result<[u8; 32]> {
+    file.rewind()?;
+    let mut hash = Sha256::new();
+    io::copy(file, &mut hash)?;
+    file.rewind()?;
+    Ok(hash.finalize().into())
+}
+
+fn check_identity(file: &File, path: &Path) -> Result<()> {
+    ensure!(
+        path.symlink_metadata()?.is_file(),
+        "Archive path changed during editing"
+    );
+    let current = File::open(path)?;
+    ensure!(
+        identity(file)? == identity(&current)?,
+        "Archive was replaced during editing"
+    );
+    Ok(())
+}
+
+#[cfg(unix)]
+fn identity(file: &File) -> io::Result<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let metadata = file.metadata()?;
+    Ok((metadata.dev(), metadata.ino()))
+}
+
+#[cfg(windows)]
+fn identity(file: &File) -> io::Result<(u64, u64)> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{
+        BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle,
+    };
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // The handle remains owned by the open File for the duration of the call.
+    if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok((
+        u64::from(info.dwVolumeSerialNumber),
+        (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow),
+    ))
+}
+
+#[cfg(not(any(unix, windows)))]
+fn identity(_file: &File) -> io::Result<(u64, u64)> {
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "File identity is unavailable on this platform",
+    ))
+}
+
+struct EditMembers {
+    retained: Vec<Option<String>>,
+    additions: Vec<InputEntry>,
+}
+
+fn canonical_member(value: &str) -> Result<String> {
+    let canonical = slash_path(&safe_path(value)?);
+    ensure!(
+        !canonical.is_empty() && canonical == value.trim_end_matches('/'),
+        "Unsupported archive member name: {value:?}"
+    );
+    Ok(canonical)
+}
+
+fn file_input(path: &Path, name: String) -> Result<InputEntry> {
+    let metadata = path.symlink_metadata()?;
+    ensure!(metadata.is_file(), "Choose a regular replacement file");
+    Ok(InputEntry {
+        path: path.to_owned(),
+        name,
+        directory: false,
+        size: metadata.len(),
+    })
+}
+
+fn member_plan(entries: &[(String, bool)], edit: ArchiveEdit<'_>) -> Result<EditMembers> {
+    let mut retained: Vec<_> = entries.iter().map(|(name, _)| Some(name.clone())).collect();
+    let mut additions = Vec::new();
+    match edit {
+        ArchiveEdit::Add(paths) => {
+            ensure!(!paths.is_empty(), "Choose at least one file or folder");
+            for path in paths {
+                let name = path
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .context("Choose a named UTF-8 file or folder")?;
+                collect_input(path, canonical_member(name)?, &mut additions)?;
+            }
+        }
+        ArchiveEdit::Update { member, input } => {
+            let name = canonical_member(member)?;
+            let (index, (_, directory)) = entries
+                .iter()
+                .enumerate()
+                .find(|(_, (entry, _))| entry == &name)
+                .context("Update requires an existing archive member")?;
+            ensure!(!directory, "Update requires a regular file member");
+            retained[index] = None;
+            additions.push(file_input(input, name)?);
+        }
+        ArchiveEdit::Delete { member, recursive } => {
+            let member = canonical_member(member)?;
+            let mut found = false;
+            for (index, (name, dir)) in entries.iter().enumerate() {
+                if name == &member || descendant(name, &member) {
+                    ensure!(
+                        recursive || (name == &member && !dir),
+                        "Deleting a directory requires --recursive"
+                    );
+                    retained[index] = None;
+                    found = true;
+                }
+            }
+            ensure!(found, "No archive member matches {member:?}");
+        }
+        ArchiveEdit::Rename { from, to } => {
+            let from = canonical_member(from)?;
+            let to = canonical_member(to)?;
+            ensure!(
+                from != to && !descendant(&to, &from),
+                "Choose a different member destination"
+            );
+            let destination = to.to_ascii_lowercase();
+            let mut found = false;
+            for (index, (name, _)) in entries.iter().enumerate() {
+                if name == &from || descendant(name, &from) {
+                    retained[index] = Some(format!("{to}{}", &name[from.len()..]));
+                    found = true;
+                } else {
+                    let name = name.to_ascii_lowercase();
+                    ensure!(
+                        name != destination && !descendant(&name, &destination),
+                        "Archive member collision: {to}"
+                    );
+                }
+            }
+            ensure!(found, "No archive member matches {from:?}");
+        }
+    }
+    validate_layout(entries.iter().map(|(name, dir)| (name.as_str(), *dir)))?;
+    validate_layout(
+        retained
+            .iter()
+            .zip(entries)
+            .filter_map(|(name, (_, dir))| name.as_deref().map(|name| (name, *dir)))
+            .chain(
+                additions
+                    .iter()
+                    .map(|entry| (entry.name.as_str(), entry.directory)),
+            ),
+    )?;
+    Ok(EditMembers {
+        retained,
+        additions,
+    })
+}
+
+fn descendant(name: &str, parent: &str) -> bool {
+    name.strip_prefix(parent)
+        .is_some_and(|tail| tail.starts_with('/'))
+}
+
+fn validate_layout<'a>(entries: impl Iterator<Item = (&'a str, bool)>) -> Result<()> {
+    let mut names = BTreeMap::new();
+    for (name, directory) in entries {
+        ensure!(
+            names.insert(name.to_ascii_lowercase(), directory).is_none(),
+            "Archive member collision: {name}"
+        );
+    }
+    for name in names.keys() {
+        for (position, _) in name.match_indices('/') {
+            ensure!(
+                names.get(&name[..position]) != Some(&false),
+                "File blocks a member path: {name}"
+            );
+        }
+    }
+    Ok(())
+}
+
+fn zip_metadata_fields(mut extra: &[u8]) -> Result<Vec<(u16, &[u8])>> {
+    let mut fields = Vec::new();
+    while let [id1, id2, len1, len2, ..] = extra {
+        let id = u16::from_le_bytes([*id1, *id2]);
+        let end = 4 + usize::from(u16::from_le_bytes([*len1, *len2]));
+        let data = extra.get(4..end).context("Truncated ZIP extra field")?;
+        match id {
+            0x0001 => {} // Offsets and lengths are recomputed by the writer.
+            0x000a | 0x5455 | 0x5855 | 0x7855 | 0x7875 => fields.push((id, data)),
+            _ => anyhow::bail!("Cannot preserve ZIP extra field {id:#06x}"),
+        }
+        extra = &extra[end..];
+    }
+    ensure!(extra.is_empty(), "Truncated ZIP extra field header");
+    Ok(fields)
+}
+
+fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> Result<()> {
+    let mut archive = ZipArchive::new(source)?;
+    ensure!(
+        archive.offset() == 0,
+        "Cannot edit a ZIP with a leading stub"
+    );
+    let mut entries = Vec::with_capacity(archive.len());
+    for i in 0..archive.len() {
+        let member = archive.by_index_raw(i)?;
+        ensure!(
+            !member.encrypted(),
+            "Protected ZIP archives are read-only for editing"
+        );
+        let directory = member.is_dir();
+        let mode = member.unix_mode().unwrap_or(0);
+        ensure!(
+            mode & 0o170000 == 0 || mode & 0o170000 == if directory { 0o040000 } else { 0o100000 },
+            "Cannot edit a ZIP containing links or special files"
+        );
+        zip_metadata_fields(member.extra_data().unwrap_or_default())
+            .with_context(|| format!("Preserve ZIP metadata for {}", member.name()))?;
+        entries.push((canonical_member(member.name())?, directory));
+    }
+    let plan = member_plan(&entries, edit)?;
+    let mut writer = ZipWriter::new(BufWriter::new(target));
+    writer.set_raw_comment(archive.comment().into())?;
+    for (i, name) in plan.retained.iter().enumerate() {
+        let mut input = archive.by_index(i)?;
+        let expected = input.size();
+        let count = io::copy(
+            &mut (&mut input).take(expected.saturating_add(1)),
+            &mut io::sink(),
+        )?;
+        ensure!(count == expected, "ZIP entry length changed during editing");
+        drop(input);
+        if let Some(name) = name {
+            let member = archive.by_index_raw(i)?;
+            let fields = zip_metadata_fields(member.extra_data().unwrap_or_default())?;
+            if !member.is_dir() && fields.is_empty() {
+                writer.raw_copy_file_rename(member, name)?;
+                continue;
+            }
+            let mode = if member.is_dir() { 0o755 } else { 0o644 };
+            let mut options = member
+                .options()
+                .unix_permissions(member.unix_mode().unwrap_or(mode))
+                .into_full_options()
+                .with_file_comment(member.comment());
+            for (id, data) in fields {
+                options.add_extra_data(id, data, false)?;
+            }
+            if member.is_dir() {
+                writer.add_directory(name, options)?;
+            } else {
+                drop(member);
+                writer.start_file(name, options)?;
+                let mut decoded = archive.by_index(i)?;
+                ensure!(
+                    io::copy(&mut decoded, &mut writer)? == expected,
+                    "ZIP entry length changed during editing"
+                );
+            }
+        }
+    }
+    for item in plan.additions {
+        if item.directory {
+            writer.add_directory(item.name, SimpleFileOptions::default())?;
+        } else {
+            writer.start_file(
+                item.name,
+                SimpleFileOptions::default()
+                    .compression_method(CompressionMethod::Deflated)
+                    .large_file(true),
+            )?;
+            ensure!(
+                io::copy(&mut File::open(item.path)?, &mut writer)? == item.size,
+                "Edit input changed size"
+            );
+        }
+    }
+    writer.finish()?.flush()?;
+    Ok(())
+}
+
+fn rewrite_seven(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> Result<()> {
+    let mut original = seven::SevenArchive::open(source, None)?;
+    ensure!(
+        !original.protected,
+        "Protected 7z archives are read-only for editing"
+    );
+    let mut entries = Vec::with_capacity(original.entries.len());
+    for entry in &original.entries {
+        ensure!(
+            entry.kind != EntryKind::Special,
+            "Cannot edit a 7z containing links or special files"
+        );
+        entries.push((
+            canonical_member(&entry.name)?,
+            entry.kind == EntryKind::Directory,
+        ));
+    }
+    let plan = member_plan(&entries, edit)?;
+    let mut writer = ArchiveWriter::new(BufWriter::new(target))?;
+    writer.set_content_methods(vec![seven::compression(None)]);
+    let mut names: BTreeMap<_, _> = entries
+        .into_iter()
+        .map(|(name, _)| name)
+        .zip(plan.retained)
+        .collect();
+    original.visit_members(|member, mut data| {
+        let original_name = canonical_member(&member.name)?;
+        let name = names
+            .remove(&original_name)
+            .context("Unexpected 7z member during edit")?;
+        if let Some(name) = name {
+            let mut entry = member.clone();
+            entry.name = name;
+            let expected = entry.size;
+            let reader = entry
+                .has_stream
+                .then(|| (&mut data).take(expected.saturating_add(1)));
+            ensure!(
+                writer.push_archive_entry(entry, reader)?.size == expected,
+                "7z entry length changed during editing"
+            );
+        } else {
+            ensure!(
+                io::copy(&mut data, &mut io::sink())? == member.size,
+                "Truncated deleted 7z entry"
+            );
+        }
+        Ok(())
+    })?;
+    ensure!(names.is_empty(), "Missing 7z member during edit");
+    for item in plan.additions {
+        let entry = ArchiveEntry::from_path(&item.path, item.name);
+        let input = if !item.directory && item.size > 0 {
+            Some(File::open(&item.path)?)
+        } else {
+            None
+        };
+        ensure!(
+            writer.push_archive_entry(entry, input)?.size == item.size || item.directory,
+            "Edit input changed size"
+        );
+    }
+    writer.finish()?.flush()?;
+    Ok(())
+}
+
+#[cfg(test)]
+pub(crate) fn edit_with_test_barrier(
+    path: &Path,
+    member: &str,
+    input: &Path,
+    barrier: impl FnOnce() -> Result<()>,
+) -> Result<()> {
+    edit_before_publish(path, ArchiveEdit::Update { member, input }, barrier)
+}

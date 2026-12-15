@@ -1,8 +1,8 @@
-use crate::{Entry, EntryKind, InputEntry};
+use crate::{ArchiveWriteOptions, Entry, EntryKind, InputEntry};
 use anyhow::{Context, Result, bail, ensure};
 use sevenz_rust2::{
     Archive as Metadata, ArchiveEntry, ArchiveReader, ArchiveWriter, EncoderConfiguration,
-    EncoderMethod, Password,
+    EncoderMethod, Password, SourceReader,
     encoder_options::{AesEncoderOptions, EncoderOptions, Lzma2Options},
 };
 use std::fs::File;
@@ -71,14 +71,20 @@ impl<R: Read + Seek> SevenArchive<R> {
         &mut self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
+        self.visit_members(|member, data| visit(&to_entry(member), data))
+    }
+
+    pub(crate) fn visit_members(
+        &mut self,
+        mut visit: impl FnMut(&ArchiveEntry, &mut dyn Read) -> Result<()>,
+    ) -> Result<usize> {
         let Some(reader) = &mut self.reader else {
             bail!("A password is required to open this 7z archive");
         };
         let mut count = 0;
         let mut caller_error = None;
         let decoded = reader.for_each_entries(|member, data| {
-            let entry = to_entry(member);
-            let result = visit(&entry, data);
+            let result = visit(member, data);
             if let Err(error) = result {
                 caller_error = Some(error);
                 return Err(io::Error::other("Could not process 7z entry").into());
@@ -114,6 +120,14 @@ fn to_entry(file: &ArchiveEntry) -> Entry {
         kind,
         size: file.size,
         has_stream: file.has_stream,
+        metadata: crate::MemberMetadata {
+            mtime: file.has_last_modified_date.then(|| {
+                crate::MemberTime::Unix(
+                    (u64::from(file.last_modified_date) / 10_000_000) as i64 - 11_644_473_600,
+                )
+            }),
+            mode: (file.has_windows_attributes && raw & 0x8000 != 0).then_some((raw >> 16) & 0o777),
+        },
     }
 }
 
@@ -124,32 +138,45 @@ fn random_block() -> Result<[u8; 16]> {
     Ok(bytes)
 }
 
-fn encrypted_methods(password: &Password, salt: [u8; 16]) -> Result<Vec<EncoderConfiguration>> {
+fn encrypted_methods(
+    password: &Password,
+    salt: [u8; 16],
+    level: Option<u32>,
+) -> Result<Vec<EncoderConfiguration>> {
     let aes = AesEncoderOptions {
         password: password.clone(),
         iv: random_block()?,
         salt,
         num_cycles_power: AES_CYCLES_POWER,
     };
-    Ok(vec![aes.into(), compression()])
+    Ok(vec![aes.into(), compression(level)])
 }
 
-fn compression() -> EncoderConfiguration {
-    EncoderConfiguration::new(EncoderMethod::LZMA2)
-        .with_options(EncoderOptions::Lzma2(Lzma2Options::from_level(3)))
+pub(super) fn compression(level: Option<u32>) -> EncoderConfiguration {
+    if level == Some(0) {
+        EncoderConfiguration::new(EncoderMethod::COPY)
+    } else {
+        EncoderConfiguration::new(EncoderMethod::LZMA2).with_options(EncoderOptions::Lzma2(
+            Lzma2Options::from_level(level.unwrap_or(3)),
+        ))
+    }
 }
 
 pub(crate) fn create(
     items: &[InputEntry],
     file: &mut File,
     password: Option<(&[u8], bool)>,
+    settings: ArchiveWriteOptions,
 ) -> Result<()> {
     ensure!(
         items.len() <= MAX_ENTRIES,
         "Too many files for a 7z archive"
     );
     let mut writer = ArchiveWriter::new(BufWriter::new(file))?;
-    writer.set_content_methods(vec![compression()]);
+    writer.set_content_methods(vec![compression(settings.level)]);
+    if settings.solid == Some(true) {
+        return write_solid(items, writer);
+    }
     let key = password
         .map(|(value, _)| text_password(value))
         .transpose()?;
@@ -177,7 +204,7 @@ pub(crate) fn create(
         }
         if let Some((key, salt)) = key.as_ref().zip(salt) {
             // Share a salt for content in this archive only; each block has a fresh IV.
-            writer.set_content_methods(encrypted_methods(key, salt)?);
+            writer.set_content_methods(encrypted_methods(key, salt, settings.level)?);
         }
         let input = BufReader::with_capacity(128 * 1024, File::open(&item.path)?);
         let result = writer.push_archive_entry(ArchiveEntry::new_file(&item.name), Some(input))?;
@@ -189,6 +216,7 @@ pub(crate) fn create(
         writer.set_content_methods(encrypted_methods(
             key.as_ref().context("Missing header password")?,
             random_block()?,
+            settings.level,
         )?);
     }
     writer
@@ -196,4 +224,84 @@ pub(crate) fn create(
         .into_inner()
         .map_err(|error| error.into_error())?;
     Ok(())
+}
+
+fn write_solid<W: io::Write + Seek>(
+    mut items: &[InputEntry],
+    mut writer: ArchiveWriter<W>,
+) -> Result<()> {
+    const MAX_GROUP_BYTES: u64 = 32 * 1024 * 1024;
+    while let Some(first) = items.first() {
+        if first.directory || first.size == 0 {
+            let mut entry = if first.directory {
+                ArchiveEntry::new_directory(&first.name)
+            } else {
+                ensure!(
+                    File::open(&first.path)?.metadata()?.len() == 0,
+                    "Source changed: {}",
+                    first.name
+                );
+                ArchiveEntry::new_file(&first.name)
+            };
+            entry.has_stream = false;
+            writer.push_archive_entry::<io::Empty>(entry, None)?;
+            items = &items[1..];
+            continue;
+        }
+        let mut bytes = 0u64;
+        let count = items
+            .iter()
+            .take(8)
+            .take_while(|item| {
+                bytes = bytes.saturating_add(item.size);
+                !item.directory && item.size != 0 && bytes <= MAX_GROUP_BYTES
+            })
+            .count()
+            .max(1);
+        let (batch, rest) = items.split_at(count);
+        let mut entries = Vec::with_capacity(count);
+        let mut readers = Vec::with_capacity(count);
+        for item in batch {
+            entries.push(ArchiveEntry::new_file(&item.name));
+            readers.push(SourceReader::new(ExactInput {
+                file: BufReader::new(File::open(&item.path)?),
+                remaining: item.size,
+            }));
+        }
+        writer.push_archive_entries(entries, readers)?;
+        items = rest;
+    }
+    writer.finish()?.flush()?;
+    Ok(())
+}
+
+struct ExactInput {
+    file: BufReader<File>,
+    remaining: u64,
+}
+
+impl Read for ExactInput {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if buffer.is_empty() {
+            return Ok(0);
+        }
+        if self.remaining == 0 {
+            if self.file.read(&mut [0])? != 0 {
+                return Err(io::Error::other("Solid source increased in size"));
+            }
+            return Ok(0);
+        }
+        let limit = buffer
+            .len()
+            .min(usize::try_from(self.remaining).unwrap_or(usize::MAX));
+        let n = self.file.read(&mut buffer[..limit])?;
+        if n == 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "Solid source decreased in size",
+            ));
+        }
+        self.remaining -= n as u64;
+        Ok(n)
+    }
 }

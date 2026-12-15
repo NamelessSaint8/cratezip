@@ -1,0 +1,256 @@
+#[path = "support/phase3.rs"]
+mod support;
+
+use std::{fs, io::Write, path::Path};
+use support::*;
+use zip::{DateTime, ZipWriter, write::SimpleFileOptions};
+
+fn make_zip(path: &Path, members: &[(&str, &[u8])]) {
+    let mut writer = ZipWriter::new(fs::File::create(path).unwrap());
+    let options = SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Stored)
+        .last_modified_time(DateTime::from_date_and_time(2024, 6, 5, 1, 2, 4).unwrap())
+        .unix_permissions(0o640);
+    for (member, data) in members {
+        writer.start_file(member, options).unwrap();
+        writer.write_all(data).unwrap();
+    }
+    writer.finish().unwrap();
+}
+
+#[test]
+fn phase3_selected_zip_manifest() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    make_zip(
+        &root.join("input.zip"),
+        &[("one/visible.txt", b"visible"), ("two/other.txt", b"other")],
+    );
+    let report = cli(root, &["manifest", "--member", "one", "input.zip"], None);
+    pass(&report, "selected manifest");
+    let report = String::from_utf8(report.stdout).unwrap();
+    assert_eq!(report.lines().count(), 1);
+    assert!(report.contains(&format!("file\t7\t{}\t", digest(b"visible"))));
+    assert!(report.contains("zip-local:2024-06-05"));
+    assert!(report.contains("\t640\tone/visible.txt"));
+    pass(
+        &cli(
+            root,
+            &["extract", "--member", "one", "input.zip", "selected"],
+            None,
+        ),
+        "selected extract",
+    );
+    assert_eq!(
+        fs::read(root.join("selected/one/visible.txt")).unwrap(),
+        b"visible"
+    );
+    assert!(!root.join("selected/two").exists());
+    pass(
+        &cli(root, &["extract", "input.zip", "all"], None),
+        "ordinary extract",
+    );
+    assert_eq!(fs::read(root.join("all/two/other.txt")).unwrap(), b"other");
+}
+
+#[test]
+fn phase3_selection_and_collision_acceptance() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let long = format!("{}/résumé.txt", vec!["long-segment".repeat(5); 5].join("/"));
+    make_zip(
+        &root.join("input.zip"),
+        &[
+            ("one/Report.txt", b"one"),
+            ("two/report.txt", b"two"),
+            ("two/excluded.txt", b"excluded file"),
+            (&long, b"long unicode"),
+        ],
+    );
+    pass(
+        &cli(
+            root,
+            &[
+                "extract",
+                "--include",
+                "**/*.txt",
+                "--exclude",
+                "one/**",
+                "--exclude",
+                "**/excluded.txt",
+                "input.zip",
+                "matches",
+            ],
+            None,
+        ),
+        "include and exclude",
+    );
+    assert_eq!(
+        fs::read(root.join("matches").join(&long)).unwrap(),
+        b"long unicode"
+    );
+    assert_eq!(
+        fs::read(root.join("matches/two/report.txt")).unwrap(),
+        b"two"
+    );
+    assert!(!root.join("matches/one").exists());
+    assert!(!root.join("matches/two/excluded.txt").exists());
+    pass(
+        &cli(
+            root,
+            &["extract", "--member", &long, "--flat", "input.zip", "flat"],
+            None,
+        ),
+        "flat extract",
+    );
+    assert_eq!(
+        fs::read(root.join("flat/résumé.txt")).unwrap(),
+        b"long unicode"
+    );
+    let conflict = cli(root, &["extract", "--flat", "input.zip", "conflict"], None);
+    assert!(!conflict.status.success());
+    assert!(has_text(&conflict, "filename collision"));
+    assert!(!root.join("conflict").exists());
+
+    make_zip(
+        &root.join("duplicate.zip"),
+        &[("one/same", b"one"), ("two/same", b"two")],
+    );
+    assert!(
+        !cli(
+            root,
+            &["extract", "--flat", "duplicate.zip", "conflict"],
+            None
+        )
+        .status
+        .success()
+    );
+    let none = cli(
+        root,
+        &["extract", "--member", "not-present", "input.zip", "empty"],
+        None,
+    );
+    assert!(!none.status.success());
+    assert!(!root.join("empty").exists());
+    fs::write(root.join("flat/sentinel"), b"keep").unwrap();
+    assert!(
+        !cli(root, &["extract", "--flat", "input.zip", "flat"], None)
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(root.join("flat/sentinel")).unwrap(), b"keep");
+    fs::create_dir(root.join("input")).unwrap();
+    pass(
+        &cli(
+            root,
+            &["extract-here", "--member", "one", "input.zip"],
+            None,
+        ),
+        "numbered sibling",
+    );
+    assert_eq!(
+        fs::read(root.join("input 2/one/Report.txt")).unwrap(),
+        b"one"
+    );
+
+    let corrupted = root.join("broken.zip");
+    make_zip(
+        &corrupted,
+        &[
+            ("selected", b"valid"),
+            ("unselected", b"unique checksum fixture content"),
+        ],
+    );
+    let mut bytes = fs::read(&corrupted).unwrap();
+    let offset = bytes
+        .windows(b"unique checksum fixture content".len())
+        .position(|window| window == b"unique checksum fixture content")
+        .unwrap();
+    bytes[offset] ^= 1;
+    fs::write(&corrupted, bytes).unwrap();
+    assert!(
+        !cli(
+            root,
+            &["extract", "--member", "selected", "broken.zip", "reject"],
+            None
+        )
+        .status
+        .success()
+    );
+    assert!(!root.join("reject").exists());
+    no_staging(root);
+
+    for name in ["visible.txt", "hidden.txt"] {
+        fs::write(root.join(name), name.as_bytes()).unwrap();
+    }
+    let password = "phase3 selection fixture";
+    pass(
+        &cli(
+            root,
+            &[
+                "create",
+                "--password-stdin",
+                "--encrypt-names",
+                "protected.7z",
+                "visible.txt",
+                "hidden.txt",
+            ],
+            Some(password),
+        ),
+        "encrypted fixture",
+    );
+    pass(
+        &cli(
+            root,
+            &[
+                "extract",
+                "--password-stdin",
+                "--member",
+                "visible.txt",
+                "protected.7z",
+                "one-seven",
+            ],
+            Some(password),
+        ),
+        "encrypted selection",
+    );
+    assert_eq!(
+        fs::read(root.join("one-seven/visible.txt")).unwrap(),
+        b"visible.txt"
+    );
+    assert!(!root.join("one-seven/hidden.txt").exists());
+
+    fs::write(
+        root.join("solid.rar"),
+        include_bytes!("fixtures/rar/solid.rar"),
+    )
+    .unwrap();
+    let rpt = cli(
+        root,
+        &["manifest", "--member", "two.txt", "solid.rar"],
+        None,
+    );
+    pass(&rpt, "solid RAR manifest");
+    let expected = digest(&b"CrateZip synthetic archive data\n".repeat(110));
+    assert!(has_text(&rpt, &expected));
+    pass(
+        &cli(
+            root,
+            &["extract", "--member", "two.txt", "solid.rar", "one-rar"],
+            None,
+        ),
+        "solid RAR selection",
+    );
+    assert_eq!(file_hash(&root.join("one-rar/two.txt")), expected);
+    assert!(!root.join("one-rar/one.txt").exists());
+
+    pass(
+        &cli(root, &["create", "portable.tar.gz", "visible.txt"], None),
+        "TAR timestamp fixture",
+    );
+    let report = cli(root, &["manifest", "portable.tar.gz"], None);
+    pass(&report, "TAR manifest");
+    assert!(has_text(&report, "\tunix:0\t644\tvisible.txt"));
+    println!("case_id=MGR-P3-SELECTION status=pass");
+    println!("case_id=MGR-P3-COLLISION status=pass");
+}

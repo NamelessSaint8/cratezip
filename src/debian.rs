@@ -46,6 +46,7 @@ impl DebianArchive {
                 kind: entry.kind,
                 size: entry.size,
                 has_stream: entry.has_stream,
+                metadata: Default::default(),
             });
             Ok(())
         })?;
@@ -109,6 +110,7 @@ impl DebianArchive {
                     kind: EntryKind::File,
                     size: len,
                     has_stream: true,
+                    metadata: Default::default(),
                 };
                 visit(&entry, &mut version.as_slice())?;
                 count += 1;
@@ -166,6 +168,7 @@ impl DebianArchive {
                         kind: entry.kind,
                         size: entry.size,
                         has_stream: entry.has_stream,
+                        metadata: Default::default(),
                     };
                     visit(&prefixed, data)
                 })?;

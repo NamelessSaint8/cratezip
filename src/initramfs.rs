@@ -57,6 +57,7 @@ impl Initramfs {
                 kind: entry.kind,
                 size: entry.size,
                 has_stream: entry.has_stream,
+                metadata: Default::default(),
             });
             Ok(())
         })?;

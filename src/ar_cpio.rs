@@ -25,6 +25,7 @@ impl Archive {
                 kind: entry.kind,
                 size: entry.size,
                 has_stream: entry.has_stream,
+                metadata: Default::default(),
             });
             Ok(())
         })?;
@@ -79,6 +80,7 @@ fn emit(
         kind,
         size,
         has_stream: kind == EntryKind::File,
+        metadata: Default::default(),
     };
     let mut limited = input.take(size);
     visit(&entry, &mut limited)?;

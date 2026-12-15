@@ -3,7 +3,7 @@ use anyhow::{Context, Result, bail, ensure};
 use rars::{Archive, ArchiveReadOptions, ArchiveReader};
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
-use std::io::{self, BufWriter, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 pub(super) struct RarArchive {
@@ -171,7 +171,7 @@ impl RarArchive {
     pub(super) fn extract(
         &self,
         password: Option<&[u8]>,
-        mut open: impl FnMut(&Entry) -> Result<Option<BufWriter<File>>>,
+        mut open: impl FnMut(&Entry) -> Result<Box<dyn Write>>,
     ) -> Result<usize> {
         let set = self.read(password)?;
         let (entries, _) = set.entries()?;
@@ -201,10 +201,7 @@ impl RarArchive {
                     meta.is_directory == (entry.kind == EntryKind::Directory),
                     "RAR entry type changed"
                 );
-                Ok(match open(entry)? {
-                    Some(file) => Box::new(file),
-                    None => Box::new(io::sink()),
-                })
+                open(entry)
             })();
             match result {
                 Ok(writer) => Ok(writer),
@@ -276,6 +273,7 @@ impl RarSet {
                         size: meta.unpacked_size,
                         kind,
                         has_stream: kind == EntryKind::File,
+                        metadata: Default::default(),
                     });
                 }
                 pending = meta.is_split_after;

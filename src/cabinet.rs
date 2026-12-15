@@ -28,6 +28,7 @@ impl CabinetArchive {
                     kind: EntryKind::File,
                     size: u64::from(item.uncompressed_size()),
                     has_stream: true,
+                    metadata: Default::default(),
                 });
             }
         }
