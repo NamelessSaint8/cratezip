@@ -27,7 +27,7 @@ These are requirements across the full replacement roadmap, not claims about the
 ### Native Desktop Cutover
 
 - [ ] **DESK-01**: Use native picker, separate drag targets, password/volume prompts, progress and cancel on macOS, Windows and Linux.
-- [ ] **DESK-02**: Verify native shell actions, installers and portable builds on supported x64/ARM64 targets; portable mode does not silently register integration.
+- [ ] **DESK-02**: Verify native shell actions, installers and portable builds on Apple Silicon macOS and supported Windows/Linux x64/ARM64 targets; portable mode does not silently register integration.
 - [ ] **DESK-03**: Run a seven-day side-by-side daily-use trial, with no need to invoke 7-Zip for the covered workflows.
 
 ### Full Upstream Format and UI Coverage

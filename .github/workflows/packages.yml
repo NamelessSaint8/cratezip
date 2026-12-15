@@ -11,11 +11,7 @@ permissions:
 
 jobs:
   macos:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-15, macos-15-intel]
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install 1.95.0 --profile minimal
@@ -25,7 +21,7 @@ jobs:
           RUSTUP_TOOLCHAIN: "1.95.0"
       - uses: actions/upload-artifact@v4
         with:
-          name: Seven-${{ matrix.runner }}
+          name: Seven-macOS-arm64
           path: |
             dist/*-portable.zip
             dist/*.pkg

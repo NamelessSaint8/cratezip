@@ -1,3 +1,6 @@
+#[cfg(all(target_os = "macos", not(target_arch = "aarch64")))]
+compile_error!("macOS builds require Apple Silicon (aarch64-apple-darwin).");
+
 #[cfg(feature = "desktop")]
 pub mod desktop;
 #[cfg(target_os = "ios")]

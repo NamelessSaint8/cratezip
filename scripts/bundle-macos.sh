@@ -2,16 +2,29 @@
 set -eu
 
 cd "$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-target_dir="${CARGO_TARGET_DIR:-target}"
-if [ -n "${SEVEN_TARGET:-}" ]; then
-    cargo build --locked --release --target "$SEVEN_TARGET" --bin seven-rust
-    target_dir="$target_dir/$SEVEN_TARGET"
-else
-    cargo build --locked --release --bin seven-rust
+target=aarch64-apple-darwin
+if [ "${SEVEN_TARGET:-$target}" != "$target" ]; then
+    echo "macOS packaging requires Apple Silicon (aarch64-apple-darwin)." >&2
+    exit 2
 fi
+cargo build --locked --release --target "$target" --bin seven-rust
+binary="${CARGO_TARGET_DIR:-target}/$target/release/seven-rust"
 bundle="${SEVEN_APP_BUNDLE:-$PWD/dist/Seven.app}"
 mkdir -p "$bundle/Contents/MacOS"
-install -m 755 "$target_dir/release/seven-rust" "$bundle/Contents/MacOS/seven-rust"
+if [ "$(lipo -archs "$binary")" != arm64 ]; then
+    echo "Refusing to package a non-arm64 macOS executable." >&2
+    exit 1
+fi
+install -m 755 "$binary" "$bundle/Contents/MacOS/seven-rust"
 install -m 644 packaging/Info.plist "$bundle/Contents/Info.plist"
+find "$bundle/Contents" -type f -exec sh -ec '
+    for file do
+        archs=$(lipo -archs "$file" 2>/dev/null) || continue
+        if [ "$archs" != arm64 ]; then
+            echo "Unexpected macOS bundle architecture ($archs): $file" >&2
+            exit 1
+        fi
+    done
+' sh {} +
 codesign --force --sign - "$bundle"
 printf 'Built %s\n' "$bundle"

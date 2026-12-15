@@ -1,6 +1,6 @@
 # Seven 0.3.2 platform verification
 
-These are local developer builds, not signed public releases. A compiled file
+This table records the 0.3.2 preview only. Starting in 0.3.3, macOS supports Apple Silicon only; the 0.3.2 Intel result is historical. These are local developer builds, not signed public releases. A compiled file
 does not prove it runs on the platform.
 
 | Platform | Evidence | Still unverified |
@@ -15,3 +15,11 @@ does not prove it runs on the platform.
 The phone prototypes don't yet have desktop feature parity. Desktop encrypted
 ZIP reading and age protection are separate from native password-encrypted
 7z, which is not implemented. Classic ZIP spans (`.z01`) are not covered.
+
+## 0.3.3 macOS Apple Silicon release gate
+
+- The desktop and CLI-only suites passed on Apple Silicon (nine tests each).
+- The macOS packaging script and Rust library both rejected an explicit Intel Mac target.
+- Unpacked the portable ZIP and installer; each bundled executable was arm64 only and each app bundle passed signature verification. The installer declares an arm64-only host requirement.
+- The portable app launched on macOS 27.2.1 and its exact executable created and extracted a synthetic 7z with matching bytes. The installer was inspected, not installed.
+- Both checksums are recorded with the local builds. This does not establish runtime behavior on a future macOS release or public notarization.

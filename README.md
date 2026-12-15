@@ -4,7 +4,7 @@ Seven is a Rust archive engine with a Dioxus desktop interface and a command-lin
 
 ## Open the app
 
-Open `dist/Seven.app` on macOS. To build it again with Rust 1.95 or later:
+On macOS, builds require Apple Silicon (arm64). Intel Macs and Rosetta are not supported by new Mac packages. Windows and Linux targets are unchanged. Open `dist/Seven.app` after building. To build it again with Rust 1.95 or later:
 
 ```sh
 ./scripts/bundle-macos.sh

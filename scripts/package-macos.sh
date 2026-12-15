@@ -2,20 +2,10 @@
 set -eu
 
 cd "$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-arch=$(uname -m)
-case "${SEVEN_TARGET:-}" in
-    "") ;;
-    aarch64-apple-darwin) arch=arm64 ;;
-    x86_64-apple-darwin) arch=x86_64 ;;
-    *) echo "Unsupported macOS target: $SEVEN_TARGET" >&2; exit 2 ;;
-esac
 bundle="${SEVEN_APP_BUNDLE:-$PWD/dist/Seven.app}"
-if [ -n "${SEVEN_TARGET:-}" ] && [ -z "${SEVEN_APP_BUNDLE:-}" ]; then
-    bundle="$PWD/dist/$arch/Seven.app"
-fi
 SEVEN_APP_BUNDLE="$bundle" ./scripts/bundle-macos.sh
 version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$bundle/Contents/Info.plist")
-release="$PWD/dist/Seven-$version-macOS-$arch"
+release="$PWD/dist/Seven-$version-macOS-arm64"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
 mkdir "$stage/installer" "$stage/portable"
@@ -30,5 +20,19 @@ TMPDIR="$stage" pkgbuild --analyze --root "$stage/installer" "$stage/components.
 plutil -replace 0.BundleIsRelocatable -bool NO "$stage/components.plist"
 TMPDIR="$stage" pkgbuild --root "$stage/installer" --install-location /Applications \
     --component-plist "$stage/components.plist" --identifier local.seven.rust \
-    --version "$version" "$stage/Seven.pkg"
+    --version "$version" "$stage/Seven-component.pkg"
+productbuild --synthesize --package "$stage/Seven-component.pkg" "$stage/Distribution"
+python3 - "$stage/Distribution" <<'DIST'
+import sys
+from xml.etree import ElementTree as ET
+path = sys.argv[1]
+tree = ET.parse(path)
+root = tree.getroot()
+options = root.find("options")
+if options is None:
+    options = ET.SubElement(root, "options")
+options.set("hostArchitectures", "arm64")
+tree.write(path, encoding="utf-8", xml_declaration=True)
+DIST
+productbuild --distribution "$stage/Distribution" --package-path "$stage" "$stage/Seven.pkg"
 mv "$stage/Seven.pkg" "$release.pkg"

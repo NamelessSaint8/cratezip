@@ -39,6 +39,8 @@ The everyday replacement bar is 7z, ZIP, RAR/RAR5, TAR, and GZIP. RAR is read-on
 | D-06 | Choose a maintained native container/codec backend only after encrypted 7z interoperability, license and resource behavior are proven. | Avoid bespoke cryptography or an unnecessary rewrite. | Decision gate in Phase 2 |
 | D-07 | Use the selected MIT license. CrateZip is preferred; public creation remains a separate release gate. | Keep the local baseline and public brand distinct. | MIT selected; public launch held |
 
+Apple Silicon is the only supported macOS target for new builds. Windows and Linux retain their x64 and ARM64 plans. Historical Intel Mac artifacts are not part of the replacement claim.
+
 ## References
 
 - [Official 7-Zip formats and features](https://www.7-zip.org/)
