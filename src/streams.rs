@@ -38,6 +38,7 @@ impl Format {
             Self::Cpio => "cpio",
             Self::Cabinet => "cab",
             Self::Iso => "iso",
+            Self::Dmg => "dmg",
             Self::Rpm => "rpm",
             Self::Initramfs => "img",
             Self::Debian => "deb",

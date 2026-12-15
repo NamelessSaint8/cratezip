@@ -199,6 +199,51 @@ dependencies = [
 ]
 
 [[package]]
+name = "atlas-dmg"
+version = "26.1.1-a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5e01e5875a3ac8f70b51e1b75e17d0019b1518111754d98a2a71e250082d39f0"
+dependencies = [
+ "atlas-fs-core",
+ "atlas-hfsplus",
+ "base64 0.22.1",
+ "bzip2",
+ "lzfse_rust",
+ "lzma-rust2 0.26.1",
+ "miniz_oxide 0.8.9",
+ "quick-xml",
+]
+
+[[package]]
+name = "atlas-fs-core"
+version = "26.1.1-a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "68e2b451c28d47e5e2b95b5f46eeb02d6ae572a43fdb4b58cc52c57a8c039387"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "atlas-hfsplus"
+version = "26.1.1-a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "beb4d43a24dee4849aa2c27c2ce8dd4d84af1e4554a13fc2c218d22fdb47a03a"
+dependencies = [
+ "atlas-fs-core",
+ "lzfse_rust",
+ "miniz_oxide 0.8.9",
+]
+
+[[package]]
+name = "atlas-partition"
+version = "26.1.1-a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ccbb64e5c6c674d91c3ee50bf53d02a9800933c8d1affc41ff02695647cda3dd"
+dependencies = [
+ "atlas-fs-core",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3029,6 +3074,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f56455fff36934a9500d69062aec1c77037179b6f0669e4d5d6b72b84722d6a3"
 
 [[package]]
+name = "lzfse_rust"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5edeac3ec657925dececc672bdd58fa2212291886ddcb3e08aa46924c78340c6"
+
+[[package]]
 name = "lzma-rust2"
 version = "0.15.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3039,6 +3090,9 @@ name = "lzma-rust2"
 version = "0.26.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77b1ef24c57b441d91c7f70c72848ba55b1cf17838843d0a4ea75a9115284221"
+dependencies = [
+ "sha2 0.11.3",
+]
 
 [[package]]
 name = "lzxd"
@@ -4744,10 +4798,14 @@ dependencies = [
 
 [[package]]
 name = "seven-rust"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "age",
  "anyhow",
+ "atlas-dmg",
+ "atlas-fs-core",
+ "atlas-hfsplus",
+ "atlas-partition",
  "backhand",
  "bzip2",
  "cab",

@@ -23,3 +23,17 @@ ZIP reading and age protection are separate from native password-encrypted
 - Unpacked the portable ZIP and installer; each bundled executable was arm64 only and each app bundle passed signature verification. The installer declares an arm64-only host requirement.
 - The portable app launched on macOS 27.2.1 and its exact executable created and extracted a synthetic 7z with matching bytes. The installer was inspected, not installed.
 - Both checksums are recorded with the local builds. This does not establish runtime behavior on a future macOS release or public notarization.
+
+## 0.3.7 DMG preview
+
+- 40 tests passed in each Apple Silicon build (desktop and CLI-only) and in a
+  Linux ARM64 CLI-only container. The same Apple-generated UDIF GPT/zlib HFS+
+  and APFS fixtures ran in all three builds.
+- The HFS+ fixture lists, tests, and extracts even if the UDIF trailer crosses
+  numbered parts. 7-Zip 26.06 extracted identical contents for both ordinary
+  files. The Applications symlink was reported and not created. The APFS and
+  oversized-plist controls failed without publishing an output folder.
+- The exact packaged Apple Silicon executable listed, tested, and extracted the
+  fixture. Bundle architecture and ad hoc signature verified; installer checked
+  but not installed. Interactive GUI, notarization, Windows and mobile runtime
+  were not verified for this release.

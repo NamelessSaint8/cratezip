@@ -1,0 +1,82 @@
+use seven_rust::{EntryKind, Format, extract_with_report, inspect, test};
+use std::{fs, path::Path};
+
+const HFS: &[u8] = include_bytes!("fixtures/dmg/fixture.dmg");
+const APFS: &[u8] = include_bytes!("fixtures/dmg/apfs.dmg");
+
+fn verify(image: &Path, out: &Path, volumes: usize) {
+    let info = inspect(image).unwrap();
+    assert_eq!(info.format, Format::Dmg);
+    assert_eq!(info.volumes, volumes);
+    assert!(!info.password_protected);
+    assert!(
+        info.entries
+            .iter()
+            .any(|e| e.name == "nested/data.txt" && e.size == 20)
+    );
+    assert!(
+        info.entries
+            .iter()
+            .any(|e| e.name == "Applications" && e.kind == EntryKind::Special)
+    );
+    assert_eq!(test(image).unwrap(), info.entries.len());
+    let report = extract_with_report(image, out, None).unwrap();
+    assert_eq!(report.skipped_special, 1);
+    assert_eq!(
+        fs::read(out.join("nested/data.txt")).unwrap(),
+        b"CrateZip disk image\n"
+    );
+    assert_eq!(fs::read(out.join("empty.txt")).unwrap(), b"");
+    assert!(fs::symlink_metadata(out.join("Applications")).is_err());
+}
+
+#[test]
+fn apple_udzo_hfs_plus_can_be_read_without_mounting() {
+    let tmp = tempfile::tempdir().unwrap();
+    let image = tmp.path().join("installer.dmg");
+    fs::write(&image, HFS).unwrap();
+    verify(&image, &tmp.path().join("out"), 1);
+    assert_eq!(fs::read(image).unwrap(), HFS);
+}
+
+#[test]
+fn reads_numbered_dmg_from_later_part() {
+    let tmp = tempfile::tempdir().unwrap();
+    let first = tmp.path().join("installer.dmg.001");
+    let second = tmp.path().join("installer.dmg.002");
+    let split = HFS.len() - 250; // The UDIF trailer itself crosses the part boundary.
+    fs::write(first, &HFS[..split]).unwrap();
+    fs::write(&second, &HFS[split..]).unwrap();
+    verify(&second, &tmp.path().join("out"), 2);
+}
+
+#[test]
+fn unsupported_apfs_is_reported_without_output() {
+    let tmp = tempfile::tempdir().unwrap();
+    let image = tmp.path().join("apfs.dmg");
+    let out = tmp.path().join("out");
+    fs::write(&image, APFS).unwrap();
+    let err = extract_with_report(&image, &out, None).unwrap_err();
+    assert!(
+        format!("{err:#}").contains("APFS inside DMG is not yet supported"),
+        "{err:#}"
+    );
+    assert!(!out.exists());
+}
+
+#[test]
+fn refuses_oversized_udif_metadata_without_output() {
+    let tmp = tempfile::tempdir().unwrap();
+    let image = tmp.path().join("invalid.dmg");
+    let out = tmp.path().join("out");
+    let mut bytes = HFS.to_vec();
+    let field = bytes.len() - 512 + 224;
+    bytes[field..field + 8].copy_from_slice(&u64::MAX.to_be_bytes());
+    fs::write(&image, bytes).unwrap();
+    let err = extract_with_report(&image, &out, None).unwrap_err();
+    assert!(
+        format!("{err:#}").contains("DMG metadata exceeds preview limit"),
+        "{err:#}"
+    );
+    assert!(!out.exists());
+}

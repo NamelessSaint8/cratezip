@@ -6,6 +6,7 @@ mod cabinet;
 mod debian;
 #[cfg(feature = "desktop")]
 pub mod desktop;
+mod dmg_image;
 mod initramfs;
 #[cfg(target_os = "ios")]
 mod ios_bridge;
@@ -40,6 +41,7 @@ pub enum Format {
     Cpio,
     Cabinet,
     Iso,
+    Dmg,
     Rpm,
     Initramfs,
     Debian,
@@ -69,6 +71,7 @@ impl fmt::Display for Format {
             Self::Cpio => "CPIO",
             Self::Cabinet => "CAB",
             Self::Iso => "ISO9660",
+            Self::Dmg => "DMG (HFS+)",
             Self::Rpm => "RPM",
             Self::Initramfs => "CPIO / initramfs",
             Self::Debian => "Debian package",
@@ -134,6 +137,7 @@ pub fn inspect_with_password(path: &Path, password: Option<&[u8]>) -> Result<Arc
         Archive::Rpm(archive) => (Format::Rpm, archive.inspect()?, false),
         Archive::Initramfs(archive) => (Format::Initramfs, archive.inspect()?, false),
         Archive::Iso(archive) => (Format::Iso, std::mem::take(&mut archive.entries), false),
+        Archive::Dmg(archive) => (Format::Dmg, std::mem::take(&mut archive.entries), false),
         Archive::Zip(_, entries, protected) => (Format::Zip, std::mem::take(entries), *protected),
         Archive::Stream(stream) => (stream.format, stream.inspect()?, false),
         Archive::Rar(_) => unreachable!(),
@@ -278,7 +282,11 @@ fn stage_extraction(
         .with_context(|| format!("Prepare extraction in {}", parent.display()))?;
     let skip_special = matches!(
         archive,
-        Archive::Debian(_) | Archive::Rpm(_) | Archive::Initramfs(_) | Archive::Squash(_)
+        Archive::Debian(_)
+            | Archive::Rpm(_)
+            | Archive::Initramfs(_)
+            | Archive::Squash(_)
+            | Archive::Dmg(_)
     );
     let mut skipped_special = 0;
     let mut seen = HashSet::new();
@@ -458,6 +466,7 @@ enum Archive {
     Basic(ar_cpio::Archive),
     Cabinet(cabinet::CabinetArchive),
     Iso(iso_image::IsoArchive),
+    Dmg(dmg_image::DmgArchive),
     Rpm(rpm_archive::RpmArchive),
     Initramfs(initramfs::Initramfs),
     Debian(debian::DebianArchive),
@@ -506,6 +515,9 @@ impl Archive {
             b"070701" | b"070702" => Self::Basic(ar_cpio::Archive::open(source, Format::Cpio)),
             [b'M', b'S', b'C', b'F', ..] => Self::Cabinet(cabinet::CabinetArchive::open(source)?),
             b"Rar!\x1a\x07" => Self::Rar(rar::RarArchive::new(path, count)),
+            _ if dmg_image::detects(&mut source)? => {
+                Self::Dmg(dmg_image::DmgArchive::open(source)?)
+            }
             _ if iso_image::is_iso(&mut source)? => Self::Iso(iso_image::IsoArchive::open(source)?),
             _ => Self::Stream(streams::StreamArchive::open(source, path, &magic)?),
         };
@@ -560,6 +572,13 @@ impl Archive {
             }
             Self::Cabinet(archive) => {
                 ensure!(password.is_none(), "CAB does not use passwords");
+                archive.process(visit)
+            }
+            Self::Dmg(archive) => {
+                ensure!(
+                    password.is_none(),
+                    "Only unencrypted DMG images are supported"
+                );
                 archive.process(visit)
             }
             Self::Iso(archive) => {

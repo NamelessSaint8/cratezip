@@ -1,6 +1,6 @@
 [package]
 name = "seven-rust"
-version = "0.3.6"
+version = "0.3.7"
 edition = "2024"
 rust-version = "1.95"
 description = "Rust archive engine and Dioxus desktop file manager"
@@ -21,6 +21,10 @@ desktop = [
 [dependencies]
 age = { version = "=0.13.0", default-features = false }
 anyhow = "1.0.105"
+atlas-dmg = "=26.1.1-a"
+atlas-fs-core = "=26.1.1-a"
+atlas-hfsplus = "=26.1.1-a"
+atlas-partition = "=26.1.1-a"
 bzip2 = "0.6.1"
 cab = "=0.6.0"
 backhand = { version = "=0.25.5", default-features = false, features = ["gzip", "xz-static", "xz", "zstd", "lz4"] }

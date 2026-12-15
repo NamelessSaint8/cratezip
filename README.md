@@ -47,6 +47,7 @@ Build packages on each target OS. The [desktop package workflow](.github/workflo
 | Initramfs / compressed CPIO | newc/CRC with trailers, raw/GZIP/Zstandard segments, including mixed members | Regular files and directories | No |
 | SquashFS / Type 2 AppImage | Little-endian SquashFS 4.0 (up to 256 directories in preview); AppImage filesystem only | Regular files and directories | No |
 | CAB | Stored and MSZIP verified; LZX decoder available | Regular files | No |
+| Apple DMG | Unencrypted UDIF with a single HFS+ filesystem; GPT/zlib verified | Regular files and directories | No |
 | ISO9660 | Primary ISO9660 directory tree | Regular files and directories | No |
 | Classic spanned ZIP | Non-ZIP64 `.z01` / `.zip` sets | Yes | No |
 | Numbered byte splits | Any supported inner format where the parts form one stream | Yes, in one operation | ZIP and 7z in a new parts folder |
@@ -73,9 +74,14 @@ authenticate signatures. Initramfs extracts file contents, not boot semantics;
 it does not replay duplicate file overlays. Multi-disk VM images and Linux
 filesystems such as ext4/QCOW2 remain separate work.
 
+DMG opens and extracts files without attaching an OS device or mounting a
+volume. It skips symbolic links, Finder aliases and special files. File tests
+read data forks, not the whole disk or its signature. Extraction does not
+restore resource forks, extended attributes, permissions or installer metadata.
+APFS, encrypted DMG and Apple sparse images remain unsupported.
+
 Explicit limits: no spanned ZIP64, classic ZIP span creation, native CAB spanning
-or Quantum, thin AR, older CPIO variants, Joliet/UDF, DMG or Apple sparse images
-yet. ISO uses the primary filesystem names and rejects Rock Ridge features that
+or Quantum, thin AR, older CPIO variants, or Joliet/UDF yet. ISO uses the primary filesystem names and rejects Rock Ridge features that
 would otherwise change the output. Archive extraction does not restore links or
 special files. The 7z decoder limits header/codec memory.
 

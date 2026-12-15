@@ -1,0 +1,15 @@
+The CrateZip/Seven project remains MIT licensed. This preview includes the
+following unmodified Atlas crates by Julian A. Loy, version 26.1.1-a:
+
+atlas-dmg — Mozilla Public License 2.0 (MPL-2.0.txt)
+Source: https://crates.io/api/v1/crates/atlas-dmg/26.1.1-a/download
+atlas-hfsplus — Mozilla Public License 2.0 (MPL-2.0.txt)
+Source: https://crates.io/api/v1/crates/atlas-hfsplus/26.1.1-a/download
+atlas-fs-core — MIT license selected (atlas-MIT.txt)
+Source: https://crates.io/api/v1/crates/atlas-fs-core/26.1.1-a/download
+atlas-partition — MIT license selected (atlas-MIT.txt)
+Source: https://crates.io/api/v1/crates/atlas-partition/26.1.1-a/download
+
+Rights to the Atlas source files are governed by the licenses stated above.
+This notice is specific to the Atlas dependencies, not a complete dependency
+license inventory for a public release.

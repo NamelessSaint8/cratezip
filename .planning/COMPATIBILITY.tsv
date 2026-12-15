@@ -11,7 +11,7 @@ FMT-009	Format	Chm	7zz 26.06 Mac ARM64	Document upstream read/extract/list behav
 FMT-010	Format	Compound	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-011	Format	Cpio	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: newc/CRC and raw/GZIP/Zstandard initramfs read	5
 FMT-012	Format	CramFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
-FMT-013	Format	Dmg	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-013	Format	Dmg	Apple hdiutil UDZO/GPT and 7zz 26.06 ARM64	List/test/extract HFS+ regular files without mounting; explicit APFS rejection; encrypted and sparse variants open	Partial	5
 FMT-014	Format	ELF	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-015	Format	Ext	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-016	Format	FAT	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
