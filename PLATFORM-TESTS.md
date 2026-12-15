@@ -40,7 +40,8 @@ ZIP reading and age protection are separate from native password-encrypted
 
 ## 0.3.8 Apple disk-image preview
 
-- All 49 tests passed in both Apple Silicon test builds, including Apple
+- All 49 tests passed in both Apple Silicon test builds and the native-architecture
+  Linux ARM64 CLI container, including Apple
   UDZO/GPT/HFS+, single-volume APFS, AES-128/256 password DMGs, and both
   legacy sparse formats. APFS regular-file output matched 7-Zip 26.06.
 - Apple-generated sparse and password-protected fixtures cover APFS as well
