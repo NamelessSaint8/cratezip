@@ -91,3 +91,90 @@ fn refuses_oversized_udif_metadata_without_output() {
     );
     assert!(!out.exists());
 }
+
+const APFS_MULTI: &[u8] = include_bytes!("fixtures/dmg/apfs-multi.dmg");
+
+#[test]
+fn apfs_volume_namespaces_preserve_same_named_files() {
+    let tmp = tempfile::tempdir().unwrap();
+    let image = tmp.path().join("multi.dmg");
+    let out = tmp.path().join("whole");
+    fs::write(&image, APFS_MULTI).unwrap();
+
+    let info = inspect(&image).unwrap();
+    assert_eq!(info.apple_volumes.len(), 2);
+    assert_eq!(info.apple_volumes[0], "CrateZipFirst");
+    assert!(info.apple_volumes[1].starts_with("CrateZipFixtureSecond-"));
+    assert_eq!(test(&image).unwrap(), info.entries.len());
+    let report = extract_with_report(&image, &out, None).unwrap();
+    assert_eq!(report.skipped_special, 1);
+    assert_eq!(
+        fs::read(out.join("Volume 1/nested/shared.txt")).unwrap(),
+        b"first APFS volume\n"
+    );
+    assert_eq!(
+        fs::read(out.join("Volume 2/nested/shared.txt")).unwrap(),
+        b"second APFS volume\n"
+    );
+    assert!(fs::symlink_metadata(out.join("Volume 2/Applications")).is_err());
+    assert_eq!(fs::read(image).unwrap(), APFS_MULTI);
+}
+
+#[test]
+fn apfs_cli_selects_one_volume_and_rejects_missing_volume() {
+    use std::process::Command;
+    let tmp = tempfile::tempdir().unwrap();
+    let image = tmp.path().join("multi.dmg");
+    let out = tmp.path().join("one");
+    let invalid = tmp.path().join("invalid");
+    fs::write(&image, APFS_MULTI).unwrap();
+    let exe = env!("CARGO_BIN_EXE_seven-rust");
+    let list = Command::new(exe)
+        .args(["list", "--volume", "2"])
+        .arg(&image)
+        .output()
+        .unwrap();
+    assert!(
+        list.status.success(),
+        "{}",
+        String::from_utf8_lossy(&list.stderr)
+    );
+    let listing = String::from_utf8(list.stdout).unwrap();
+    assert!(listing.contains("Volume 2/nested/shared.txt"), "{listing}");
+    assert!(!listing.contains("Volume 1"));
+    let verified = Command::new(exe)
+        .args(["test", "--volume", "2"])
+        .arg(&image)
+        .output()
+        .unwrap();
+    assert!(
+        verified.status.success(),
+        "{}",
+        String::from_utf8_lossy(&verified.stderr)
+    );
+    let extract = Command::new(exe)
+        .args(["extract", "--volume", "2"])
+        .arg(&image)
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(
+        extract.status.success(),
+        "{}",
+        String::from_utf8_lossy(&extract.stderr)
+    );
+    assert!(!out.join("Volume 1").exists());
+    assert_eq!(
+        fs::read(out.join("Volume 2/nested/shared.txt")).unwrap(),
+        b"second APFS volume\n"
+    );
+    let refused = Command::new(exe)
+        .args(["extract", "--volume", "3"])
+        .arg(&image)
+        .arg(&invalid)
+        .output()
+        .unwrap();
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("volume 3 does not exist"));
+    assert!(!invalid.exists());
+}

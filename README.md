@@ -47,8 +47,8 @@ Build packages on each target OS. The [desktop package workflow](.github/workflo
 | Initramfs / compressed CPIO | newc/CRC with trailers, raw/GZIP/Zstandard segments, including mixed members | Regular files and directories | No |
 | SquashFS / Type 2 AppImage | Little-endian SquashFS 4.0 (up to 256 directories in preview); AppImage filesystem only | Regular files and directories | No |
 | CAB | Stored and MSZIP verified; LZX decoder available | Regular files | No |
-| Apple DMG | UDIF with single-volume HFS+ or APFS; GPT/zlib verified, including v2 AES-128/256 password wrappers | Regular files and directories | No |
-| Apple legacy sparse images | Unencrypted `.sparseimage` or `.sparsebundle`, HFS+ or single-volume APFS | Regular files and directories; bundles on macOS/Linux desktop and Unix engine targets only | No |
+| Apple DMG | UDIF with HFS+ or APFS (including multi-volume APFS containers); GPT/zlib verified, including v2 AES-128/256 password wrappers | Regular files and directories | No |
+| Apple legacy sparse images | Unencrypted `.sparseimage` or `.sparsebundle`, HFS+ or APFS | Regular files and directories; Windows bundle reader in preview | No |
 | ISO9660 | Primary ISO9660 directory tree | Regular files and directories | No |
 | Classic spanned ZIP | Non-ZIP64 `.z01` / `.zip` sets | Yes | No |
 | Numbered byte splits | Any supported inner format where the parts form one stream | Yes, in one operation | ZIP and 7z in a new parts folder |
@@ -85,8 +85,16 @@ a correct password does not establish that the image is trustworthy. The reader
 does not guarantee zeroization of all decrypted data and keys in process memory.
 To pick a `.sparsebundle` directory on desktop, use **Open sparse bundle…**.
 The legacy single-file reader accepts up to 1008 physical bands. ASIF, encrypted
-sparse images, encrypted APFS volumes, and multi-volume APFS are unsupported.
+sparse images and filesystem-level APFS encryption are unsupported.
 The supported password wrapper is distinct from filesystem-level encryption.
+For a multi-volume APFS container, the desktop picker and CLI
+`list/test/extract --volume N` can select a one-based volume. Output keeps
+separate numbered folders so matching names cannot overwrite each other.
+Single-volume images still extract directly into the destination. A container
+with a locked or unreadable volume is rejected rather than partially extracted.
+Windows sparse bundles use handle-relative reads that refuse reparse points and
+hard-linked members; the native Windows installation and picker still require
+verification.
 
 Explicit limits: no spanned ZIP64, classic ZIP span creation, native CAB spanning
 or Quantum, thin AR, older CPIO variants, or Joliet/UDF yet. ISO uses the primary filesystem names and rejects Rock Ridge features that

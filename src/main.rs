@@ -1,5 +1,5 @@
 use anyhow::{Result, bail};
-use seven_rust::EntryKind;
+use seven_rust::{ArchiveReadOptions, EntryKind};
 use std::io::{self, BufRead, IsTerminal, Read};
 use std::path::PathBuf;
 
@@ -22,6 +22,7 @@ const HELP: &str = "Seven
   seven-rust pq-open <input.age> <identity-file> <new-output-archive>
   For protected ZIP, 7z, RAR or DMG: add --password-stdin before the archive path on
   list, test, extract or extract-here; provide the password on one line through a pipe.
+  For Apple disk images: add --volume N (one-based) after any --password-stdin.
   create supports WinZip AES-256 and 7z AES-256. Only 7z can encrypt names.";
 
 fn main() {
@@ -69,6 +70,26 @@ fn run() -> Result<()> {
         }
         next = args.next();
     }
+    let apple_volume = if matches!(command, "list" | "test" | "extract" | "extract-here")
+        && next.as_deref() == Some(std::ffi::OsStr::new("--volume"))
+    {
+        let value = args
+            .next()
+            .ok_or_else(|| anyhow::anyhow!("Provide a one-based Apple volume number"))?;
+        let value = value
+            .to_str()
+            .and_then(|s| s.parse::<usize>().ok())
+            .filter(|&n| n != 0)
+            .ok_or_else(|| anyhow::anyhow!("Provide a one-based Apple volume number"))?;
+        next = args.next();
+        Some(value)
+    } else {
+        None
+    };
+    let read_options = ArchiveReadOptions {
+        password,
+        apple_volume,
+    };
     let Some(path) = next.map(PathBuf::from) else {
         bail!("{HELP}");
     };
@@ -89,15 +110,29 @@ fn run() -> Result<()> {
         ("pq-open", [identity, output]) => seven_rust::pq::open(&path, output, identity)?,
 
         ("list", []) => {
-            let info = seven_rust::inspect_with_password(&path, password)?;
-            print!("{} · {} volume(s)", info.format, info.volumes);
+            let info = seven_rust::inspect_with_options(&path, read_options)?;
+            if info.apple_volumes.is_empty() {
+                print!("{} · {} volume(s)", info.format, info.volumes);
+            } else {
+                print!(
+                    "{} · {} APFS volumes · {} archive part(s)",
+                    info.format,
+                    info.apple_volumes.len(),
+                    info.volumes
+                );
+            }
             if info.packed_size != 0 {
                 print!(" · {} packed bytes", info.packed_size);
             }
-            if info.password_protected && password.is_none() {
+            if info.password_protected && password.is_none() && info.entries.is_empty() {
                 print!(" · Password required to list encrypted contents");
             }
             println!();
+            for (index, name) in info.apple_volumes.iter().enumerate() {
+                if apple_volume.is_none_or(|n| n == index + 1) {
+                    println!("Volume {}: {}", index + 1, name.escape_debug());
+                }
+            }
             for entry in info.entries {
                 let kind = match entry.kind {
                     EntryKind::File => "file",
@@ -109,14 +144,14 @@ fn run() -> Result<()> {
         }
         ("test", []) => println!(
             "Verified {} entries",
-            seven_rust::test_with_password(&path, password)?
+            seven_rust::test_with_options(&path, read_options)?
         ),
         ("extract" | "extract-here", []) => {
-            let (destination, count) = seven_rust::extract_here_with_report(&path, password)?;
+            let (destination, count) = seven_rust::extract_here_with_options(&path, read_options)?;
             println!("Extracted {count} to {}", destination.display());
         }
         ("extract", [destination]) => {
-            let count = seven_rust::extract_with_report(&path, destination, password)?;
+            let count = seven_rust::extract_with_options(&path, destination, read_options)?;
             println!("Extracted {count} to {}", destination.display());
         }
         ("create-split", [name, bytes, sources @ ..]) if !sources.is_empty() => {

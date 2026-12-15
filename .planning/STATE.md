@@ -35,4 +35,4 @@ Last activity: 2026-12-15 Eastern: Early Phase 3 implementation at user request.
 
 ## Next Action
 
-Complete the independent upstream/Windows baseline. Separately verify Phase 3 variants and platform workflows, verify the new AR/CPIO/CAB/ISO and AES/split readers and writers across targets. Apple image coverage now includes unencrypted and password-wrapped UDIF, single-volume APFS, HFS+, and legacy sparse containers. ASIF, encrypted volumes and other variants remain separate. Do not publish before release approval.
+Complete the independent upstream/Windows baseline. Separately verify Phase 3 variants and platform workflows, verify the new AR/CPIO/CAB/ISO and AES/split readers and writers across targets. Apple image coverage now includes unencrypted and password-wrapped UDIF, multi-volume APFS, HFS+, and legacy sparse containers. Windows sparse-bundle native verification remains open. ASIF, encrypted volumes and other variants remain separate. Do not publish before release approval.

@@ -52,3 +52,13 @@ ZIP reading and age protection are separate from native password-encrypted
   containers. Bundle signature and architecture checked; installer inspected,
   not installed. The new interactive folder picker, notarization, native
   Windows, and mobile runtime were not verified.
+
+## 0.3.9 multi-volume APFS and Windows sparse bundles
+
+- Both macOS builds passed 52 tests. A two-volume Apple APFS DMG exposes each
+  volume by its display name and extracts into separate numbered folders. 7-Zip
+  returned identical bytes for the same-named test file in each volume. The exact
+  packaged Apple Silicon CLI selected one volume and left the other out.
+- Windows x64 and ARM64 CLI and sparse integration test executables cross-built.
+  Native Windows execution, junction and hard-link tests on NTFS, and the
+  desktop volume/bundle pickers were not verified. The package was not installed.

@@ -73,10 +73,11 @@ Plans:
 **Plans**: TBD
 
 **Disk image sequence:** The read-only Apple image slice lists, tests and
-extracts HFS+ and single-volume APFS without mounting. Synthetic Apple fixtures
-cover UDZO/GPT, v2 AES password-protected DMG, legacy `.sparseimage` and
-`.sparsebundle`. Scope ASIF, encrypted sparse, multi-volume APFS and Android
-sparse separately. Windows sparse bundles remain unimplemented.
+extracts HFS+ and APFS (including multiple volumes in one container) without mounting.
+Synthetic Apple fixtures cover UDZO/GPT, v2 AES password-protected DMG, legacy
+`.sparseimage` and `.sparsebundle`. Windows sparse-bundle reader has a native
+verification gate. Scope ASIF, encrypted sparse, filesystem-level APFS encryption
+and Android sparse separately.
 
 ### Phase 6: Usable Mobile Archive Workflows
 **Goal**: Use device-native document providers instead of assuming desktop file access.

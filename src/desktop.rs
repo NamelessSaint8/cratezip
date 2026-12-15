@@ -84,6 +84,7 @@ fn app() -> Element {
     let mut view = use_signal(|| View::Browse);
     let mut opened = use_signal(|| None::<Opened>);
     let mut filter = use_signal(String::new);
+    let mut apple_volume = use_signal(|| None::<usize>);
     let mut archive_password = use_signal(String::new);
     let mut page = use_signal(|| 0usize);
     let mut busy = use_signal(|| None::<&'static str>);
@@ -126,6 +127,7 @@ fn app() -> Element {
                 ShellAction::Open(path) => match open_archive(path).await {
                     Ok(archive) => {
                         opened.set(Some(archive));
+                        apple_volume.set(None);
                         filter.set(String::new());
                         page.set(0);
                     }
@@ -134,6 +136,7 @@ fn app() -> Element {
                 ShellAction::ExtractHere(path) => match open_archive(path).await {
                     Ok(archive) if archive.info.password_protected => {
                         opened.set(Some(archive));
+                        apple_volume.set(None);
                         filter.set(String::new());
                         page.set(0);
                         notice.set(Some(Notice::Success(
@@ -241,6 +244,7 @@ fn app() -> Element {
         {
             Ok(archive) => {
                 opened.set(Some(archive));
+                apple_volume.set(None);
                 page.set(0);
             }
             Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
@@ -254,7 +258,18 @@ fn app() -> Element {
         busy.set(Some("Testing archive integrity…"));
         notice.set(None);
         let password = take_archive_password(&mut archive_password);
-        match background(move || crate::test_with_password(&path, password.as_deref())).await {
+        let selected = apple_volume();
+        match background(move || {
+            crate::test_with_options(
+                &path,
+                crate::ArchiveReadOptions {
+                    password: password.as_deref(),
+                    apple_volume: selected,
+                },
+            )
+        })
+        .await
+        {
             Ok(count) => notice.set(Some(Notice::Success(format!("Verified {count} entries")))),
             Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
         }
@@ -284,12 +299,17 @@ fn app() -> Element {
         busy.set(Some("Extracting archive…"));
         notice.set(None);
         let password = take_archive_password(&mut archive_password);
+        let selected = apple_volume();
         match background(move || {
+            let options = crate::ArchiveReadOptions {
+                password: password.as_deref(),
+                apple_volume: selected,
+            };
             if let Some(output) = destination {
-                let count = crate::extract_with_report(&path, &output, password.as_deref())?;
+                let count = crate::extract_with_options(&path, &output, options)?;
                 Ok((output, count))
             } else {
-                crate::extract_here_with_report(&path, password.as_deref())
+                crate::extract_here_with_options(&path, options)
             }
         })
         .await
@@ -482,7 +502,7 @@ fn app() -> Element {
                         div { class: "drop-action", ondragover: move |event| event.prevent_default(),
                             ondrop: drop_archive,
                             button { disabled: working, onclick: open, "Browse files…" }
-                            if cfg!(any(target_vendor = "apple", target_os = "linux", target_os = "android")) {
+                            if cfg!(any(windows, target_vendor = "apple", target_os = "linux", target_os = "android")) {
                                 button { disabled: working, onclick: open_sparse_bundle, "Open sparse bundle…" }
                             }
                             span { "or drop an archive here to extract next to it" }
@@ -506,7 +526,9 @@ fn app() -> Element {
                                     } else {
                                         "{archive.info.entries.len()} entries · "
                                     }
-                                    if archive.info.volumes == 1 { "1 volume" } else { "{archive.info.volumes} volumes" }
+                                    if !archive.info.apple_volumes.is_empty() {
+                                        "{archive.info.apple_volumes.len()} APFS volumes"
+                                    } else if archive.info.volumes == 1 { "1 volume" } else { "{archive.info.volumes} volumes" }
                                 }
                             }
                             div { class: "actions",
@@ -514,6 +536,23 @@ fn app() -> Element {
                                 button { disabled: working, onclick: test, "Test" }
                                 button { disabled: working, onclick: move |_| extract(true), "Extract to…" }
                                 button { class: "primary", disabled: working, onclick: move |_| extract(false), "Extract here" }
+                            }
+                        }
+                        if !archive.info.apple_volumes.is_empty() {
+                            label {
+                                "APFS volume "
+                                select {
+                                    disabled: working,
+                                    value: apple_volume().unwrap_or_default().to_string(),
+                                    onchange: move |event| {
+                                        apple_volume.set(event.value().parse::<usize>().ok().filter(|n| *n != 0));
+                                        page.set(0);
+                                    },
+                                    option { value: "0", "All volumes" }
+                                    for (index, name) in archive.info.apple_volumes.iter().enumerate() {
+                                        option { value: (index + 1).to_string(), "{index + 1}. {name}" }
+                                    }
+                                }
                             }
                         }
                         if archive.info.password_protected {
@@ -530,8 +569,12 @@ fn app() -> Element {
                         }
                         {
                             let query = filter().trim().to_lowercase();
+                            let selected_prefix = apple_volume().map(|n| format!("Volume {n}"));
                             let filtered: Vec<_> = archive.info.entries.iter().filter(|entry| {
-                                query.is_empty() || entry.name.to_lowercase().contains(&query)
+                                let chosen = selected_prefix.as_ref().is_none_or(|prefix| {
+                                    &entry.name == prefix || entry.name.strip_prefix(prefix).is_some_and(|tail| tail.starts_with('/'))
+                                });
+                                chosen && (query.is_empty() || entry.name.to_lowercase().contains(&query))
                             }).collect();
                             let total = filtered.len();
                             let pages = total.div_ceil(PAGE_SIZE).max(1);

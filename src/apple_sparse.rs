@@ -2,13 +2,27 @@ use anyhow::{Context, Result, ensure};
 use atlas_fs_core::io::{block::BlockSource, file::FileSource};
 use std::{path::Path, sync::Arc};
 
+#[cfg(windows)]
+#[path = "apple_sparse/windows.rs"]
+mod windows;
+
 /// Return (decoded disk, is a banded bundle, physical bytes if known).
 pub(super) fn open(path: &Path) -> Result<Option<(Arc<dyn BlockSource>, bool, u64)>> {
     let extension = path.extension().and_then(|v| v.to_str()).unwrap_or("");
     if extension.eq_ignore_ascii_case("sparsebundle") {
-        #[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
+        #[cfg(any(
+            target_vendor = "apple",
+            target_os = "linux",
+            target_os = "android",
+            windows
+        ))]
         return Ok(Some((Arc::new(bundle::Bundle::open(path)?), true, 0)));
-        #[cfg(not(any(target_vendor = "apple", target_os = "linux", target_os = "android")))]
+        #[cfg(not(any(
+            target_vendor = "apple",
+            target_os = "linux",
+            target_os = "android",
+            windows
+        )))]
         anyhow::bail!("Apple sparse bundles are not supported on this platform");
     }
     if !extension.eq_ignore_ascii_case("sparseimage") {
@@ -25,22 +39,23 @@ pub(super) fn open(path: &Path) -> Result<Option<(Arc<dyn BlockSource>, bool, u6
     Ok(Some((Arc::new(disk), false, metadata.len())))
 }
 
-#[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
+#[cfg(any(
+    target_vendor = "apple",
+    target_os = "linux",
+    target_os = "android",
+    windows
+))]
 mod bundle {
+    #[cfg(windows)]
+    use super::windows::{directory, read_exact_at, regular, root};
     use super::*;
     use atlas_fs_core::{
         error::{Error, IoContext, Result as BlockResult},
         io::block::check_range,
     };
-    use rustix::fs::{CWD, Mode, OFlags, openat};
-    use std::{
-        fs::File,
-        io::{self, Read},
-        os::unix::{
-            fs::{FileExt, MetadataExt},
-            io::AsFd,
-        },
-    };
+    use std::{fs::File, io::Read};
+    #[cfg(not(windows))]
+    use unix::{directory, read_exact_at, regular, root};
 
     const MAX_PLIST: u64 = 1 << 20;
 
@@ -50,33 +65,55 @@ mod bundle {
         len: u64,
     }
 
-    fn directory(parent: impl AsFd, path: &Path) -> io::Result<File> {
-        let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::DIRECTORY | OFlags::CLOEXEC;
-        Ok(openat(parent, path, flags, Mode::empty())?.into())
-    }
-
-    /// Use a stable directory descriptor and a single child name. NOFOLLOW
-    /// rejects symlinks at open; NONBLOCK avoids blocking on a malicious FIFO.
-    fn regular(parent: &File, name: &str) -> io::Result<Option<File>> {
-        let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
-        let file: File = match openat(parent, name, flags, Mode::empty()) {
-            Ok(fd) => fd.into(),
-            Err(rustix::io::Errno::NOENT) => return Ok(None),
-            Err(e) => return Err(e.into()),
+    #[cfg(not(windows))]
+    mod unix {
+        use super::*;
+        use rustix::fs::{CWD, Mode, OFlags, openat};
+        use std::io;
+        use std::os::unix::{
+            fs::{FileExt, MetadataExt},
+            io::AsFd,
         };
-        let meta = file.metadata()?;
-        if !meta.is_file() || meta.nlink() != 1 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "Sparse-bundle member is not a private regular file",
-            ));
+
+        pub(super) fn root(path: &Path) -> io::Result<File> {
+            open_directory(CWD, path)
         }
-        Ok(Some(file))
+
+        pub(super) fn directory(parent: &File, name: &str) -> io::Result<File> {
+            open_directory(parent, Path::new(name))
+        }
+
+        pub(super) fn read_exact_at(file: &File, out: &mut [u8], offset: u64) -> io::Result<()> {
+            file.read_exact_at(out, offset)
+        }
+        fn open_directory(parent: impl AsFd, path: &Path) -> io::Result<File> {
+            let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::DIRECTORY | OFlags::CLOEXEC;
+            Ok(openat(parent, path, flags, Mode::empty())?.into())
+        }
+
+        /// Use a stable directory descriptor and a single child name. NOFOLLOW
+        /// rejects symlinks at open; NONBLOCK avoids blocking on a malicious FIFO.
+        pub(super) fn regular(parent: &File, name: &str) -> io::Result<Option<File>> {
+            let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
+            let file: File = match openat(parent, name, flags, Mode::empty()) {
+                Ok(fd) => fd.into(),
+                Err(rustix::io::Errno::NOENT) => return Ok(None),
+                Err(e) => return Err(e.into()),
+            };
+            let meta = file.metadata()?;
+            if !meta.is_file() || meta.nlink() != 1 {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "Sparse-bundle member is not a private regular file",
+                ));
+            }
+            Ok(Some(file))
+        }
     }
 
     impl Bundle {
         pub(super) fn open(path: &Path) -> Result<Self> {
-            let root = directory(CWD, path).context("Open Apple sparse bundle directory")?;
+            let root = root(path).context("Open Apple sparse bundle directory")?;
             if let Some(token) = regular(&root, "token").context("Read sparse bundle token")? {
                 ensure!(
                     token.metadata()?.len() == 0,
@@ -121,8 +158,8 @@ mod bundle {
                 len != 0 && len <= 1 << 40 && len.is_multiple_of(512),
                 "Invalid Apple sparse bundle disk size"
             );
-            let bands = directory(&root, Path::new("bands"))
-                .context("Open Apple sparse bundle band directory")?;
+            let bands =
+                directory(&root, "bands").context("Open Apple sparse bundle band directory")?;
             Ok(Self {
                 bands,
                 band_size,
@@ -163,8 +200,7 @@ mod bundle {
                         return Err(Error::unsupported("oversized Apple sparse bundle band"));
                     }
                     let available = size.saturating_sub(within).min(count as u64) as usize;
-                    file.read_exact_at(&mut chunk[..available], within)
-                        .map_err(map_err)?;
+                    read_exact_at(&file, &mut chunk[..available], within).map_err(map_err)?;
                 }
                 position += count as u64;
                 buf = tail;

@@ -119,6 +119,15 @@ pub struct ArchiveInfo {
     pub packed_size: u64,
     pub entries: Vec<Entry>,
     pub password_protected: bool,
+    /// Display names of APFS volumes when an image has more than one.
+    pub apple_volumes: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ArchiveReadOptions<'a> {
+    pub password: Option<&'a [u8]>,
+    /// One-based Apple filesystem volume; None reads all.
+    pub apple_volume: Option<usize>,
 }
 
 pub fn inspect(path: &Path) -> Result<ArchiveInfo> {
@@ -126,10 +135,26 @@ pub fn inspect(path: &Path) -> Result<ArchiveInfo> {
 }
 
 pub fn inspect_with_password(path: &Path, password: Option<&[u8]>) -> Result<ArchiveInfo> {
-    let (mut archive, volumes, packed_size) = Archive::open(path, password)?;
+    inspect_with_options(
+        path,
+        ArchiveReadOptions {
+            password,
+            ..Default::default()
+        },
+    )
+}
+
+pub fn inspect_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Result<ArchiveInfo> {
+    let (mut archive, volumes, packed_size) = Archive::open(path, options.password)?;
+    archive.select_apple_volume(options.apple_volume)?;
     if let Archive::Rar(archive) = archive {
-        return archive.inspect(password);
+        return archive.inspect(options.password);
     }
+    let apple_volumes = if let Archive::Dmg(archive) = &archive {
+        archive.volume_names()
+    } else {
+        Vec::new()
+    };
     let (format, entries, password_protected) = match &mut archive {
         Archive::Seven(archive) => (
             Format::SevenZip,
@@ -159,6 +184,7 @@ pub fn inspect_with_password(path: &Path, password: Option<&[u8]>) -> Result<Arc
         packed_size,
         entries,
         password_protected,
+        apple_volumes,
     })
 }
 
@@ -168,11 +194,22 @@ pub fn test(path: &Path) -> Result<usize> {
 
 /// Verify all entries, optionally decrypting supported formats.
 pub fn test_with_password(path: &Path, password: Option<&[u8]>) -> Result<usize> {
-    let (mut archive, _, _) = Archive::open(path, password)?;
+    test_with_options(
+        path,
+        ArchiveReadOptions {
+            password,
+            ..Default::default()
+        },
+    )
+}
+
+pub fn test_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Result<usize> {
+    let (mut archive, _, _) = Archive::open(path, options.password)?;
+    archive.select_apple_volume(options.apple_volume)?;
     if let Archive::Rar(archive) = archive {
-        return archive.test(password);
+        return archive.test(options.password);
     }
-    archive.process(password, |_, member| {
+    archive.process(options.password, |_, member| {
         io::copy(member, &mut io::sink())?;
         Ok(())
     })
@@ -237,8 +274,23 @@ pub fn extract_with_report(
     destination: &Path,
     password: Option<&[u8]>,
 ) -> Result<ExtractionReport> {
+    extract_with_options(
+        path,
+        destination,
+        ArchiveReadOptions {
+            password,
+            ..Default::default()
+        },
+    )
+}
+
+pub fn extract_with_options(
+    path: &Path,
+    destination: &Path,
+    options: ArchiveReadOptions<'_>,
+) -> Result<ExtractionReport> {
     require_new_path(destination)?;
-    let (staging, count) = stage_extraction(path, parent_dir(destination), password)?;
+    let (staging, count) = stage_extraction(path, parent_dir(destination), options)?;
     publish_directory(staging.path(), destination)
         .with_context(|| format!("Save extraction to {}", destination.display()))?;
     let _ = staging.keep();
@@ -263,7 +315,20 @@ pub fn extract_here_with_report(
     path: &Path,
     password: Option<&[u8]>,
 ) -> Result<(PathBuf, ExtractionReport)> {
-    let (staging, count) = stage_extraction(path, parent_dir(path), password)?;
+    extract_here_with_options(
+        path,
+        ArchiveReadOptions {
+            password,
+            ..Default::default()
+        },
+    )
+}
+
+pub fn extract_here_with_options(
+    path: &Path,
+    options: ArchiveReadOptions<'_>,
+) -> Result<(PathBuf, ExtractionReport)> {
+    let (staging, count) = stage_extraction(path, parent_dir(path), options)?;
     loop {
         let destination = suggested_destination(path)?;
         match publish_directory(staging.path(), &destination) {
@@ -283,9 +348,11 @@ pub fn extract_here_with_report(
 fn stage_extraction(
     path: &Path,
     parent: &Path,
-    password: Option<&[u8]>,
+    options: ArchiveReadOptions<'_>,
 ) -> Result<(tempfile::TempDir, ExtractionReport)> {
+    let password = options.password;
     let (mut archive, _, _) = Archive::open(path, password)?;
+    archive.select_apple_volume(options.apple_volume)?;
     // Nothing is written to the final destination until all entries have passed validation.
     let staging = tempfile::Builder::new()
         .prefix(".seven-extract-")
@@ -488,6 +555,17 @@ enum Archive {
 }
 
 impl Archive {
+    fn select_apple_volume(&mut self, volume: Option<usize>) -> Result<()> {
+        let Some(volume) = volume else { return Ok(()) };
+        match self {
+            Self::Dmg(archive) => archive.select_volume(volume),
+            Self::LockedDmg => {
+                bail!("Enter the DMG password before selecting an Apple image volume")
+            }
+            _ => bail!("Volume selection is only available for Apple disk images"),
+        }
+    }
+
     fn open(path: &Path, password: Option<&[u8]>) -> Result<(Self, usize, u64)> {
         if let Some((disk, banded, packed_size)) = apple_sparse::open(path)? {
             let format = if banded {

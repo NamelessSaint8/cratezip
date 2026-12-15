@@ -1,6 +1,6 @@
 [package]
 name = "seven-rust"
-version = "0.3.8"
+version = "0.3.9"
 edition = "2024"
 rust-version = "1.95"
 description = "Rust archive engine and Dioxus desktop file manager"
@@ -54,6 +54,9 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["s
 
 [target.'cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))'.dependencies]
 rustix = { version = "1.1.5", features = ["fs"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_Security"] }
 
 [dev-dependencies]
 sha2 = "0.10.9"

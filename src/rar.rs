@@ -135,6 +135,7 @@ impl RarArchive {
                     packed_size: source.length(),
                     entries: Vec::new(),
                     password_protected: true,
+                    apple_volumes: Vec::new(),
                 });
             }
             Err(err) => return Err(err),
@@ -146,6 +147,7 @@ impl RarArchive {
             packed_size: set.packed_size,
             entries,
             password_protected: encrypted,
+            apple_volumes: Vec::new(),
         })
     }
 

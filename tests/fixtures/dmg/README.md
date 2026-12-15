@@ -20,3 +20,11 @@ hdiutil create -fs APFS -layout GPTSPUD -volname CrateZipAPFS \
 `fixture.dmg` exercises Apple UDIF/zlib + GPT + HFS+ with one nested file,
 one empty file and an absolute symlink that extraction must report and omit.
 `apfs.dmg` exercises the same behavior on a single Apple APFS volume.
+
+`apfs-multi.dmg` is a compressed GPT/UDZO image containing two Apple APFS
+volumes, not two partitions. Created a disposable 2 GiB APFS UDRW image,
+attached it to populate the fixture, added a second APFS volume to that image's
+container using `diskutil apfs addVolume`, then detached and converted it to
+UDZO. The two synthetic volumes have different contents at
+`nested/shared.txt`. The second also contains a synthetic Applications
+symlink which must be omitted. No mounting is involved in the tests.

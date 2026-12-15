@@ -17,6 +17,7 @@ const MAX_METADATA: u64 = 16 << 20;
 const MAX_ENTRIES: usize = 100_000;
 const MAX_PATH_BYTES: usize = 32 << 20;
 const MAX_DEPTH: usize = 64;
+const MAX_VOLUMES: usize = 32;
 
 struct ImageSource {
     source: Mutex<ArchiveSource>,
@@ -116,7 +117,12 @@ fn filesystem_signature(source: &dyn BlockSource) -> Result<Option<&'static str>
     })
 }
 
-fn open_filesystem(disk: Arc<dyn BlockSource>) -> Result<Arc<dyn FileSystem>> {
+struct ImageVolume {
+    name: String,
+    filesystem: Arc<dyn FileSystem>,
+}
+
+fn open_filesystems(disk: Arc<dyn BlockSource>) -> Result<Vec<ImageVolume>> {
     let (sig, volume) = if let Some(sig) = filesystem_signature(disk.as_ref())? {
         (sig, disk)
     } else {
@@ -142,26 +148,43 @@ fn open_filesystem(disk: Arc<dyn BlockSource>) -> Result<Arc<dyn FileSystem>> {
     };
     if sig == "HFS+" {
         // Initializes a reader, not an OS mount or attached device.
-        return Ok(Arc::new(
-            atlas_hfsplus::mount(volume).context("Read HFS+ volume")?,
-        ));
+        let filesystem = atlas_hfsplus::mount(volume).context("Read HFS+ volume")?;
+        return Ok(vec![ImageVolume {
+            name: filesystem.info().name,
+            filesystem: Arc::new(filesystem),
+        }]);
     }
-    let mut volumes = atlas_apfs::mount(volume).context("Read APFS container")?;
+    let volumes = atlas_apfs::mount(volume).context("Read APFS container")?;
     ensure!(
-        volumes.len() == 1,
-        "Only single-volume APFS containers are supported"
+        !volumes.is_empty() && volumes.len() <= MAX_VOLUMES,
+        "Unsupported APFS volume count"
     );
-    match volumes.pop().context("Missing APFS volume")?.state {
-        VolumeState::Ready(filesystem) => Ok(filesystem),
-        VolumeState::Locked(_) => bail!("Encrypted APFS volumes are not supported"),
-        VolumeState::Failed(error) => Err(error).context("Read APFS volume"),
-        _ => bail!("Unsupported APFS volume state"),
-    }
+    volumes
+        .into_iter()
+        .enumerate()
+        .map(|(index, volume)| {
+            let number = index + 1;
+            let filesystem = match volume.state {
+                VolumeState::Ready(filesystem) => filesystem,
+                VolumeState::Locked(_) => bail!(
+                    "APFS volume {number} is encrypted; filesystem encryption is not supported"
+                ),
+                VolumeState::Failed(error) => {
+                    return Err(error).with_context(|| format!("Read APFS volume {number}"));
+                }
+                _ => bail!("Unsupported APFS volume {number} state"),
+            };
+            Ok(ImageVolume {
+                name: volume.name,
+                filesystem,
+            })
+        })
+        .collect()
 }
 
 pub(super) struct DmgArchive {
-    filesystem: Arc<dyn FileSystem>,
-    nodes: Vec<NodeId>,
+    filesystems: Vec<ImageVolume>,
+    nodes: Vec<(usize, NodeId)>,
     pub(super) entries: Vec<Entry>,
     pub(super) format: Format,
     pub(super) encrypted: bool,
@@ -194,29 +217,79 @@ impl DmgArchive {
     }
 
     pub(super) fn from_disk(disk: Arc<dyn BlockSource>, format: Format) -> Result<Self> {
-        let filesystem = open_filesystem(disk)?;
+        let filesystems = open_filesystems(disk)?;
         let mut result = Self {
-            filesystem,
+            filesystems,
             nodes: Vec::new(),
             entries: Vec::new(),
             format,
             encrypted: false,
         };
-        result.catalogue()?;
+        let mut path_bytes = 0usize;
+        let mut total = 0u64;
+        for index in 0..result.filesystems.len() {
+            result.catalogue(index, &mut path_bytes, &mut total)?;
+        }
         Ok(result)
     }
 
-    fn catalogue(&mut self) -> Result<()> {
-        let root = self.filesystem.root();
-        let mut pending: Vec<(NodeId, Option<usize>, usize)> = vec![(root, None, 0usize)];
+    pub(super) fn volume_names(&self) -> Vec<String> {
+        if self.filesystems.len() > 1 {
+            self.filesystems
+                .iter()
+                .map(|volume| volume.name.clone())
+                .collect()
+        } else {
+            Vec::new()
+        }
+    }
+
+    pub(super) fn select_volume(&mut self, number: usize) -> Result<()> {
+        ensure!(
+            (1..=self.filesystems.len()).contains(&number),
+            "Apple image volume {number} does not exist"
+        );
+        let mut selected = Vec::new();
+        let mut nodes = Vec::new();
+        for (entry, node) in self.entries.drain(..).zip(self.nodes.drain(..)) {
+            if node.0 == number - 1 {
+                selected.push(entry);
+                nodes.push(node);
+            }
+        }
+        self.entries = selected;
+        self.nodes = nodes;
+        Ok(())
+    }
+
+    fn catalogue(&mut self, index: usize, path_bytes: &mut usize, total: &mut u64) -> Result<()> {
+        let filesystem = self.filesystems[index].filesystem.clone();
+        let root = filesystem.root();
+        let prefix = if self.filesystems.len() > 1 {
+            let entry_index = self.entries.len();
+            let name = format!("Volume {}", index + 1);
+            *path_bytes += name.len();
+            ensure!(
+                *path_bytes <= MAX_PATH_BYTES && entry_index < MAX_ENTRIES,
+                "DMG catalogue limit exceeded"
+            );
+            self.nodes.push((index, root));
+            self.entries.push(Entry {
+                name,
+                kind: EntryKind::Directory,
+                size: 0,
+                has_stream: false,
+            });
+            Some(entry_index)
+        } else {
+            None
+        };
+        let mut pending: Vec<(NodeId, Option<usize>, usize)> = vec![(root, prefix, 0usize)];
         let mut directories = HashSet::from([root]);
         let mut names = HashSet::new();
-        let mut path_bytes = 0usize;
-        let mut total = 0u64;
         let mut batch = DirBatch::with_capacity(64, 8192);
         while let Some((node, parent, depth)) = pending.pop() {
-            let mut stream = self
-                .filesystem
+            let mut stream = filesystem
                 .read_dir(node)
                 .context("Read Apple image directory")?;
             loop {
@@ -236,9 +309,9 @@ impl DmgArchive {
                         None => child.name.to_owned(),
                     };
                     safe_path(&name)?;
-                    path_bytes += name.len();
+                    *path_bytes += name.len();
                     ensure!(
-                        name.len() <= 4096 && path_bytes <= MAX_PATH_BYTES,
+                        name.len() <= 4096 && *path_bytes <= MAX_PATH_BYTES,
                         "DMG path limit exceeded"
                     );
                     ensure!(
@@ -267,11 +340,11 @@ impl DmgArchive {
                     } else {
                         0
                     };
-                    total = total
+                    *total = total
                         .checked_add(size)
                         .context("DMG output size overflow")?;
-                    ensure!(total <= 1 << 40, "DMG output exceeds 1 TiB preview limit");
-                    self.nodes.push(child.node);
+                    ensure!(*total <= 1 << 40, "DMG output exceeds 1 TiB preview limit");
+                    self.nodes.push((index, child.node));
                     self.entries.push(Entry {
                         name,
                         kind,
@@ -295,12 +368,12 @@ impl DmgArchive {
         &self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
-        for (&node, entry) in self.nodes.iter().zip(&self.entries) {
+        for (&(index, node), entry) in self.nodes.iter().zip(&self.entries) {
             if entry.kind != EntryKind::File {
                 visit(entry, &mut io::empty())?;
                 continue;
             }
-            let source = self
+            let source = self.filesystems[index]
                 .filesystem
                 .open(node, Stream::Data)
                 .with_context(|| format!("Read Apple image file {}", entry.name))?;
