@@ -73,7 +73,7 @@ Categories=Utility;Archiving;
 
     put(dolphin, f"""[Desktop Entry]
 Type=Service
-MimeType=application/zip;application/x-zip;application/x-7z-compressed;application/octet-stream;
+MimeType=application/zip;application/x-zip;application/x-7z-compressed;application/x-tar;application/gzip;application/x-compressed-tar;application/vnd.rar;application/x-rar;application/octet-stream;
 Actions=SevenOpen;SevenExtract;
 X-KDE-Submenu=Seven
 X-KDE-MaxNumberOfUrls=1

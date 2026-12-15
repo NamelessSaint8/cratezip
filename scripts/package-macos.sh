@@ -28,10 +28,22 @@ from xml.etree import ElementTree as ET
 path = sys.argv[1]
 tree = ET.parse(path)
 root = tree.getroot()
+if root.find("title") is None:
+    title = ET.Element("title")
+    title.text = "CrateZip"
+    root.insert(0, title)
 options = root.find("options")
 if options is None:
     options = ET.SubElement(root, "options")
 options.set("hostArchitectures", "arm64")
+domains = root.find("domains")
+if domains is None:
+    domains = ET.SubElement(root, "domains")
+domains.attrib.update(
+    enable_anywhere="true",
+    enable_currentUserHome="true",
+    enable_localSystem="true",
+)
 tree.write(path, encoding="utf-8", xml_declaration=True)
 DIST
 productbuild --distribution "$stage/Distribution" --package-path "$stage" "$stage/Seven.pkg"

@@ -3,7 +3,7 @@ Unicode true
 
 !define PRODUCT_ID "Software\Microsoft\Windows\CurrentVersion\Uninstall\SevenArchive"
 !define SHELL_ROOT "Software\Classes\*\shell"
-!define ARCHIVE_FILTER 'System.FileExtension:=".zip" OR System.FileExtension:=".7z" OR System.FileName:~"*.zip.???*" OR System.FileName:~"*.7z.???*"'
+!define ARCHIVE_FILTER 'System.FileExtension:=".zip" OR System.FileExtension:=".7z" OR System.FileExtension:=".tar" OR System.FileExtension:=".gz" OR System.FileExtension:=".tgz" OR System.FileExtension:=".rar" OR System.FileName:~"*.zip.???*" OR System.FileName:~"*.7z.???*"'
 
 Name "Seven"
 OutFile "${INSTALLER_OUT}"
