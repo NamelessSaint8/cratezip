@@ -5,6 +5,7 @@ cd "$root"
 out="${1:-$root/dist/Seven-iOS-Simulator.app}"
 mkdir -p "$out"
 sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+export IPHONEOS_DEPLOYMENT_TARGET=18.0
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target}"
 cargo rustc --locked --release --no-default-features --lib --target aarch64-apple-ios-sim --crate-type staticlib
 lib="$CARGO_TARGET_DIR/aarch64-apple-ios-sim/release/libseven_rust.a"
