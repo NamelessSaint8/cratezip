@@ -141,7 +141,11 @@ fn app() -> Element {
                         )));
                     }
                     Ok(archive) => {
-                        match background(move || crate::extract_here(&archive.path)).await {
+                        match background(move || {
+                            crate::extract_here_with_report(&archive.path, None)
+                        })
+                        .await
+                        {
                             Ok((output, count)) => {
                                 notice.set(Some(extracted_notice(&output, count)))
                             }
@@ -269,10 +273,10 @@ fn app() -> Element {
         let password = take_archive_password(&mut archive_password);
         match background(move || {
             if let Some(output) = destination {
-                let count = crate::extract_with_password(&path, &output, password.as_deref())?;
+                let count = crate::extract_with_report(&path, &output, password.as_deref())?;
                 Ok((output, count))
             } else {
-                crate::extract_here_with_password(&path, password.as_deref())
+                crate::extract_here_with_report(&path, password.as_deref())
             }
         })
         .await
@@ -725,8 +729,8 @@ async fn open_archive(path: PathBuf) -> Result<Opened> {
     .await
 }
 
-fn extracted_notice(path: &Path, count: usize) -> Notice {
-    Notice::Success(format!("Extracted {count} entries to {}", path.display()))
+fn extracted_notice(path: &Path, count: crate::ExtractionReport) -> Notice {
+    Notice::Success(format!("Extracted {count} to {}", path.display()))
 }
 
 fn take_archive_password(password: &mut Signal<String>) -> Option<Vec<u8>> {

@@ -20,7 +20,12 @@ pub unsafe extern "C" fn seven_ios_run(
         let pwd = (!pwd.is_empty()).then_some(pwd);
         let (a, b) = (Path::new(a), Path::new(b));
         let n = match mode {
-            0 => crate::extract_with_password(a, b, pwd)?,
+            0 => {
+                return Ok(format!(
+                    "Extracted {}",
+                    crate::extract_with_report(a, b, pwd)?
+                ));
+            }
             1 => {
                 let mut items = std::fs::read_dir(a)?
                     .map(|item| item.map(|e| e.path()))

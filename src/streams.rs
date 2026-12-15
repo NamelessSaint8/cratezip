@@ -38,6 +38,11 @@ impl Format {
             Self::Cpio => "cpio",
             Self::Cabinet => "cab",
             Self::Iso => "iso",
+            Self::Rpm => "rpm",
+            Self::Initramfs => "img",
+            Self::Debian => "deb",
+            Self::Squashfs => "squashfs",
+            Self::AppImage => "AppImage",
             Self::Gzip => "gz",
             Self::TarGzip => "tar.gz",
             Self::Bzip2 => "bz2",
@@ -100,7 +105,7 @@ pub(super) struct StreamArchive {
     name: String,
 }
 
-fn reader<'a>(format: Format, source: impl Read + 'a) -> Result<Box<dyn Read + 'a>> {
+pub(super) fn reader<'a>(format: Format, source: impl Read + 'a) -> Result<Box<dyn Read + 'a>> {
     Ok(match format {
         Format::Tar => Box::new(source),
         Format::Gzip | Format::TarGzip => Box::new(MultiGzDecoder::new(source)),
@@ -208,58 +213,65 @@ impl StreamArchive {
             io::copy(&mut decoded, &mut io::sink())?;
             return Ok(1);
         }
-        let mut tar = tar::Archive::new(decoded);
-        let mut count = 0;
-        for member in tar.entries()? {
-            let mut member = member.context("Read TAR entry")?;
-            let kind = match member.header().entry_type() {
-                tar::EntryType::Regular | tar::EntryType::Continuous => EntryKind::File,
-                tar::EntryType::Directory => EntryKind::Directory,
-                _ => EntryKind::Special,
-            };
-            let path = member.path_bytes();
-            let name = std::str::from_utf8(&path)
-                .context("TAR entry name is not UTF-8")?
-                .to_owned();
-            let entry = Entry {
-                name,
-                kind,
-                size: member.size(),
-                has_stream: kind == EntryKind::File,
-            };
-            let mut limited = (&mut member).take(entry.size);
-            visit(&entry, &mut limited)?;
-            io::copy(&mut limited, &mut io::sink())?;
-            ensure!(limited.limit() == 0, "Truncated TAR entry: {}", entry.name);
-            count += 1;
-        }
+        process_tar(decoded, visit)
+    }
+}
 
-        // tar-rs stops after the first end marker and also accepts early EOF.
-        // Require the second marker and consume the whole stream (including its
-        // CRC/trailer). Never publish a partially verified compressed TAR.
-        decoded = tar.into_inner();
-        let mut block = [0; 512];
-        decoded
-            .read_exact(&mut block)
-            .context("Missing TAR end marker")?;
-        ensure!(
-            block.iter().all(|&byte| byte == 0),
-            "Invalid TAR end marker"
-        );
-        loop {
-            match decoded.read(&mut block[..1])? {
-                0 => break,
-                _ => {
-                    decoded.read_exact(&mut block[1..])?;
-                    ensure!(
-                        block.iter().all(|&byte| byte == 0),
-                        "Unexpected data after TAR end marker"
-                    );
-                }
+pub(super) fn process_tar(
+    decoded: impl Read,
+    mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
+) -> Result<usize> {
+    let mut tar = tar::Archive::new(decoded);
+    let mut count = 0;
+    for member in tar.entries()? {
+        let mut member = member.context("Read TAR entry")?;
+        let kind = match member.header().entry_type() {
+            tar::EntryType::Regular | tar::EntryType::Continuous => EntryKind::File,
+            tar::EntryType::Directory => EntryKind::Directory,
+            _ => EntryKind::Special,
+        };
+        let path = member.path_bytes();
+        let name = std::str::from_utf8(&path)
+            .context("TAR entry name is not UTF-8")?
+            .to_owned();
+        let entry = Entry {
+            name,
+            kind,
+            size: member.size(),
+            has_stream: kind == EntryKind::File,
+        };
+        let mut limited = (&mut member).take(entry.size);
+        visit(&entry, &mut limited)?;
+        io::copy(&mut limited, &mut io::sink())?;
+        ensure!(limited.limit() == 0, "Truncated TAR entry: {}", entry.name);
+        count += 1;
+    }
+
+    // tar-rs stops after the first end marker and also accepts early EOF.
+    // Require the second marker and consume the whole stream (including its
+    // CRC/trailer). Never publish a partially verified compressed TAR.
+    let mut decoded = tar.into_inner();
+    let mut block = [0; 512];
+    decoded
+        .read_exact(&mut block)
+        .context("Missing TAR end marker")?;
+    ensure!(
+        block.iter().all(|&byte| byte == 0),
+        "Invalid TAR end marker"
+    );
+    loop {
+        match decoded.read(&mut block[..1])? {
+            0 => break,
+            _ => {
+                decoded.read_exact(&mut block[1..])?;
+                ensure!(
+                    block.iter().all(|&byte| byte == 0),
+                    "Unexpected data after TAR end marker"
+                );
             }
         }
-        Ok(count)
     }
+    Ok(count)
 }
 
 fn looks_like_tar(mut source: impl Read, allow_empty: bool) -> Result<bool> {

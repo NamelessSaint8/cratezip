@@ -23,7 +23,7 @@ See: .planning/PROJECT.md
 Phase: 1 of 8 (Compatibility Baseline)
 Plan: 01-01
 Status: Ready to execute
-Last activity: 2026-12-15 Eastern: Early Phase 3 implementation at user request. TAR, GZIP, BZIP2, XZ, LZIP and Zstandard read/write, compressed TAR variants, LZMA-Alone read, and RAR read were added. Native 7z/ZIP AES, numbered output, classic ZIP span read, and AR/CPIO/CAB/ISO readers added in a second pass. Synthetic macOS evidence is not phase acceptance.
+Last activity: 2026-12-15 Eastern: Early Phase 3 implementation at user request. TAR, GZIP, BZIP2, XZ, LZIP and Zstandard read/write, compressed TAR variants, LZMA-Alone read, and RAR read were added. Native 7z/ZIP AES, numbered output, classic ZIP span read, and AR/CPIO/CAB/ISO readers added in a second pass. Read-only Debian, RPM, initramfs, SquashFS and Type 2 AppImage added in a later pass. Synthetic macOS evidence is not phase acceptance.
 
 ## Blockers and Concerns
 

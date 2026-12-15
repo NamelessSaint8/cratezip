@@ -1,6 +1,6 @@
 [package]
 name = "seven-rust"
-version = "0.3.5"
+version = "0.3.6"
 edition = "2024"
 rust-version = "1.95"
 description = "Rust archive engine and Dioxus desktop file manager"
@@ -23,6 +23,7 @@ age = { version = "=0.13.0", default-features = false }
 anyhow = "1.0.105"
 bzip2 = "0.6.1"
 cab = "=0.6.0"
+backhand = { version = "=0.25.5", default-features = false, features = ["gzip", "xz-static", "xz", "zstd", "lz4"] }
 getrandom = "0.4"
 sevenz-rust2 = { version = "=0.28.0", default-features = false, features = ["aes256", "compress", "bzip2", "ppmd", "deflate", "zstd"] }
 flate2 = "1.1.11"

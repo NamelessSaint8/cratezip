@@ -2,14 +2,14 @@ case_id	category	capability	reference_scope	operations_to_check	status	phase
 FMT-001	Format	7z	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial: native AES read/write, hidden names and multipart verified on macOS	3
 FMT-002	Format	APFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-003	Format	APM	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
-FMT-004	Format	Ar	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: common/BSD/GNU read verified	5
+FMT-004	Format	Ar	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: common/BSD/GNU AR and nested Debian control/data read	5
 FMT-005	Format	Arj	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-006	Format	Base64	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-007	Format	COFF	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-008	Format	Cab	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: Store/MSZIP read verified; other methods unverified	5
 FMT-009	Format	Chm	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-010	Format	Compound	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
-FMT-011	Format	Cpio	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: newc and CRC read verified	5
+FMT-011	Format	Cpio	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: newc/CRC and raw/GZIP/Zstandard initramfs read	5
 FMT-012	Format	CramFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-013	Format	Dmg	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-014	Format	ELF	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
@@ -34,12 +34,12 @@ FMT-032	Format	Ppmd	7zz 26.06 Mac ARM64	Document upstream read/extract/list beha
 FMT-033	Format	QCOW	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-034	Format	Rar	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: macOS CLI RAR3 compressed, solid, old-style volumes matched RARLab	3
 FMT-035	Format	Rar5	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: macOS CLI independently generated solid, encrypted headers/data, physical multipart	3
-FMT-036	Format	Rpm	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-036	Format	Rpm	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: ordinary RPM CPIO read; no signatures or large-file variant	5
 FMT-037	Format	SWF	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-038	Format	SWFc	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-039	Format	Sparse	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-040	Format	Split	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial	2
-FMT-041	Format	SquashFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-041	Format	SquashFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: little-endian v4 and Type 2 AppImage read	5
 FMT-042	Format	TE	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-043	Format	UEFIc	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-044	Format	UEFIf	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5

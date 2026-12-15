@@ -3,15 +3,19 @@ compile_error!("macOS builds require Apple Silicon (aarch64-apple-darwin).");
 
 mod ar_cpio;
 mod cabinet;
+mod debian;
 #[cfg(feature = "desktop")]
 pub mod desktop;
+mod initramfs;
 #[cfg(target_os = "ios")]
 mod ios_bridge;
 mod iso_image;
 pub mod pq;
 mod rar;
+mod rpm_archive;
 mod seven;
 mod split;
+mod squash_image;
 mod streams;
 mod zip_span;
 
@@ -36,6 +40,11 @@ pub enum Format {
     Cpio,
     Cabinet,
     Iso,
+    Rpm,
+    Initramfs,
+    Debian,
+    Squashfs,
+    AppImage,
     Gzip,
     TarGzip,
     Bzip2,
@@ -60,6 +69,11 @@ impl fmt::Display for Format {
             Self::Cpio => "CPIO",
             Self::Cabinet => "CAB",
             Self::Iso => "ISO9660",
+            Self::Rpm => "RPM",
+            Self::Initramfs => "CPIO / initramfs",
+            Self::Debian => "Debian package",
+            Self::Squashfs => "SquashFS",
+            Self::AppImage => "Type 2 AppImage",
             Self::Gzip => "GZIP",
             Self::TarGzip => "TAR.GZ",
             Self::Bzip2 => "BZIP2",
@@ -115,6 +129,10 @@ pub fn inspect_with_password(path: &Path, password: Option<&[u8]>) -> Result<Arc
         ),
         Archive::Basic(archive) => (archive.format, archive.inspect()?, false),
         Archive::Cabinet(archive) => (Format::Cabinet, std::mem::take(&mut archive.entries), false),
+        Archive::Debian(archive) => (Format::Debian, archive.inspect()?, false),
+        Archive::Squash(archive) => (archive.format, std::mem::take(&mut archive.entries), false),
+        Archive::Rpm(archive) => (Format::Rpm, archive.inspect()?, false),
+        Archive::Initramfs(archive) => (Format::Initramfs, archive.inspect()?, false),
         Archive::Iso(archive) => (Format::Iso, std::mem::take(&mut archive.entries), false),
         Archive::Zip(_, entries, protected) => (Format::Zip, std::mem::take(entries), *protected),
         Archive::Stream(stream) => (stream.format, stream.inspect()?, false),
@@ -166,6 +184,26 @@ pub fn suggested_destination(path: &Path) -> Result<PathBuf> {
     unreachable!()
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct ExtractionReport {
+    pub entries: usize,
+    pub skipped_special: usize,
+}
+
+impl fmt::Display for ExtractionReport {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} entries", self.entries)?;
+        if self.skipped_special > 0 {
+            write!(
+                f,
+                " ({} links or special files skipped)",
+                self.skipped_special
+            )?;
+        }
+        Ok(())
+    }
+}
+
 pub fn extract(path: &Path, destination: &Path) -> Result<usize> {
     extract_with_password(path, destination, None)
 }
@@ -176,6 +214,14 @@ pub fn extract_with_password(
     destination: &Path,
     password: Option<&[u8]>,
 ) -> Result<usize> {
+    Ok(extract_with_report(path, destination, password)?.entries)
+}
+
+pub fn extract_with_report(
+    path: &Path,
+    destination: &Path,
+    password: Option<&[u8]>,
+) -> Result<ExtractionReport> {
     require_new_path(destination)?;
     let (staging, count) = stage_extraction(path, parent_dir(destination), password)?;
     publish_directory(staging.path(), destination)
@@ -194,6 +240,14 @@ pub fn extract_here_with_password(
     path: &Path,
     password: Option<&[u8]>,
 ) -> Result<(PathBuf, usize)> {
+    let (destination, report) = extract_here_with_report(path, password)?;
+    Ok((destination, report.entries))
+}
+
+pub fn extract_here_with_report(
+    path: &Path,
+    password: Option<&[u8]>,
+) -> Result<(PathBuf, ExtractionReport)> {
     let (staging, count) = stage_extraction(path, parent_dir(path), password)?;
     loop {
         let destination = suggested_destination(path)?;
@@ -215,13 +269,18 @@ fn stage_extraction(
     path: &Path,
     parent: &Path,
     password: Option<&[u8]>,
-) -> Result<(tempfile::TempDir, usize)> {
+) -> Result<(tempfile::TempDir, ExtractionReport)> {
     let (mut archive, _, _) = Archive::open(path, password)?;
     // Nothing is written to the final destination until all entries have passed validation.
     let staging = tempfile::Builder::new()
         .prefix(".seven-extract-")
         .tempdir_in(parent)
         .with_context(|| format!("Prepare extraction in {}", parent.display()))?;
+    let skip_special = matches!(
+        archive,
+        Archive::Debian(_) | Archive::Rpm(_) | Archive::Initramfs(_) | Archive::Squash(_)
+    );
+    let mut skipped_special = 0;
     let mut seen = HashSet::new();
     let count = if let Archive::Rar(archive) = archive {
         archive.extract(password, |entry| {
@@ -229,6 +288,12 @@ fn stage_extraction(
         })?
     } else {
         archive.process(password, |entry, member| {
+            if skip_special && entry.kind == EntryKind::Special {
+                // Verify data if present, but never create the link or device.
+                io::copy(member, &mut io::sink())?;
+                skipped_special += 1;
+                return Ok(());
+            }
             if let Some(mut output) = open_staged_entry(staging.path(), &mut seen, entry)? {
                 let bytes = io::copy(member, &mut output)
                     .with_context(|| format!("Extract {}", entry.name))?;
@@ -244,7 +309,13 @@ fn stage_extraction(
             Ok(())
         })?
     };
-    Ok((staging, count))
+    Ok((
+        staging,
+        ExtractionReport {
+            entries: count - skipped_special,
+            skipped_special,
+        },
+    ))
 }
 
 fn open_staged_entry(
@@ -387,6 +458,10 @@ enum Archive {
     Basic(ar_cpio::Archive),
     Cabinet(cabinet::CabinetArchive),
     Iso(iso_image::IsoArchive),
+    Rpm(rpm_archive::RpmArchive),
+    Initramfs(initramfs::Initramfs),
+    Debian(debian::DebianArchive),
+    Squash(squash_image::SquashArchive),
     Stream(streams::StreamArchive),
     Rar(rar::RarArchive),
 }
@@ -404,9 +479,29 @@ impl Archive {
             .read_exact(&mut magic)
             .context("Archive is empty or incomplete")?;
         source.seek(SeekFrom::Start(0))?;
+        if initramfs::Initramfs::detects(&mut source, &magic, path)? {
+            return Ok((
+                Self::Initramfs(initramfs::Initramfs::open(source)),
+                count,
+                length,
+            ));
+        }
+        if magic.starts_with(b"hsqs") || magic.starts_with(b"\x7fELF") {
+            if let Some((format, offset)) = squash_image::SquashArchive::probe(&mut source)? {
+                return Ok((
+                    Self::Squash(squash_image::SquashArchive::open(source, format, offset)?),
+                    count,
+                    length,
+                ));
+            }
+        }
         let archive = match &magic {
             seven::MAGIC => Self::Seven(SevenArchive::open(source, password)?),
             [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] => Self::open_zip(Box::new(source))?,
+            [0xed, 0xab, 0xee, 0xdb, ..] => Self::Rpm(rpm_archive::RpmArchive::open(source)?),
+            b"!<arch" if debian::is_debian(&mut source)? => {
+                Self::Debian(debian::DebianArchive::open(source))
+            }
             b"!<arch" => Self::Basic(ar_cpio::Archive::open(source, Format::Ar)),
             b"070701" | b"070702" => Self::Basic(ar_cpio::Archive::open(source, Format::Cpio)),
             [b'M', b'S', b'C', b'F', ..] => Self::Cabinet(cabinet::CabinetArchive::open(source)?),
@@ -469,6 +564,25 @@ impl Archive {
             }
             Self::Iso(archive) => {
                 ensure!(password.is_none(), "ISO9660 does not use passwords");
+                archive.process(visit)
+            }
+            Self::Rpm(archive) => {
+                ensure!(password.is_none(), "RPM does not use passwords");
+                archive.process(visit)
+            }
+            Self::Initramfs(archive) => {
+                ensure!(password.is_none(), "Initramfs does not use passwords");
+                archive.process(visit)
+            }
+            Self::Debian(archive) => {
+                ensure!(password.is_none(), "Debian packages do not use passwords");
+                archive.process(visit)
+            }
+            Self::Squash(archive) => {
+                ensure!(
+                    password.is_none(),
+                    "SquashFS and AppImage do not use passwords"
+                );
                 archive.process(visit)
             }
             Self::Zip(archive, entries, _) => {

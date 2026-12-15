@@ -42,6 +42,10 @@ Build packages on each target OS. The [desktop package workflow](.github/workflo
 | Legacy LZMA-Alone (`.lzma`) | Yes | Yes | No |
 | RAR / RAR5 | Yes, including password protection and recognized volume sets | Regular files and directories | No |
 | AR and CPIO | Common/BSD/GNU AR; newc/CRC CPIO | Regular files and directories | No |
+| Debian `.deb` | Inner metadata and payload, under `control/` and `data/` | Regular files and directories | No |
+| RPM | Ordinary newc/CRC payload, including GZIP, XZ, Zstandard and BZIP2 | Regular files and directories | No |
+| Initramfs / compressed CPIO | newc/CRC with trailers, raw/GZIP/Zstandard segments, including mixed members | Regular files and directories | No |
+| SquashFS / Type 2 AppImage | Little-endian SquashFS 4.0 (up to 256 directories in preview); AppImage filesystem only | Regular files and directories | No |
 | CAB | Stored and MSZIP verified; LZX decoder available | Regular files | No |
 | ISO9660 | Primary ISO9660 directory tree | Regular files and directories | No |
 | Classic spanned ZIP | Non-ZIP64 `.z01` / `.zip` sets | Yes | No |
@@ -61,6 +65,13 @@ Keep native RAR volumes together and open any recognized `.partN.rar` or legacy
 `.7z.001`, and the app can open any part. Creating a new numbered set puts all
 parts in a new folder; it never reports a partial set as published. Splitting
 temporarily requires space for the original archive and its parts.
+
+Linux package and image readers never mount filesystems, install packages, or
+run maintainer scripts, AppImage launchers, or other payloads. Extraction reports
+links and special files it skipped. RPM/DEB structural and payload checks do not
+authenticate signatures. Initramfs extracts file contents, not boot semantics;
+it does not replay duplicate file overlays. Multi-disk VM images and Linux
+filesystems such as ext4/QCOW2 remain separate work.
 
 Explicit limits: no spanned ZIP64, classic ZIP span creation, native CAB spanning
 or Quantum, thin AR, older CPIO variants, Joliet/UDF, DMG or Apple sparse images

@@ -108,12 +108,12 @@ fn run() -> Result<()> {
             seven_rust::test_with_password(&path, password)?
         ),
         ("extract" | "extract-here", []) => {
-            let (destination, count) = seven_rust::extract_here_with_password(&path, password)?;
-            println!("Extracted {count} entries to {}", destination.display());
+            let (destination, count) = seven_rust::extract_here_with_report(&path, password)?;
+            println!("Extracted {count} to {}", destination.display());
         }
         ("extract", [destination]) => {
-            let count = seven_rust::extract_with_password(&path, destination, password)?;
-            println!("Extracted {count} entries to {}", destination.display());
+            let count = seven_rust::extract_with_report(&path, destination, password)?;
+            println!("Extracted {count} to {}", destination.display());
         }
         ("create-split", [name, bytes, sources @ ..]) if !sources.is_empty() => {
             let encryption = password.map_or(seven_rust::CreateEncryption::None, |password| {

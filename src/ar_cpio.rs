@@ -210,7 +210,7 @@ fn ar(
 }
 
 struct Checksum<'a> {
-    input: &'a mut ArchiveSource,
+    input: &'a mut dyn Read,
     sum: u32,
     enabled: bool,
 }
@@ -227,14 +227,32 @@ impl Read for Checksum<'_> {
     }
 }
 
-fn align(input: &mut ArchiveSource, bytes: u64) -> Result<()> {
+fn align(input: &mut dyn Read, bytes: u64) -> Result<()> {
     let mut pad = [0; 3];
     input.read_exact(&mut pad[..((4 - bytes % 4) % 4) as usize])?;
     Ok(())
 }
 
-fn cpio(
-    input: &mut ArchiveSource,
+pub(super) fn cpio(
+    input: &mut dyn Read,
+    visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
+) -> Result<usize> {
+    let count = cpio_member(input, visit)?;
+    let mut padding = [0; 4096];
+    loop {
+        let n = input.read(&mut padding)?;
+        if n == 0 {
+            return Ok(count);
+        }
+        ensure!(
+            padding[..n].iter().all(|&byte| byte == 0),
+            "Unexpected data after the CPIO trailer"
+        );
+    }
+}
+
+pub(super) fn cpio_member(
+    input: &mut dyn Read,
     visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
 ) -> Result<usize> {
     let mut entries = 0;
@@ -268,17 +286,7 @@ fn cpio(
         align(input, 110 + length)?;
         if name == b"TRAILER!!!" {
             ensure!(size == 0 && expected_sum == 0, "Invalid CPIO trailer");
-            let mut padding = [0; 4096];
-            loop {
-                let n = input.read(&mut padding)?;
-                if n == 0 {
-                    return Ok(entries);
-                }
-                ensure!(
-                    padding[..n].iter().all(|&byte| byte == 0),
-                    "Unexpected data after the CPIO trailer"
-                );
-            }
+            return Ok(entries);
         }
         // newc represents hard-link groups through inode identity and may place
         // bytes only in the last member. Do not silently extract empty aliases.
