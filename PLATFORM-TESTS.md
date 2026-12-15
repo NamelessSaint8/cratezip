@@ -63,3 +63,9 @@ ZIP reading and age protection are separate from native password-encrypted
 - Windows x64 and ARM64 CLI and sparse integration test executables cross-built.
   Native Windows execution, junction and hard-link tests on NTFS, and the
   desktop volume/bundle pickers were not verified. The package was not installed.
+- Wine 10 on emulated Linux amd64 ran the Windows x64 CLI and extracted both
+  HFS+ and APFS sparse bundles byte-for-byte. Five Windows integration tests
+  passed, including refusal of hard-linked members. Wine could not create the
+  synthetic NTFS junction, so that check did not reach CrateZip. This is not
+  native Windows proof. Wine 8 did not start the Rust binary due to a missing
+  `bcryptprimitives.dll`.
