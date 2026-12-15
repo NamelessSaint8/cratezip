@@ -55,7 +55,8 @@ ZIP reading and age protection are separate from native password-encrypted
 
 ## 0.3.9 multi-volume APFS and Windows sparse bundles
 
-- Both macOS builds passed 52 tests. A two-volume Apple APFS DMG exposes each
+- Both macOS builds and the Linux ARM64 CLI each passed 52 tests. A two-volume
+  Apple APFS DMG exposes each
   volume by its display name and extracts into separate numbered folders. 7-Zip
   returned identical bytes for the same-named test file in each volume. The exact
   packaged Apple Silicon CLI selected one volume and left the other out.
