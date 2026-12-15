@@ -16,7 +16,9 @@ pub fn digest(bytes: &[u8]) -> String {
 }
 
 pub fn file_hash(path: &Path) -> String {
-    digest(&fs::read(path).unwrap())
+    let mut hash = Sha256::new();
+    std::io::copy(&mut fs::File::open(path).unwrap(), &mut hash).unwrap();
+    format!("{:x}", hash.finalize())
 }
 
 pub fn payload(len: usize) -> Vec<u8> {

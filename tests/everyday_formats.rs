@@ -9,37 +9,6 @@ use support::*;
 
 const RAR_PASSWORD: &str = "SYNTHETIC";
 
-fn manifest(root: &Path) -> String {
-    fn entries(root: &Path, dir: &Path, rows: &mut Vec<String>) {
-        for entry in fs::read_dir(dir).unwrap() {
-            let entry = entry.unwrap();
-            let path = entry.path();
-            let name = path
-                .strip_prefix(root)
-                .unwrap()
-                .to_str()
-                .unwrap()
-                .replace('\\', "/");
-            let kind = entry.file_type().unwrap();
-            if kind.is_dir() {
-                rows.push(format!("{name}\tdirectory"));
-                entries(root, &path, rows);
-            } else {
-                assert!(kind.is_file());
-                rows.push(format!(
-                    "{name}\tfile\t{}\t{}",
-                    entry.metadata().unwrap().len(),
-                    file_hash(&path)
-                ));
-            }
-        }
-    }
-    let mut rows = Vec::new();
-    entries(root, root, &mut rows);
-    rows.sort();
-    rows.join("\n")
-}
-
 fn expect_case(root: &Path, archive: &str, output: &str, expected: &str, password: Option<&str>) {
     let invoke = |operation, rest: &[&str]| {
         let mut args = vec![operation];

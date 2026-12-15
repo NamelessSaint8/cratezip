@@ -23,9 +23,9 @@ The installer adds file-manager actions for opening and extracting archives. mac
 
 | Platform | Portable | Installer and context menu |
 | --- | --- | --- |
-| macOS | Unzip and open `CrateZip.app` | Install the `.pkg` to `/Applications`, then right-click in Finder and look under **Services**. If the services are missing after installation, run `/System/Library/CoreServices/pbs` to refresh the list, then check **Keyboard → Keyboard Shortcuts → Services** in System Settings. |
+| macOS | Unzip and open `CrateZip.app` | Install the `.pkg` for your user in `~/Applications` or for all users in `/Applications`. Right-click in Finder and look under **Services**. If the services are missing after installation, run `/System/Library/CoreServices/pbs` to refresh the list, then check **Keyboard → Keyboard Shortcuts → Services** in System Settings. |
 | Windows | Unzip and open `seven-gui.exe` | Run the setup executable. On Windows 11, Explorer may show the actions under **Show more options**. The installer and uninstaller operate for the current user. |
-| Linux | Unpack and run `bin/seven-gui` | Unpack the installer and run `./install.py` with Python 3. Look for **Seven** in Dolphin and **Scripts** in Nautilus. The installer prints the uninstall command. |
+| Linux | Unpack and run `bin/seven-gui` | Unpack the installer and run `./install.py` with Python 3. Look for **Seven** in Dolphin and **Scripts** in Nautilus. The native picker uses the desktop’s XDG portal backend. The installer prints the uninstall command. |
 
 Build packages on each target OS. The [test workflow](.github/workflows/tests.yml) is separate from local package builds. The package workflow is manual while public binary-distribution notices and native acceptance are being finished.
 
@@ -127,6 +127,19 @@ cargo test --locked
 The 7z engine uses [sevenz-rust2](https://docs.rs/sevenz-rust2/0.28.0/sevenz_rust2/); ZIP uses the Rust `zip` crate. Neither requires an external archive utility at runtime.
 
 For an independent synthetic comparison on macOS/Linux with the reference codec tools installed, run `./scripts/test-codec-interoperability.sh`. See [7-Zip parity and release gates](PARITY.md) for what remains unimplemented or unverified.
+
+### Test an installed or portable release
+
+Generate a synthetic corpus in a new directory with Python 3 and the 7-Zip CLI. The replay checks the release executable against expected file listings and SHA-256 hashes. It also checks missing and wrong passwords, extraction from part `.002`, and preservation of an occupied destination.
+
+```sh
+python3 scripts/generate-cutover-fixture.py /tmp/cratezip-corpus --seven-zip 7zz
+CRATEZIP_CUTOVER_FIXTURES=/tmp/cratezip-corpus \
+CRATEZIP_CUTOVER_CLI=/absolute/path/to/seven-rust \
+cargo test --locked --test desktop_cutover installed_archive_replay -- --ignored --exact --nocapture
+```
+
+You can copy the corpus to another machine and rerun the test against its release executable. On Windows, set the two environment variables in PowerShell with `$env:` and point `CRATEZIP_CUTOVER_CLI` at `seven-rust.exe`. Use `--mib` to size the protected split fixture, which defaults to 256 MiB. The replay needs no reference tools on the test machine.
 
 ## Post-quantum encryption
 
