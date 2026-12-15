@@ -13,12 +13,14 @@ const HELP: &str = "Seven
   seven-rust list <archive>
   seven-rust test <archive>
   seven-rust extract <archive> [new-folder]
-  seven-rust create <archive.7z|archive.zip> <file-or-folder>...
+  seven-rust create <new-archive> <file-or-folder>...
+  Output: .7z, .zip, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, .tar.zst.
+  Standalone .gz, .bz2, .xz, .lz and .zst accept one file.
   seven-rust pq-keygen <new-identity-file>
   seven-rust pq-seal <archive> <age-pq-recipient> <new-output.age>
   seven-rust pq-open <input.age> <identity-file> <new-output-archive>
-  For protected ZIP: add --password-stdin before the archive path on test, extract,
-  or extract-here; provide the password on one line through a pipe.";
+  For protected ZIP or RAR: add --password-stdin before the archive path on
+  list, test, extract or extract-here; provide the password on one line through a pipe.";
 
 fn main() {
     if let Err(error) = run() {
@@ -46,7 +48,7 @@ fn run() -> Result<()> {
         return Ok(());
     }
     let mut next = args.next();
-    let password = if matches!(command, "test" | "extract" | "extract-here")
+    let password = if matches!(command, "list" | "test" | "extract" | "extract-here")
         && next.as_deref() == Some(std::ffi::OsStr::new("--password-stdin"))
     {
         next = args.next();
@@ -75,7 +77,7 @@ fn run() -> Result<()> {
         ("pq-open", [identity, output]) => seven_rust::pq::open(&path, output, identity)?,
 
         ("list", []) => {
-            let info = seven_rust::inspect(&path)?;
+            let info = seven_rust::inspect_with_password(&path, password)?;
             println!(
                 "{} · {} volume(s) · {} packed bytes",
                 info.format, info.volumes, info.packed_size

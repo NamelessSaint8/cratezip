@@ -125,6 +125,20 @@ pub(crate) fn one_archive_selection(mut paths: Vec<PathBuf>) -> Result<PathBuf> 
         .first()
         .context("Choose an archive or its numbered parts")?;
     if paths.len() > 1 {
+        let rar_group = |path: &Path| {
+            let (base, _, digits) = super::rar::part_name(path.file_name()?.to_str()?)?;
+            (digits.parse::<usize>().ok()? > 0).then(|| base.to_owned())
+        };
+        if let Some(base) = rar_group(first) {
+            ensure!(
+                paths
+                    .iter()
+                    .all(|path| parent_dir(path) == parent_dir(first)
+                        && rar_group(path).as_deref() == Some(&base)),
+                "Choose RAR parts from one archive in one folder"
+            );
+            return Ok(paths.remove(0));
+        }
         let base = first
             .file_name()
             .and_then(|name| numbered_name(name.to_str()?))
@@ -181,10 +195,27 @@ fn volume_index(suffix: &str) -> Option<usize> {
     }
 }
 
-pub(crate) fn archive_stem(path: &Path) -> String {
+pub(crate) fn archive_base(path: &Path) -> String {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let base = numbered_name(&name).map_or(name.as_ref(), |(base, _)| base);
-    let stem = Path::new(base).file_stem().and_then(|part| part.to_str());
+    base.to_owned()
+}
+
+pub(crate) fn archive_stem(path: &Path) -> String {
+    let base = archive_base(path);
+    if let Some((stem, _, _)) = super::rar::part_name(&base) {
+        return stem.to_owned();
+    }
+    let lower = base.to_ascii_lowercase();
+    let compound = [".tar.gz", ".tar.bz2", ".tar.xz", ".tar.lz", ".tar.zst"];
+    let stem = compound
+        .iter()
+        .find_map(|suffix| {
+            lower
+                .ends_with(suffix)
+                .then(|| &base[..base.len() - suffix.len()])
+        })
+        .or_else(|| Path::new(&base).file_stem().and_then(|part| part.to_str()));
     stem.filter(|stem| !stem.is_empty() && *stem != "." && *stem != "..")
         .unwrap_or("archive")
         .to_owned()

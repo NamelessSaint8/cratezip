@@ -16,14 +16,14 @@ progress:
 See: .planning/PROJECT.md
 
 **Core value:** Replace 7-Zip workflows without data loss or false success.
-**Current focus:** Establish the compatibility baseline before expanding archive backends.
+**Current focus:** Extend archive backends and record operation-specific evidence without closing unverified parity gates.
 
 ## Current Position
 
 Phase: 1 of 8 (Compatibility Baseline)
 Plan: 01-01
 Status: Ready to execute
-Last activity: 2026-12-14 Eastern — Brownfield roadmap, requirement mapping and phase 01-01 drafted; no feature implementation for this planning request.
+Last activity: 2026-12-15 Eastern: Early Phase 3 implementation at user request. TAR, GZIP, BZIP2, XZ, LZIP and Zstandard read/write, compressed TAR variants, LZMA-Alone read, and RAR read were added. Synthetic macOS CLI evidence is not phase acceptance.
 
 ## Blockers and Concerns
 
@@ -35,4 +35,4 @@ Last activity: 2026-12-14 Eastern — Brownfield roadmap, requirement mapping an
 
 ## Next Action
 
-Execute the verified GSD Phase 1 plan, then discuss/plan Phase 2 against the exact scoped evidence. Do not publish or commit as a side effect of plan execution.
+Complete the independent upstream/Windows baseline. Separately verify Phase 3 variants and platform workflows, implement AR/CPIO and CAB, and resume native AES 7z and split-write gaps. Do not publish before release approval.

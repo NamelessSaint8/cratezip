@@ -32,8 +32,8 @@ FMT-030	Format	Nsis	7zz 26.06 Mac ARM64	Document upstream read/extract/list beha
 FMT-031	Format	PE	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-032	Format	Ppmd	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-033	Format	QCOW	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
-FMT-034	Format	Rar	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	3
-FMT-035	Format	Rar5	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	3
+FMT-034	Format	Rar	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: macOS CLI RAR3 compressed, solid, old-style volumes matched RARLab	3
+FMT-035	Format	Rar5	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: macOS CLI independently generated solid, encrypted headers/data, physical multipart	3
 FMT-036	Format	Rpm	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-037	Format	SWF	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-038	Format	SWFc	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
@@ -50,15 +50,15 @@ FMT-048	Format	VHDX	7zz 26.06 Mac ARM64	Document upstream read/extract/list beha
 FMT-049	Format	VMDK	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-050	Format	Xar	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-051	Format	Z	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
-FMT-052	Format	bzip2	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	3
-FMT-053	Format	gzip	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	3
-FMT-054	Format	lzma	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-052	Format	bzip2	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial: macOS roundtrip and independent decoder/encoder	3
+FMT-053	Format	gzip	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial: macOS roundtrip and independent decoder/encoder	3
+FMT-054	Format	lzma	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: macOS CLI synthetic LZMA-Alone read	5
 FMT-055	Format	lzma86	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
-FMT-056	Format	tar	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	3
+FMT-056	Format	tar	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial: macOS roundtrip and independent decoder/encoder	3
 FMT-057	Format	wim	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	5
-FMT-058	Format	xz	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	3
+FMT-058	Format	xz	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial: macOS roundtrip and independent decoder/encoder	3
 FMT-059	Format	zip	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial	3
-FMT-060	Format	zstd	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-060	Format	zstd	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: macOS roundtrip and independent decoder/encoder	5
 FMT-061	Format	Hash	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	5
 CODEC-001	CODEC	303011B	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
 CODEC-002	CODEC	BCJ	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5

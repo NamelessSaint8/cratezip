@@ -6,8 +6,10 @@ pub mod desktop;
 #[cfg(target_os = "ios")]
 mod ios_bridge;
 pub mod pq;
+mod rar;
 mod seven;
 mod split;
+mod streams;
 
 use anyhow::{Context, Result, bail, ensure};
 use seven::SevenArchive;
@@ -24,6 +26,19 @@ use zip::{CompressionMethod, ZipArchive, ZipReadOptions, ZipWriter};
 pub enum Format {
     SevenZip,
     Zip,
+    Tar,
+    Rar,
+    Gzip,
+    TarGzip,
+    Bzip2,
+    TarBzip2,
+    Xz,
+    TarXz,
+    Lzip,
+    TarLzip,
+    Zstd,
+    TarZstd,
+    Lzma,
 }
 
 impl fmt::Display for Format {
@@ -31,6 +46,19 @@ impl fmt::Display for Format {
         f.write_str(match self {
             Self::SevenZip => "7z",
             Self::Zip => "ZIP",
+            Self::Tar => "TAR",
+            Self::Rar => "RAR",
+            Self::Gzip => "GZIP",
+            Self::TarGzip => "TAR.GZ",
+            Self::Bzip2 => "BZIP2",
+            Self::TarBzip2 => "TAR.BZ2",
+            Self::Xz => "XZ",
+            Self::TarXz => "TAR.XZ",
+            Self::Lzip => "LZIP",
+            Self::TarLzip => "TAR.LZ",
+            Self::Zstd => "Zstandard",
+            Self::TarZstd => "TAR.ZST",
+            Self::Lzma => "LZMA",
         })
     }
 }
@@ -59,10 +87,23 @@ pub struct ArchiveInfo {
 }
 
 pub fn inspect(path: &Path) -> Result<ArchiveInfo> {
-    let (archive, volumes, packed_size) = Archive::open(path)?;
-    let (format, entries, password_protected) = match archive {
-        Archive::Seven(archive) => (Format::SevenZip, archive.entries, false),
-        Archive::Zip(_, entries, protected) => (Format::Zip, entries, protected),
+    inspect_with_password(path, None)
+}
+
+pub fn inspect_with_password(path: &Path, password: Option<&[u8]>) -> Result<ArchiveInfo> {
+    let (mut archive, volumes, packed_size) = Archive::open(path)?;
+    if let Archive::Rar(archive) = archive {
+        return archive.inspect(password);
+    }
+    let (format, entries, password_protected) = match &mut archive {
+        Archive::Seven(archive) => (
+            Format::SevenZip,
+            std::mem::take(&mut archive.entries),
+            false,
+        ),
+        Archive::Zip(_, entries, protected) => (Format::Zip, std::mem::take(entries), *protected),
+        Archive::Stream(stream) => (stream.format, stream.inspect()?, false),
+        Archive::Rar(_) => unreachable!(),
     };
     Ok(ArchiveInfo {
         format,
@@ -80,6 +121,9 @@ pub fn test(path: &Path) -> Result<usize> {
 /// Verify all entries, optionally decrypting ZIP members.
 pub fn test_with_password(path: &Path, password: Option<&[u8]>) -> Result<usize> {
     let (mut archive, _, _) = Archive::open(path)?;
+    if let Archive::Rar(archive) = archive {
+        return archive.test(password);
+    }
     archive.process(password, |_, member| {
         io::copy(member, &mut io::sink())?;
         Ok(())
@@ -164,33 +208,17 @@ fn stage_extraction(
         .tempdir_in(parent)
         .with_context(|| format!("Prepare extraction in {}", parent.display()))?;
     let mut seen = HashSet::new();
-    let count = archive.process(password, |entry, member| {
-        let relative = safe_path(&entry.name)?;
-        ensure!(
-            !relative.as_os_str().is_empty() || entry.kind == EntryKind::Directory,
-            "Unsafe archive path: {:?}",
-            entry.name
-        );
-        ensure!(
-            seen.insert(relative.clone()),
-            "Duplicate archive entry: {}",
-            entry.name
-        );
-        let target = staging.path().join(relative);
-        match entry.kind {
-            EntryKind::Directory => fs::create_dir_all(target)?,
-            EntryKind::File => {
-                fs::create_dir_all(parent_dir(&target))?;
-                let output = OpenOptions::new()
-                    .write(true)
-                    .create_new(true)
-                    .open(&target)
-                    .with_context(|| format!("Create {}", entry.name))?;
-                let mut output = BufWriter::with_capacity(128 * 1024, output);
+    let count = if let Archive::Rar(archive) = archive {
+        archive.extract(password, |entry| {
+            open_staged_entry(staging.path(), &mut seen, entry)
+        })?
+    } else {
+        archive.process(password, |entry, member| {
+            if let Some(mut output) = open_staged_entry(staging.path(), &mut seen, entry)? {
                 let bytes = io::copy(member, &mut output)
                     .with_context(|| format!("Extract {}", entry.name))?;
                 ensure!(
-                    bytes == entry.size,
+                    entry.size == streams::STREAM_LENGTH || bytes == entry.size,
                     "Wrong extracted size for {}",
                     entry.name
                 );
@@ -198,11 +226,45 @@ fn stage_extraction(
                     .flush()
                     .with_context(|| format!("Finish writing {}", entry.name))?;
             }
-            EntryKind::Special => bail!("Cannot extract links or special files: {}", entry.name),
-        }
-        Ok(())
-    })?;
+            Ok(())
+        })?
+    };
     Ok((staging, count))
+}
+
+fn open_staged_entry(
+    staging: &Path,
+    seen: &mut HashSet<PathBuf>,
+    entry: &Entry,
+) -> Result<Option<BufWriter<File>>> {
+    let relative = safe_path(&entry.name)?;
+    ensure!(
+        !relative.as_os_str().is_empty() || entry.kind == EntryKind::Directory,
+        "Unsafe archive path: {:?}",
+        entry.name
+    );
+    ensure!(
+        seen.insert(relative.clone()),
+        "Duplicate archive entry: {}",
+        entry.name
+    );
+    let target = staging.join(relative);
+    match entry.kind {
+        EntryKind::Directory => {
+            fs::create_dir_all(target)?;
+            Ok(None)
+        }
+        EntryKind::File => {
+            fs::create_dir_all(parent_dir(&target))?;
+            let output = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&target)
+                .with_context(|| format!("Create {}", entry.name))?;
+            Ok(Some(BufWriter::with_capacity(128 * 1024, output)))
+        }
+        EntryKind::Special => bail!("Cannot extract links or special files: {}", entry.name),
+    }
 }
 
 #[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
@@ -304,6 +366,8 @@ fn safe_path(name: &str) -> Result<PathBuf> {
 enum Archive {
     Seven(SevenArchive<ArchiveSource>),
     Zip(ZipArchive<ArchiveSource>, Vec<Entry>, bool),
+    Stream(streams::StreamArchive),
+    Rar(rar::RarArchive),
 }
 
 impl Archive {
@@ -341,7 +405,8 @@ impl Archive {
                 }
                 Self::Zip(zip, entries, protected)
             }
-            _ => bail!("Unsupported archive signature. Choose a ZIP or 7z archive."),
+            b"Rar!\x1a\x07" => Self::Rar(rar::RarArchive::new(path, count)),
+            _ => Self::Stream(streams::StreamArchive::open(source, path, &magic)?),
         };
         Ok((archive, count, length))
     }
@@ -352,6 +417,14 @@ impl Archive {
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
         match self {
+            Self::Rar(_) => unreachable!(),
+            Self::Stream(stream) => {
+                ensure!(
+                    password.is_none(),
+                    "This archive format does not use passwords"
+                );
+                stream.process(visit)
+            }
             Self::Seven(archive) => {
                 ensure!(
                     password.is_none(),
@@ -390,14 +463,8 @@ struct InputEntry {
 pub fn create(paths: &[PathBuf], destination: &Path) -> Result<usize> {
     ensure!(!paths.is_empty(), "Choose at least one file or folder");
     require_new_path(destination)?;
-    let format = match destination
-        .extension()
-        .and_then(|extension| extension.to_str())
-    {
-        Some(extension) if extension.eq_ignore_ascii_case("zip") => Format::Zip,
-        Some(extension) if extension.eq_ignore_ascii_case("7z") => Format::SevenZip,
-        _ => bail!("Use a .7z or .zip extension for the new archive"),
-    };
+    let format = Format::from_output_path(destination)
+        .context("Choose a supported output extension: .7z, .zip, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, or .tar.zst")?;
 
     let mut entries = Vec::new();
     let mut roots = HashSet::new();
@@ -426,6 +493,7 @@ pub fn create(paths: &[PathBuf], destination: &Path) -> Result<usize> {
     match format {
         Format::SevenZip => seven::create(&entries, staged.as_file_mut())?,
         Format::Zip => create_zip(&entries, staged.as_file_mut())?,
+        other => streams::create(other, &entries, staged.as_file_mut())?,
     }
     staged.as_file().sync_all()?;
     staged

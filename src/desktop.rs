@@ -84,7 +84,7 @@ fn app() -> Element {
     let mut view = use_signal(|| View::Browse);
     let mut opened = use_signal(|| None::<Opened>);
     let mut filter = use_signal(String::new);
-    let mut zip_password = use_signal(String::new);
+    let mut archive_password = use_signal(String::new);
     let mut page = use_signal(|| 0usize);
     let mut busy = use_signal(|| None::<&'static str>);
     let mut notice = use_signal(|| None::<Notice>);
@@ -116,7 +116,7 @@ fn app() -> Element {
         notice.set(None);
         spawn(async move {
             view.set(View::Browse);
-            zip_password.set(String::new());
+            archive_password.set(String::new());
             match action {
                 ShellAction::Open(path) => match open_archive(path).await {
                     Ok(archive) => {
@@ -199,13 +199,39 @@ fn app() -> Element {
         }
         busy.set(None);
     };
+    let unlock_listing = move |_| async move {
+        let Some(path) = opened.read().as_ref().map(|archive| archive.path.clone()) else {
+            return;
+        };
+        let Some(password) = take_archive_password(&mut archive_password) else {
+            notice.set(Some(Notice::Error(
+                "Enter the archive password to list its contents.".into(),
+            )));
+            return;
+        };
+        busy.set(Some("Unlocking archive listing…"));
+        notice.set(None);
+        match background(move || {
+            let info = crate::inspect_with_password(&path, Some(&password))?;
+            Ok(Opened { path, info })
+        })
+        .await
+        {
+            Ok(archive) => {
+                opened.set(Some(archive));
+                page.set(0);
+            }
+            Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
+        }
+        busy.set(None);
+    };
     let test = move |_| async move {
         let Some(path) = opened.read().as_ref().map(|archive| archive.path.clone()) else {
             return;
         };
         busy.set(Some("Testing archive integrity…"));
         notice.set(None);
-        let password = take_zip_password(&mut zip_password);
+        let password = take_archive_password(&mut archive_password);
         match background(move || crate::test_with_password(&path, password.as_deref())).await {
             Ok(count) => notice.set(Some(Notice::Success(format!("Verified {count} entries")))),
             Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
@@ -235,7 +261,7 @@ fn app() -> Element {
         };
         busy.set(Some("Extracting archive…"));
         notice.set(None);
-        let password = take_zip_password(&mut zip_password);
+        let password = take_archive_password(&mut archive_password);
         match background(move || {
             if let Some(output) = destination {
                 let count = crate::extract_with_password(&path, &output, password.as_deref())?;
@@ -278,10 +304,8 @@ fn app() -> Element {
     };
     let create = move |_| async move {
         let items = sources.read().clone();
-        let extension = match format() {
-            Format::SevenZip => "7z",
-            Format::Zip => "zip",
-        };
+        let selected = format();
+        let extension = selected.extension();
         busy.set(Some("Choosing where to save the archive…"));
         let mut dialog = AsyncFileDialog::new()
             .set_title("Save new archive")
@@ -291,10 +315,7 @@ fn app() -> Element {
         }
         if let Some(file) = dialog.save_file().await {
             let mut path = file.path().to_owned();
-            if !path
-                .extension()
-                .is_some_and(|suffix| suffix.eq_ignore_ascii_case(extension))
-            {
+            if Format::from_output_path(&path) != Some(selected) {
                 path = path.with_added_extension(extension);
             }
             let label = path.display().to_string();
@@ -311,7 +332,7 @@ fn app() -> Element {
                     notice.set(Some(Notice::Success(format!(
                         "Archived {count} entries in {label}"
                     ))));
-                    zip_password.set(String::new());
+                    archive_password.set(String::new());
                     opened.set(Some(archive));
                     view.set(View::Browse);
                     filter.set(String::new());
@@ -386,7 +407,12 @@ fn app() -> Element {
                             div { class: "title-block",
                                 h1 { title: "{archive.path.display()}", "{file_name(&archive.path)}" }
                                 p {
-                                    "{archive.info.format} · {archive.info.entries.len()} entries · "
+                                    "{archive.info.format} · "
+                                    if archive.info.password_protected && archive.info.entries.is_empty() {
+                                        "Encrypted contents · "
+                                    } else {
+                                        "{archive.info.entries.len()} entries · "
+                                    }
                                     if archive.info.volumes == 1 { "1 volume" } else { "{archive.info.volumes} volumes" }
                                 }
                             }
@@ -399,12 +425,15 @@ fn app() -> Element {
                         }
                         if archive.info.password_protected {
                             label {
-                                "ZIP password "
+                                "Archive password "
                                 input { r#type: "password", autocomplete: "off", maxlength: "4096",
-                                    disabled: working, value: "{zip_password}",
-                                    oninput: move |event| zip_password.set(event.value()),
+                                    disabled: working, value: "{archive_password}",
+                                    oninput: move |event| archive_password.set(event.value()),
                                 }
                             }
+                        }
+                        if archive.info.password_protected && archive.info.entries.is_empty() {
+                            button { disabled: working, onclick: unlock_listing, "Show archive contents" }
                         }
                         {
                             let query = filter().trim().to_lowercase();
@@ -480,7 +509,7 @@ fn app() -> Element {
                         section { class: "pane empty",
                             div { class: "archive-icon", aria_hidden: "true", span {} }
                             h2 { "Open an archive" }
-                            p { "Choose a ZIP, a 7z, or any numbered part of a split archive." }
+                            p { "Choose an archive or any numbered part of a split archive." }
                             button { class: "primary", disabled: working, onclick: open, "Choose archive…" }
                         }
                     }
@@ -498,14 +527,18 @@ fn app() -> Element {
                     section { class: "pane", aria_label: "Archive sources",
                         div { class: "list-tools",
                             span { class: "muted", "{sources.read().len()} selected" }
-                            div { class: "segmented", role: "group", aria_label: "Archive format",
-                                button {
-                                    aria_pressed: format() == Format::SevenZip, disabled: working,
-                                    onclick: move |_| format.set(Format::SevenZip), "7z"
-                                }
-                                button {
-                                    aria_pressed: format() == Format::Zip, disabled: working,
-                                    onclick: move |_| format.set(Format::Zip), "ZIP"
+                            label {
+                                "Archive format "
+                                select { disabled: working, value: format().extension(),
+                                    onchange: move |event| {
+                                        if let Some(value) = Format::WRITABLE.iter()
+                                            .find(|candidate| candidate.extension() == event.value()) {
+                                            format.set(*value);
+                                        }
+                                    },
+                                    for option in Format::WRITABLE.iter().copied() {
+                                        option { value: option.extension(), "{option}" }
+                                    }
                                 }
                             }
                         }
@@ -580,7 +613,7 @@ fn extracted_notice(path: &Path, count: usize) -> Notice {
     Notice::Success(format!("Extracted {count} entries to {}", path.display()))
 }
 
-fn take_zip_password(password: &mut Signal<String>) -> Option<Vec<u8>> {
+fn take_archive_password(password: &mut Signal<String>) -> Option<Vec<u8>> {
     let value = std::mem::take(&mut *password.write());
     (!value.is_empty()).then(|| value.into_bytes())
 }

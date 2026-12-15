@@ -19,6 +19,9 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/classes" "$stage/dex" "$stage/lib/arm64-v8a" "$(dirname "$output")"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$toolchain/aarch64-linux-android26-clang"
+# Static liblzma and Zstandard use cc-rs, independently of Rust's linker.
+export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
+export AR_aarch64_linux_android="$toolchain/llvm-ar"
 cargo build --locked --release --no-default-features --target aarch64-linux-android --bin seven-rust
 install -m 755 "$targetdir/aarch64-linux-android/release/seven-rust" "$stage/lib/arm64-v8a/libseven_cli.so"
 javac --release 8 -cp "$platform" -d "$stage/classes" mobile/android/MainActivity.java
