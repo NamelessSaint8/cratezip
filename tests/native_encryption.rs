@@ -162,3 +162,201 @@ fn upstream_7zip_native_encryption_when_available() {
         randomish
     );
 }
+
+#[path = "support/phase2.rs"]
+mod phase2;
+
+#[test]
+#[ignore = "Requires pinned 7-Zip 26.06"]
+fn phase2_single_encryption_oracle() {
+    use phase2::*;
+
+    let tool = reference_tool();
+    cli_identity();
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let file = "synthetic.txt";
+    let directory = "synthetic-directory";
+    let content = b"Cross-tool protected archive fixture.\n";
+    fs::write(root.join(file), content).unwrap();
+    fs::create_dir(root.join(directory)).unwrap();
+    let mut receipt = String::new();
+    for (id, format, hidden, source, password) in [
+        ("7Z-PRIVATE", "7z", true, file, UNICODE_PASSWORD),
+        ("7Z-CONTENTS", "7z", false, file, UNICODE_PASSWORD),
+        ("7Z-DIRECTORY", "7z", true, directory, UNICODE_PASSWORD),
+        ("ZIP-AES-ASCII", "zip", false, file, ASCII_PASSWORD),
+        ("ZIP-AES-UNICODE", "zip", false, file, UNICODE_PASSWORD),
+    ] {
+        let password_arg = format!("-p{password}");
+        for upstream in [false, true] {
+            let producer = if upstream { "7zip" } else { "cratezip" };
+            let case = format!("ENC-{id}-{producer}");
+            let archive = format!("{case}.{format}");
+            let archive_path = root.join(&archive);
+            if upstream {
+                let format_arg = format!("-t{format}");
+                let mut args = vec!["a", &format_arg, &password_arg];
+                if format == "zip" {
+                    args.push("-mem=AES256");
+                } else if hidden {
+                    args.push("-mhe=on");
+                }
+                args.extend([&archive, source]);
+                let added = run(&tool, root, &args, None);
+                if id == "ZIP-AES-UNICODE" {
+                    assert_eq!(added.status.code(), Some(2), "{case}");
+                    assert!(!archive_path.exists(), "{case} produced an archive");
+                    receipt.push_str(&format!(
+                        "case_id={case} status=reference-rejected exit_status=2\n"
+                    ));
+                    continue;
+                }
+                pass(&added, &case);
+            } else {
+                let mut args = vec!["create", "--password-stdin"];
+                if hidden {
+                    args.push("--encrypt-names");
+                }
+                args.extend([&archive, source]);
+                pass(&cli(root, &args, Some(password)), &case);
+            }
+            let unchanged = file_hash(&archive_path);
+            let no_password = run(&tool, root, &["l", &archive], None);
+            assert_eq!(has_text(&no_password, source), !hidden, "{case}");
+            let unlocked = run(&tool, root, &["l", &password_arg, &archive], None);
+            pass(&unlocked, &case);
+            assert!(has_text(&unlocked, source), "{case}");
+            if upstream {
+                assert_eq!(
+                    has_text(&cli(root, &["list", &archive], None), source),
+                    !hidden
+                );
+                let listed = cli(
+                    root,
+                    &["list", "--password-stdin", &archive],
+                    Some(password),
+                );
+                pass(&listed, &case);
+                assert!(has_text(&listed, source), "{case}");
+            }
+            let output = format!("{case}-out");
+            if upstream {
+                pass(
+                    &cli(
+                        root,
+                        &["test", "--password-stdin", &archive],
+                        Some(password),
+                    ),
+                    &case,
+                );
+                pass(
+                    &cli(
+                        root,
+                        &["extract", "--password-stdin", &archive, &output],
+                        Some(password),
+                    ),
+                    &case,
+                );
+            } else {
+                let destination = format!("-o{output}");
+                let verified = run(&tool, root, &["t", &password_arg, &archive], None);
+                if cfg!(windows) && id == "ZIP-AES-UNICODE" {
+                    // The Windows reference rejects this password during AES ZIP decoding.
+                    assert_eq!(verified.status.code(), Some(2), "{case}");
+                    let failed = run(
+                        &tool,
+                        root,
+                        &["x", &password_arg, "-oreference-unicode-zip", &archive],
+                        None,
+                    );
+                    assert_eq!(failed.status.code(), Some(2), "{case}");
+                    pass(
+                        &cli(
+                            root,
+                            &["test", "--password-stdin", &archive],
+                            Some(password),
+                        ),
+                        &case,
+                    );
+                    pass(
+                        &cli(
+                            root,
+                            &["extract", "--password-stdin", &archive, &output],
+                            Some(password),
+                        ),
+                        &case,
+                    );
+                    assert_eq!(fs::read(root.join(&output).join(source)).unwrap(), content);
+                    assert_eq!(file_hash(&archive_path), unchanged);
+                    receipt.push_str(&format!(
+                        "case_id={case} status=reference-rejected reference_exit_status=2 cratezip_self_read=pass payload_sha256={}\n",
+                        digest(content),
+                    ));
+                    continue;
+                }
+                pass(&verified, &case);
+                pass(
+                    &run(
+                        &tool,
+                        root,
+                        &["x", &password_arg, &destination, &archive],
+                        None,
+                    ),
+                    &case,
+                );
+            }
+            let output_dir = root.join(&output);
+            assert_eq!(fs::read_dir(&output_dir).unwrap().count(), 1);
+            let output = output_dir.join(source);
+            let payload_hash = if source == directory {
+                assert!(output.is_dir());
+                assert_eq!(fs::read_dir(&output).unwrap().count(), 0);
+                digest(b"directory:synthetic-directory")
+            } else {
+                assert_eq!(fs::read(&output).unwrap(), content);
+                file_hash(&output)
+            };
+            assert_eq!(file_hash(&archive_path), unchanged);
+            assert_eq!(fs::read(root.join(file)).unwrap(), content);
+            receipt.push_str(&format!(
+                "case_id={case} status=pass exit_status=0 payload_sha256={payload_hash} archive_sha256={unchanged}\n"
+            ));
+        }
+    }
+
+    for (name, bytes) in [
+        (
+            "zipcrypto",
+            include_bytes!("fixtures/zipcrypto.zip").as_slice(),
+        ),
+        ("aes256", include_bytes!("fixtures/aes256.zip").as_slice()),
+    ] {
+        let archive = format!("{name}.zip");
+        fs::write(root.join(&archive), bytes).unwrap();
+        let result = format!("{name}-out");
+        pass(
+            &cli(
+                root,
+                &["test", "--password-stdin", &archive],
+                Some(LEGACY_PASSWORD),
+            ),
+            name,
+        );
+        pass(
+            &cli(
+                root,
+                &["extract", "--password-stdin", &archive, &result],
+                Some(LEGACY_PASSWORD),
+            ),
+            name,
+        );
+        let output = root.join(result).join("payload.txt");
+        assert_eq!(fs::read(&output).unwrap(), b"Seven encrypted ZIP fixture\n");
+        receipt.push_str(&format!(
+            "case_id=ENC-ZIP-FIXTURE-{name} status=pass exit_status=0 payload_sha256={}\n",
+            file_hash(&output)
+        ));
+    }
+    record(&receipt);
+}
