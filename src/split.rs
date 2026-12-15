@@ -139,6 +139,26 @@ pub(crate) fn one_archive_selection(mut paths: Vec<PathBuf>) -> Result<PathBuf> 
             );
             return Ok(paths.remove(0));
         }
+        let zip_group = |path: &Path| {
+            let (base, suffix) = path.file_name()?.to_str()?.rsplit_once('.')?;
+            let lower = suffix.to_ascii_lowercase();
+            let is_part = lower.strip_prefix('z').is_some_and(|digits| {
+                (2..=4).contains(&digits.len())
+                    && digits.bytes().all(|byte| byte.is_ascii_digit())
+                    && digits.parse::<u16>().is_ok_and(|part| part > 0)
+            });
+            (lower == "zip" || is_part).then(|| base.to_owned())
+        };
+        if let Some(base) = zip_group(first) {
+            ensure!(
+                paths
+                    .iter()
+                    .all(|path| parent_dir(path) == parent_dir(first)
+                        && zip_group(path).as_deref() == Some(&base)),
+                "Choose ZIP disks from one archive in one folder"
+            );
+            return Ok(paths.remove(0));
+        }
         let base = first
             .file_name()
             .and_then(|name| numbered_name(name.to_str()?))

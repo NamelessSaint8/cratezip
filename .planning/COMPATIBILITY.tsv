@@ -1,15 +1,15 @@
 case_id	category	capability	reference_scope	operations_to_check	status	phase
-FMT-001	Format	7z	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial	3
+FMT-001	Format	7z	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial: native AES read/write, hidden names and multipart verified on macOS	3
 FMT-002	Format	APFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-003	Format	APM	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
-FMT-004	Format	Ar	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-004	Format	Ar	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: common/BSD/GNU read verified	5
 FMT-005	Format	Arj	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-006	Format	Base64	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-007	Format	COFF	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
-FMT-008	Format	Cab	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-008	Format	Cab	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: Store/MSZIP read verified; other methods unverified	5
 FMT-009	Format	Chm	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-010	Format	Compound	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
-FMT-011	Format	Cpio	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-011	Format	Cpio	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: newc and CRC read verified	5
 FMT-012	Format	CramFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-013	Format	Dmg	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-014	Format	ELF	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
@@ -20,7 +20,7 @@ FMT-018	Format	GPT	7zz 26.06 Mac ARM64	Document upstream read/extract/list behav
 FMT-019	Format	HFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-020	Format	Hxs	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-021	Format	IHex	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
-FMT-022	Format	Iso	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-022	Format	Iso	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: primary ISO9660 read verified	5
 FMT-023	Format	LP	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-024	Format	Lzh	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
 FMT-025	Format	MBR	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
@@ -57,7 +57,7 @@ FMT-055	Format	lzma86	7zz 26.06 Mac ARM64	Document upstream read/extract/list be
 FMT-056	Format	tar	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial: macOS roundtrip and independent decoder/encoder	3
 FMT-057	Format	wim	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	5
 FMT-058	Format	xz	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial: macOS roundtrip and independent decoder/encoder	3
-FMT-059	Format	zip	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial	3
+FMT-059	Format	zip	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial: native WinZip AES, numbered writes and classic non-ZIP64 spans verified	3
 FMT-060	Format	zstd	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial: macOS roundtrip and independent decoder/encoder	5
 FMT-061	Format	Hash	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	5
 CODEC-001	CODEC	303011B	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5

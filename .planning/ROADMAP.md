@@ -72,6 +72,14 @@ Plans:
   3. Run the pinned complete matrix, including exit behavior and upgrade regression; no blanket 100% claim while a scoped row is open.
 **Plans**: TBD
 
+**Disk image sequence:** Implement read-only DMG inspection and file extraction
+without mounting. Start with ordinary, unencrypted UDIF/HFS+ fixtures generated
+by macOS; qualify codecs and APFS volumes separately. Do not advertise DMG when
+only raw partition payload export works. Treat the legacy Apple `.sparseimage`,
+banded `.sparsebundle`, Apple ASIF, and Android sparse images as separate
+formats. Start sparse-image work only with a concrete restore or inspection
+case and a synthetic fixture.
+
 ### Phase 6: Usable Mobile Archive Workflows
 **Goal**: Use device-native document providers instead of assuming desktop file access.
 **Depends on**: Phases 2 and 3

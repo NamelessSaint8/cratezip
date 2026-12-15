@@ -13,14 +13,16 @@ const HELP: &str = "Seven
   seven-rust list <archive>
   seven-rust test <archive>
   seven-rust extract <archive> [new-folder]
-  seven-rust create <new-archive> <file-or-folder>...
+  seven-rust create [--password-stdin [--encrypt-names]] <new-archive> <file-or-folder>...
+  seven-rust create-split [--password-stdin [--encrypt-names]] <new-volume-folder> <name.7z|name.zip> <bytes-per-volume> <file-or-folder>...
   Output: .7z, .zip, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, .tar.zst.
   Standalone .gz, .bz2, .xz, .lz and .zst accept one file.
   seven-rust pq-keygen <new-identity-file>
   seven-rust pq-seal <archive> <age-pq-recipient> <new-output.age>
   seven-rust pq-open <input.age> <identity-file> <new-output-archive>
-  For protected ZIP or RAR: add --password-stdin before the archive path on
-  list, test, extract or extract-here; provide the password on one line through a pipe.";
+  For protected ZIP, 7z or RAR: add --password-stdin before the archive path on
+  list, test, extract or extract-here; provide the password on one line through a pipe.
+  create supports WinZip AES-256 and 7z AES-256. Only 7z can encrypt names.";
 
 fn main() {
     if let Err(error) = run() {
@@ -48,8 +50,10 @@ fn run() -> Result<()> {
         return Ok(());
     }
     let mut next = args.next();
-    let password = if matches!(command, "list" | "test" | "extract" | "extract-here")
-        && next.as_deref() == Some(std::ffi::OsStr::new("--password-stdin"))
+    let password = if matches!(
+        command,
+        "list" | "test" | "extract" | "extract-here" | "create" | "create-split"
+    ) && next.as_deref() == Some(std::ffi::OsStr::new("--password-stdin"))
     {
         next = args.next();
         Some(read_password()?)
@@ -57,6 +61,14 @@ fn run() -> Result<()> {
         None
     };
     let password = password.as_deref();
+    let encrypt_names = matches!(command, "create" | "create-split")
+        && next.as_deref() == Some(std::ffi::OsStr::new("--encrypt-names"));
+    if encrypt_names {
+        if password.is_none() {
+            bail!("--encrypt-names requires --password-stdin first");
+        }
+        next = args.next();
+    }
     let Some(path) = next.map(PathBuf::from) else {
         bail!("{HELP}");
     };
@@ -103,8 +115,35 @@ fn run() -> Result<()> {
             let count = seven_rust::extract_with_password(&path, destination, password)?;
             println!("Extracted {count} entries to {}", destination.display());
         }
+        ("create-split", [name, bytes, sources @ ..]) if !sources.is_empty() => {
+            let encryption = password.map_or(seven_rust::CreateEncryption::None, |password| {
+                seven_rust::CreateEncryption::Password {
+                    password,
+                    hide_names: encrypt_names,
+                }
+            });
+            let name = name
+                .to_str()
+                .ok_or_else(|| anyhow::anyhow!("Use a Unicode archive name"))?;
+            let bytes = bytes
+                .to_str()
+                .ok_or_else(|| anyhow::anyhow!("Use a numeric volume size in bytes"))?
+                .parse()?;
+            let (items, count) =
+                seven_rust::create_numbered(sources, &path, name, bytes, encryption)?;
+            println!(
+                "Archived {items} entries in {count} numbered volumes: {}",
+                path.display()
+            );
+        }
         ("create", [_, ..]) => {
-            let count = seven_rust::create(&remaining, &path)?;
+            let encryption = password.map_or(seven_rust::CreateEncryption::None, |password| {
+                seven_rust::CreateEncryption::Password {
+                    password,
+                    hide_names: encrypt_names,
+                }
+            });
+            let count = seven_rust::create_with_encryption(&remaining, &path, encryption)?;
             println!("Archived {count} entries in {}", path.display());
         }
         _ => bail!("{HELP}"),

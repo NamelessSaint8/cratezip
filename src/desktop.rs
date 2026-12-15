@@ -90,6 +90,11 @@ fn app() -> Element {
     let mut notice = use_signal(|| None::<Notice>);
     let mut sources = use_signal(Vec::<PathBuf>::new);
     let mut format = use_signal(|| Format::SevenZip);
+    let mut protect_new = use_signal(|| false);
+    let mut encrypt_names = use_signal(|| true);
+    let mut new_password = use_signal(String::new);
+    let mut confirm_password = use_signal(String::new);
+    let mut volume_mib = use_signal(String::new);
     let mut shell_actions = use_signal(VecDeque::<ShellAction>::new);
     let inbox = use_context::<ShellInbox>();
     use_future(move || {
@@ -306,6 +311,36 @@ fn app() -> Element {
         let items = sources.read().clone();
         let selected = format();
         let extension = selected.extension();
+        let raw_size = volume_mib.read().trim().to_owned();
+        let split_size =
+            if raw_size.is_empty() || !matches!(selected, Format::SevenZip | Format::Zip) {
+                None
+            } else {
+                match raw_size
+                    .parse::<u64>()
+                    .ok()
+                    .and_then(|mib| mib.checked_mul(1024 * 1024))
+                    .filter(|bytes| *bytes > 0)
+                {
+                    Some(bytes) => Some(bytes),
+                    None => {
+                        notice.set(Some(Notice::Error(
+                            "Enter a positive whole number for the volume size.".into(),
+                        )));
+                        return;
+                    }
+                }
+            };
+        let protecting = protect_new() && matches!(selected, Format::Zip | Format::SevenZip);
+        let hide_names = protecting && selected == Format::SevenZip && encrypt_names();
+        if protecting
+            && (new_password.read().is_empty() || *new_password.read() != *confirm_password.read())
+        {
+            notice.set(Some(Notice::Error(
+                "Enter matching nonempty passwords.".into(),
+            )));
+            return;
+        }
         busy.set(Some("Choosing where to save the archive…"));
         let mut dialog = AsyncFileDialog::new()
             .set_title("Save new archive")
@@ -318,11 +353,45 @@ fn app() -> Element {
             if Format::from_output_path(&path) != Some(selected) {
                 path = path.with_added_extension(extension);
             }
-            let label = path.display().to_string();
+            let label = if split_size.is_some() {
+                path.with_added_extension("parts")
+            } else {
+                path.clone()
+            };
+            let label = label.display().to_string();
             busy.set(Some("Creating archive…"));
             notice.set(None);
+            let password = if protecting {
+                take_archive_password(&mut new_password)
+            } else {
+                None
+            };
+            confirm_password.set(String::new());
             match background(move || {
-                let count = crate::create(&items, &path)?;
+                let encryption =
+                    password
+                        .as_deref()
+                        .map_or(crate::CreateEncryption::None, |password| {
+                            crate::CreateEncryption::Password {
+                                password,
+                                hide_names,
+                            }
+                        });
+                let (count, path) = if let Some(bytes) = split_size {
+                    let name = path
+                        .file_name()
+                        .and_then(|name| name.to_str())
+                        .context("Use a Unicode file name for the split archive")?;
+                    let folder = path.with_added_extension("parts");
+                    let (count, _) =
+                        crate::create_numbered(&items, &folder, name, bytes, encryption)?;
+                    (count, folder.join(format!("{name}.001")))
+                } else {
+                    (
+                        crate::create_with_encryption(&items, &path, encryption)?,
+                        path,
+                    )
+                };
                 let info = crate::inspect(&path)?;
                 Ok((count, Opened { path, info }))
             })
@@ -534,10 +603,57 @@ fn app() -> Element {
                                         if let Some(value) = Format::WRITABLE.iter()
                                             .find(|candidate| candidate.extension() == event.value()) {
                                             format.set(*value);
+                                            protect_new.set(false);
+                                            new_password.set(String::new());
+                                            confirm_password.set(String::new());
                                         }
                                     },
                                     for option in Format::WRITABLE.iter().copied() {
                                         option { value: option.extension(), "{option}" }
+                                    }
+                                }
+                            }
+                        }
+                        if matches!(format(), Format::Zip | Format::SevenZip) {
+                            div { class: "list-tools",
+                                label { "Volume size (MiB, optional) "
+                                    input { r#type: "number", min: "1", step: "1", disabled: working,
+                                        value: "{volume_mib}", oninput: move |event| volume_mib.set(event.value()) }
+                                }
+                                span { "Saves all numbered parts in a new .parts folder." }
+                            }
+                            div { class: "list-tools",
+                                label {
+                                    input { r#type: "checkbox", checked: protect_new(), disabled: working,
+                                        onchange: move |event| {
+                                            protect_new.set(event.checked());
+                                            if !event.checked() {
+                                                new_password.set(String::new());
+                                                confirm_password.set(String::new());
+                                            }
+                                        }
+                                    }
+                                    "Password protect archive (AES-256)"
+                                }
+                                if protect_new() {
+                                    label { "Password "
+                                        input { r#type: "password", autocomplete: "new-password", maxlength: "4096",
+                                            value: "{new_password}", disabled: working,
+                                            oninput: move |event| new_password.set(event.value()) }
+                                    }
+                                    label { "Confirm password "
+                                        input { r#type: "password", autocomplete: "new-password", maxlength: "4096",
+                                            value: "{confirm_password}", disabled: working,
+                                            oninput: move |event| confirm_password.set(event.value()) }
+                                    }
+                                    if format() == Format::SevenZip {
+                                        label {
+                                            input { r#type: "checkbox", checked: encrypt_names(), disabled: working,
+                                                onchange: move |event| encrypt_names.set(event.checked()) }
+                                            "Encrypt file names"
+                                        }
+                                    } else {
+                                        span { "ZIP file names remain visible." }
                                     }
                                 }
                             }

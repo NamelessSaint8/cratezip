@@ -1,15 +1,19 @@
 #[cfg(all(target_os = "macos", not(target_arch = "aarch64")))]
 compile_error!("macOS builds require Apple Silicon (aarch64-apple-darwin).");
 
+mod ar_cpio;
+mod cabinet;
 #[cfg(feature = "desktop")]
 pub mod desktop;
 #[cfg(target_os = "ios")]
 mod ios_bridge;
+mod iso_image;
 pub mod pq;
 mod rar;
 mod seven;
 mod split;
 mod streams;
+mod zip_span;
 
 use anyhow::{Context, Result, bail, ensure};
 use seven::SevenArchive;
@@ -28,6 +32,10 @@ pub enum Format {
     Zip,
     Tar,
     Rar,
+    Ar,
+    Cpio,
+    Cabinet,
+    Iso,
     Gzip,
     TarGzip,
     Bzip2,
@@ -48,6 +56,10 @@ impl fmt::Display for Format {
             Self::Zip => "ZIP",
             Self::Tar => "TAR",
             Self::Rar => "RAR",
+            Self::Ar => "AR",
+            Self::Cpio => "CPIO",
+            Self::Cabinet => "CAB",
+            Self::Iso => "ISO9660",
             Self::Gzip => "GZIP",
             Self::TarGzip => "TAR.GZ",
             Self::Bzip2 => "BZIP2",
@@ -91,7 +103,7 @@ pub fn inspect(path: &Path) -> Result<ArchiveInfo> {
 }
 
 pub fn inspect_with_password(path: &Path, password: Option<&[u8]>) -> Result<ArchiveInfo> {
-    let (mut archive, volumes, packed_size) = Archive::open(path)?;
+    let (mut archive, volumes, packed_size) = Archive::open(path, password)?;
     if let Archive::Rar(archive) = archive {
         return archive.inspect(password);
     }
@@ -99,8 +111,11 @@ pub fn inspect_with_password(path: &Path, password: Option<&[u8]>) -> Result<Arc
         Archive::Seven(archive) => (
             Format::SevenZip,
             std::mem::take(&mut archive.entries),
-            false,
+            archive.protected,
         ),
+        Archive::Basic(archive) => (archive.format, archive.inspect()?, false),
+        Archive::Cabinet(archive) => (Format::Cabinet, std::mem::take(&mut archive.entries), false),
+        Archive::Iso(archive) => (Format::Iso, std::mem::take(&mut archive.entries), false),
         Archive::Zip(_, entries, protected) => (Format::Zip, std::mem::take(entries), *protected),
         Archive::Stream(stream) => (stream.format, stream.inspect()?, false),
         Archive::Rar(_) => unreachable!(),
@@ -118,9 +133,9 @@ pub fn test(path: &Path) -> Result<usize> {
     test_with_password(path, None)
 }
 
-/// Verify all entries, optionally decrypting ZIP members.
+/// Verify all entries, optionally decrypting supported formats.
 pub fn test_with_password(path: &Path, password: Option<&[u8]>) -> Result<usize> {
-    let (mut archive, _, _) = Archive::open(path)?;
+    let (mut archive, _, _) = Archive::open(path, password)?;
     if let Archive::Rar(archive) = archive {
         return archive.test(password);
     }
@@ -155,7 +170,7 @@ pub fn extract(path: &Path, destination: &Path) -> Result<usize> {
     extract_with_password(path, destination, None)
 }
 
-/// Extract into a new destination, optionally decrypting ZIP members.
+/// Extract into a new destination, optionally decrypting supported formats.
 pub fn extract_with_password(
     path: &Path,
     destination: &Path,
@@ -174,7 +189,7 @@ pub fn extract_here(path: &Path) -> Result<(PathBuf, usize)> {
     extract_here_with_password(path, None)
 }
 
-/// Extract beside the archive, optionally decrypting ZIP members.
+/// Extract beside the archive, optionally decrypting supported formats.
 pub fn extract_here_with_password(
     path: &Path,
     password: Option<&[u8]>,
@@ -201,7 +216,7 @@ fn stage_extraction(
     parent: &Path,
     password: Option<&[u8]>,
 ) -> Result<(tempfile::TempDir, usize)> {
-    let (mut archive, _, _) = Archive::open(path)?;
+    let (mut archive, _, _) = Archive::open(path, password)?;
     // Nothing is written to the final destination until all entries have passed validation.
     let staging = tempfile::Builder::new()
         .prefix(".seven-extract-")
@@ -363,15 +378,24 @@ fn safe_path(name: &str) -> Result<PathBuf> {
     Ok(path)
 }
 
+trait ReadSeek: Read + Seek {}
+impl<T: Read + Seek> ReadSeek for T {}
+
 enum Archive {
     Seven(SevenArchive<ArchiveSource>),
-    Zip(ZipArchive<ArchiveSource>, Vec<Entry>, bool),
+    Zip(ZipArchive<Box<dyn ReadSeek>>, Vec<Entry>, bool),
+    Basic(ar_cpio::Archive),
+    Cabinet(cabinet::CabinetArchive),
+    Iso(iso_image::IsoArchive),
     Stream(streams::StreamArchive),
     Rar(rar::RarArchive),
 }
 
 impl Archive {
-    fn open(path: &Path) -> Result<(Self, usize, u64)> {
+    fn open(path: &Path, password: Option<&[u8]>) -> Result<(Self, usize, u64)> {
+        if let Some((span, count, length)) = zip_span::Span::open(path)? {
+            return Ok((Self::open_zip(Box::new(span))?, count, length));
+        }
         let mut source = ArchiveSource::open(path)?;
         let count = source.volume_count();
         let length = source.length();
@@ -381,34 +405,40 @@ impl Archive {
             .context("Archive is empty or incomplete")?;
         source.seek(SeekFrom::Start(0))?;
         let archive = match &magic {
-            seven::MAGIC => Self::Seven(SevenArchive::open(source)?),
-            [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] => {
-                let mut zip = ZipArchive::new(source).context(
-                    "Read ZIP metadata. For numbered archives, check that all volumes are present",
-                )?;
-                let mut entries = Vec::with_capacity(zip.len());
-                let mut protected = false;
-                for index in 0..zip.len() {
-                    let member = zip.by_index_raw(index)?;
-                    protected |= member.encrypted();
-                    let kind = match (member.unix_mode().unwrap_or(0) & 0o170000, member.is_dir()) {
-                        (0 | 0o040000, true) => EntryKind::Directory,
-                        (0 | 0o100000, false) => EntryKind::File,
-                        _ => EntryKind::Special,
-                    };
-                    entries.push(Entry {
-                        name: member.name().to_owned(),
-                        size: member.size(),
-                        kind,
-                        has_stream: true,
-                    });
-                }
-                Self::Zip(zip, entries, protected)
-            }
+            seven::MAGIC => Self::Seven(SevenArchive::open(source, password)?),
+            [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] => Self::open_zip(Box::new(source))?,
+            b"!<arch" => Self::Basic(ar_cpio::Archive::open(source, Format::Ar)),
+            b"070701" | b"070702" => Self::Basic(ar_cpio::Archive::open(source, Format::Cpio)),
+            [b'M', b'S', b'C', b'F', ..] => Self::Cabinet(cabinet::CabinetArchive::open(source)?),
             b"Rar!\x1a\x07" => Self::Rar(rar::RarArchive::new(path, count)),
+            _ if iso_image::is_iso(&mut source)? => Self::Iso(iso_image::IsoArchive::open(source)?),
             _ => Self::Stream(streams::StreamArchive::open(source, path, &magic)?),
         };
         Ok((archive, count, length))
+    }
+
+    fn open_zip(source: Box<dyn ReadSeek>) -> Result<Self> {
+        let mut zip = ZipArchive::new(source).context(
+            "Read ZIP metadata. For numbered archives, check that all volumes are present",
+        )?;
+        let mut entries = Vec::with_capacity(zip.len());
+        let mut protected = false;
+        for index in 0..zip.len() {
+            let member = zip.by_index_raw(index)?;
+            protected |= member.encrypted();
+            let kind = match (member.unix_mode().unwrap_or(0) & 0o170000, member.is_dir()) {
+                (0 | 0o040000, true) => EntryKind::Directory,
+                (0 | 0o100000, false) => EntryKind::File,
+                _ => EntryKind::Special,
+            };
+            entries.push(Entry {
+                name: member.name().to_owned(),
+                size: member.size(),
+                kind,
+                has_stream: true,
+            });
+        }
+        Ok(Self::Zip(zip, entries, protected))
     }
 
     fn process(
@@ -425,13 +455,21 @@ impl Archive {
                 );
                 stream.process(visit)
             }
-            Self::Seven(archive) => {
+            Self::Seven(archive) => archive.process(visit),
+            Self::Basic(archive) => {
                 ensure!(
                     password.is_none(),
-                    "Password-protected 7z is not supported yet"
+                    "This archive format does not use passwords"
                 );
-                archive.process(visit)?;
-                Ok(archive.entries.len())
+                archive.process(visit)
+            }
+            Self::Cabinet(archive) => {
+                ensure!(password.is_none(), "CAB does not use passwords");
+                archive.process(visit)
+            }
+            Self::Iso(archive) => {
+                ensure!(password.is_none(), "ISO9660 does not use passwords");
+                archive.process(visit)
             }
             Self::Zip(archive, entries, _) => {
                 for (index, entry) in entries.iter().enumerate() {
@@ -460,7 +498,24 @@ struct InputEntry {
     size: u64,
 }
 
+#[derive(Clone, Copy)]
+pub enum CreateEncryption<'a> {
+    None,
+    Password {
+        password: &'a [u8],
+        hide_names: bool,
+    },
+}
+
 pub fn create(paths: &[PathBuf], destination: &Path) -> Result<usize> {
+    create_with_encryption(paths, destination, CreateEncryption::None)
+}
+
+pub fn create_with_encryption(
+    paths: &[PathBuf],
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+) -> Result<usize> {
     ensure!(!paths.is_empty(), "Choose at least one file or folder");
     require_new_path(destination)?;
     let format = Format::from_output_path(destination)
@@ -487,12 +542,44 @@ pub fn create(paths: &[PathBuf], destination: &Path) -> Result<usize> {
         collect_input(path, name.to_owned(), &mut entries)?;
     }
 
+    let password = match encryption {
+        CreateEncryption::None => None,
+        CreateEncryption::Password {
+            password,
+            hide_names,
+        } => {
+            ensure!(
+                !password.is_empty() && password.len() <= 4096,
+                "Enter a nonempty password of at most 4096 bytes"
+            );
+            ensure!(
+                matches!(format, Format::Zip | Format::SevenZip),
+                "Native password encryption is available only for ZIP and 7z"
+            );
+            ensure!(
+                !hide_names || format == Format::SevenZip,
+                "ZIP cannot encrypt file names; select 7z"
+            );
+            ensure!(
+                hide_names
+                    || entries
+                        .iter()
+                        .any(|item| !item.directory && (format == Format::Zip || item.size != 0)),
+                "There is no file data to encrypt; enable encrypted 7z names or add a nonempty file"
+            );
+            Some((password, hide_names))
+        }
+    };
     let mut staged = tempfile::Builder::new()
         .prefix(".seven-create-")
         .tempfile_in(parent_dir(destination))?;
     match format {
-        Format::SevenZip => seven::create(&entries, staged.as_file_mut())?,
-        Format::Zip => create_zip(&entries, staged.as_file_mut())?,
+        Format::SevenZip => seven::create(&entries, staged.as_file_mut(), password)?,
+        Format::Zip => create_zip(
+            &entries,
+            staged.as_file_mut(),
+            password.map(|(password, _)| password),
+        )?,
         other => streams::create(other, &entries, staged.as_file_mut())?,
     }
     staged.as_file().sync_all()?;
@@ -500,6 +587,69 @@ pub fn create(paths: &[PathBuf], destination: &Path) -> Result<usize> {
         .persist_noclobber(destination)
         .with_context(|| format!("Save archive to {}", destination.display()))?;
     Ok(entries.len())
+}
+
+/// Create a new folder holding a complete sequence of byte-split archive volumes.
+pub fn create_numbered(
+    paths: &[PathBuf],
+    volume_folder: &Path,
+    archive_name: &str,
+    bytes_per_volume: u64,
+    encryption: CreateEncryption<'_>,
+) -> Result<(usize, usize)> {
+    ensure!(
+        bytes_per_volume >= 1024,
+        "Each volume must be at least 1024 bytes"
+    );
+    require_new_path(volume_folder)?;
+    ensure!(
+        !archive_name.contains(['/', '\\']),
+        "Use only a file name for the split archive"
+    );
+    let filename = safe_path(archive_name)?;
+    ensure!(
+        filename.components().count() == 1,
+        "Use only a file name for the split archive"
+    );
+    ensure!(
+        matches!(
+            Format::from_output_path(&filename),
+            Some(Format::SevenZip | Format::Zip)
+        ),
+        "Numbered split creation supports .7z and .zip"
+    );
+    let staging = tempfile::Builder::new()
+        .prefix(".seven-volumes-")
+        .tempdir_in(parent_dir(volume_folder))?;
+    let archive = staging.path().join(filename);
+    let items = create_with_encryption(paths, &archive, encryption)?;
+    let mut input = io::BufReader::with_capacity(128 * 1024, File::open(&archive)?);
+    let length = input.get_ref().metadata()?.len();
+    let count = length.div_ceil(bytes_per_volume);
+    ensure!(
+        count > 0 && count <= 4096,
+        "Choose a larger volume size; at most 4096 volumes are supported"
+    );
+    for index in 1..=count {
+        let path = staging.path().join(format!("{archive_name}.{index:03}"));
+        let mut output = BufWriter::with_capacity(
+            128 * 1024,
+            OpenOptions::new().write(true).create_new(true).open(path)?,
+        );
+        let written = io::copy(&mut (&mut input).take(bytes_per_volume), &mut output)?;
+        ensure!(
+            written == bytes_per_volume.min(length - (index - 1) * bytes_per_volume),
+            "Archive changed during splitting"
+        );
+        output.flush()?;
+        output.get_ref().sync_all()?;
+    }
+    drop(input);
+    fs::remove_file(archive)?;
+    publish_directory(staging.path(), volume_folder)
+        .with_context(|| format!("Save volumes to {}", volume_folder.display()))?;
+    let _ = staging.keep();
+    Ok((items, count as usize))
 }
 
 fn collect_input(path: &Path, name: String, entries: &mut Vec<InputEntry>) -> Result<()> {
@@ -537,7 +687,7 @@ fn collect_input(path: &Path, name: String, entries: &mut Vec<InputEntry>) -> Re
     Ok(())
 }
 
-fn create_zip(items: &[InputEntry], file: &mut File) -> Result<()> {
+fn create_zip(items: &[InputEntry], file: &mut File, password: Option<&[u8]>) -> Result<()> {
     let mut zip = ZipWriter::new(io::BufWriter::new(file));
     let options = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
@@ -546,7 +696,14 @@ fn create_zip(items: &[InputEntry], file: &mut File) -> Result<()> {
         if item.directory {
             zip.add_directory(&item.name, SimpleFileOptions::default())?;
         } else {
-            zip.start_file(&item.name, options)?;
+            if let Some(password) = password {
+                zip.start_file(
+                    &item.name,
+                    options.with_aes_encryption_bytes(zip::AesMode::Aes256, password),
+                )?;
+            } else {
+                zip.start_file(&item.name, options)?;
+            }
             let mut source = File::open(&item.path)?;
             let bytes = io::copy(&mut source, &mut zip)?;
             ensure!(
