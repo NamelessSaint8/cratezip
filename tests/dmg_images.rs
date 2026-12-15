@@ -51,17 +51,28 @@ fn reads_numbered_dmg_from_later_part() {
 }
 
 #[test]
-fn unsupported_apfs_is_reported_without_output() {
+fn apple_udzo_apfs_can_be_read_without_mounting() {
     let tmp = tempfile::tempdir().unwrap();
     let image = tmp.path().join("apfs.dmg");
     let out = tmp.path().join("out");
     fs::write(&image, APFS).unwrap();
-    let err = extract_with_report(&image, &out, None).unwrap_err();
+    let info = inspect(&image).unwrap();
+    assert_eq!(info.format, Format::Dmg);
+    assert_eq!(test(&image).unwrap(), info.entries.len());
     assert!(
-        format!("{err:#}").contains("APFS inside DMG is not yet supported"),
-        "{err:#}"
+        info.entries
+            .iter()
+            .any(|e| e.name == "Applications" && e.kind == EntryKind::Special)
     );
-    assert!(!out.exists());
+    let report = extract_with_report(&image, &out, None).unwrap();
+    assert!(report.skipped_special >= 1);
+    assert_eq!(
+        fs::read(out.join("nested/data.txt")).unwrap(),
+        b"CrateZip APFS test\n"
+    );
+    assert_eq!(fs::read(out.join("empty.txt")).unwrap(), b"");
+    assert!(fs::symlink_metadata(out.join("Applications")).is_err());
+    assert_eq!(fs::read(image).unwrap(), APFS);
 }
 
 #[test]

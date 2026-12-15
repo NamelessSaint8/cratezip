@@ -35,4 +35,4 @@ Last activity: 2026-12-15 Eastern: Early Phase 3 implementation at user request.
 
 ## Next Action
 
-Complete the independent upstream/Windows baseline. Separately verify Phase 3 variants and platform workflows, verify the new AR/CPIO/CAB/ISO and AES/split readers and writers across targets. First read-only DMG slice covers Apple UDIF/GPT/HFS+; keep APFS and Apple sparse-image variants separate. Do not publish before release approval.
+Complete the independent upstream/Windows baseline. Separately verify Phase 3 variants and platform workflows, verify the new AR/CPIO/CAB/ISO and AES/split readers and writers across targets. Apple image coverage now includes unencrypted and password-wrapped UDIF, single-volume APFS, HFS+, and legacy sparse containers. ASIF, encrypted volumes and other variants remain separate. Do not publish before release approval.

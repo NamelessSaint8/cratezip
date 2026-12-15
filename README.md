@@ -47,7 +47,8 @@ Build packages on each target OS. The [desktop package workflow](.github/workflo
 | Initramfs / compressed CPIO | newc/CRC with trailers, raw/GZIP/Zstandard segments, including mixed members | Regular files and directories | No |
 | SquashFS / Type 2 AppImage | Little-endian SquashFS 4.0 (up to 256 directories in preview); AppImage filesystem only | Regular files and directories | No |
 | CAB | Stored and MSZIP verified; LZX decoder available | Regular files | No |
-| Apple DMG | Unencrypted UDIF with a single HFS+ filesystem; GPT/zlib verified | Regular files and directories | No |
+| Apple DMG | UDIF with single-volume HFS+ or APFS; GPT/zlib verified, including v2 AES-128/256 password wrappers | Regular files and directories | No |
+| Apple legacy sparse images | Unencrypted `.sparseimage` or `.sparsebundle`, HFS+ or single-volume APFS | Regular files and directories; bundles on macOS/Linux desktop and Unix engine targets only | No |
 | ISO9660 | Primary ISO9660 directory tree | Regular files and directories | No |
 | Classic spanned ZIP | Non-ZIP64 `.z01` / `.zip` sets | Yes | No |
 | Numbered byte splits | Any supported inner format where the parts form one stream | Yes, in one operation | ZIP and 7z in a new parts folder |
@@ -74,11 +75,18 @@ authenticate signatures. Initramfs extracts file contents, not boot semantics;
 it does not replay duplicate file overlays. Multi-disk VM images and Linux
 filesystems such as ext4/QCOW2 remain separate work.
 
-DMG opens and extracts files without attaching an OS device or mounting a
-volume. It skips symbolic links, Finder aliases and special files. File tests
-read data forks, not the whole disk or its signature. Extraction does not
+Apple disk images open without attaching an OS device or mounting a volume.
+Extraction skips symbolic links, Finder aliases and special files, and does not
 restore resource forks, extended attributes, permissions or installer metadata.
-APFS, encrypted DMG and Apple sparse images remain unsupported.
+File tests read data forks; they do not validate the whole disk or its signature.
+For encrypted DMG, use the archive password field or the CLI's
+`--password-stdin`. Apple's existing CBC image encryption is not authenticated;
+a correct password does not establish that the image is trustworthy. The reader
+does not guarantee zeroization of all decrypted data and keys in process memory.
+To pick a `.sparsebundle` directory on desktop, use **Open sparse bundle…**.
+The legacy single-file reader accepts up to 1008 physical bands. ASIF, encrypted
+sparse images, encrypted APFS volumes, and multi-volume APFS are unsupported.
+The supported password wrapper is distinct from filesystem-level encryption.
 
 Explicit limits: no spanned ZIP64, classic ZIP span creation, native CAB spanning
 or Quantum, thin AR, older CPIO variants, or Joliet/UDF yet. ISO uses the primary filesystem names and rejects Rock Ridge features that

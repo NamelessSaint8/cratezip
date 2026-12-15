@@ -37,3 +37,17 @@ ZIP reading and age protection are separate from native password-encrypted
   fixture. Bundle architecture and ad hoc signature verified; installer checked
   but not installed. Interactive GUI, notarization, Windows and mobile runtime
   were not verified for this release.
+
+## 0.3.8 Apple disk-image preview
+
+- All 49 tests passed in both Apple Silicon test builds, including Apple
+  UDZO/GPT/HFS+, single-volume APFS, AES-128/256 password DMGs, and both
+  legacy sparse formats. APFS regular-file output matched 7-Zip 26.06.
+- Apple-generated sparse and password-protected fixtures cover APFS as well
+  as HFS+. Tests refuse symlinked sparse-bundle metadata/bands, skip filesystem
+  links, and reject bad passwords and truncated input without publishing output.
+- The exact portable Apple Silicon executable tested a plain APFS DMG,
+  rejected a bad password, and extracted encrypted APFS and both sparse
+  containers. Bundle signature and architecture checked; installer inspected,
+  not installed. The new interactive folder picker, notarization, native
+  Windows, and mobile runtime were not verified.

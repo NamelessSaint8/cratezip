@@ -72,12 +72,11 @@ Plans:
   3. Run the pinned complete matrix, including exit behavior and upgrade regression; no blanket 100% claim while a scoped row is open.
 **Plans**: TBD
 
-**Disk image sequence:** The first read-only DMG slice lists, tests and extracts
-files from unencrypted Apple UDIF/GPT/HFS+ images without mounting; qualify
-other codecs and APFS volumes separately. Treat the legacy Apple `.sparseimage`,
-banded `.sparsebundle`, Apple ASIF, and Android sparse images as separate
-formats. Start sparse-image work only with a concrete restore or inspection
-case and a synthetic fixture.
+**Disk image sequence:** The read-only Apple image slice lists, tests and
+extracts HFS+ and single-volume APFS without mounting. Synthetic Apple fixtures
+cover UDZO/GPT, v2 AES password-protected DMG, legacy `.sparseimage` and
+`.sparsebundle`. Scope ASIF, encrypted sparse, multi-volume APFS and Android
+sparse separately. Windows sparse bundles remain unimplemented.
 
 ### Phase 6: Usable Mobile Archive Workflows
 **Goal**: Use device-native document providers instead of assuming desktop file access.

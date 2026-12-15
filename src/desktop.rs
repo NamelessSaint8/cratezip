@@ -208,6 +208,19 @@ fn app() -> Element {
         }
         busy.set(None);
     };
+    let open_sparse_bundle = move |_| async move {
+        busy.set(Some("Choosing a sparse bundle…"));
+        if let Some(folder) = AsyncFileDialog::new()
+            .set_title("Choose an Apple .sparsebundle folder")
+            .pick_folder()
+            .await
+        {
+            shell_actions
+                .write()
+                .push_back(ShellAction::Open(folder.path().to_owned()));
+        }
+        busy.set(None);
+    };
     let unlock_listing = move |_| async move {
         let Some(path) = opened.read().as_ref().map(|archive| archive.path.clone()) else {
             return;
@@ -455,7 +468,11 @@ fn app() -> Element {
                     div { class: "sidebar-file", title: "{archive.path.display()}",
                         span { "Open archive" }
                         strong { "{file_name(&archive.path)}" }
-                        span { "{archive.info.format} · {byte_size(archive.info.packed_size)}" }
+                        if archive.info.packed_size == 0 && archive.info.format == crate::Format::SparseBundle {
+                            span { "{archive.info.format}" }
+                        } else {
+                            span { "{archive.info.format} · {byte_size(archive.info.packed_size)}" }
+                        }
                     }
                 }
             }
@@ -465,6 +482,9 @@ fn app() -> Element {
                         div { class: "drop-action", ondragover: move |event| event.prevent_default(),
                             ondrop: drop_archive,
                             button { disabled: working, onclick: open, "Browse files…" }
+                            if cfg!(any(target_vendor = "apple", target_os = "linux", target_os = "android")) {
+                                button { disabled: working, onclick: open_sparse_bundle, "Open sparse bundle…" }
+                            }
                             span { "or drop an archive here to extract next to it" }
                         }
                         div { class: "drop-action", ondragover: move |event| event.prevent_default(),

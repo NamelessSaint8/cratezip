@@ -39,6 +39,8 @@ impl Format {
             Self::Cabinet => "cab",
             Self::Iso => "iso",
             Self::Dmg => "dmg",
+            Self::SparseImage => "sparseimage",
+            Self::SparseBundle => "sparsebundle",
             Self::Rpm => "rpm",
             Self::Initramfs => "img",
             Self::Debian => "deb",

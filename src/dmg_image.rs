@@ -1,12 +1,11 @@
-use super::{ArchiveSource, Entry, EntryKind, safe_path};
+use super::{ArchiveSource, Entry, EntryKind, Format, safe_path};
 use anyhow::{Context, Result, bail, ensure};
 use atlas_dmg::udif::UdifSource;
 use atlas_fs_core::{
     error::{Error, IoContext},
-    fs::{DirBatch, DirProgress, EntryFlags, FileSystem, NodeId, NodeKind, Stream},
+    fs::{DirBatch, DirProgress, EntryFlags, FileSystem, NodeId, NodeKind, Stream, VolumeState},
     io::block::{BlockSource, check_range},
 };
-use atlas_hfsplus::HfsPlus;
 use atlas_partition::TypeHint;
 use std::{
     collections::HashSet,
@@ -86,6 +85,22 @@ pub(super) fn detects(source: &mut ArchiveSource) -> Result<bool> {
     Ok(&sig == b"koly")
 }
 
+fn read_udif(file: Arc<dyn BlockSource>) -> Result<Arc<dyn BlockSource>> {
+    let offset = file
+        .len()
+        .checked_sub(512)
+        .context("Truncated UDIF image")?;
+    let mut bytes = [0; 8];
+    file.read_at(offset + 224, &mut bytes)?;
+    ensure!(
+        u64::from_be_bytes(bytes) <= MAX_METADATA,
+        "DMG metadata exceeds preview limit"
+    );
+    Ok(Arc::new(
+        UdifSource::new(file).context("Read UDIF disk image")?,
+    ))
+}
+
 fn filesystem_signature(source: &dyn BlockSource) -> Result<Option<&'static str>> {
     if source.len() < 1026 {
         return Ok(None);
@@ -101,61 +116,91 @@ fn filesystem_signature(source: &dyn BlockSource) -> Result<Option<&'static str>
     })
 }
 
-fn hfs_volume(disk: Arc<dyn BlockSource>) -> Result<Arc<dyn BlockSource>> {
-    if let Some(sig) = filesystem_signature(disk.as_ref())? {
-        ensure!(sig == "HFS+", "APFS inside DMG is not yet supported");
-        return Ok(disk);
-    }
-    let map = atlas_partition::read(disk.as_ref())
-        .context("Read DMG partition map")?
-        .context("Unsupported filesystem inside DMG (expected HFS+)")?;
-    ensure!(map.damage.is_empty(), "Damaged DMG partition map");
-    let mut hfs = None;
-    let mut apfs = false;
-    for part in &map.partitions {
-        match part.hint {
-            TypeHint::Hfs => {
-                let slice = part.slice(disk.clone())?;
-                if filesystem_signature(&slice)? == Some("HFS+") {
-                    ensure!(hfs.is_none(), "DMG contains multiple HFS+ volumes");
-                    hfs = Some(Arc::new(slice) as Arc<dyn BlockSource>);
-                }
+fn open_filesystem(disk: Arc<dyn BlockSource>) -> Result<Arc<dyn FileSystem>> {
+    let (sig, volume) = if let Some(sig) = filesystem_signature(disk.as_ref())? {
+        (sig, disk)
+    } else {
+        let map = atlas_partition::read(disk.as_ref())
+            .context("Read Apple image partition map")?
+            .context("Unsupported filesystem inside Apple disk image (expected HFS+ or APFS)")?;
+        ensure!(map.damage.is_empty(), "Damaged Apple image partition map");
+        let mut found = None;
+        for part in &map.partitions {
+            if !matches!(part.hint, TypeHint::Hfs | TypeHint::Apfs) {
+                continue;
             }
-            TypeHint::Apfs => apfs = true,
-            _ => {}
+            let slice = part.slice(disk.clone())?;
+            if let Some(sig) = filesystem_signature(&slice)? {
+                ensure!(
+                    found.is_none(),
+                    "Apple disk image contains multiple filesystem partitions"
+                );
+                found = Some((sig, Arc::new(slice) as Arc<dyn BlockSource>));
+            }
         }
+        found.context("Unsupported filesystem inside Apple disk image (expected HFS+ or APFS)")?
+    };
+    if sig == "HFS+" {
+        // Initializes a reader, not an OS mount or attached device.
+        return Ok(Arc::new(
+            atlas_hfsplus::mount(volume).context("Read HFS+ volume")?,
+        ));
     }
-    ensure!(!apfs, "APFS inside DMG is not yet supported");
-    hfs.context("Unsupported filesystem inside DMG (expected HFS+)")
+    let mut volumes = atlas_apfs::mount(volume).context("Read APFS container")?;
+    ensure!(
+        volumes.len() == 1,
+        "Only single-volume APFS containers are supported"
+    );
+    match volumes.pop().context("Missing APFS volume")?.state {
+        VolumeState::Ready(filesystem) => Ok(filesystem),
+        VolumeState::Locked(_) => bail!("Encrypted APFS volumes are not supported"),
+        VolumeState::Failed(error) => Err(error).context("Read APFS volume"),
+        _ => bail!("Unsupported APFS volume state"),
+    }
 }
 
 pub(super) struct DmgArchive {
-    filesystem: HfsPlus,
+    filesystem: Arc<dyn FileSystem>,
     nodes: Vec<NodeId>,
     pub(super) entries: Vec<Entry>,
+    pub(super) format: Format,
+    pub(super) encrypted: bool,
 }
 
 impl DmgArchive {
-    pub(super) fn open(mut source: ArchiveSource) -> Result<Self> {
+    pub(super) fn open(source: ArchiveSource) -> Result<Self> {
         let len = source.length();
-        source.seek(SeekFrom::End(-512 + 224))?;
-        let mut bytes = [0; 8];
-        source.read_exact(&mut bytes)?;
-        ensure!(
-            u64::from_be_bytes(bytes) <= MAX_METADATA,
-            "DMG metadata exceeds preview limit"
-        );
         let file = Arc::new(ImageSource {
             source: Mutex::new(source),
             len,
         });
-        let disk = Arc::new(UdifSource::new(file).context("Read UDIF disk image")?);
-        // This initializes a Rust reader. It does not attach an OS device or mount a volume.
-        let filesystem = atlas_hfsplus::mount(hfs_volume(disk)?).context("Read DMG HFS+ volume")?;
+        Self::from_disk(read_udif(file)?, Format::Dmg)
+    }
+
+    pub(super) fn from_decrypted(mut disk: Arc<dyn BlockSource>) -> Result<Self> {
+        let at = disk
+            .len()
+            .checked_sub(512)
+            .context("Truncated encrypted DMG")?;
+        let mut sig = [0; 4];
+        disk.read_at(at, &mut sig)?;
+        if &sig == b"koly" {
+            disk = read_udif(disk)?;
+        }
+        let mut archive =
+            Self::from_disk(disk, Format::Dmg).context("Read decrypted DMG filesystem")?;
+        archive.encrypted = true;
+        Ok(archive)
+    }
+
+    pub(super) fn from_disk(disk: Arc<dyn BlockSource>, format: Format) -> Result<Self> {
+        let filesystem = open_filesystem(disk)?;
         let mut result = Self {
             filesystem,
             nodes: Vec::new(),
             entries: Vec::new(),
+            format,
+            encrypted: false,
         };
         result.catalogue()?;
         Ok(result)
@@ -173,7 +218,7 @@ impl DmgArchive {
             let mut stream = self
                 .filesystem
                 .read_dir(node)
-                .context("Read HFS+ directory")?;
+                .context("Read Apple image directory")?;
             loop {
                 batch.clear();
                 let status = stream.next_batch(&mut batch, 64)?;
@@ -183,7 +228,7 @@ impl DmgArchive {
                         !child.name.is_empty()
                             && !matches!(child.name, "." | "..")
                             && !child.name.contains(['/', '\\', ':', '\0']),
-                        "Unsupported HFS+ filename: {:?}",
+                        "Unsupported Apple image filename: {:?}",
                         child.name
                     );
                     let name = match parent {
@@ -196,13 +241,16 @@ impl DmgArchive {
                         name.len() <= 4096 && path_bytes <= MAX_PATH_BYTES,
                         "DMG path limit exceeded"
                     );
-                    ensure!(names.insert(name.clone()), "Duplicate HFS+ path: {name}");
+                    ensure!(
+                        names.insert(name.clone()),
+                        "Duplicate Apple image path: {name}"
+                    );
                     let kind = match child.kind {
                         NodeKind::Directory => {
                             ensure!(depth < MAX_DEPTH, "DMG directory depth limit exceeded");
                             ensure!(
                                 directories.insert(child.node),
-                                "Repeated HFS+ directory: {name}"
+                                "Repeated Apple image directory: {name}"
                             );
                             pending.push((child.node, Some(self.entries.len()), depth + 1));
                             EntryKind::Directory
@@ -215,7 +263,7 @@ impl DmgArchive {
                     let size = if kind == EntryKind::File {
                         child
                             .size
-                            .with_context(|| format!("Cannot read HFS+ file size: {name}"))?
+                            .with_context(|| format!("Cannot read Apple image file size: {name}"))?
                     } else {
                         0
                     };
@@ -234,7 +282,7 @@ impl DmgArchive {
                 match status {
                     DirProgress::Done => break,
                     DirProgress::More if batch.is_empty() => {
-                        bail!("HFS+ directory reader did not advance")
+                        bail!("Apple image directory reader did not advance")
                     }
                     DirProgress::More => {}
                 }
@@ -255,17 +303,17 @@ impl DmgArchive {
             let source = self
                 .filesystem
                 .open(node, Stream::Data)
-                .with_context(|| format!("Read HFS+ file {}", entry.name))?;
+                .with_context(|| format!("Read Apple image file {}", entry.name))?;
             ensure!(
                 source.len() == entry.size,
-                "Unexpected HFS+ file size: {}",
+                "Unexpected Apple image file size: {}",
                 entry.name
             );
             let mut member = Member { source, offset: 0 };
             visit(entry, &mut member)?;
             ensure!(
                 member.offset == entry.size,
-                "Incomplete HFS+ read: {}",
+                "Incomplete Apple image read: {}",
                 entry.name
             );
         }

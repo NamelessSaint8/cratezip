@@ -20,7 +20,7 @@ const HELP: &str = "Seven
   seven-rust pq-keygen <new-identity-file>
   seven-rust pq-seal <archive> <age-pq-recipient> <new-output.age>
   seven-rust pq-open <input.age> <identity-file> <new-output-archive>
-  For protected ZIP, 7z or RAR: add --password-stdin before the archive path on
+  For protected ZIP, 7z, RAR or DMG: add --password-stdin before the archive path on
   list, test, extract or extract-here; provide the password on one line through a pipe.
   create supports WinZip AES-256 and 7z AES-256. Only 7z can encrypt names.";
 
@@ -90,10 +90,14 @@ fn run() -> Result<()> {
 
         ("list", []) => {
             let info = seven_rust::inspect_with_password(&path, password)?;
-            println!(
-                "{} · {} volume(s) · {} packed bytes",
-                info.format, info.volumes, info.packed_size
-            );
+            print!("{} · {} volume(s)", info.format, info.volumes);
+            if info.packed_size != 0 {
+                print!(" · {} packed bytes", info.packed_size);
+            }
+            if info.password_protected && password.is_none() {
+                print!(" · Password required to list encrypted contents");
+            }
+            println!();
             for entry in info.entries {
                 let kind = match entry.kind {
                     EntryKind::File => "file",

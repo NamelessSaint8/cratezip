@@ -1,11 +1,13 @@
 #[cfg(all(target_os = "macos", not(target_arch = "aarch64")))]
 compile_error!("macOS builds require Apple Silicon (aarch64-apple-darwin).");
 
+mod apple_sparse;
 mod ar_cpio;
 mod cabinet;
 mod debian;
 #[cfg(feature = "desktop")]
 pub mod desktop;
+mod dmg_encrypted;
 mod dmg_image;
 mod initramfs;
 #[cfg(target_os = "ios")]
@@ -42,6 +44,8 @@ pub enum Format {
     Cabinet,
     Iso,
     Dmg,
+    SparseImage,
+    SparseBundle,
     Rpm,
     Initramfs,
     Debian,
@@ -71,7 +75,9 @@ impl fmt::Display for Format {
             Self::Cpio => "CPIO",
             Self::Cabinet => "CAB",
             Self::Iso => "ISO9660",
-            Self::Dmg => "DMG (HFS+)",
+            Self::Dmg => "Apple DMG",
+            Self::SparseImage => "Apple sparse image",
+            Self::SparseBundle => "Apple sparse bundle",
             Self::Rpm => "RPM",
             Self::Initramfs => "CPIO / initramfs",
             Self::Debian => "Debian package",
@@ -137,7 +143,12 @@ pub fn inspect_with_password(path: &Path, password: Option<&[u8]>) -> Result<Arc
         Archive::Rpm(archive) => (Format::Rpm, archive.inspect()?, false),
         Archive::Initramfs(archive) => (Format::Initramfs, archive.inspect()?, false),
         Archive::Iso(archive) => (Format::Iso, std::mem::take(&mut archive.entries), false),
-        Archive::Dmg(archive) => (Format::Dmg, std::mem::take(&mut archive.entries), false),
+        Archive::Dmg(archive) => (
+            archive.format,
+            std::mem::take(&mut archive.entries),
+            archive.encrypted,
+        ),
+        Archive::LockedDmg => (Format::Dmg, Vec::new(), true),
         Archive::Zip(_, entries, protected) => (Format::Zip, std::mem::take(entries), *protected),
         Archive::Stream(stream) => (stream.format, stream.inspect()?, false),
         Archive::Rar(_) => unreachable!(),
@@ -467,6 +478,7 @@ enum Archive {
     Cabinet(cabinet::CabinetArchive),
     Iso(iso_image::IsoArchive),
     Dmg(dmg_image::DmgArchive),
+    LockedDmg,
     Rpm(rpm_archive::RpmArchive),
     Initramfs(initramfs::Initramfs),
     Debian(debian::DebianArchive),
@@ -477,12 +489,34 @@ enum Archive {
 
 impl Archive {
     fn open(path: &Path, password: Option<&[u8]>) -> Result<(Self, usize, u64)> {
+        if let Some((disk, banded, packed_size)) = apple_sparse::open(path)? {
+            let format = if banded {
+                Format::SparseBundle
+            } else {
+                Format::SparseImage
+            };
+            return Ok((
+                Self::Dmg(dmg_image::DmgArchive::from_disk(disk, format)?),
+                1,
+                packed_size,
+            ));
+        }
         if let Some((span, count, length)) = zip_span::Span::open(path)? {
             return Ok((Self::open_zip(Box::new(span))?, count, length));
         }
         let mut source = ArchiveSource::open(path)?;
         let count = source.volume_count();
         let length = source.length();
+        if dmg_encrypted::detects(&mut source)? {
+            let archive = match password {
+                None => Self::LockedDmg,
+                Some(password) => {
+                    let decrypted = dmg_encrypted::open(source, password)?;
+                    Self::Dmg(dmg_image::DmgArchive::from_decrypted(decrypted)?)
+                }
+            };
+            return Ok((archive, count, length));
+        }
         let mut magic = [0; 6];
         source
             .read_exact(&mut magic)
@@ -574,10 +608,11 @@ impl Archive {
                 ensure!(password.is_none(), "CAB does not use passwords");
                 archive.process(visit)
             }
+            Self::LockedDmg => bail!("This DMG requires a password"),
             Self::Dmg(archive) => {
                 ensure!(
-                    password.is_none(),
-                    "Only unencrypted DMG images are supported"
+                    archive.encrypted || password.is_none(),
+                    "This Apple disk image does not use a password"
                 );
                 archive.process(visit)
             }
