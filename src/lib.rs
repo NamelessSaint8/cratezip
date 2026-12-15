@@ -37,7 +37,8 @@ use std::fmt;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipReadOptions, ZipWriter};
 
@@ -439,13 +440,51 @@ enum ExtractionState {
     Publishing,
 }
 
-#[derive(Default)]
-pub(crate) struct ExtractionControl(Mutex<ExtractionState>);
+#[derive(Clone, Default)]
+pub(crate) struct ExtractionControl {
+    state: Arc<Mutex<ExtractionState>>,
+    progress: Option<Arc<Mutex<ExtractionProgress>>>,
+}
+
+struct ExtractionProgress {
+    bytes: u64,
+    last_report: Option<Instant>,
+    report: Box<dyn FnMut(u64) + Send>,
+}
 
 impl ExtractionControl {
     #[cfg(any(feature = "desktop", test))]
+    pub(crate) fn with_progress(report: impl FnMut(u64) + Send + 'static) -> Self {
+        Self {
+            progress: Some(Arc::new(Mutex::new(ExtractionProgress {
+                bytes: 0,
+                last_report: None,
+                report: Box::new(report),
+            }))),
+            ..Self::default()
+        }
+    }
+
+    fn advance(&self, count: usize) {
+        let Some(progress) = &self.progress else {
+            return;
+        };
+        let mut progress = progress.lock().unwrap();
+        progress.bytes += count as u64;
+        let now = Instant::now();
+        if progress
+            .last_report
+            .is_none_or(|last| now.duration_since(last) >= Duration::from_millis(150))
+        {
+            let bytes = progress.bytes;
+            (progress.report)(bytes);
+            progress.last_report = Some(now);
+        }
+    }
+
+    #[cfg(any(feature = "desktop", test))]
     pub(crate) fn cancel(&self) -> bool {
-        let mut state = self.0.lock().unwrap();
+        let mut state = self.state.lock().unwrap();
         if *state != ExtractionState::Running {
             return false;
         }
@@ -455,7 +494,7 @@ impl ExtractionControl {
 
     fn check_cancelled(&self) -> Result<()> {
         ensure!(
-            *self.0.lock().unwrap() != ExtractionState::Cancelled,
+            *self.state.lock().unwrap() != ExtractionState::Cancelled,
             "Extraction cancelled before publication"
         );
         Ok(())
@@ -463,7 +502,7 @@ impl ExtractionControl {
 
     fn publish(&self, from: &Path, to: &Path) -> io::Result<()> {
         {
-            let mut state = self.0.lock().unwrap();
+            let mut state = self.state.lock().unwrap();
             if *state == ExtractionState::Cancelled {
                 return Err(io::Error::other("Extraction cancelled before publication"));
             }
@@ -473,7 +512,25 @@ impl ExtractionControl {
     }
 
     fn retry_publication(&self) {
-        *self.0.lock().unwrap() = ExtractionState::Running;
+        *self.state.lock().unwrap() = ExtractionState::Running;
+    }
+}
+
+struct ExtractionWriter {
+    file: BufWriter<File>,
+    control: ExtractionControl,
+}
+
+impl Write for ExtractionWriter {
+    fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
+        self.control.check_cancelled().map_err(io::Error::other)?;
+        let count = self.file.write(buffer)?;
+        self.control.advance(count);
+        Ok(count)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.file.flush()
     }
 }
 
@@ -506,7 +563,7 @@ fn stage_extraction(
     let mut entries = 0;
     let mut seen = HashSet::new();
     let mut flat_names = HashSet::new();
-    let mut open = |entry: &Entry| -> Result<Option<BufWriter<File>>> {
+    let mut open = |entry: &Entry| -> Result<Option<ExtractionWriter>> {
         control.check_cancelled()?;
         let relative = safe_path(&entry.name)?;
         if !selection.matches(&relative) {
@@ -533,7 +590,10 @@ fn stage_extraction(
         };
         let output = open_staged_entry(staging.path(), &mut seen, entry, relative)?;
         entries += 1;
-        Ok(output)
+        Ok(output.map(|file| ExtractionWriter {
+            file,
+            control: control.clone(),
+        }))
     };
     let processed = if let Archive::Rar(archive) = archive {
         archive.extract(password, |entry| {
@@ -1252,7 +1312,10 @@ mod tests {
         let archive_hash = Sha256::digest(fs::read(&archive).unwrap());
         let sentinel_hash = Sha256::digest(fs::read(&sentinel).unwrap());
 
-        let control = ExtractionControl::default();
+        let progress = Arc::new(Mutex::new(Vec::new()));
+        let updates = progress.clone();
+        let control =
+            ExtractionControl::with_progress(move |bytes| updates.lock().unwrap().push(bytes));
         let (staging, _) = stage_extraction(
             &archive,
             root,
@@ -1263,6 +1326,7 @@ mod tests {
         )
         .unwrap();
         assert!(staging.path().join("synthetic.txt").is_file());
+        assert_eq!(*progress.lock().unwrap(), [27]);
         let staging_path = staging.path().to_owned();
         assert!(control.cancel());
         let destination = root.join("destination");

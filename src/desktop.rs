@@ -1,5 +1,6 @@
 use crate::{ArchiveInfo, EntryKind, Format};
 use anyhow::{Context, Result};
+use dioxus::core::Task;
 use dioxus::desktop::{Config, LogicalSize, WindowBuilder, launch::launch_virtual_dom};
 use dioxus::html::HasFileData;
 use dioxus::prelude::*;
@@ -10,7 +11,6 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::Arc;
 
 #[cfg(target_os = "macos")]
 #[path = "mac_services.rs"]
@@ -74,6 +74,7 @@ enum View {
 struct Opened {
     path: PathBuf,
     info: ArchiveInfo,
+    names_locked: bool,
 }
 
 enum Notice {
@@ -89,7 +90,8 @@ fn app() -> Element {
     let mut archive_password = use_signal(String::new);
     let mut page = use_signal(|| 0usize);
     let mut busy = use_signal(|| None::<&'static str>);
-    let mut extraction = use_signal(|| None::<Arc<crate::ExtractionControl>>);
+    let mut extraction = use_signal(|| None::<crate::ExtractionControl>);
+    let extraction_bytes = use_signal(|| 0u64);
     let mut notice = use_signal(|| None::<Notice>);
     let mut sources = use_signal(Vec::<PathBuf>::new);
     let mut format = use_signal(|| Format::SevenZip);
@@ -146,7 +148,7 @@ fn app() -> Element {
                         )));
                     }
                     Ok(archive) => {
-                        let control = Arc::new(crate::ExtractionControl::default());
+                        let (control, updates) = extraction_progress(extraction_bytes);
                         extraction.set(Some(control.clone()));
                         match background(move || {
                             crate::extract_here_controlled(
@@ -162,6 +164,7 @@ fn app() -> Element {
                             }
                             Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
                         }
+                        updates.cancel();
                         extraction.set(None);
                     }
                     Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
@@ -247,7 +250,11 @@ fn app() -> Element {
         notice.set(None);
         match background(move || {
             let info = crate::inspect_with_password(&path, Some(&password))?;
-            Ok(Opened { path, info })
+            Ok(Opened {
+                path,
+                info,
+                names_locked: false,
+            })
         })
         .await
         {
@@ -309,7 +316,7 @@ fn app() -> Element {
         notice.set(None);
         let password = take_archive_password(&mut archive_password);
         let selected = apple_volume();
-        let control = Arc::new(crate::ExtractionControl::default());
+        let (control, updates) = extraction_progress(extraction_bytes);
         extraction.set(Some(control.clone()));
         match background(move || {
             let options = crate::ArchiveReadOptions {
@@ -328,6 +335,7 @@ fn app() -> Element {
             Ok((output, count)) => notice.set(Some(extracted_notice(&output, count))),
             Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
         }
+        updates.cancel();
         extraction.set(None);
         busy.set(None);
     };
@@ -442,7 +450,15 @@ fn app() -> Element {
                     )
                 };
                 let info = crate::inspect(&path)?;
-                Ok((count, Opened { path, info }))
+                let names_locked = info.password_protected && info.entries.is_empty();
+                Ok((
+                    count,
+                    Opened {
+                        path,
+                        info,
+                        names_locked,
+                    },
+                ))
             })
             .await
             {
@@ -533,7 +549,7 @@ fn app() -> Element {
                                 h1 { title: "{archive.path.display()}", "{file_name(&archive.path)}" }
                                 p {
                                     "{archive.info.format} · "
-                                    if archive.info.password_protected && archive.info.entries.is_empty() {
+                                    if archive.names_locked {
                                         "Encrypted contents · "
                                     } else {
                                         "{archive.info.entries.len()} entries · "
@@ -576,7 +592,7 @@ fn app() -> Element {
                                 }
                             }
                         }
-                        if archive.info.password_protected && archive.info.entries.is_empty() {
+                        if archive.names_locked {
                             button { disabled: working, onclick: unlock_listing, "Show archive contents" }
                         }
                         {
@@ -611,7 +627,13 @@ fn app() -> Element {
                                     }
                                     if total == 0 {
                                         p { class: "empty-list",
-                                            if query.is_empty() { "This archive is empty." } else { "No entries match your filter." }
+                                            if archive.names_locked {
+                                                "Enter the archive password to show the contents."
+                                            } else if query.is_empty() {
+                                                "This archive is empty."
+                                            } else {
+                                                "No entries match your filter."
+                                            }
                                         }
                                     } else {
                                         div { class: "table-scroll",
@@ -764,7 +786,13 @@ fn app() -> Element {
                 PostQuantum { active: view() == View::PostQuantum, busy, notice }
                 footer { class: "status",
                     if let Some(message) = busy() {
-                        p { role: "status", class: "running", "{message}" }
+                        p { role: "status", class: "running",
+                            if message == "Extracting archive…" && extraction_bytes() > 0 {
+                                "Extracting archive… {byte_size(extraction_bytes())} staged"
+                            } else {
+                                "{message}"
+                            }
+                        }
                         if extraction.read().is_some() && message == "Extracting archive…" {
                             button {
                                 onclick: move |_| {
@@ -813,9 +841,28 @@ fn add_sources(items: &mut Vec<PathBuf>, paths: impl IntoIterator<Item = PathBuf
 async fn open_archive(path: PathBuf) -> Result<Opened> {
     background(move || {
         let info = crate::inspect(&path)?;
-        Ok(Opened { path, info })
+        let names_locked = info.password_protected && info.entries.is_empty();
+        Ok(Opened {
+            path,
+            info,
+            names_locked,
+        })
     })
     .await
+}
+
+fn extraction_progress(mut bytes: Signal<u64>) -> (crate::ExtractionControl, Task) {
+    bytes.set(0);
+    let (mut sender, mut receiver) = mpsc::channel(1);
+    let control = crate::ExtractionControl::with_progress(move |count| {
+        let _ = sender.try_send(count);
+    });
+    let updates = spawn(async move {
+        while let Some(count) = receiver.next().await {
+            bytes.set(count);
+        }
+    });
+    (control, updates)
 }
 
 fn extracted_notice(path: &Path, count: crate::ExtractionReport) -> Notice {
