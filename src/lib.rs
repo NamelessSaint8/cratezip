@@ -1,0 +1,492 @@
+#[cfg(feature = "desktop")]
+pub mod desktop;
+#[cfg(target_os = "ios")]
+mod ios_bridge;
+pub mod pq;
+mod seven;
+mod split;
+
+use anyhow::{Context, Result, bail, ensure};
+use seven::SevenArchive;
+use split::{ArchiveSource, archive_stem, parent_dir};
+use std::collections::HashSet;
+use std::fmt;
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipArchive, ZipReadOptions, ZipWriter};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Format {
+    SevenZip,
+    Zip,
+}
+
+impl fmt::Display for Format {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::SevenZip => "7z",
+            Self::Zip => "ZIP",
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EntryKind {
+    File,
+    Directory,
+    Special,
+}
+
+#[derive(Debug)]
+pub struct Entry {
+    pub name: String,
+    pub kind: EntryKind,
+    pub size: u64,
+    has_stream: bool,
+}
+
+pub struct ArchiveInfo {
+    pub format: Format,
+    pub volumes: usize,
+    pub packed_size: u64,
+    pub entries: Vec<Entry>,
+    pub password_protected: bool,
+}
+
+pub fn inspect(path: &Path) -> Result<ArchiveInfo> {
+    let (archive, volumes, packed_size) = Archive::open(path)?;
+    let (format, entries, password_protected) = match archive {
+        Archive::Seven(archive) => (Format::SevenZip, archive.entries, false),
+        Archive::Zip(_, entries, protected) => (Format::Zip, entries, protected),
+    };
+    Ok(ArchiveInfo {
+        format,
+        volumes,
+        packed_size,
+        entries,
+        password_protected,
+    })
+}
+
+pub fn test(path: &Path) -> Result<usize> {
+    test_with_password(path, None)
+}
+
+/// Verify all entries, optionally decrypting ZIP members.
+pub fn test_with_password(path: &Path, password: Option<&[u8]>) -> Result<usize> {
+    let (mut archive, _, _) = Archive::open(path)?;
+    archive.process(password, |_, member| {
+        io::copy(member, &mut io::sink())?;
+        Ok(())
+    })
+}
+
+pub fn suggested_destination(path: &Path) -> Result<PathBuf> {
+    let parent = parent_dir(path);
+    let stem = archive_stem(path);
+    for index in 1.. {
+        let name = if index == 1 {
+            stem.clone()
+        } else {
+            format!("{stem} {index}")
+        };
+        let candidate = parent.join(name);
+        match candidate.symlink_metadata() {
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(candidate),
+            Err(error) => {
+                return Err(error).with_context(|| format!("Check {}", candidate.display()));
+            }
+        }
+    }
+    unreachable!()
+}
+
+pub fn extract(path: &Path, destination: &Path) -> Result<usize> {
+    extract_with_password(path, destination, None)
+}
+
+/// Extract into a new destination, optionally decrypting ZIP members.
+pub fn extract_with_password(
+    path: &Path,
+    destination: &Path,
+    password: Option<&[u8]>,
+) -> Result<usize> {
+    require_new_path(destination)?;
+    let (staging, count) = stage_extraction(path, parent_dir(destination), password)?;
+    publish_directory(staging.path(), destination)
+        .with_context(|| format!("Save extraction to {}", destination.display()))?;
+    let _ = staging.keep();
+    Ok(count)
+}
+
+/// Extract to a new folder alongside the archive, choosing a numbered name on collision.
+pub fn extract_here(path: &Path) -> Result<(PathBuf, usize)> {
+    extract_here_with_password(path, None)
+}
+
+/// Extract beside the archive, optionally decrypting ZIP members.
+pub fn extract_here_with_password(
+    path: &Path,
+    password: Option<&[u8]>,
+) -> Result<(PathBuf, usize)> {
+    let (staging, count) = stage_extraction(path, parent_dir(path), password)?;
+    loop {
+        let destination = suggested_destination(path)?;
+        match publish_directory(staging.path(), &destination) {
+            Ok(()) => {
+                let _ = staging.keep();
+                return Ok((destination, count));
+            }
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(error) => {
+                return Err(error)
+                    .with_context(|| format!("Save extraction to {}", destination.display()));
+            }
+        }
+    }
+}
+
+fn stage_extraction(
+    path: &Path,
+    parent: &Path,
+    password: Option<&[u8]>,
+) -> Result<(tempfile::TempDir, usize)> {
+    let (mut archive, _, _) = Archive::open(path)?;
+    // Nothing is written to the final destination until all entries have passed validation.
+    let staging = tempfile::Builder::new()
+        .prefix(".seven-extract-")
+        .tempdir_in(parent)
+        .with_context(|| format!("Prepare extraction in {}", parent.display()))?;
+    let mut seen = HashSet::new();
+    let count = archive.process(password, |entry, member| {
+        let relative = safe_path(&entry.name)?;
+        ensure!(
+            !relative.as_os_str().is_empty() || entry.kind == EntryKind::Directory,
+            "Unsafe archive path: {:?}",
+            entry.name
+        );
+        ensure!(
+            seen.insert(relative.clone()),
+            "Duplicate archive entry: {}",
+            entry.name
+        );
+        let target = staging.path().join(relative);
+        match entry.kind {
+            EntryKind::Directory => fs::create_dir_all(target)?,
+            EntryKind::File => {
+                fs::create_dir_all(parent_dir(&target))?;
+                let output = OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(&target)
+                    .with_context(|| format!("Create {}", entry.name))?;
+                let mut output = BufWriter::with_capacity(128 * 1024, output);
+                let bytes = io::copy(member, &mut output)
+                    .with_context(|| format!("Extract {}", entry.name))?;
+                ensure!(
+                    bytes == entry.size,
+                    "Wrong extracted size for {}",
+                    entry.name
+                );
+                output
+                    .flush()
+                    .with_context(|| format!("Finish writing {}", entry.name))?;
+            }
+            EntryKind::Special => bail!("Cannot extract links or special files: {}", entry.name),
+        }
+        Ok(())
+    })?;
+    Ok((staging, count))
+}
+
+#[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
+fn publish_directory(from: &Path, to: &Path) -> io::Result<()> {
+    use rustix::fs::{CWD, RenameFlags, renameat_with};
+    renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE).map_err(Into::into)
+}
+
+#[cfg(windows)]
+fn publish_directory(from: &Path, to: &Path) -> io::Result<()> {
+    // Windows cannot replace a directory here and can report a collision as access denied.
+    match fs::rename(from, to) {
+        Err(error)
+            if error.kind() == io::ErrorKind::PermissionDenied && to.symlink_metadata().is_ok() =>
+        {
+            Err(io::ErrorKind::AlreadyExists.into())
+        }
+        result => result,
+    }
+}
+
+#[cfg(not(any(
+    windows,
+    target_vendor = "apple",
+    target_os = "linux",
+    target_os = "android"
+)))]
+fn publish_directory(_from: &Path, _to: &Path) -> io::Result<()> {
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "Exclusive directory moves are unavailable on this platform",
+    ))
+}
+
+fn require_new_path(path: &Path) -> Result<()> {
+    match path.symlink_metadata() {
+        Ok(_) => bail!("Destination already exists: {}", path.display()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error).with_context(|| format!("Check {}", path.display())),
+    }
+}
+
+fn safe_path(name: &str) -> Result<PathBuf> {
+    let normalized = name.replace('\\', "/");
+    ensure!(
+        !normalized.is_empty() && !normalized.starts_with('/'),
+        "Unsafe archive path: {name:?}"
+    );
+    let mut path = PathBuf::new();
+    for component in normalized
+        .split('/')
+        .filter(|part| !part.is_empty() && *part != ".")
+    {
+        ensure!(
+            component != ".." && !component.contains([':', '\0']),
+            "Unsafe archive path: {name:?}"
+        );
+        #[cfg(windows)]
+        {
+            let device = component
+                .split('.')
+                .next()
+                .unwrap_or_default()
+                .to_ascii_uppercase();
+            ensure!(
+                !component.ends_with(['.', ' '])
+                    && !component.contains(['<', '>', '"', '|', '?', '*'])
+                    && !component.chars().any(|character| character.is_control())
+                    && !matches!(
+                        device.as_str(),
+                        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+                    )
+                    && !["COM", "LPT"].iter().any(|prefix| {
+                        device.strip_prefix(prefix).is_some_and(|suffix| {
+                            matches!(
+                                suffix,
+                                "1" | "2"
+                                    | "3"
+                                    | "4"
+                                    | "5"
+                                    | "6"
+                                    | "7"
+                                    | "8"
+                                    | "9"
+                                    | "¹"
+                                    | "²"
+                                    | "³"
+                            )
+                        })
+                    }),
+                "Unsafe archive path: {name:?}"
+            );
+        }
+        path.push(component);
+    }
+    Ok(path)
+}
+
+enum Archive {
+    Seven(SevenArchive<ArchiveSource>),
+    Zip(ZipArchive<ArchiveSource>, Vec<Entry>, bool),
+}
+
+impl Archive {
+    fn open(path: &Path) -> Result<(Self, usize, u64)> {
+        let mut source = ArchiveSource::open(path)?;
+        let count = source.volume_count();
+        let length = source.length();
+        let mut magic = [0; 6];
+        source
+            .read_exact(&mut magic)
+            .context("Archive is empty or incomplete")?;
+        source.seek(SeekFrom::Start(0))?;
+        let archive = match &magic {
+            seven::MAGIC => Self::Seven(SevenArchive::open(source)?),
+            [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] => {
+                let mut zip = ZipArchive::new(source).context(
+                    "Read ZIP metadata. For numbered archives, check that all volumes are present",
+                )?;
+                let mut entries = Vec::with_capacity(zip.len());
+                let mut protected = false;
+                for index in 0..zip.len() {
+                    let member = zip.by_index_raw(index)?;
+                    protected |= member.encrypted();
+                    let kind = match (member.unix_mode().unwrap_or(0) & 0o170000, member.is_dir()) {
+                        (0 | 0o040000, true) => EntryKind::Directory,
+                        (0 | 0o100000, false) => EntryKind::File,
+                        _ => EntryKind::Special,
+                    };
+                    entries.push(Entry {
+                        name: member.name().to_owned(),
+                        size: member.size(),
+                        kind,
+                        has_stream: true,
+                    });
+                }
+                Self::Zip(zip, entries, protected)
+            }
+            _ => bail!("Unsupported archive signature. Choose a ZIP or 7z archive."),
+        };
+        Ok((archive, count, length))
+    }
+
+    fn process(
+        &mut self,
+        password: Option<&[u8]>,
+        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
+    ) -> Result<usize> {
+        match self {
+            Self::Seven(archive) => {
+                ensure!(
+                    password.is_none(),
+                    "Password-protected 7z is not supported yet"
+                );
+                archive.process(visit)?;
+                Ok(archive.entries.len())
+            }
+            Self::Zip(archive, entries, _) => {
+                for (index, entry) in entries.iter().enumerate() {
+                    let mut member = archive
+                        .by_index_with_options(index, ZipReadOptions::new().password(password))
+                        .with_context(|| format!("Read {}", entry.name))?;
+                    let mut limited = (&mut member).take(entry.size);
+                    visit(entry, &mut limited)?;
+                    ensure!(limited.limit() == 0, "Truncated ZIP entry: {}", entry.name);
+                    ensure!(
+                        member.read(&mut [0; 1])? == 0,
+                        "ZIP entry exceeds its declared size: {}",
+                        entry.name
+                    );
+                }
+                Ok(entries.len())
+            }
+        }
+    }
+}
+
+struct InputEntry {
+    path: PathBuf,
+    name: String,
+    directory: bool,
+    size: u64,
+}
+
+pub fn create(paths: &[PathBuf], destination: &Path) -> Result<usize> {
+    ensure!(!paths.is_empty(), "Choose at least one file or folder");
+    require_new_path(destination)?;
+    let format = match destination
+        .extension()
+        .and_then(|extension| extension.to_str())
+    {
+        Some(extension) if extension.eq_ignore_ascii_case("zip") => Format::Zip,
+        Some(extension) if extension.eq_ignore_ascii_case("7z") => Format::SevenZip,
+        _ => bail!("Use a .7z or .zip extension for the new archive"),
+    };
+
+    let mut entries = Vec::new();
+    let mut roots = HashSet::new();
+    for path in paths {
+        let root;
+        let path = if path.file_name().is_none() {
+            root = path.canonicalize().context("Resolve source folder")?;
+            root.as_path()
+        } else {
+            path.as_path()
+        };
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .context("Archive names must be valid Unicode")?;
+        ensure!(
+            roots.insert(name.to_owned()),
+            "Multiple sources have the same name: {name}"
+        );
+        collect_input(path, name.to_owned(), &mut entries)?;
+    }
+
+    let mut staged = tempfile::Builder::new()
+        .prefix(".seven-create-")
+        .tempfile_in(parent_dir(destination))?;
+    match format {
+        Format::SevenZip => seven::create(&entries, staged.as_file_mut())?,
+        Format::Zip => create_zip(&entries, staged.as_file_mut())?,
+    }
+    staged.as_file().sync_all()?;
+    staged
+        .persist_noclobber(destination)
+        .with_context(|| format!("Save archive to {}", destination.display()))?;
+    Ok(entries.len())
+}
+
+fn collect_input(path: &Path, name: String, entries: &mut Vec<InputEntry>) -> Result<()> {
+    ensure!(
+        !name.contains('\\'),
+        "Source name contains a backslash: {name:?}"
+    );
+    safe_path(&name)?;
+    let metadata = path
+        .symlink_metadata()
+        .with_context(|| format!("Read {}", path.display()))?;
+    ensure!(
+        metadata.is_dir() || metadata.is_file(),
+        "Cannot archive links or special files: {}",
+        path.display()
+    );
+    let directory = metadata.is_dir();
+    entries.push(InputEntry {
+        path: path.to_owned(),
+        name: name.clone(),
+        directory,
+        size: metadata.len(),
+    });
+    if directory {
+        let mut children = fs::read_dir(path)?.collect::<io::Result<Vec<_>>>()?;
+        children.sort_unstable_by_key(|child| child.file_name());
+        for child in children {
+            let child_name = child.file_name();
+            let child_name = child_name
+                .to_str()
+                .context("Archive names must be valid Unicode")?;
+            collect_input(&child.path(), format!("{name}/{child_name}"), entries)?;
+        }
+    }
+    Ok(())
+}
+
+fn create_zip(items: &[InputEntry], file: &mut File) -> Result<()> {
+    let mut zip = ZipWriter::new(io::BufWriter::new(file));
+    let options = SimpleFileOptions::default()
+        .compression_method(CompressionMethod::Deflated)
+        .large_file(true);
+    for item in items {
+        if item.directory {
+            zip.add_directory(&item.name, SimpleFileOptions::default())?;
+        } else {
+            zip.start_file(&item.name, options)?;
+            let mut source = File::open(&item.path)?;
+            let bytes = io::copy(&mut source, &mut zip)?;
+            ensure!(
+                bytes == item.size,
+                "Source file changed during compression: {}",
+                item.path.display()
+            );
+        }
+    }
+    zip.finish()?
+        .into_inner()
+        .map_err(|error| error.into_error())?;
+    Ok(())
+}

@@ -1,0 +1,130 @@
+use anyhow::{Result, bail};
+use seven_rust::EntryKind;
+use std::io::{self, BufRead, IsTerminal, Read};
+use std::path::PathBuf;
+
+#[cfg(feature = "desktop")]
+use seven_rust::desktop::{self, ShellAction};
+
+const HELP: &str = "Seven
+  seven-rust                             Open the desktop app
+  seven-rust open <archive>              Browse an archive in the desktop app
+  seven-rust extract-here <archive>      Extract to a new sibling folder
+  seven-rust list <archive>
+  seven-rust test <archive>
+  seven-rust extract <archive> [new-folder]
+  seven-rust create <archive.7z|archive.zip> <file-or-folder>...
+  seven-rust pq-keygen <new-identity-file>
+  seven-rust pq-seal <archive> <age-pq-recipient> <new-output.age>
+  seven-rust pq-open <input.age> <identity-file> <new-output-archive>
+  For protected ZIP: add --password-stdin before the archive path on test, extract,
+  or extract-here; provide the password on one line through a pipe.";
+
+fn main() {
+    if let Err(error) = run() {
+        eprintln!("Error: {error:#}");
+        std::process::exit(1);
+    }
+}
+
+fn run() -> Result<()> {
+    let mut args = std::env::args_os().skip(1);
+    let Some(command) = args.next() else {
+        #[cfg(feature = "desktop")]
+        desktop::launch(None);
+        #[cfg(not(feature = "desktop"))]
+        println!("{HELP}");
+        return Ok(());
+    };
+    let command = command.to_str().unwrap_or_default();
+    if matches!(command, "help" | "--help" | "-h") {
+        println!("{HELP}");
+        return Ok(());
+    }
+    if command == "--version" {
+        println!("Seven {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+    let mut next = args.next();
+    let password = if matches!(command, "test" | "extract" | "extract-here")
+        && next.as_deref() == Some(std::ffi::OsStr::new("--password-stdin"))
+    {
+        next = args.next();
+        Some(read_password()?)
+    } else {
+        None
+    };
+    let password = password.as_deref();
+    let Some(path) = next.map(PathBuf::from) else {
+        bail!("{HELP}");
+    };
+    let remaining: Vec<_> = args.map(PathBuf::from).collect();
+    #[cfg(feature = "desktop")]
+    if command == "open" && remaining.is_empty() {
+        desktop::launch(Some(ShellAction::Open(path)));
+        return Ok(());
+    }
+    match (command, remaining.as_slice()) {
+        ("pq-keygen", []) => println!("{}", seven_rust::pq::keygen(&path)?),
+        ("pq-seal", [recipient, output]) => {
+            let recipient = recipient
+                .to_str()
+                .ok_or_else(|| anyhow::anyhow!("Expected a text age recipient"))?;
+            seven_rust::pq::seal(&path, output, recipient)?;
+        }
+        ("pq-open", [identity, output]) => seven_rust::pq::open(&path, output, identity)?,
+
+        ("list", []) => {
+            let info = seven_rust::inspect(&path)?;
+            println!(
+                "{} · {} volume(s) · {} packed bytes",
+                info.format, info.volumes, info.packed_size
+            );
+            for entry in info.entries {
+                let kind = match entry.kind {
+                    EntryKind::File => "file",
+                    EntryKind::Directory => "folder",
+                    EntryKind::Special => "special",
+                };
+                println!("{kind:7} {:>12}  {}", entry.size, entry.name.escape_debug());
+            }
+        }
+        ("test", []) => println!(
+            "Verified {} entries",
+            seven_rust::test_with_password(&path, password)?
+        ),
+        ("extract" | "extract-here", []) => {
+            let (destination, count) = seven_rust::extract_here_with_password(&path, password)?;
+            println!("Extracted {count} entries to {}", destination.display());
+        }
+        ("extract", [destination]) => {
+            let count = seven_rust::extract_with_password(&path, destination, password)?;
+            println!("Extracted {count} entries to {}", destination.display());
+        }
+        ("create", [_, ..]) => {
+            let count = seven_rust::create(&remaining, &path)?;
+            println!("Archived {count} entries in {}", path.display());
+        }
+        _ => bail!("{HELP}"),
+    }
+    Ok(())
+}
+
+fn read_password() -> Result<Vec<u8>> {
+    let stdin = io::stdin();
+    if stdin.is_terminal() {
+        bail!("Pipe the password to --password-stdin; entering it here would be visible");
+    }
+    let mut password = Vec::new();
+    stdin.lock().take(4099).read_until(b'\n', &mut password)?;
+    if password.last() == Some(&b'\n') {
+        password.pop();
+        if password.last() == Some(&b'\r') {
+            password.pop();
+        }
+    }
+    if password.is_empty() || password.len() > 4096 {
+        bail!("Provide a nonempty archive password of at most 4096 bytes via stdin");
+    }
+    Ok(password)
+}

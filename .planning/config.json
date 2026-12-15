@@ -1,0 +1,15 @@
+{
+  "mode": "interactive",
+  "granularity": "standard",
+  "planning": {
+    "commit_docs": false,
+    "search_gitignored": false
+  },
+  "workflow": {
+    "research": true,
+    "plan_check": true,
+    "verifier": true,
+    "auto_advance": false,
+    "nyquist_validation": true
+  }
+}

@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+cd "$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+cargo build --locked --release --bins
+version=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' Cargo.toml)
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT HUP INT TERM
+name="Seven-$version-Linux-$(uname -m)"
+mkdir -p "$stage/$name/bin" dist
+install -m 755 "${CARGO_TARGET_DIR:-target}/release/seven-gui" "$stage/$name/bin/seven-gui"
+install -m 755 "${CARGO_TARGET_DIR:-target}/release/seven-rust" "$stage/$name/bin/seven-rust"
+install -m 644 README.md "$stage/$name/README.md"
+tar -czf "dist/$name-portable.tar.gz" -C "$stage" "$name"
+
+install -m 755 packaging/install-linux.py "$stage/$name/install.py"
+tar -czf "dist/$name-installer.tar.gz" -C "$stage" "$name"

@@ -1,0 +1,623 @@
+use crate::{ArchiveInfo, EntryKind, Format};
+use anyhow::{Context, Result};
+use dioxus::desktop::{Config, LogicalSize, WindowBuilder, launch::launch_virtual_dom};
+use dioxus::html::HasFileData;
+use dioxus::prelude::*;
+use futures_channel::{mpsc, oneshot};
+use futures_util::StreamExt;
+use rfd::AsyncFileDialog;
+use std::cell::RefCell;
+use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+#[cfg(target_os = "macos")]
+#[path = "mac_services.rs"]
+mod mac_services;
+#[path = "desktop_pq.rs"]
+mod post_quantum;
+use post_quantum::PostQuantum;
+
+const PAGE_SIZE: usize = 150;
+
+pub enum ShellAction {
+    Open(PathBuf),
+    ExtractHere(PathBuf),
+}
+
+impl ShellAction {
+    pub fn from_command(command: &str, path: PathBuf) -> Option<Self> {
+        match command {
+            "open" => Some(Self::Open(path)),
+            "extract-here" => Some(Self::ExtractHere(path)),
+            _ => None,
+        }
+    }
+}
+
+type ShellInbox = Rc<RefCell<Option<mpsc::UnboundedReceiver<ShellAction>>>>;
+
+pub fn launch(initial_action: Option<ShellAction>) {
+    let (sender, receiver) = mpsc::unbounded();
+    if let Some(action) = initial_action {
+        let _ = sender.unbounded_send(action);
+    }
+    let window = WindowBuilder::new()
+        .with_title("Seven")
+        .with_inner_size(LogicalSize::new(1050, 680))
+        .with_min_inner_size(LogicalSize::new(675, 480));
+    let config = Config::new()
+        .with_window(window)
+        .with_background_color((16, 20, 27, 255))
+        .with_custom_head(format!(
+            "<style>{}</style>",
+            include_str!("../assets/style.css")
+        ));
+    #[cfg(target_os = "macos")]
+    let config = config.with_on_window(move |window, _| {
+        mac_services::register(sender.clone(), window);
+    });
+    let mut dom = VirtualDom::new(app);
+    let inbox: ShellInbox = Rc::new(RefCell::new(Some(receiver)));
+    dom.insert_any_root_context(Box::new(inbox));
+    launch_virtual_dom(dom, config);
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum View {
+    Browse,
+    Create,
+    PostQuantum,
+}
+
+struct Opened {
+    path: PathBuf,
+    info: ArchiveInfo,
+}
+
+enum Notice {
+    Success(String),
+    Error(String),
+}
+
+fn app() -> Element {
+    let mut view = use_signal(|| View::Browse);
+    let mut opened = use_signal(|| None::<Opened>);
+    let mut filter = use_signal(String::new);
+    let mut zip_password = use_signal(String::new);
+    let mut page = use_signal(|| 0usize);
+    let mut busy = use_signal(|| None::<&'static str>);
+    let mut notice = use_signal(|| None::<Notice>);
+    let mut sources = use_signal(Vec::<PathBuf>::new);
+    let mut format = use_signal(|| Format::SevenZip);
+    let mut shell_actions = use_signal(VecDeque::<ShellAction>::new);
+    let inbox = use_context::<ShellInbox>();
+    use_future(move || {
+        let receiver = inbox.borrow_mut().take();
+        async move {
+            if let Some(mut receiver) = receiver {
+                while let Some(action) = receiver.next().await {
+                    shell_actions.write().push_back(action);
+                }
+            }
+        }
+    });
+    use_effect(move || {
+        if busy.read().is_some() || shell_actions.read().is_empty() {
+            return;
+        }
+        let Some(action) = shell_actions.write().pop_front() else {
+            return;
+        };
+        busy.set(Some(match action {
+            ShellAction::Open(_) => "Reading archive…",
+            ShellAction::ExtractHere(_) => "Extracting archive…",
+        }));
+        notice.set(None);
+        spawn(async move {
+            view.set(View::Browse);
+            zip_password.set(String::new());
+            match action {
+                ShellAction::Open(path) => match open_archive(path).await {
+                    Ok(archive) => {
+                        opened.set(Some(archive));
+                        filter.set(String::new());
+                        page.set(0);
+                    }
+                    Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
+                },
+                ShellAction::ExtractHere(path) => match open_archive(path).await {
+                    Ok(archive) if archive.info.password_protected => {
+                        opened.set(Some(archive));
+                        filter.set(String::new());
+                        page.set(0);
+                        notice.set(Some(Notice::Success(
+                            "Enter the archive password, then choose Extract here.".into(),
+                        )));
+                    }
+                    Ok(archive) => {
+                        match background(move || crate::extract_here(&archive.path)).await {
+                            Ok((output, count)) => {
+                                notice.set(Some(extracted_notice(&output, count)))
+                            }
+                            Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
+                        }
+                    }
+                    Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
+                },
+            }
+            busy.set(None);
+        });
+    });
+    let drop_archive = move |event: DragEvent| {
+        event.prevent_default();
+        if busy.read().is_some() {
+            return;
+        }
+        match crate::split::one_archive_selection(dropped_paths(&event)) {
+            Ok(path) => shell_actions
+                .write()
+                .push_back(ShellAction::ExtractHere(path)),
+            Err(error) => notice.set(Some(Notice::Error(error.to_string()))),
+        }
+    };
+    let drop_sources = move |event: DragEvent| {
+        event.prevent_default();
+        if busy.read().is_some() {
+            return;
+        }
+        let dropped = dropped_paths(&event);
+        if dropped.is_empty() {
+            notice.set(Some(Notice::Error(
+                "Drop files or folders from your file manager.".into(),
+            )));
+            return;
+        }
+        add_sources(&mut sources.write(), dropped);
+        notice.set(None);
+        view.set(View::Create);
+    };
+    let working = busy().is_some();
+    let current = opened.read();
+
+    let open = move |_| async move {
+        busy.set(Some("Choosing an archive…"));
+        if let Some(files) = AsyncFileDialog::new()
+            .set_title("Open an archive or select parts of one archive")
+            .pick_files()
+            .await
+        {
+            match crate::split::one_archive_selection(
+                files
+                    .into_iter()
+                    .map(|file| file.path().to_owned())
+                    .collect(),
+            ) {
+                Ok(path) => shell_actions.write().push_back(ShellAction::Open(path)),
+                Err(error) => notice.set(Some(Notice::Error(error.to_string()))),
+            }
+        }
+        busy.set(None);
+    };
+    let test = move |_| async move {
+        let Some(path) = opened.read().as_ref().map(|archive| archive.path.clone()) else {
+            return;
+        };
+        busy.set(Some("Testing archive integrity…"));
+        notice.set(None);
+        let password = take_zip_password(&mut zip_password);
+        match background(move || crate::test_with_password(&path, password.as_deref())).await {
+            Ok(count) => notice.set(Some(Notice::Success(format!("Verified {count} entries")))),
+            Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
+        }
+        busy.set(None);
+    };
+    let extract = move |choose_destination: bool| async move {
+        let Some(path) = opened.read().as_ref().map(|archive| archive.path.clone()) else {
+            return;
+        };
+        let destination = if choose_destination {
+            busy.set(Some("Choosing an extraction location…"));
+            let mut dialog = AsyncFileDialog::new().set_title("Extract to a new folder");
+            if let Ok(default) = crate::suggested_destination(&path) {
+                dialog = dialog.set_file_name(file_name(&default));
+            }
+            if let Some(parent) = path.parent() {
+                dialog = dialog.set_directory(parent);
+            }
+            let Some(folder) = dialog.save_file().await else {
+                busy.set(None);
+                return;
+            };
+            Some(folder.path().to_owned())
+        } else {
+            None
+        };
+        busy.set(Some("Extracting archive…"));
+        notice.set(None);
+        let password = take_zip_password(&mut zip_password);
+        match background(move || {
+            if let Some(output) = destination {
+                let count = crate::extract_with_password(&path, &output, password.as_deref())?;
+                Ok((output, count))
+            } else {
+                crate::extract_here_with_password(&path, password.as_deref())
+            }
+        })
+        .await
+        {
+            Ok((output, count)) => notice.set(Some(extracted_notice(&output, count))),
+            Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
+        }
+        busy.set(None);
+    };
+    let add_files = move |_| async move {
+        busy.set(Some("Choosing files…"));
+        if let Some(files) = AsyncFileDialog::new()
+            .set_title("Add files")
+            .pick_files()
+            .await
+        {
+            add_sources(
+                &mut sources.write(),
+                files.into_iter().map(|file| file.path().to_owned()),
+            );
+        }
+        busy.set(None);
+    };
+    let add_folder = move |_| async move {
+        busy.set(Some("Choosing a folder…"));
+        if let Some(folder) = AsyncFileDialog::new()
+            .set_title("Add folder")
+            .pick_folder()
+            .await
+        {
+            add_sources(&mut sources.write(), [folder.path().to_owned()]);
+        }
+        busy.set(None);
+    };
+    let create = move |_| async move {
+        let items = sources.read().clone();
+        let extension = match format() {
+            Format::SevenZip => "7z",
+            Format::Zip => "zip",
+        };
+        busy.set(Some("Choosing where to save the archive…"));
+        let mut dialog = AsyncFileDialog::new()
+            .set_title("Save new archive")
+            .set_file_name(format!("Archive.{extension}"));
+        if let Some(parent) = items.first().and_then(|path| path.parent()) {
+            dialog = dialog.set_directory(parent);
+        }
+        if let Some(file) = dialog.save_file().await {
+            let mut path = file.path().to_owned();
+            if !path
+                .extension()
+                .is_some_and(|suffix| suffix.eq_ignore_ascii_case(extension))
+            {
+                path = path.with_added_extension(extension);
+            }
+            let label = path.display().to_string();
+            busy.set(Some("Creating archive…"));
+            notice.set(None);
+            match background(move || {
+                let count = crate::create(&items, &path)?;
+                let info = crate::inspect(&path)?;
+                Ok((count, Opened { path, info }))
+            })
+            .await
+            {
+                Ok((count, archive)) => {
+                    notice.set(Some(Notice::Success(format!(
+                        "Archived {count} entries in {label}"
+                    ))));
+                    zip_password.set(String::new());
+                    opened.set(Some(archive));
+                    view.set(View::Browse);
+                    filter.set(String::new());
+                    page.set(0);
+                    sources.set(Vec::new());
+                }
+                Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
+            }
+        }
+        busy.set(None);
+    };
+
+    rsx! {
+        div { class: "app",
+            aside { class: "sidebar",
+                div { class: "brand",
+                    span { class: "brand-mark", aria_hidden: "true", "7" }
+                    span { "Seven" }
+                }
+                nav { aria_label: "Workspace",
+                    button {
+                        class: if view() == View::Browse { "nav-button active" } else { "nav-button" },
+                        aria_current: if view() == View::Browse { "page" } else { "false" },
+                        disabled: working,
+                        onclick: move |_| view.set(View::Browse),
+                        "Browse archive"
+                    }
+                    button {
+                        class: if view() == View::Create { "nav-button active" } else { "nav-button" },
+                        aria_current: if view() == View::Create { "page" } else { "false" },
+                        disabled: working,
+                        onclick: move |_| view.set(View::Create),
+                        "Create archive"
+                    }
+                    button {
+                        class: if view() == View::PostQuantum { "nav-button active" } else { "nav-button" },
+                        aria_current: if view() == View::PostQuantum { "page" } else { "false" },
+                        disabled: working,
+                        onclick: move |_| {
+                            view.set(View::PostQuantum);
+                            notice.set(None);
+                        },
+                        "Post-quantum"
+                    }
+                }
+                if let Some(archive) = current.as_ref() {
+                    div { class: "sidebar-file", title: "{archive.path.display()}",
+                        span { "Open archive" }
+                        strong { "{file_name(&archive.path)}" }
+                        span { "{archive.info.format} · {byte_size(archive.info.packed_size)}" }
+                    }
+                }
+            }
+            main {
+                if view() != View::PostQuantum {
+                    div { class: "drop-row", aria_label: "Drag and drop actions",
+                        div { class: "drop-action", ondragover: move |event| event.prevent_default(),
+                            ondrop: drop_archive,
+                            button { disabled: working, onclick: open, "Browse files…" }
+                            span { "or drop an archive here to extract next to it" }
+                        }
+                        div { class: "drop-action", ondragover: move |event| event.prevent_default(),
+                            ondrop: drop_sources,
+                            button { disabled: working, onclick: move |_| view.set(View::Create), "Compress files…" }
+                            span { "or drop files and folders here" }
+                        }
+                    }
+                }
+                if view() == View::Browse {
+                    if let Some(archive) = current.as_ref() {
+                        header { class: "toolbar",
+                            div { class: "title-block",
+                                h1 { title: "{archive.path.display()}", "{file_name(&archive.path)}" }
+                                p {
+                                    "{archive.info.format} · {archive.info.entries.len()} entries · "
+                                    if archive.info.volumes == 1 { "1 volume" } else { "{archive.info.volumes} volumes" }
+                                }
+                            }
+                            div { class: "actions",
+                                button { disabled: working, onclick: open, "Open" }
+                                button { disabled: working, onclick: test, "Test" }
+                                button { disabled: working, onclick: move |_| extract(true), "Extract to…" }
+                                button { class: "primary", disabled: working, onclick: move |_| extract(false), "Extract here" }
+                            }
+                        }
+                        if archive.info.password_protected {
+                            label {
+                                "ZIP password "
+                                input { r#type: "password", autocomplete: "off", maxlength: "4096",
+                                    disabled: working, value: "{zip_password}",
+                                    oninput: move |event| zip_password.set(event.value()),
+                                }
+                            }
+                        }
+                        {
+                            let query = filter().trim().to_lowercase();
+                            let filtered: Vec<_> = archive.info.entries.iter().filter(|entry| {
+                                query.is_empty() || entry.name.to_lowercase().contains(&query)
+                            }).collect();
+                            let total = filtered.len();
+                            let pages = total.div_ceil(PAGE_SIZE).max(1);
+                            let index = page().min(pages - 1);
+                            rsx! {
+                                section { class: "pane", aria_label: "Archive contents",
+                                    div { class: "list-tools",
+                                        label { class: "search",
+                                            span { class: "sr-only", "Filter contents" }
+                                            input {
+                                                r#type: "search", placeholder: "Filter contents",
+                                                value: "{filter}",
+                                                oninput: move |event| {
+                                                    filter.set(event.value());
+                                                    page.set(0);
+                                                },
+                                            }
+                                        }
+                                        if !query.is_empty() {
+                                            span { class: "muted", "{total} matches" }
+                                        }
+                                    }
+                                    if total == 0 {
+                                        p { class: "empty-list",
+                                            if query.is_empty() { "This archive is empty." } else { "No entries match your filter." }
+                                        }
+                                    } else {
+                                        div { class: "table-scroll",
+                                            table {
+                                                thead { tr { th { "Name" } th { "Kind" } th { class: "numeric", "Size" } } }
+                                                tbody {
+                                                    for entry in filtered.into_iter().skip(index * PAGE_SIZE).take(PAGE_SIZE) {
+                                                        tr {
+                                                            td { class: "entry-name", title: "{entry.name}", "{entry.name}" }
+                                                            td { class: "muted",
+                                                                match entry.kind {
+                                                                    EntryKind::File => "File",
+                                                                    EntryKind::Directory => "Folder",
+                                                                    EntryKind::Special => "Special",
+                                                                }
+                                                            }
+                                                            td { class: "numeric muted",
+                                                                if entry.kind == EntryKind::Directory { "—" } else { "{byte_size(entry.size)}" }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if pages > 1 {
+                                            div { class: "pagination",
+                                                button { disabled: index == 0, onclick: move |_| page.set(index - 1), "Previous" }
+                                                span { class: "muted", "Page {index + 1} of {pages}" }
+                                                button { disabled: index + 1 >= pages, onclick: move |_| page.set(index + 1), "Next" }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        header { class: "toolbar",
+                            div { class: "title-block",
+                                h1 { "Browse archive" }
+                                p { "Inspect, test, or extract an archive." }
+                            }
+                        }
+                        section { class: "pane empty",
+                            div { class: "archive-icon", aria_hidden: "true", span {} }
+                            h2 { "Open an archive" }
+                            p { "Choose a ZIP, a 7z, or any numbered part of a split archive." }
+                            button { class: "primary", disabled: working, onclick: open, "Choose archive…" }
+                        }
+                    }
+                } else if view() == View::Create {
+                    header { class: "toolbar",
+                        div { class: "title-block",
+                            h1 { "Create archive" }
+                            p { "Pack files and folders into a new archive." }
+                        }
+                        div { class: "actions",
+                            button { disabled: working, onclick: add_files, "Add files" }
+                            button { disabled: working, onclick: add_folder, "Add folder" }
+                        }
+                    }
+                    section { class: "pane", aria_label: "Archive sources",
+                        div { class: "list-tools",
+                            span { class: "muted", "{sources.read().len()} selected" }
+                            div { class: "segmented", role: "group", aria_label: "Archive format",
+                                button {
+                                    aria_pressed: format() == Format::SevenZip, disabled: working,
+                                    onclick: move |_| format.set(Format::SevenZip), "7z"
+                                }
+                                button {
+                                    aria_pressed: format() == Format::Zip, disabled: working,
+                                    onclick: move |_| format.set(Format::Zip), "ZIP"
+                                }
+                            }
+                        }
+                        if sources.read().is_empty() {
+                            p { class: "empty-list", "Add the files and folders you want to compress." }
+                        } else {
+                            ul { class: "source-list",
+                                for (index, path) in sources.read().iter().enumerate() {
+                                    li {
+                                        div {
+                                            strong { "{file_name(path)}" }
+                                            small { "{path.display()}" }
+                                        }
+                                        button {
+                                            class: "remove", disabled: working, aria_label: "Remove {file_name(path)}",
+                                            onclick: move |_| { sources.write().remove(index); },
+                                            "Remove"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        div { class: "create-footer",
+                            button { class: "primary", disabled: working || sources.read().is_empty(), onclick: create, "Save archive…" }
+                        }
+                    }
+                }
+                PostQuantum { active: view() == View::PostQuantum, busy, notice }
+                footer { class: "status",
+                    if let Some(message) = busy() {
+                        p { role: "status", class: "running", "{message}" }
+                    } else {
+                        match notice.read().as_ref() {
+                            Some(Notice::Error(message)) => rsx! { p { role: "alert", class: "error", "{message}" } },
+                            Some(Notice::Success(message)) => rsx! { p { role: "status", class: "success", "{message}" } },
+                            None => rsx! { p { role: "status", "Ready" } },
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn dropped_paths(event: &DragEvent) -> Vec<PathBuf> {
+    event
+        .data()
+        .files()
+        .into_iter()
+        .map(|file| file.path())
+        .filter(|path| path.is_absolute())
+        .collect()
+}
+
+fn add_sources(items: &mut Vec<PathBuf>, paths: impl IntoIterator<Item = PathBuf>) {
+    for path in paths {
+        if !items.contains(&path) {
+            items.push(path);
+        }
+    }
+}
+
+async fn open_archive(path: PathBuf) -> Result<Opened> {
+    background(move || {
+        let info = crate::inspect(&path)?;
+        Ok(Opened { path, info })
+    })
+    .await
+}
+
+fn extracted_notice(path: &Path, count: usize) -> Notice {
+    Notice::Success(format!("Extracted {count} entries to {}", path.display()))
+}
+
+fn take_zip_password(password: &mut Signal<String>) -> Option<Vec<u8>> {
+    let value = std::mem::take(&mut *password.write());
+    (!value.is_empty()).then(|| value.into_bytes())
+}
+
+async fn background<T: Send + 'static>(
+    job: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
+    let (sender, receiver) = oneshot::channel();
+    std::thread::Builder::new()
+        .name("seven-archive".into())
+        .spawn(move || {
+            let _ = sender.send(job());
+        })
+        .context("Start archive worker")?;
+    receiver
+        .await
+        .context("Archive worker exited unexpectedly")?
+}
+
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .unwrap_or(path.as_os_str())
+        .to_string_lossy()
+        .into_owned()
+}
+
+fn byte_size(size: u64) -> String {
+    const UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
+    let mut value = size as f64;
+    let mut unit = 0;
+    while value >= 1024.0 && unit < UNITS.len() - 1 {
+        value /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{size} B")
+    } else {
+        format!("{value:.1} {}", UNITS[unit])
+    }
+}

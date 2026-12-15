@@ -1,0 +1,30 @@
+param([string]$Target = "x86_64-pc-windows-msvc")
+$ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $true
+Push-Location (Join-Path $PSScriptRoot "..")
+try {
+    $root = (Get-Location).Path
+    $version = (Select-String -Path "Cargo.toml" -Pattern '^version = "([^"]+)"$').Matches[0].Groups[1].Value
+    $arch = $Target.Split("-")[0]
+    $dist = New-Item -Path (Join-Path $root "dist") -ItemType Directory -Force
+    cargo build --locked --release --target $Target --bins
+    if ($LASTEXITCODE -ne 0) { throw "Cargo failed with exit code $LASTEXITCODE" }
+
+    $targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "target" }
+    $build = (Resolve-Path (Join-Path $targetDir "$Target/release")).Path
+    $base = Join-Path $dist.FullName "Seven-$version-Windows-$arch"
+    $docs = Join-Path $root "README.md"
+    Compress-Archive -LiteralPath (Join-Path $build "seven-rust.exe"), (Join-Path $build "seven-gui.exe"), $docs `
+        -DestinationPath "$base-portable.zip" -Force
+
+    $compiler = Get-Command makensis -ErrorAction SilentlyContinue
+    if ($compiler) {
+        $compiler = $compiler.Source
+    } else {
+        $compiler = Join-Path "${env:ProgramFiles(x86)}" "NSIS/makensis.exe"
+    }
+    & $compiler "/DBIN_DIR=$build" "/DINSTALLER_OUT=$base-setup.exe" "/DSEVEN_VERSION=$version" "packaging/windows.nsi"
+    if ($LASTEXITCODE -ne 0) { throw "NSIS failed with exit code $LASTEXITCODE" }
+} finally {
+    Pop-Location
+}

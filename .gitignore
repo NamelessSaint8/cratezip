@@ -1,0 +1,14 @@
+/target/
+/dist/
+.DS_Store
+/.gradle/
+/mobile/android/.gradle/
+/mobile/android/build/
+/mobile/ios/build/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+*.xcuserstate
+.env
+.env.*

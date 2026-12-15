@@ -1,0 +1,155 @@
+case_id	category	capability	reference_scope	operations_to_check	status	phase
+FMT-001	Format	7z	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial	3
+FMT-002	Format	APFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-003	Format	APM	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-004	Format	Ar	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-005	Format	Arj	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-006	Format	Base64	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-007	Format	COFF	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-008	Format	Cab	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-009	Format	Chm	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-010	Format	Compound	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-011	Format	Cpio	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-012	Format	CramFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-013	Format	Dmg	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-014	Format	ELF	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-015	Format	Ext	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-016	Format	FAT	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-017	Format	FLV	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-018	Format	GPT	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-019	Format	HFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-020	Format	Hxs	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-021	Format	IHex	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-022	Format	Iso	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-023	Format	LP	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-024	Format	Lzh	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-025	Format	MBR	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-026	Format	MachO	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-027	Format	MsLZ	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-028	Format	Mub	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-029	Format	NTFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-030	Format	Nsis	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-031	Format	PE	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-032	Format	Ppmd	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-033	Format	QCOW	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-034	Format	Rar	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	3
+FMT-035	Format	Rar5	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	3
+FMT-036	Format	Rpm	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-037	Format	SWF	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-038	Format	SWFc	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-039	Format	Sparse	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-040	Format	Split	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Partial	2
+FMT-041	Format	SquashFS	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-042	Format	TE	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-043	Format	UEFIc	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-044	Format	UEFIf	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-045	Format	Udf	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-046	Format	VDI	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-047	Format	VHD	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-048	Format	VHDX	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-049	Format	VMDK	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-050	Format	Xar	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-051	Format	Z	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-052	Format	bzip2	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	3
+FMT-053	Format	gzip	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	3
+FMT-054	Format	lzma	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-055	Format	lzma86	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-056	Format	tar	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	3
+FMT-057	Format	wim	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	5
+FMT-058	Format	xz	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	3
+FMT-059	Format	zip	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Partial	3
+FMT-060	Format	zstd	7zz 26.06 Mac ARM64	Document upstream read/extract/list behavior	Unverified	5
+FMT-061	Format	Hash	7zz 26.06 Mac ARM64	Read/test/extract; create/update where advertised	Unverified	5
+CODEC-001	CODEC	303011B	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-002	CODEC	BCJ	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-003	CODEC	PPC	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-004	CODEC	IA64	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-005	CODEC	ARM	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-006	CODEC	ARMT	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-007	CODEC	SPARC	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-008	CODEC	ARM64	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-009	CODEC	RISCV	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-010	CODEC	Swap2	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-011	CODEC	Swap4	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-012	CODEC	BZip2	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-013	CODEC	Copy	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-014	CODEC	Deflate64	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-015	CODEC	Deflate	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-016	CODEC	Delta	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-017	CODEC	LZMA2	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-018	CODEC	LZMA	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-019	CODEC	PPMD	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-020	CODEC	7zAES	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+CODEC-021	CODEC	AES256CBC	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+HASH-001	HASH	CRC32	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+HASH-002	HASH	MD5	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+HASH-003	HASH	SHA1	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+HASH-004	HASH	SHA256	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+HASH-005	HASH	SHA3-256	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+HASH-006	HASH	SHA384	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+HASH-007	HASH	SHA512	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+HASH-008	HASH	XXH64	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+HASH-009	HASH	CRC64	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+HASH-010	HASH	BLAKE2sp	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+CLI-002	CLI	a	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+CLI-003	CLI	b	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+CLI-004	CLI	d	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+CLI-005	CLI	e	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+CLI-006	CLI	h	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+CLI-007	CLI	i	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+CLI-008	CLI	l	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+CLI-009	CLI	rn	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+CLI-010	CLI	t	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+CLI-011	CLI	u	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+CLI-012	CLI	x	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	3
+SWITCH-003	SWITCH	-ai	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-004	SWITCH	-ax	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-005	SWITCH	-ao	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-006	SWITCH	-an	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-007	SWITCH	-bb	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-008	SWITCH	-bd	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-009	SWITCH	-bs	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-010	SWITCH	-bt	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-011	SWITCH	-i	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-012	SWITCH	-m	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-013	SWITCH	-mmt	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-014	SWITCH	-mx	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-015	SWITCH	-o	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-016	SWITCH	-p	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-017	SWITCH	-r	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-018	SWITCH	-sa	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-019	SWITCH	-scc	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-020	SWITCH	-scs	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-021	SWITCH	-scrc	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-022	SWITCH	-sdel	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-023	SWITCH	-seml	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-024	SWITCH	-sfx	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-025	SWITCH	-si	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-026	SWITCH	-slp	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-027	SWITCH	-slt	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-028	SWITCH	-snh	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-029	SWITCH	-snl	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-030	SWITCH	-sni	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-031	SWITCH	-sns	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-032	SWITCH	-so	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-033	SWITCH	-spd	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-034	SWITCH	-spe	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-035	SWITCH	-spf	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-036	SWITCH	-ssc	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-037	SWITCH	-sse	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-038	SWITCH	-ssp	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-039	SWITCH	-ssw	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-040	SWITCH	-stl	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-041	SWITCH	-stm	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-042	SWITCH	-stx	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-043	SWITCH	-t	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-044	SWITCH	-u	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-045	SWITCH	-v	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-046	SWITCH	-w	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-047	SWITCH	-x	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+SWITCH-048	SWITCH	-y	7zz 26.06 Mac ARM64	Pin exact flags, options, compatibility and failure behavior	Unverified	5
+WIN-001	Windows-only	Windows File Manager command and menu inventory	Official Windows 7-Zip 26.06	Capture real reference then test supported surfaces	Reference capture pending	5
+WIN-002	Windows-only	Explorer shell and context menu inventory	Official Windows 7-Zip 26.06	Capture real reference then test supported surfaces	Reference capture pending	5
+WIN-003	Windows-only	FAR integration and supported OS matrix	Official Windows 7-Zip 26.06	Capture real reference then test supported surfaces	Reference capture pending	5
+WIN-004	Windows-only	Official SFX modules and file manager settings	Official Windows 7-Zip 26.06	Capture real reference then test supported surfaces	Reference capture pending	5
+WIN-005	Windows-only	Localization inventory	Official Windows 7-Zip 26.06	Capture real reference then test supported surfaces	Reference capture pending	5

@@ -1,0 +1,39 @@
+[package]
+name = "seven-rust"
+version = "0.3.2"
+edition = "2024"
+rust-version = "1.95"
+description = "Rust archive engine and Dioxus desktop file manager"
+default-run = "seven-rust"
+
+[[bin]]
+name = "seven-gui"
+path = "src/bin/seven-gui.rs"
+required-features = ["desktop"]
+
+[features]
+default = ["desktop"]
+desktop = [
+    "dep:dioxus", "dep:rfd", "dep:futures-channel", "dep:futures-util",
+    "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation",
+]
+
+[dependencies]
+age = { version = "=0.13.0", default-features = false }
+anyhow = "1.0.105"
+crc32fast = "1.5.5"
+dioxus = { version = "0.7.10", default-features = false, features = ["desktop", "minimal"], optional = true }
+futures-channel = { version = "0.3.34", optional = true }
+futures-util = { version = "0.3.34", default-features = false, features = ["std"], optional = true }
+lzma-rust2 = { version = "0.15.8", default-features = false, features = ["std", "encoder"] }
+rfd = { version = "0.17.2", optional = true }
+tempfile = "3.27.0"
+zip = { version = "8.6.0", default-features = false, features = ["deflate", "aes-crypto"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6.5", optional = true }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSPasteboard", "NSPasteboardItem"], optional = true }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSString", "NSURL"], optional = true }
+
+[target.'cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))'.dependencies]
+rustix = { version = "1.1.5", features = ["fs"] }
