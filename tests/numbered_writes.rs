@@ -95,3 +95,174 @@ fn cli_accepts_a_private_password_for_numbered_writes() {
         1
     );
 }
+
+#[path = "support/phase2.rs"]
+mod phase2;
+
+#[test]
+#[ignore = "Requires pinned 7-Zip 26.06"]
+fn phase2_numbered_oracle_acceptance() {
+    use phase2::*;
+
+    let tool = reference_tool();
+    cli_identity();
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let content = payload(4096);
+    fs::write(root.join("payload.bin"), &content).unwrap();
+    let mut receipt = String::new();
+
+    for (format, password) in [("7z", UNICODE_PASSWORD), ("zip", ASCII_PASSWORD)] {
+        let archive = format!("numbered.{format}");
+        let password_arg = format!("-p{password}");
+        let format_arg = format!("-t{format}");
+        let encryption_arg = if format == "7z" {
+            "-mhe=on"
+        } else {
+            "-mem=AES256"
+        };
+        let reference_dir = format!("upstream-{format}");
+        fs::create_dir(root.join(&reference_dir)).unwrap();
+        let reference_archive = format!("{reference_dir}/{archive}");
+        pass(
+            &run(
+                &tool,
+                root,
+                &[
+                    "a",
+                    &format_arg,
+                    "-mx=0",
+                    "-v1500b",
+                    encryption_arg,
+                    &password_arg,
+                    &reference_archive,
+                    "payload.bin",
+                ],
+                None,
+            ),
+            "reference numbered creation",
+        );
+        let local_dir = format!("cratezip-{format}");
+        let mut args = vec!["create-split", "--password-stdin"];
+        if format == "7z" {
+            args.push("--encrypt-names");
+        }
+        args.extend([local_dir.as_str(), &archive, "1500", "payload.bin"]);
+        pass(
+            &cli(root, &args, Some(password)),
+            "CrateZip numbered creation",
+        );
+
+        for (producer, folder) in [("cratezip", &local_dir), ("7zip", &reference_dir)] {
+            let count = fs::read_dir(root.join(folder)).unwrap().count();
+            assert!(count >= 3);
+            let parts: Vec<_> = (1..=count)
+                .map(|n| format!("{folder}/{archive}.{n:03}"))
+                .collect();
+            let before: Vec<_> = parts
+                .iter()
+                .map(|part| file_hash(&root.join(part)))
+                .collect();
+            let id = format!("VOL-NUMBERED-{format}-{producer}");
+            if producer == "cratezip" {
+                let destination = format!("-o{id}-out");
+                pass(
+                    &run(&tool, root, &["t", &password_arg, &parts[0]], None),
+                    &id,
+                );
+                pass(
+                    &run(
+                        &tool,
+                        root,
+                        &["x", &password_arg, &destination, &parts[0]],
+                        None,
+                    ),
+                    &id,
+                );
+                assert_eq!(
+                    fs::read(root.join(format!("{id}-out/payload.bin"))).unwrap(),
+                    content
+                );
+                receipt.push_str(&format!(
+                    "case_id={id} status=pass selected_part=001 parts={count} exit_status=0 payload_sha256={}\n", digest(&content)
+                ));
+            } else {
+                for (index, part) in parts.iter().enumerate() {
+                    let n = index + 1;
+                    let listed = cli(root, &["list", "--password-stdin", part], Some(password));
+                    pass(&listed, &id);
+                    assert!(has_text(&listed, &format!("{count} volume(s)")));
+                    pass(
+                        &cli(root, &["test", "--password-stdin", part], Some(password)),
+                        &id,
+                    );
+                    let output = format!("{id}-{n}-out");
+                    pass(
+                        &cli(
+                            root,
+                            &["extract", "--password-stdin", part, &output],
+                            Some(password),
+                        ),
+                        &id,
+                    );
+                    assert_eq!(
+                        fs::read(root.join(output).join("payload.bin")).unwrap(),
+                        content
+                    );
+                    receipt.push_str(&format!(
+                        "case_id={id} status=pass selected_part={n:03} parts={count} exit_status=0 payload_sha256={}\n", digest(&content)
+                    ));
+                }
+            }
+
+            for failure in ["missing", "truncated", "occupied"] {
+                let folder = format!("{id}-{failure}");
+                fs::create_dir(root.join(&folder)).unwrap();
+                for (i, original) in parts.iter().enumerate() {
+                    if failure == "missing" && i == 1 {
+                        continue;
+                    }
+                    let mut data = fs::read(root.join(original)).unwrap();
+                    if failure == "truncated" && i == count - 1 {
+                        data.pop().unwrap();
+                    }
+                    fs::write(root.join(format!("{folder}/{archive}.{:03}", i + 1)), data).unwrap();
+                }
+                let destination = format!("{id}-{failure}-out");
+                let sentinel = root.join(&destination).join("sentinel");
+                if failure == "occupied" {
+                    fs::create_dir(root.join(&destination)).unwrap();
+                    fs::write(&sentinel, b"keep this destination").unwrap();
+                }
+                let selected = format!("{folder}/{archive}.001");
+                let result = cli(
+                    root,
+                    &["extract", "--password-stdin", &selected, &destination],
+                    Some(password),
+                );
+                assert!(!result.status.success(), "{id} {failure}");
+                assert!(!has_text(&result, "Extracted "));
+                if failure == "occupied" {
+                    assert_eq!(fs::read(sentinel).unwrap(), b"keep this destination");
+                    assert_eq!(fs::read_dir(root.join(&destination)).unwrap().count(), 1);
+                } else {
+                    assert!(!root.join(&destination).exists());
+                }
+                no_staging(root);
+                receipt.push_str(&format!(
+                    "case_id={id}-{failure} status=pass exit_status={} no_output_published=true\n",
+                    result.status.code().unwrap()
+                ));
+            }
+            assert_eq!(
+                parts
+                    .iter()
+                    .map(|part| file_hash(&root.join(part)))
+                    .collect::<Vec<_>>(),
+                before
+            );
+        }
+        assert_eq!(fs::read(root.join("payload.bin")).unwrap(), content);
+    }
+    record(&receipt);
+}
