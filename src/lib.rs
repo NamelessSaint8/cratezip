@@ -27,10 +27,12 @@ mod split;
 mod squash_image;
 mod streams;
 mod wim_image;
+mod wim_write;
 mod zip_span;
 
 pub use edit::{ArchiveEdit, edit_archive};
 pub use manifest::{ArchiveManifestEntry, MemberMetadata, MemberTime, manifest};
+pub use pe_sfx::create_self_extractor;
 pub use selection::Selection;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -427,6 +429,81 @@ pub fn extract_selected(
         flat,
         &ExtractionControl::default(),
     )
+}
+
+/// Extract into an existing directory and publish only new top-level entries.
+/// A member prefix lets archive panels copy the contents of a selected folder.
+pub fn extract_into_directory(
+    path: &Path,
+    destination: &Path,
+    options: ArchiveReadOptions<'_>,
+    selection: &Selection,
+    flat: bool,
+    member_prefix: Option<&str>,
+) -> Result<ExtractionReport> {
+    let destination = fs::canonicalize(destination)?;
+    ensure!(
+        destination.is_dir(),
+        "Choose an existing extraction directory"
+    );
+    let (staging, report) = stage_extraction(
+        path,
+        &destination,
+        options,
+        &ExtractionControl::default(),
+        selection,
+        flat,
+    )?;
+    let source = match member_prefix {
+        Some(prefix) => staging.path().join(safe_path(prefix)?),
+        None => staging.path().to_owned(),
+    };
+    publish_new_entries(&source, &destination)?;
+    Ok(report)
+}
+
+fn publish_new_entries(source: &Path, destination: &Path) -> Result<()> {
+    let mut moves = Vec::new();
+    for child in fs::read_dir(source)? {
+        let child = child?;
+        let target = destination.join(child.file_name());
+        require_new_path(&target)?;
+        moves.push((child.path(), target));
+    }
+    for (index, (from, to)) in moves.iter().enumerate() {
+        if let Err(error) = publish_staged_entry(from, to) {
+            for (from, to) in moves[..index].iter().rev() {
+                publish_staged_entry(to, from).context("Roll back the published entries")?;
+            }
+            return Err(error).with_context(|| format!("Save {}", to.display()));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn publish_staged_entry(from: &Path, to: &Path) -> io::Result<()> {
+    publish_directory(from, to)
+}
+
+#[cfg(windows)]
+fn publish_staged_entry(from: &Path, to: &Path) -> io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::MoveFileW;
+
+    let encode = |path: &Path| {
+        path.as_os_str()
+            .encode_wide()
+            .chain([0])
+            .collect::<Vec<_>>()
+    };
+    let from = encode(from);
+    let to = encode(to);
+    // MoveFileW publishes a file or directory without replacing an existing name.
+    if unsafe { MoveFileW(from.as_ptr(), to.as_ptr()) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
 }
 
 fn extract_selected_controlled(
@@ -955,7 +1032,10 @@ impl Archive {
             _ if ar_cpio::is_cpio(&magic) => {
                 Self::Basic(ar_cpio::Archive::open(source, Format::Cpio))
             }
-            [b'M', b'S', b'C', b'F', ..] => Self::Cabinet(cabinet::CabinetArchive::open(source)?),
+            [b'M', b'S', b'C', b'F', ..] => {
+                let (archive, count, length) = cabinet::CabinetArchive::open(source, path)?;
+                return Ok((Self::Cabinet(archive), count, length));
+            }
             b"Rar!\x1a\x07" => Self::Rar(rar::RarArchive::new(path, count)),
             _ if magic.starts_with(&android_sparse::MAGIC) => {
                 Self::AndroidSparse(android_sparse::AndroidSparseArchive::open(source, path)?)
@@ -1122,6 +1202,7 @@ impl ArchiveWriteOptions {
                 | Format::TarGzip
                 | Format::Xz
                 | Format::TarXz => level <= 9,
+                Format::Wim => level == 0,
                 _ => false,
             };
             ensure!(
@@ -1167,7 +1248,7 @@ pub fn create_with_options(
     ensure!(!paths.is_empty(), "Choose at least one file or folder");
     require_new_path(destination)?;
     let format = Format::from_output_path(destination)
-        .context("Choose a supported output extension: .7z, .zip, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, or .tar.zst")?;
+        .context("Choose a supported output extension: .7z, .zip, .wim, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, or .tar.zst")?;
 
     settings.validate(format, encryption)?;
     let mut entries = Vec::new();
@@ -1230,6 +1311,10 @@ pub fn create_with_options(
             password.map(|(password, _)| password),
             settings.level,
         )?,
+        Format::Wim => {
+            wim_write::create(&entries, staged.as_file_mut())?;
+            test(staged.path()).context("Verify the WIM before publication")?;
+        }
         other => streams::create(other, &entries, staged.as_file_mut(), settings.level)?,
     }
     staged.as_file().sync_all()?;
@@ -1318,6 +1403,64 @@ pub fn create_numbered_with_options(
         .with_context(|| format!("Save volumes to {}", volume_folder.display()))?;
     let _ = staging.keep();
     Ok((items, count as usize))
+}
+
+/// Create numbered volumes beside a requested archive path.
+pub fn create_numbered_beside(
+    paths: &[PathBuf],
+    archive: &Path,
+    bytes_per_volume: u64,
+    encryption: CreateEncryption<'_>,
+    options: ArchiveWriteOptions,
+) -> Result<(usize, usize)> {
+    require_new_path(archive)?;
+    let name = archive
+        .file_name()
+        .and_then(|name| name.to_str())
+        .context("Choose a Unicode archive name")?;
+    let parent = fs::canonicalize(parent_dir(archive))?;
+    for sibling in fs::read_dir(&parent)? {
+        let sibling = sibling?;
+        ensure!(
+            !sibling
+                .file_name()
+                .to_str()
+                .and_then(split::numbered_name)
+                .is_some_and(|(base, _)| base.eq_ignore_ascii_case(name)),
+            "A numbered volume already exists for {name:?}"
+        );
+    }
+    let staging = tempfile::tempdir_in(&parent)?;
+    let volumes = staging.path().join("volumes");
+    let result =
+        create_numbered_with_options(paths, &volumes, name, bytes_per_volume, encryption, options)?;
+    publish_new_entries(&volumes, &parent)?;
+    Ok(result)
+}
+
+/// Verify selected regular files, then copy their data to a stream in listing order.
+pub fn extract_selected_to_writer(
+    archive: &Path,
+    options: ArchiveReadOptions<'_>,
+    selection: &Selection,
+    output: &mut impl Write,
+) -> Result<()> {
+    let entries = inspect_selected(archive, options, selection)?.entries;
+    let staging = tempfile::tempdir()?;
+    let (extracted, _) = stage_extraction(
+        archive,
+        staging.path(),
+        options,
+        &ExtractionControl::default(),
+        selection,
+        false,
+    )?;
+    for entry in entries.iter().filter(|entry| entry.kind == EntryKind::File) {
+        let path = extracted.path().join(safe_path(&entry.name)?);
+        io::copy(&mut File::open(path)?, output)?;
+    }
+    output.flush()?;
+    Ok(())
 }
 
 fn collect_input(path: &Path, name: String, entries: &mut Vec<InputEntry>) -> Result<()> {

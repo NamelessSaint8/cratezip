@@ -3,6 +3,9 @@ use cratezip::{ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, EntryKind, 
 use std::io::{self, BufRead, IsTerminal, Read};
 use std::path::PathBuf;
 
+mod cli_compat;
+mod cli_hash;
+
 #[cfg(feature = "desktop")]
 use cratezip::desktop::{self, ShellAction};
 
@@ -18,18 +21,19 @@ const HELP: &str = "CrateZip
   cratezip update <archive> <member> <file>
   cratezip delete [--recursive] <archive> <member>
   cratezip rename <archive> <member> <new-member>
-  Editing supports ordinary single-file, unencrypted ZIP and 7z archives.
+  Editing supports ordinary single-file, unencrypted ZIP, 7z and WIM archives.
   list, manifest and extraction accept --member PATH, --include 'GLOB' and --exclude 'GLOB'
   before the archive path. Use ** for recursive matches. Extraction also accepts --flat.
   Extract here uses a numbered sibling when the usual destination exists.
   cratezip create [--password-stdin [--encrypt-names]] <new-archive> <file-or-folder>...
   cratezip create-split [--password-stdin [--encrypt-names]] <new-volume-folder> <name.7z|name.zip> <bytes-per-volume> <file-or-folder>...
   Creation accepts --level N and --solid on|off before the destination.
-  Output: .7z, .zip, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, .tar.zst.
+  Output: .7z, .zip, .wim, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, .tar.zst.
   Standalone .gz, .bz2, .xz, .lz and .zst accept one file.
   cratezip pq-keygen <new-identity-file>
   cratezip pq-seal <archive> <age-pq-recipient> <new-output.age>
   cratezip pq-open <input.age> <identity-file> <new-output-archive>
+  Short commands: a, b, d, e, h, i, l, rn, t, u, x. See cratezip i for formats.
   For protected ZIP, 7z, RAR or DMG: add --password-stdin before the archive path on
   list, manifest, test, extract or extract-here; provide the password on one line through a pipe.
   For Apple disk images: add --volume N (one-based) after any --password-stdin.
@@ -52,6 +56,13 @@ fn run() -> Result<()> {
         return Ok(());
     };
     let command = command.to_str().unwrap_or_default();
+    if cli_compat::is_command(command) {
+        let status = cli_compat::run(command, args);
+        if status != 0 {
+            std::process::exit(status);
+        }
+        return Ok(());
+    }
     if matches!(command, "help" | "--help" | "-h") {
         println!("{HELP}");
         return Ok(());

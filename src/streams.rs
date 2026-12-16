@@ -15,6 +15,7 @@ impl Format {
     pub const WRITABLE: &[Self] = &[
         Self::SevenZip,
         Self::Zip,
+        Self::Wim,
         Self::Tar,
         Self::TarGzip,
         Self::Gzip,
@@ -80,6 +81,7 @@ impl Format {
             (".tlz", Self::TarLzip),
             (".7z", Self::SevenZip),
             (".zip", Self::Zip),
+            (".wim", Self::Wim),
             (".tar", Self::Tar),
             (".gz", Self::Gzip),
             (".gzip", Self::Gzip),

@@ -2,14 +2,19 @@ use crate::{ArchiveSource, Entry, EntryKind, MemberMetadata, MemberTime, safe_pa
 use anyhow::{Context, Result, ensure};
 use burnout_wim::sha1::{Digest, Sha1, sha1};
 use burnout_wim::{
-    Blob, BlobReader, HEADER_BYTES, Header, Resource, parse_blobs, parse_metadata, read_resource,
+    Blob, BlobReader, Dentry, HEADER_BYTES, Header, Resource, parse_blobs, parse_metadata,
+    read_resource,
 };
 use std::collections::{HashMap, HashSet};
 use std::io::{self, Cursor, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 
-const MAX_METADATA: u64 = 64 * 1024 * 1024;
+pub(crate) const MAX_METADATA: u64 = 64 * 1024 * 1024;
+pub(crate) const VERSION: u32 = 0x10d00;
+const READ_ONLY: u32 = 0x04;
+const WRITE_IN_PROGRESS: u32 = 0x40;
+pub(crate) const REPARSE_FIXUP: u32 = 0x80;
 const MAX_CHUNK: u64 = 64 * 1024 * 1024;
 const MAX_CHUNKS: u64 = 1_000_000;
 const MAX_ENTRIES: usize = 1_000_000;
@@ -19,6 +24,15 @@ pub(crate) struct WimArchive {
     blobs: Vec<Blob>,
     members: Vec<Option<usize>>,
     pub(crate) entries: Vec<Entry>,
+}
+
+pub(crate) struct EditMetadata {
+    pub guid: [u8; 16],
+    pub flags: u32,
+    pub boot_index: u32,
+    pub security: Vec<u8>,
+    pub xml: Vec<u8>,
+    pub items: Vec<Dentry>,
 }
 
 struct Part {
@@ -32,7 +46,42 @@ struct Part {
 
 impl WimArchive {
     pub(crate) fn open(source: ArchiveSource, path: &Path) -> Result<(Self, usize, u64)> {
+        Self::read(source, path, None)
+    }
+
+    pub(crate) fn open_for_edit(
+        source: ArchiveSource,
+        path: &Path,
+    ) -> Result<(Self, EditMetadata)> {
+        let mut metadata = None;
+        let (archive, _, _) = Self::read(source, path, Some(&mut metadata))?;
+        Ok((archive, metadata.context("Missing editable WIM metadata")?))
+    }
+
+    fn read(
+        source: ArchiveSource,
+        path: &Path,
+        mut edit: Option<&mut Option<EditMetadata>>,
+    ) -> Result<(Self, usize, u64)> {
         let selected = Part::open(source, path)?;
+        if edit.is_some() {
+            ensure!(
+                selected.header.parts == 1
+                    && selected.source.volume_count() == 1
+                    && selected.header.version == VERSION
+                    && selected.header.image_count == 1,
+                "Editing requires a single-file, single-image WIM 1.13 archive"
+            );
+            ensure!(
+                selected.header.flags & (READ_ONLY | WRITE_IN_PROGRESS) == 0,
+                "This WIM is read-only or an update is in progress"
+            );
+            ensure!(
+                selected.header.integrity.stored_bytes == 0,
+                "Editing WIM integrity tables is unsupported"
+            );
+            ensure!(selected.header.boot_index <= 1, "Invalid WIM boot index");
+        }
         let mut parts = open_parts(selected, path)?;
         let count = parts.iter().map(|part| part.source.volume_count()).sum();
         let length = parts.iter().try_fold(0u64, |length, part| {
@@ -91,7 +140,7 @@ impl WimArchive {
             validate_tree(&bytes)?;
             let metadata = parse_metadata(&bytes).map_err(anyhow::Error::msg)?;
             let mut seen = HashSet::new();
-            for item in metadata.entries {
+            for item in &metadata.entries {
                 if item.path.is_empty() && !multi_image {
                     continue;
                 }
@@ -142,6 +191,25 @@ impl WimArchive {
                     metadata: MemberMetadata { mtime, mode: None },
                 });
                 members.push(member);
+            }
+            if let Some(edit) = edit.take() {
+                ensure!(
+                    metadata.entries.iter().all(|item| {
+                        item.reparse_tag.is_none()
+                            && item.hard_link_group == 0
+                            && item.streams.is_empty()
+                    }),
+                    "Editing WIM links, reparse points and alternate streams is unsupported"
+                );
+                let security_size = u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
+                *edit = Some(EditMetadata {
+                    guid: part.guid,
+                    flags: part.header.flags & REPARSE_FIXUP,
+                    boot_index: part.header.boot_index,
+                    xml: part.read_metadata(part.header.xml)?,
+                    security: bytes[..security_size].to_vec(),
+                    items: metadata.entries,
+                });
             }
         }
         Ok((

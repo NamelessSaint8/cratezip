@@ -1,6 +1,6 @@
 use std::fs;
 
-use cratezip::{Format, create, extract, inspect, test};
+use cratezip::{CreateEncryption, Format, create, create_self_extractor, extract, inspect, test};
 
 fn pe_stub(pe32_plus: bool) -> Vec<u8> {
     let mut data = vec![0; 1024];
@@ -18,6 +18,40 @@ fn pe_stub(pe32_plus: bool) -> Vec<u8> {
     data[section + 16..section + 20].copy_from_slice(&512_u32.to_le_bytes());
     data[section + 20..section + 24].copy_from_slice(&512_u32.to_le_bytes());
     data
+}
+
+#[test]
+fn sfx_writes_a_valid_archive_and_preserves_an_occupied_destination() {
+    let dir = tempfile::tempdir().unwrap();
+    let stub = dir.path().join("module.sfx");
+    let payload = dir.path().join("document.txt");
+    let output = dir.path().join("archive.exe");
+    fs::write(&stub, pe_stub(true)).unwrap();
+    fs::write(&payload, b"archive payload").unwrap();
+    assert_eq!(
+        create_self_extractor(
+            std::slice::from_ref(&payload),
+            &output,
+            &stub,
+            CreateEncryption::None,
+            Default::default(),
+        )
+        .unwrap(),
+        1
+    );
+    let original = fs::read(&output).unwrap();
+    assert!(original.starts_with(&pe_stub(true)));
+    assert!(
+        create_self_extractor(
+            &[payload],
+            &output,
+            &stub,
+            CreateEncryption::None,
+            Default::default()
+        )
+        .is_err()
+    );
+    assert_eq!(fs::read(&output).unwrap(), original);
 }
 
 #[test]

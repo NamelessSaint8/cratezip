@@ -25,6 +25,26 @@ struct OpenVolume {
 }
 
 impl ArchiveSource {
+    pub(crate) fn from_file(mut file: File, path: &Path) -> Result<Self> {
+        let length = file.metadata()?.len();
+        file.rewind()?;
+        Ok(Self {
+            volumes: vec![Volume {
+                path: path.to_owned(),
+                start: 0,
+                end: length,
+            }],
+            position: 0,
+            prefix: 0,
+            length,
+            open: Some(OpenVolume {
+                index: 0,
+                reader: BufReader::with_capacity(128 * 1024, file),
+                offset: 0,
+            }),
+        })
+    }
+
     pub(crate) fn open(path: &Path) -> Result<Self> {
         let name = path
             .file_name()
@@ -118,7 +138,7 @@ impl ArchiveSource {
     }
 }
 
-fn numbered_name(name: &str) -> Option<(&str, &str)> {
+pub(crate) fn numbered_name(name: &str) -> Option<(&str, &str)> {
     let (base, suffix) = name.rsplit_once('.')?;
     if suffix.len() >= 3 && suffix.bytes().all(|byte| byte.is_ascii_digit()) {
         Some((base, suffix))

@@ -47,6 +47,7 @@ jobs:
           path: |
             dist/*-portable.zip
             dist/*-setup.exe
+            dist/*-far.zip
   linux:
     strategy:
       fail-fast: false

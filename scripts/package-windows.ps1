@@ -9,6 +9,8 @@ try {
     $dist = New-Item -Path (Join-Path $root "dist") -ItemType Directory -Force
     cargo build --locked --release --target $Target --bins
     if ($LASTEXITCODE -ne 0) { throw "Cargo failed with exit code $LASTEXITCODE" }
+    cargo build --locked --release --target $Target -p cratezip-far
+    if ($LASTEXITCODE -ne 0) { throw "FAR plugin build failed with exit code $LASTEXITCODE" }
 
     $targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "target" }
     $build = (Resolve-Path (Join-Path $targetDir "$Target/release")).Path
@@ -18,6 +20,8 @@ try {
     $notices = Join-Path $root "packaging/licenses"
     Compress-Archive -LiteralPath (Join-Path $build "cratezip.exe"), (Join-Path $build "cratezip-gui.exe"), $docs, $license, $notices `
         -DestinationPath "$base-portable.zip" -Force
+    Compress-Archive -LiteralPath (Join-Path $build "cratezip_far.dll"), $license, (Join-Path $notices "far-plugin-api.txt") `
+        -DestinationPath "$base-far.zip" -Force
 
     $compiler = Get-Command makensis -ErrorAction SilentlyContinue
     if ($compiler) {

@@ -1,12 +1,12 @@
 use crate::{
-    EntryKind, InputEntry, collect_input, safe_path, selection::slash_path, seven,
-    split::parent_dir,
+    ArchiveSource, EntryKind, InputEntry, collect_input, safe_path, selection::slash_path, seven,
+    split::parent_dir, wim_image::WimArchive, wim_write::WimWriter,
 };
 use anyhow::{Context, Result, ensure};
 use sevenz_rust2::{ArchiveEntry, ArchiveWriter};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs::{File, OpenOptions},
     io::{self, BufWriter, Read, Seek, Write},
     path::Path,
@@ -15,12 +15,13 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter, write::SimpleFileOptions};
 
 pub enum ArchiveEdit<'a> {
     Add(&'a [std::path::PathBuf]),
+    AddOrReplace(&'a [std::path::PathBuf]),
     Update { member: &'a str, input: &'a Path },
     Delete { member: &'a str, recursive: bool },
     Rename { from: &'a str, to: &'a str },
 }
 
-/// Apply an explicit edit to a single-file unencrypted ZIP or 7z archive.
+/// Apply an explicit edit to a supported single-file ZIP, 7z or WIM archive.
 pub fn edit_archive(path: &Path, edit: ArchiveEdit<'_>) -> Result<()> {
     edit_before_publish(path, edit, || Ok(()))
 }
@@ -53,9 +54,10 @@ fn edit_before_publish(
     let zip = extension.eq_ignore_ascii_case("zip")
         && (magic.starts_with(b"PK\x03\x04") || magic.starts_with(b"PK\x05\x06"));
     let seven_zip = extension.eq_ignore_ascii_case("7z") && &magic == seven::MAGIC;
+    let wim = extension.eq_ignore_ascii_case("wim") && &magic == b"MSWIM\0";
     ensure!(
-        zip || seven_zip,
-        "Editing requires a single-file ZIP or 7z archive"
+        zip || seven_zip || wim,
+        "Editing requires a single-file ZIP, 7z or WIM archive"
     );
     let snapshot = fingerprint(&mut original)?;
     let mut staged = tempfile::Builder::new()
@@ -63,8 +65,10 @@ fn edit_before_publish(
         .tempfile_in(parent_dir(path))?;
     if zip {
         rewrite_zip(&mut original, staged.as_file_mut(), edit)?;
-    } else {
+    } else if seven_zip {
         rewrite_seven(&mut original, staged.as_file_mut(), edit)?;
+    } else {
+        rewrite_wim(&original, path, staged.as_file_mut(), edit)?;
     }
     crate::test(staged.path()).context("Verify the replacement archive")?;
     staged.as_file().set_permissions(permissions)?;
@@ -211,7 +215,7 @@ fn member_plan(entries: &[(String, bool)], edit: ArchiveEdit<'_>) -> Result<Edit
     let mut retained: Vec<_> = entries.iter().map(|(name, _)| Some(name.clone())).collect();
     let mut additions = Vec::new();
     match edit {
-        ArchiveEdit::Add(paths) => {
+        ArchiveEdit::Add(paths) | ArchiveEdit::AddOrReplace(paths) => {
             ensure!(!paths.is_empty(), "Choose at least one file or folder");
             for path in paths {
                 let name = path
@@ -219,6 +223,21 @@ fn member_plan(entries: &[(String, bool)], edit: ArchiveEdit<'_>) -> Result<Edit
                     .and_then(|name| name.to_str())
                     .context("Choose a named UTF-8 file or folder")?;
                 collect_input(path, canonical_member(name)?, &mut additions)?;
+            }
+            if matches!(edit, ArchiveEdit::AddOrReplace(_)) {
+                let incoming: BTreeMap<_, _> = additions
+                    .iter()
+                    .map(|item| (item.name.as_str(), item.directory))
+                    .collect();
+                for (index, (name, directory)) in entries.iter().enumerate() {
+                    if let Some(replacement_is_directory) = incoming.get(name.as_str()) {
+                        ensure!(
+                            *replacement_is_directory == *directory,
+                            "Archive member type changed: {name}"
+                        );
+                        retained[index] = None;
+                    }
+                }
             }
         }
         ArchiveEdit::Update { member, input } => {
@@ -294,7 +313,7 @@ fn descendant(name: &str, parent: &str) -> bool {
         .is_some_and(|tail| tail.starts_with('/'))
 }
 
-fn validate_layout<'a>(entries: impl Iterator<Item = (&'a str, bool)>) -> Result<()> {
+pub(crate) fn validate_layout<'a>(entries: impl Iterator<Item = (&'a str, bool)>) -> Result<()> {
     let mut names = BTreeMap::new();
     for (name, directory) in entries {
         ensure!(
@@ -480,6 +499,70 @@ fn rewrite_seven(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) ->
     }
     writer.finish()?.flush()?;
     Ok(())
+}
+
+fn rewrite_wim(
+    original: &File,
+    path: &Path,
+    target: &mut File,
+    edit: ArchiveEdit<'_>,
+) -> Result<()> {
+    let source = ArchiveSource::from_file(original.try_clone()?, path)?;
+    let (mut archive, mut metadata) = WimArchive::open_for_edit(source, path)?;
+    let root = metadata
+        .items
+        .first()
+        .filter(|item| item.path.is_empty() && item.is_directory())
+        .context("Invalid WIM root directory")?
+        .clone();
+    let mut attributes: BTreeMap<_, _> = std::mem::replace(&mut metadata.items, vec![root])
+        .into_iter()
+        .filter(|item| !item.path.is_empty())
+        .map(|item| (item.path.clone(), item))
+        .collect();
+    let entries: Vec<_> = archive
+        .entries
+        .iter()
+        .map(|entry| {
+            Ok((
+                canonical_member(&entry.name)?,
+                entry.kind == EntryKind::Directory,
+            ))
+        })
+        .collect::<Result<_>>()?;
+    let plan = member_plan(&entries, edit)?;
+    let mut names: BTreeMap<_, _> = entries
+        .into_iter()
+        .map(|(name, _)| name)
+        .zip(plan.retained)
+        .collect();
+    let additions: BTreeSet<_> = plan
+        .additions
+        .iter()
+        .map(|item| item.name.as_str())
+        .collect();
+    let mut replacements = BTreeMap::new();
+    let mut writer = WimWriter::new(target, metadata)?;
+    archive.process(|entry, data| {
+        let item = attributes
+            .remove(&entry.name)
+            .context("Missing WIM member metadata")?;
+        let name = names
+            .remove(&entry.name)
+            .context("Unexpected WIM member during edit")?;
+        if let Some(name) = name {
+            writer.write_member(item, &name, entry.size, data)?;
+        } else if additions.contains(entry.name.as_str()) {
+            replacements.insert(entry.name.clone(), item);
+        }
+        Ok(())
+    })?;
+    ensure!(names.is_empty(), "Missing WIM member during edit");
+    for item in plan.additions {
+        let previous = replacements.remove(&item.name);
+        writer.add(&item, previous)?;
+    }
+    writer.finish()
 }
 
 #[cfg(test)]

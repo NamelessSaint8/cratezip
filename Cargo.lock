@@ -772,6 +772,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "compcol"
+version = "0.8.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbbbf6bd3532a52d89b1247fce23780714c161dbd6adbaca6760517e1d61bafc"
+
+[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -937,9 +943,12 @@ dependencies = [
  "atlas-partition",
  "atlas-sparsebundle",
  "backhand",
+ "blake2s_simd",
  "burnout-wim",
  "bzip2",
  "cab",
+ "compcol",
+ "crc",
  "crc32fast",
  "dioxus",
  "dsk-dmg",
@@ -950,20 +959,35 @@ dependencies = [
  "getrandom 0.4.3",
  "liblzma",
  "lzma-rust2 0.15.8",
+ "lzxd",
+ "md-5",
+ "miniz_oxide 0.8.9",
  "nsis",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
+ "quick-xml",
  "rars",
  "rfd",
  "rustix",
  "sevenz-rust2",
  "sha2 0.10.9",
+ "sha3",
  "tar",
  "tempfile",
  "windows-sys 0.61.2",
+ "xxhash-rust",
  "zip",
  "zstd 0.13.6",
+]
+
+[[package]]
+name = "cratezip-far"
+version = "0.3.9"
+dependencies = [
+ "anyhow",
+ "cratezip",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3389,6 +3413,16 @@ checksum = "8ea1f30cedd69f0a2954655f7188c6a834246d2bcf1e315e2ac40c4b24dc9519"
 dependencies = [
  "cfg-if",
  "rayon",
+]
+
+[[package]]
+name = "md-5"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "69b6441f590336821bb897fb28fc622898ccceb1d6cea3fde5ea86b090c4de98"
+dependencies = [
+ "cfg-if",
+ "digest 0.11.3",
 ]
 
 [[package]]

@@ -41,9 +41,9 @@ Build packages on each target OS. The [test workflow](.github/workflows/tests.ym
 | --- | --- | --- | --- |
 | ZIP | Stored and Deflate, WinZip AES and legacy ZipCrypto reads | Yes | Deflate, optional WinZip AES-256 |
 | 7z | Copy, LZMA/LZMA2, Deflate64, native AES-256, and additional library-provided coders | Yes, including verified encrypted splits | LZMA2, optional AES-256 with encrypted names |
-| Windows 7z self-extractors | Standard console and GUI stubs with a 7z payload immediately after the PE sections | Yes, as archive data | No |
+| Windows 7z self-extractors | Standard console and GUI stubs with a 7z payload immediately after the PE sections | Yes, as archive data | With a supplied 7-Zip SFX module |
 | NSIS installers | Static embedded files in supported Deflate, BZIP2 and LZMA installers | Regular files | No |
-| Windows WIM, ESD and SWM | Copy, XPRESS, LZX and solid LZMS reads, including split WIM sets | Regular files and directories | No |
+| Windows WIM, ESD and SWM | Copy, XPRESS, LZX and solid LZMS reads, including split WIM sets | Regular files and directories | Single-image WIM with Copy |
 | Android sparse images | Version 1 data, fill, zero and CRC chunks | One expanded raw image | No |
 | TAR and compressed TAR | Plain TAR and TAR wrapped in GZIP, BZIP2, XZ, LZIP, or Zstandard | Regular files and directories | Yes |
 | GZIP, BZIP2, XZ, LZIP, Zstandard | Single decoded payload | Yes | One regular input file |
@@ -54,7 +54,7 @@ Build packages on each target OS. The [test workflow](.github/workflows/tests.ym
 | RPM | Ordinary newc/CRC payload, including GZIP, XZ, Zstandard and BZIP2 | Regular files and directories | No |
 | Initramfs / compressed CPIO | newc/CRC with trailers, raw/GZIP/Zstandard segments, including mixed members | Regular files and directories | No |
 | SquashFS / Type 2 AppImage | Little-endian SquashFS 4.0 (up to 256 directories in preview); AppImage filesystem only | Regular files and directories | No |
-| CAB | Stored, MSZIP, and LZX | Regular files | No |
+| CAB | Stored, MSZIP, LZX and Quantum, including native cabinet sets | Regular files | No |
 | Apple DMG | UDIF with HFS+ or APFS (including multi-volume APFS containers); GPT/zlib verified, including v2 AES-128/256 password wrappers | Regular files and directories | No |
 | Apple legacy sparse images | Unencrypted `.sparseimage` or `.sparsebundle`, HFS+ or APFS | Regular files and directories | No |
 | ISO9660 | Primary ISO9660 directory tree | Regular files and directories | No |
@@ -63,7 +63,9 @@ Build packages on each target OS. The [test workflow](.github/workflows/tests.ym
 
 Keep numbered parts together in one directory and open any part. CrateZip reads the volumes directly as one seekable stream and uses the inner archive format. **Extract here** creates a folder beside the archive, using its name without the archive extension or part number. If the name already exists, CrateZip adds a number. **Extract to…** lets you choose the destination. The new folder appears after extraction succeeds.
 
-Keep split WIM files together under their original names. Multi-image WIM and ESD files use numbered directories for each image. Extraction restores ordinary file data and directories. The manifest reports member modification times. NSIS extraction reads stored files without running the installer. NSIS input is limited to 128 MiB, with a 64 MiB decoded limit per compressed file or solid stream.
+Keep split WIM files together under their original names. Multi-image WIM and ESD files use numbered directories for each image. Extraction restores ordinary file data and directories. The manifest reports member modification times. Add, update, delete and rename support single-image, single-part WIMs containing ordinary files and directories. Edits retain existing file attributes, timestamps and security descriptors, and store the rebuilt image using Copy. NSIS extraction reads stored files without running the installer. NSIS input is limited to 128 MiB, with a 64 MiB decoded limit per compressed file or solid stream.
+
+Keep a native CAB set together under its original filenames. Open any cabinet in the set to browse or extract its combined contents.
 
 CrateZip supports WinZip AES-256 and native 7z AES-256 creation. ZIP member names
 remain visible. For filename privacy, choose 7z and enable **Encrypt file names**.
@@ -114,6 +116,10 @@ special files. The 7z decoder limits header/codec memory.
 
 Use `cratezip` on macOS and Linux or `cratezip.exe` on Windows. Update scripts that call the earlier preview executable to use the new name.
 
+The short commands are `a`, `b`, `d`, `e`, `h`, `i`, `l`, `rn`, `t`, `u` and `x`. For example, run `cratezip l -slt archive.zip` for a technical listing or `cratezip e archive.zip -oExtracted "*.txt"` to extract matching files without their folders. Without `-o`, `e` and `x` publish into the current directory. They require unused destination names. Use `-so` to write verified file contents to stdout, `-v10m` to create numbered ZIP or 7z volumes, and `--password-stdin` to keep passwords out of process arguments.
+
+To create a Windows self-extractor, run `cratezip a bundle.exe -sfx/path/to/7zCon.sfx folder` with a 7-Zip module for the intended Windows architecture. CrateZip verifies the embedded archive before saving the executable.
+
 `extract-here` and `extract` run inside the terminal and work without a desktop session. Use `open` to browse an archive in CrateZip’s desktop window.
 
 ```sh
@@ -134,6 +140,10 @@ cargo test --locked
 The 7z engine uses [sevenz-rust2](https://docs.rs/sevenz-rust2/0.28.0/sevenz_rust2/); ZIP uses the Rust `zip` crate. Neither requires an external archive utility at runtime.
 
 For an independent synthetic comparison on macOS/Linux with the reference codec tools installed, run `./scripts/test-codec-interoperability.sh`. See [7-Zip parity and release gates](PARITY.md) for what remains unimplemented or unverified.
+
+### FAR Manager on Windows
+
+Unzip the FAR package for your Windows architecture into a folder named `CrateZip` inside FAR's `Plugins` directory, then restart FAR. Run `cratezip:"C:\Archives\sample.zip"` at the FAR command line to open a read-only archive panel. Use Enter to browse its directories and F5 to copy selected items to a destination. CrateZip requires free destination names and supports unencrypted archives in the FAR panel.
 
 ### Test an installed or portable release
 
