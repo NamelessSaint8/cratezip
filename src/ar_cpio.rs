@@ -229,17 +229,101 @@ impl Read for Checksum<'_> {
     }
 }
 
-fn align(input: &mut dyn Read, bytes: u64) -> Result<()> {
+fn align(input: &mut dyn Read, bytes: u64, boundary: u64) -> Result<()> {
     let mut pad = [0; 3];
-    input.read_exact(&mut pad[..((4 - bytes % 4) % 4) as usize])?;
+    input.read_exact(&mut pad[..((boundary - bytes % boundary) % boundary) as usize])?;
     Ok(())
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum CpioLayout {
+    Newc,
+    Odc,
+    BinaryLe,
+    BinaryBe,
+}
+
+impl CpioLayout {
+    fn detect(magic: &[u8; 6]) -> Option<Self> {
+        match magic {
+            b"070701" | b"070702" => Some(Self::Newc),
+            b"070707" => Some(Self::Odc),
+            [0xc7, 0x71, ..] => Some(Self::BinaryLe),
+            [0x71, 0xc7, ..] => Some(Self::BinaryBe),
+            _ => None,
+        }
+    }
+
+    fn header_length(self) -> usize {
+        match self {
+            Self::Newc => 110,
+            Self::Odc => 76,
+            Self::BinaryLe | Self::BinaryBe => 26,
+        }
+    }
+
+    fn alignment(self) -> u64 {
+        match self {
+            Self::Newc => 4,
+            Self::Odc => 1,
+            Self::BinaryLe | Self::BinaryBe => 2,
+        }
+    }
+
+    fn fields(self, header: &[u8; 110]) -> Result<CpioFields> {
+        let (mode, links, size, name_length, checksum) = match self {
+            Self::Newc => {
+                let field = |i: usize| number(&header[6 + 8 * i..14 + 8 * i], 16);
+                let sum = field(12)? as u32;
+                (field(1)?, field(4)?, field(6)?, field(11)?, sum)
+            }
+            Self::Odc => (
+                number(&header[18..24], 8)?,
+                number(&header[36..42], 8)?,
+                number(&header[65..76], 8)?,
+                number(&header[59..65], 8)?,
+                0,
+            ),
+            Self::BinaryLe | Self::BinaryBe => {
+                let word = |offset: usize| {
+                    let bytes = [header[offset], header[offset + 1]];
+                    u64::from(if self == Self::BinaryLe {
+                        u16::from_le_bytes(bytes)
+                    } else {
+                        u16::from_be_bytes(bytes)
+                    })
+                };
+                // Binary CPIO stores the high word of the size first in both byte orders.
+                (word(6), word(12), word(22) << 16 | word(24), word(20), 0)
+            }
+        };
+        Ok(CpioFields {
+            mode,
+            links,
+            size,
+            name_length,
+            checksum,
+        })
+    }
+}
+
+struct CpioFields {
+    mode: u64,
+    links: u64,
+    size: u64,
+    name_length: u64,
+    checksum: u32,
+}
+
+pub(super) fn is_cpio(magic: &[u8; 6]) -> bool {
+    CpioLayout::detect(magic).is_some()
 }
 
 pub(super) fn cpio(
     input: &mut dyn Read,
     visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
 ) -> Result<usize> {
-    let count = cpio_member(input, visit)?;
+    let count = read_cpio(input, visit, None)?;
     let mut padding = [0; 4096];
     loop {
         let n = input.read(&mut padding)?;
@@ -257,24 +341,39 @@ pub(super) fn cpio_member(
     input: &mut dyn Read,
     visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
 ) -> Result<usize> {
+    read_cpio(input, visit, Some(CpioLayout::Newc))
+}
+
+fn read_cpio(
+    input: &mut dyn Read,
+    visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
+    mut expected_layout: Option<CpioLayout>,
+) -> Result<usize> {
     let mut entries = 0;
     let mut names = 0;
     loop {
         let mut header = [0; 110];
         input
-            .read_exact(&mut header)
+            .read_exact(&mut header[..6])
             .context("Incomplete CPIO header or missing TRAILER!!!")?;
-        let crc = match &header[..6] {
-            b"070701" => false,
-            b"070702" => true,
-            _ => bail!("Expected a newc or CRC CPIO header"),
-        };
-        let field = |i: usize| -> Result<u64> { number(&header[6 + 8 * i..14 + 8 * i], 16) };
-        let mode = field(1)?;
-        let links = field(4)?;
-        let size = field(6)?;
-        let length = field(11)?;
-        let expected_sum = field(12)? as u32;
+        let layout = CpioLayout::detect(header[..6].try_into().unwrap())
+            .context("Unsupported CPIO header")?;
+        ensure!(
+            *expected_layout.get_or_insert(layout) == layout,
+            "Unexpected CPIO header layout"
+        );
+        let header_length = layout.header_length();
+        input
+            .read_exact(&mut header[6..header_length])
+            .context("Incomplete CPIO header")?;
+        let crc = &header[..6] == b"070702";
+        let CpioFields {
+            mode,
+            links,
+            size,
+            name_length: length,
+            checksum: expected_sum,
+        } = layout.fields(&header)?;
         ensure!(
             (2..=MAX_NAME as u64 + 1).contains(&length),
             "Invalid CPIO name length"
@@ -285,13 +384,13 @@ pub(super) fn cpio_member(
             name.pop() == Some(0) && !name.contains(&0),
             "Invalid CPIO name terminator"
         );
-        align(input, 110 + length)?;
+        let boundary = layout.alignment();
+        align(input, header_length as u64 + length, boundary)?;
         if name == b"TRAILER!!!" {
             ensure!(size == 0 && expected_sum == 0, "Invalid CPIO trailer");
             return Ok(entries);
         }
-        // newc represents hard-link groups through inode identity and may place
-        // bytes only in the last member. Do not silently extract empty aliases.
+        // Hard-link groups can omit bytes from aliases. Do not extract empty aliases.
         let kind = match mode & 0o170000 {
             0o100000 if links == 1 => EntryKind::File,
             0o040000 if size == 0 => EntryKind::Directory,
@@ -315,6 +414,6 @@ pub(super) fn cpio_member(
             !crc || reader.sum == expected_sum,
             "CPIO checksum did not match"
         );
-        align(reader.input, size)?;
+        align(reader.input, size, boundary)?;
     }
 }

@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 pub(crate) struct ArchiveSource {
     volumes: Vec<Volume>,
     position: u64,
+    prefix: u64,
     open: Option<OpenVolume>,
     length: u64,
 }
@@ -91,6 +92,7 @@ impl ArchiveSource {
         Ok(Self {
             volumes,
             position: 0,
+            prefix: 0,
             open: None,
             length,
         })
@@ -102,6 +104,17 @@ impl ArchiveSource {
 
     pub(crate) fn volume_count(&self) -> usize {
         self.volumes.len()
+    }
+
+    pub(super) fn skip_prefix(mut self, bytes: u64) -> Result<Self> {
+        ensure!(
+            self.prefix == 0 && bytes < self.length,
+            "Invalid archive payload offset"
+        );
+        self.prefix = bytes;
+        self.position = 0;
+        self.length -= bytes;
+        Ok(self)
     }
 }
 
@@ -252,9 +265,10 @@ impl Read for ArchiveSource {
         if buf.is_empty() || self.position >= self.length {
             return Ok(0);
         }
+        let physical_position = self.prefix + self.position;
         let index = self
             .volumes
-            .partition_point(|volume| volume.end <= self.position);
+            .partition_point(|volume| volume.end <= physical_position);
         let volume = &self.volumes[index];
         if self.open.as_ref().map(|open| open.index) != Some(index) {
             self.open = Some(OpenVolume {
@@ -264,13 +278,13 @@ impl Read for ArchiveSource {
             });
         }
         let open = self.open.as_mut().expect("the volume is open");
-        let offset = self.position - volume.start;
+        let offset = physical_position - volume.start;
         if open.offset != offset {
             open.reader.seek(SeekFrom::Start(offset))?;
             open.offset = offset;
         }
         let limit = buf.len().min(
-            (volume.end - self.position)
+            (volume.end - physical_position)
                 .try_into()
                 .unwrap_or(usize::MAX),
         );

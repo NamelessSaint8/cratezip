@@ -1,0 +1,81 @@
+use std::io::{Read, Seek, SeekFrom};
+
+use anyhow::Result;
+
+use crate::{ArchiveSource, seven};
+
+const DOS_HEADER_LEN: u64 = 64;
+const COFF_HEADER_LEN: u64 = 24;
+const SECTION_HEADER_LEN: u64 = 40;
+const MAX_PE_HEADER_OFFSET: u64 = 1 << 20;
+
+/// Find the 7z payload placed directly after the PE sections by the standard
+/// Windows SFX modules. Treat the executable as data throughout.
+pub(super) fn payload_offset(source: &mut ArchiveSource) -> Result<Option<u64>> {
+    let length = source.length();
+    if source.volume_count() != 1 || length < DOS_HEADER_LEN {
+        return Ok(None);
+    }
+
+    let mut dos = [0; DOS_HEADER_LEN as usize];
+    source.read_exact(&mut dos)?;
+    let pe = u32_at(&dos, 60);
+    if !(DOS_HEADER_LEN..=MAX_PE_HEADER_OFFSET).contains(&pe) || pe + COFF_HEADER_LEN > length {
+        return Ok(None);
+    }
+    source.seek(SeekFrom::Start(pe))?;
+    let mut coff = [0; COFF_HEADER_LEN as usize];
+    source.read_exact(&mut coff)?;
+    let sections = u64::from(u16_at(&coff, 6));
+    let optional_len = u64::from(u16_at(&coff, 20));
+    let section_table = pe + COFF_HEADER_LEN + optional_len;
+    let section_table_end = section_table + sections * SECTION_HEADER_LEN;
+    if &coff[..4] != b"PE\0\0"
+        || !(1..=96).contains(&sections)
+        || optional_len < 64
+        || section_table_end > length
+    {
+        return Ok(None);
+    }
+    let mut optional = [0; 64];
+    source.read_exact(&mut optional)?;
+    let headers_end = u32_at(&optional, 60);
+    if !matches!(u16_at(&optional, 0), 0x10b | 0x20b)
+        || headers_end < section_table_end
+        || headers_end > length
+    {
+        return Ok(None);
+    }
+    source.seek(SeekFrom::Start(section_table))?;
+    let mut overlay = headers_end;
+    for _ in 0..sections {
+        let mut section = [0; SECTION_HEADER_LEN as usize];
+        source.read_exact(&mut section)?;
+        let size = u32_at(&section, 16);
+        let start = u32_at(&section, 20);
+        if size != 0 {
+            let end = start + size;
+            if start < headers_end || end > length {
+                return Ok(None);
+            }
+            overlay = overlay.max(end);
+        }
+    }
+    if overlay == headers_end || length - overlay < 32 {
+        return Ok(None);
+    }
+    source.seek(SeekFrom::Start(overlay))?;
+    let mut magic = [0; 6];
+    source.read_exact(&mut magic)?;
+    Ok((&magic == seven::MAGIC).then_some(overlay))
+}
+
+fn u16_at(bytes: &[u8], offset: usize) -> u16 {
+    u16::from_le_bytes([bytes[offset], bytes[offset + 1]])
+}
+
+fn u32_at(bytes: &[u8], offset: usize) -> u64 {
+    u64::from(u32::from_le_bytes(
+        bytes[offset..offset + 4].try_into().unwrap(),
+    ))
+}

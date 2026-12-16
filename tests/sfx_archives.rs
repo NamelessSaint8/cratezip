@@ -1,0 +1,62 @@
+use std::fs;
+
+use seven_rust::{Format, create, extract, inspect, test};
+
+fn pe_stub(pe32_plus: bool) -> Vec<u8> {
+    let mut data = vec![0; 1024];
+    let pe = 128;
+    let coff_end = pe + 24;
+    let section = coff_end + 240;
+    data[..2].copy_from_slice(b"MZ");
+    data[60..64].copy_from_slice(&(pe as u32).to_le_bytes());
+    data[pe..pe + 4].copy_from_slice(b"PE\0\0");
+    data[pe + 6..pe + 8].copy_from_slice(&1_u16.to_le_bytes());
+    data[pe + 20..pe + 22].copy_from_slice(&240_u16.to_le_bytes());
+    let format: u16 = if pe32_plus { 0x20b } else { 0x10b };
+    data[coff_end..coff_end + 2].copy_from_slice(&format.to_le_bytes());
+    data[coff_end + 60..coff_end + 64].copy_from_slice(&512_u32.to_le_bytes());
+    data[section + 16..section + 20].copy_from_slice(&512_u32.to_le_bytes());
+    data[section + 20..section + 24].copy_from_slice(&512_u32.to_le_bytes());
+    data
+}
+
+#[test]
+fn static_sfx_reads_pe32_and_pe32_plus_and_refuses_incomplete_overlay() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("sample.txt");
+    let payload = b"static archive payload";
+    fs::write(&input, payload).unwrap();
+    let plain = dir.path().join("plain.7z");
+    create(&[input], &plain).unwrap();
+    let encoded = fs::read(&plain).unwrap();
+
+    for pe32_plus in [false, true] {
+        let archive = dir.path().join(format!("static-{pe32_plus}.exe"));
+        let mut wrapper = pe_stub(pe32_plus);
+        fs::write(&archive, &wrapper).unwrap();
+        assert!(inspect(&archive).is_err());
+        wrapper.extend_from_slice(&encoded);
+        fs::write(&archive, &wrapper).unwrap();
+
+        let info = inspect(&archive).unwrap();
+        assert_eq!(info.format, Format::SevenZip);
+        assert_eq!(info.packed_size, wrapper.len() as u64);
+        assert_eq!(test(&archive).unwrap(), 1);
+        let out = dir.path().join(format!("out-{pe32_plus}"));
+        extract(&archive, &out).unwrap();
+        assert_eq!(fs::read(out.join("sample.txt")).unwrap(), payload);
+
+        wrapper.pop();
+        fs::write(&archive, &wrapper).unwrap();
+        let failed = dir.path().join("failed");
+        assert!(extract(&archive, &failed).is_err());
+        assert!(!failed.exists());
+    }
+
+    let archive = dir.path().join("other-overlay.exe");
+    let mut wrapper = pe_stub(true);
+    wrapper.extend_from_slice(b"unrelated data");
+    wrapper.extend_from_slice(&encoded);
+    fs::write(&archive, &wrapper).unwrap();
+    assert!(inspect(&archive).is_err());
+}

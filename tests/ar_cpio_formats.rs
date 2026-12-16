@@ -123,3 +123,106 @@ fn newc_and_crc_cpio_roundtrip_and_detect_damage() {
         assert!(!out.exists());
     }
 }
+
+#[derive(Clone, Copy, Debug)]
+enum LegacyCpio {
+    Odc,
+    LittleEndian,
+    BigEndian,
+}
+
+impl LegacyCpio {
+    fn append(self, output: &mut Vec<u8>, mode: u16, links: u16, name: &str, payload: &[u8]) {
+        let size = payload.len() as u32;
+        let name_size = name.len() as u16 + 1;
+        match self {
+            Self::Odc => {
+                let header = format!(
+                    "070707{dev:06o}{inode:06o}{mode:06o}{uid:06o}{gid:06o}{links:06o}{rdev:06o}{time:011o}{name_size:06o}{size:011o}",
+                    dev = 0,
+                    inode = 1,
+                    uid = 0,
+                    gid = 0,
+                    rdev = 0,
+                    time = 0
+                );
+                output.extend_from_slice(header.as_bytes());
+            }
+            Self::LittleEndian | Self::BigEndian => {
+                for word in [
+                    0o70707,
+                    0,
+                    1,
+                    mode,
+                    0,
+                    0,
+                    links,
+                    0,
+                    0,
+                    0,
+                    name_size,
+                    (size >> 16) as u16,
+                    size as u16,
+                ] {
+                    let bytes = match self {
+                        Self::LittleEndian => word.to_le_bytes(),
+                        _ => word.to_be_bytes(),
+                    };
+                    output.extend_from_slice(&bytes);
+                }
+            }
+        }
+        output.extend_from_slice(name.as_bytes());
+        output.push(0);
+        if !matches!(self, Self::Odc) {
+            output.resize(output.len().next_multiple_of(2), 0);
+        }
+        output.extend_from_slice(payload);
+        if !matches!(self, Self::Odc) {
+            output.resize(output.len().next_multiple_of(2), 0);
+        }
+    }
+}
+
+#[test]
+fn legacy_cpio_reads_aligned_records_and_rejects_links() {
+    let dir = tempfile::tempdir().unwrap();
+    let payload = vec![0x61; 65_539];
+    for kind in [
+        LegacyCpio::Odc,
+        LegacyCpio::LittleEndian,
+        LegacyCpio::BigEndian,
+    ] {
+        let root = dir.path().join(format!("{kind:?}"));
+        fs::create_dir(&root).unwrap();
+        let archive = root.join("fixture");
+        let mut data = Vec::new();
+        kind.append(&mut data, 0o040755, 2, "dir", b"");
+        kind.append(&mut data, 0o100644, 1, "dir/data", &payload);
+        kind.append(&mut data, 0o100644, 1, "empty", b"");
+        let trailer = data.len();
+        kind.append(&mut data, 0, 1, "TRAILER!!!", b"");
+        fs::write(&archive, &data).unwrap();
+        assert_eq!(inspect(&archive).unwrap().format, Format::Cpio);
+        assert_eq!(test(&archive).unwrap(), 3);
+        let out = root.join("out");
+        extract(&archive, &out).unwrap();
+        assert_eq!(fs::read(out.join("dir/data")).unwrap(), payload);
+        assert_eq!(fs::read(out.join("empty")).unwrap(), b"");
+
+        fs::write(&archive, &data[..trailer + 6]).unwrap();
+        let incomplete = root.join("incomplete");
+        assert!(extract(&archive, &incomplete).is_err());
+        assert!(!incomplete.exists());
+
+        for (name, mode, links) in [("link", 0o120777, 1), ("hardlink", 0o100644, 2)] {
+            let mut linked = data[..trailer].to_vec();
+            kind.append(&mut linked, mode, links, name, b"dir/data");
+            kind.append(&mut linked, 0, 1, "TRAILER!!!", b"");
+            fs::write(&archive, &linked).unwrap();
+            let linked_out = root.join(name);
+            assert!(extract(&archive, &linked_out).is_err());
+            assert!(!linked_out.exists());
+        }
+    }
+}

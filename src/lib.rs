@@ -15,6 +15,7 @@ mod initramfs;
 mod ios_bridge;
 mod iso_image;
 mod manifest;
+mod pe_sfx;
 pub mod pq;
 mod rar;
 mod rpm_archive;
@@ -832,6 +833,16 @@ impl Archive {
             .read_exact(&mut magic)
             .context("Archive is empty or incomplete")?;
         source.seek(SeekFrom::Start(0))?;
+        if magic.starts_with(b"MZ") {
+            if let Some(offset) = pe_sfx::payload_offset(&mut source)? {
+                return Ok((
+                    Self::Seven(SevenArchive::open(source.skip_prefix(offset)?, password)?),
+                    count,
+                    length,
+                ));
+            }
+            source.seek(SeekFrom::Start(0))?;
+        }
         if initramfs::Initramfs::detects(&mut source, &magic, path)? {
             return Ok((
                 Self::Initramfs(initramfs::Initramfs::open(source)),
@@ -856,7 +867,9 @@ impl Archive {
                 Self::Debian(debian::DebianArchive::open(source))
             }
             b"!<arch" => Self::Basic(ar_cpio::Archive::open(source, Format::Ar)),
-            b"070701" | b"070702" => Self::Basic(ar_cpio::Archive::open(source, Format::Cpio)),
+            _ if ar_cpio::is_cpio(&magic) => {
+                Self::Basic(ar_cpio::Archive::open(source, Format::Cpio))
+            }
             [b'M', b'S', b'C', b'F', ..] => Self::Cabinet(cabinet::CabinetArchive::open(source)?),
             b"Rar!\x1a\x07" => Self::Rar(rar::RarArchive::new(path, count)),
             _ if dmg_image::detects(&mut source)? => {

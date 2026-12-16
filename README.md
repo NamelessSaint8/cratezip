@@ -41,18 +41,19 @@ Build packages on each target OS. The [test workflow](.github/workflows/tests.ym
 | --- | --- | --- | --- |
 | ZIP | Stored and Deflate, WinZip AES and legacy ZipCrypto reads | Yes | Deflate, optional WinZip AES-256 |
 | 7z | Copy, LZMA/LZMA2, native AES-256, and additional library-provided coders | Yes, including verified encrypted splits | LZMA2, optional AES-256 with encrypted names |
+| Windows 7z self-extractors | Standard console and GUI stubs with a 7z payload immediately after the PE sections | Yes, as archive data | No |
 | TAR and compressed TAR | Plain TAR and TAR wrapped in GZIP, BZIP2, XZ, LZIP, or Zstandard | Regular files and directories | Yes |
 | GZIP, BZIP2, XZ, LZIP, Zstandard | Single decoded payload | Yes | One regular input file |
 | Legacy LZMA-Alone (`.lzma`) | Yes | Yes | No |
 | RAR / RAR5 | Yes, including password protection and recognized volume sets | Regular files and directories | No |
-| AR and CPIO | Common/BSD/GNU AR; newc/CRC CPIO | Regular files and directories | No |
+| AR and CPIO | Common/BSD/GNU AR; standalone newc, CRC, portable ASCII (odc) and binary CPIO in both byte orders | Regular files and directories | No |
 | Debian `.deb` | Inner metadata and payload, under `control/` and `data/` | Regular files and directories | No |
 | RPM | Ordinary newc/CRC payload, including GZIP, XZ, Zstandard and BZIP2 | Regular files and directories | No |
 | Initramfs / compressed CPIO | newc/CRC with trailers, raw/GZIP/Zstandard segments, including mixed members | Regular files and directories | No |
 | SquashFS / Type 2 AppImage | Little-endian SquashFS 4.0 (up to 256 directories in preview); AppImage filesystem only | Regular files and directories | No |
-| CAB | Stored and MSZIP verified; LZX decoder available | Regular files | No |
+| CAB | Stored, MSZIP, and LZX | Regular files | No |
 | Apple DMG | UDIF with HFS+ or APFS (including multi-volume APFS containers); GPT/zlib verified, including v2 AES-128/256 password wrappers | Regular files and directories | No |
-| Apple legacy sparse images | Unencrypted `.sparseimage` or `.sparsebundle`, HFS+ or APFS | Regular files and directories; Windows bundle reader in preview | No |
+| Apple legacy sparse images | Unencrypted `.sparseimage` or `.sparsebundle`, HFS+ or APFS | Regular files and directories | No |
 | ISO9660 | Primary ISO9660 directory tree | Regular files and directories | No |
 | Classic spanned ZIP | Non-ZIP64 `.z01` / `.zip` sets | Yes | No |
 | Numbered byte splits | Any supported inner format where the parts form one stream | Yes, in one operation | ZIP and 7z in a new parts folder |
@@ -97,11 +98,10 @@ separate numbered folders so matching names cannot overwrite each other.
 Single-volume images still extract directly into the destination. A container
 with a locked or unreadable volume is rejected rather than partially extracted.
 Windows sparse bundles use handle-relative reads that refuse reparse points and
-hard-linked members; the native Windows installation and picker still require
-verification.
+hard-linked members. Native Windows ARM64 CLI tests cover HFS+ and APFS bundles.
 
-Explicit limits: no spanned ZIP64, classic ZIP span creation, native CAB spanning
-or Quantum, thin AR, older CPIO variants, or Joliet/UDF yet. ISO uses the primary filesystem names and rejects Rock Ridge features that
+Open format gaps include ZIP64 spans, classic ZIP span creation, native CAB
+spanning and Quantum, thin AR, PWB CPIO, Joliet, UDF, WIM, ESD, and NSIS. ISO uses the primary filesystem names and rejects Rock Ridge features that
 would otherwise change the output. Archive extraction does not restore links or
 special files. The 7z decoder limits header/codec memory.
 
