@@ -95,7 +95,7 @@ pub(super) fn PostQuantum(
         notice.set(None);
         busy.set(Some("Choosing where to save the private identity…"));
         if let Some(output) =
-            save_path("Save new private identity", "seven-identity.txt", None).await
+            save_path("Save new private identity", "cratezip-identity.txt", None).await
         {
             busy.set(Some("Generating identity…"));
             let saved = output.clone();

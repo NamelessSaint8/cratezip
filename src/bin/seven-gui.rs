@@ -16,7 +16,7 @@ fn main() {
         launch(action);
     } else {
         rfd::MessageDialog::new()
-            .set_title("Seven")
+            .set_title("CrateZip")
             .set_description("Select one archive or one numbered volume.")
             .set_level(rfd::MessageLevel::Error)
             .show();

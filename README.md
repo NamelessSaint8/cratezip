@@ -19,13 +19,13 @@ The script ad hoc signs the app for local use. During development, `cargo run --
 
 ## Packages and file-manager actions
 
-The installer adds file-manager actions for opening and extracting archives. macOS labels use CrateZip; some legacy Windows and Linux integration labels still say Seven. Right-click one archive or any one of its numbered parts. Extract Here reads the entire set and creates a new folder in the same directory. Portable packages run after unpacking and omit file-manager setup.
+The installer adds CrateZip file-manager actions for opening and extracting archives. Right-click one archive or any one of its numbered parts. Extract Here reads the entire set and creates a new folder in the same directory. Portable packages run after unpacking and omit file-manager setup.
 
 | Platform | Portable | Installer and context menu |
 | --- | --- | --- |
 | macOS | Unzip and open `CrateZip.app` | Install the `.pkg` for your user in `~/Applications` or for all users in `/Applications`. Right-click in Finder and look under **Services**. If the services are missing after installation, run `/System/Library/CoreServices/pbs` to refresh the list, then check **Keyboard → Keyboard Shortcuts → Services** in System Settings. |
 | Windows | Unzip and open `seven-gui.exe` | Run the setup executable. On Windows 11, Explorer may show the actions under **Show more options**. The installer and uninstaller operate for the current user. |
-| Linux | Unpack and run `bin/seven-gui` | Unpack the installer and run `./install.py` with Python 3. Look for **Seven** in Dolphin and **Scripts** in Nautilus. The native picker uses the desktop’s XDG portal backend. The installer prints the uninstall command. |
+| Linux | Unpack and run `bin/seven-gui` | Unpack the installer and run `./install.py` with Python 3. Look for **CrateZip** in Dolphin and **Scripts** in Nautilus. The native picker uses the desktop’s XDG portal backend. The installer prints the uninstall command. |
 
 Build packages on each target OS. The [test workflow](.github/workflows/tests.yml) is separate from local package builds. The package workflow is manual while public binary-distribution notices and native acceptance are being finished.
 
@@ -58,9 +58,9 @@ Build packages on each target OS. The [test workflow](.github/workflows/tests.ym
 | Classic spanned ZIP | Non-ZIP64 `.z01` / `.zip` sets | Yes | No |
 | Numbered byte splits | Any supported inner format where the parts form one stream | Yes, in one operation | ZIP and 7z in a new parts folder |
 
-Keep numbered parts together in one directory and open any part. Seven reads the volumes directly as one seekable stream and uses the inner archive format. **Extract here** creates a folder beside the archive, using its name without the archive extension or part number. If the name already exists, Seven adds a number. **Extract to…** lets you choose the destination. The new folder appears after extraction succeeds.
+Keep numbered parts together in one directory and open any part. CrateZip reads the volumes directly as one seekable stream and uses the inner archive format. **Extract here** creates a folder beside the archive, using its name without the archive extension or part number. If the name already exists, CrateZip adds a number. **Extract to…** lets you choose the destination. The new folder appears after extraction succeeds.
 
-Seven supports WinZip AES-256 and native 7z AES-256 creation. ZIP member names
+CrateZip supports WinZip AES-256 and native 7z AES-256 creation. ZIP member names
 remain visible. For filename privacy, choose 7z and enable **Encrypt file names**.
 This uses the native 7z format, not the separate age envelope. Use a strong unique
 password. The desktop app masks passwords. The CLI accepts passwords through stdin,
@@ -107,7 +107,7 @@ special files. The 7z decoder limits header/codec memory.
 
 ## Command line
 
-`extract-here` and `extract` run inside the terminal and work without a desktop session. Use `open` to browse an archive in Seven’s desktop window.
+`extract-here` and `extract` run inside the terminal and work without a desktop session. Use `open` to browse an archive in CrateZip’s desktop window.
 
 ```sh
 cargo run --locked -- list "example.zip.001"
@@ -155,12 +155,12 @@ In the desktop app, select **Post-quantum** in the sidebar:
 The same operations are available in the CLI:
 
 ```sh
-recipient=$(seven-rust pq-keygen "/private/path/seven-identity.txt")
+recipient=$(seven-rust pq-keygen "/private/path/cratezip-identity.txt")
 seven-rust pq-seal "archive.7z" "$recipient" "archive.7z.age"
-seven-rust pq-open "archive.7z.age" "/private/path/seven-identity.txt" "restored.7z"
+seven-rust pq-open "archive.7z.age" "/private/path/cratezip-identity.txt" "restored.7z"
 ```
 
-Keep the identity in a private directory and back it up separately. It is an unencrypted private key file, not a password, and Seven does not display its contents. Share only the public recipient. Seal and open stream data and publish a new destination only on success. Key storage integration and direct multi-volume envelopes are not implemented. A set of numbered parts can be encrypted as separate age files or packaged into one archive before sealing. Use ordinary ZIP/7z when recipients require direct 7-Zip compatibility. This feature does not assert FIPS validation.
+Keep the identity in a private directory and back it up separately. It is an unencrypted private key file, not a password, and CrateZip does not display its contents. Share only the public recipient. Seal and open stream data and publish a new destination only on success. Key storage integration and direct multi-volume envelopes are not implemented. A set of numbered parts can be encrypted as separate age files or packaged into one archive before sealing. Use ordinary ZIP/7z when recipients require direct 7-Zip compatibility. This feature does not assert FIPS validation.
 
 Hybrid age is available in the desktop app and CLI. Use either to restore the archive before opening it in an Android or iOS preview.
 
@@ -168,11 +168,11 @@ Hybrid age is available in the desktop app and CLI. Use either to restore the ar
 ### File picker and drag and drop
 
 On macOS, Windows and Linux, **Browse files** opens the native picker. Select a supported archive, any one numbered piece, or selected parts of the same
-set. Seven discovers the rest and refuses gaps. This covers continuous byte
+set. CrateZip discovers the rest and refuses gaps. This covers continuous byte
 splits, native RAR volume sets, and classic non-ZIP64 ZIP spanning.
 
 Drop one archive or its numbered pieces on the extraction area to extract into
-a fresh sibling folder. If Seven detects archive password protection, it opens the
+a fresh sibling folder. If CrateZip detects archive password protection, it opens the
 archive and prompts instead of extracting without a password. Drop ordinary
 files or folders on the compression area to queue them; review the list,
 choose an output format, and save. Accessible browse buttons provide the same inputs.

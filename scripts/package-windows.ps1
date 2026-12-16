@@ -12,7 +12,7 @@ try {
 
     $targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "target" }
     $build = (Resolve-Path (Join-Path $targetDir "$Target/release")).Path
-    $base = Join-Path $dist.FullName "Seven-$version-Windows-$arch"
+    $base = Join-Path $dist.FullName "CrateZip-$version-Windows-$arch"
     $docs = Join-Path $root "README.md"
     Compress-Archive -LiteralPath (Join-Path $build "seven-rust.exe"), (Join-Path $build "seven-gui.exe"), $docs `
         -DestinationPath "$base-portable.zip" -Force

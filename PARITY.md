@@ -1,6 +1,6 @@
-# Seven compatibility and release gates
+# CrateZip compatibility and release gates
 
-Reference: upstream 7-Zip 26.06, the installed `7zz` and the Windows 7-Zip desktop product. A fixture that opens in Seven is not alone evidence of parity. Tests should compare results and exit behavior against upstream, on each applicable platform. No production archives or passwords belong in the repository.
+Reference: upstream 7-Zip 26.06, the installed `7zz` and the Windows 7-Zip desktop product. A fixture that opens in CrateZip is not alone evidence of parity. Tests should compare results and exit behavior against upstream, on each applicable platform. No production archives or passwords belong in the repository.
 
 | Capability | Current coverage | Next acceptance evidence |
 | --- | --- | --- |

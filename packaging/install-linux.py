@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install or uninstall Seven for the current Linux desktop user."""
+"""Install or uninstall CrateZip for the current Linux desktop user."""
 import argparse
 import os
 from pathlib import Path
@@ -29,7 +29,7 @@ def put(path, contents, mode):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--uninstall", action="store_true", help="remove Seven and its menu actions")
+    parser.add_argument("--uninstall", action="store_true", help="remove CrateZip and its menu actions")
     args = parser.parse_args()
     app_data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
     if not app_data.is_absolute():
@@ -42,20 +42,30 @@ def main():
     launcher = app_data / "applications/local.seven.rust.desktop"
     dolphin = app_data / "kio/servicemenus/local.seven.rust.desktop"
     nautilus = app_data / "nautilus/scripts"
-    open_script = nautilus / "Seven - Open archive"
-    extract_script = nautilus / "Seven - Extract here"
+    scripts = {
+        label: f'#!/bin/sh\nexec {shlex.quote(str(gui))} {action} "$@"\n'.encode()
+        for label, action in (("Open archive", "open"), ("Extract here", "extract-here"))
+    }
+    current_scripts = {nautilus / f"CrateZip - {label}": contents for label, contents in scripts.items()}
+    legacy_scripts = []
+    for label, contents in scripts.items():
+        path = nautilus / f"Seven - {label}"
+        if not path.is_symlink() and path.is_file():
+            with path.open("rb") as entry:
+                if entry.read(len(contents) + 1) == contents:
+                    legacy_scripts.append(path)
 
     if args.uninstall:
-        for path in (launcher, dolphin, open_script, extract_script, *binaries, app / "uninstall.py"):
+        for path in (launcher, dolphin, *current_scripts, *legacy_scripts, *binaries, app / "uninstall.py"):
             path.unlink(missing_ok=True)
         for path in (app / "bin", app):
             if path.exists() and not any(path.iterdir()):
                 path.rmdir()
-        print("Seven and its file-manager actions were removed.")
+        print("CrateZip and its file-manager actions were removed.")
         return
 
     if any(not source.is_file() for source in binaries.values()):
-        parser.error("Extract the Seven installer archive before running this script")
+        parser.error("Extract the CrateZip installer archive before running this script")
 
     for target, source in binaries.items():
         put(target, source.read_bytes(), 0o755)
@@ -64,7 +74,7 @@ def main():
 
     put(launcher, f"""[Desktop Entry]
 Type=Application
-Name=Seven
+Name=CrateZip
 Comment=Browse and extract archives
 Exec={command}
 Terminal=false
@@ -75,7 +85,7 @@ Categories=Utility;Archiving;
 Type=Service
 MimeType=application/zip;application/x-zip;application/x-7z-compressed;application/x-tar;application/gzip;application/x-compressed-tar;application/vnd.rar;application/x-rar;application/octet-stream;
 Actions=SevenOpen;SevenExtract;
-X-KDE-Submenu=Seven
+X-KDE-Submenu=CrateZip
 X-KDE-MaxNumberOfUrls=1
 
 [Desktop Action SevenOpen]
@@ -87,10 +97,12 @@ Name=Extract here
 Exec={command} extract-here %f
 """.encode(), 0o755)
 
-    for target, action in ((open_script, "open"), (extract_script, "extract-here")):
-        put(target, f'#!/bin/sh\nexec {shlex.quote(str(gui))} {action} "$@"\n'.encode(), 0o755)
+    for target, contents in current_scripts.items():
+        put(target, contents, 0o755)
+    for path in legacy_scripts:
+        path.unlink(missing_ok=True)
 
-    print(f"Installed Seven under {app}")
+    print(f"Installed CrateZip under {app}")
     print(f"To uninstall, run {shlex.quote(str(app / 'uninstall.py'))} --uninstall")
 
 

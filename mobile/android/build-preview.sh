@@ -11,7 +11,7 @@ case "$(uname -s)" in
   Linux) toolchain="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin" ;;
   *) echo "Build the preview on macOS or Linux." >&2; exit 1 ;;
 esac
-output="${1:-$root/dist/Seven-Android-arm64-preview.apk}"
+output="${1:-$root/dist/CrateZip-Android-arm64-preview.apk}"
 if [[ "$output" != /* ]]; then output="$root/$output"; fi
 targetdir="${CARGO_TARGET_DIR:-$root/target}"
 if [[ "$targetdir" != /* ]]; then targetdir="$root/$targetdir"; fi
@@ -31,7 +31,7 @@ cp "$stage/dex/classes.dex" "$stage/classes.dex"
 (cd "$stage" && zip -0q raw.apk classes.dex lib/arm64-v8a/libseven_cli.so)
 "$tools/zipalign" -P 16 -f 4 "$stage/raw.apk" "$stage/aligned.apk"
 # A one-use key for the experimental APK, never stored in the checkout.
-keytool -genkeypair -alias seven-preview -keyalg RSA -keysize 2048 -validity 365 -keystore "$stage/preview.p12" -storetype PKCS12 -storepass preview-only -dname "CN=Seven local debug preview" >/dev/null 2>&1
+keytool -genkeypair -alias seven-preview -keyalg RSA -keysize 2048 -validity 365 -keystore "$stage/preview.p12" -storetype PKCS12 -storepass preview-only -dname "CN=CrateZip local debug preview" >/dev/null 2>&1
 "$tools/apksigner" sign --ks "$stage/preview.p12" --ks-pass pass:preview-only --out "$stage/signed.apk" "$stage/aligned.apk"
 "$tools/apksigner" verify --verbose "$stage/signed.apk"
 mv "$stage/signed.apk" "$output"

@@ -3,7 +3,8 @@
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>local.seven.prototype</string>
 <key>CFBundleExecutable</key><string>Seven</string>
-<key>CFBundleName</key><string>Seven</string>
+<key>CFBundleName</key><string>CrateZip</string>
+<key>CFBundleDisplayName</key><string>CrateZip</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>0.3.2</string>
 <key>CFBundleVersion</key><string>1</string>

@@ -39,7 +39,7 @@ define_class!(
                 })
                 .and_then(|action| {
                     self.ivars().sender.unbounded_send(action)
-                        .map_err(|_| "Seven is closing. Try again.")
+                        .map_err(|_| "CrateZip is closing. Try again.")
                 });
 
             match result {
@@ -62,7 +62,7 @@ pub(super) fn register(sender: UnboundedSender<ShellAction>, window: Arc<Window>
     // NSObject's initializer does not impose extra initialization requirements.
     let provider: Retained<ArchiveServices> = unsafe { msg_send![super(provider), init] };
     let application = NSApplication::sharedApplication(mtm);
-    // The provider implements the selector listed in Seven's NSServices manifest.
+    // The provider implements the selector listed in CrateZip's NSServices manifest.
     unsafe { application.setServicesProvider(Some(&provider)) };
 }
 

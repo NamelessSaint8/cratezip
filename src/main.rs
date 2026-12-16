@@ -6,7 +6,7 @@ use std::path::PathBuf;
 #[cfg(feature = "desktop")]
 use seven_rust::desktop::{self, ShellAction};
 
-const HELP: &str = "Seven
+const HELP: &str = "CrateZip
   seven-rust                             Open the desktop app
   seven-rust open <archive>              Browse an archive in the desktop app
   seven-rust extract-here <archive>      Extract to a new sibling folder
@@ -57,7 +57,7 @@ fn run() -> Result<()> {
         return Ok(());
     }
     if command == "--version" {
-        println!("Seven {}", env!("CARGO_PKG_VERSION"));
+        println!("CrateZip {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
     let mut next = args.next();

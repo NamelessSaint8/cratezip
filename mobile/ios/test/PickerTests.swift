@@ -5,9 +5,12 @@ final class PickerTests: XCTestCase {
         let location = app.cells["DOC.sidebar.item.On My iPad"]
         XCTAssertTrue(location.waitForExistence(timeout: 10))
         location.tap()
-        let appFolder = app.staticTexts["Seven"].firstMatch
-        XCTAssertTrue(appFolder.waitForExistence(timeout: 8))
-        appFolder.tap()
+        let appFolder = app.cells["CrateZip, Container"].firstMatch
+        guard appFolder.waitForExistence(timeout: 8) else {
+            XCTFail("Missing CrateZip in On My iPad")
+            return
+        }
+        appFolder.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.24)).tap()
         for folder in ["Phase6-Fixture"] + path {
             let item = app.cells["\(folder), Folder"].firstMatch
             XCTAssertTrue(item.waitForExistence(timeout: 8), "Missing folder \(folder)")

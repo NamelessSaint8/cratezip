@@ -6,7 +6,7 @@ cargo build --locked --release --bins
 version=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' Cargo.toml)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
-name="Seven-$version-Linux-$(uname -m)"
+name="CrateZip-$version-Linux-$(uname -m)"
 mkdir -p "$stage/$name/bin" dist
 install -m 755 "${CARGO_TARGET_DIR:-target}/release/seven-gui" "$stage/$name/bin/seven-gui"
 install -m 755 "${CARGO_TARGET_DIR:-target}/release/seven-rust" "$stage/$name/bin/seven-rust"

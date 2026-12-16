@@ -18,7 +18,7 @@ jobs:
           RUSTUP_TOOLCHAIN: "1.95.0"
       - uses: actions/upload-artifact@v4
         with:
-          name: Seven-macOS-arm64
+          name: CrateZip-macOS-arm64
           path: |
             dist/*-portable.zip
             dist/*.pkg
@@ -43,7 +43,7 @@ jobs:
           RUSTUP_TOOLCHAIN: "1.95.0"
       - uses: actions/upload-artifact@v4
         with:
-          name: Seven-${{ matrix.runner }}
+          name: CrateZip-${{ matrix.runner }}
           path: |
             dist/*-portable.zip
             dist/*-setup.exe
@@ -65,5 +65,5 @@ jobs:
           RUSTUP_TOOLCHAIN: "1.95.0"
       - uses: actions/upload-artifact@v4
         with:
-          name: Seven-${{ matrix.runner }}
+          name: CrateZip-${{ matrix.runner }}
           path: dist/*.tar.gz

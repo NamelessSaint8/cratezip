@@ -2,7 +2,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
-out="${1:-$root/dist/Seven-iOS-Simulator.app}"
+out="${1:-$root/dist/CrateZip-iOS-Simulator.app}"
 mkdir -p "$out"
 sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
 export IPHONEOS_DEPLOYMENT_TARGET=18.0
