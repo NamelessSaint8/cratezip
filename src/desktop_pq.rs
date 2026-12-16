@@ -1,5 +1,5 @@
 use super::{Notice, background, file_name};
-use crate::pq;
+use crate::{ExtractionControl, pq};
 use dioxus::prelude::*;
 use rfd::AsyncFileDialog;
 use std::path::{Path, PathBuf};
@@ -23,6 +23,7 @@ pub(super) fn PostQuantum(
     let identity = use_signal(|| None::<PathBuf>);
     let mut recipient = use_signal(String::new);
     let mut generated_recipient = use_signal(|| None::<String>);
+    let mut transfer = use_signal(|| None::<ExtractionControl>);
 
     if !active {
         return rsx! {};
@@ -43,13 +44,18 @@ pub(super) fn PostQuantum(
         if let Some(output) = save_path("Save new sealed archive", &name, input.parent()).await {
             busy.set(Some("Sealing archive…"));
             let label = output.display().to_string();
-            match background(move || pq::seal(&input, &output, &recipient)).await {
+            let control = ExtractionControl::default();
+            transfer.set(Some(control.clone()));
+            match background(move || pq::seal_controlled(&input, &output, &recipient, &control))
+                .await
+            {
                 Ok(()) => notice.set(Some(Notice::Success(format!(
                     "Sealed archive saved to {label}"
                 )))),
                 Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
             }
         }
+        transfer.set(None);
         busy.set(None);
     };
     let restore = move |_| async move {
@@ -70,13 +76,16 @@ pub(super) fn PostQuantum(
         {
             busy.set(Some("Authenticating and restoring archive…"));
             let label = output.display().to_string();
-            match background(move || pq::open(&input, &output, &key)).await {
+            let control = ExtractionControl::default();
+            transfer.set(Some(control.clone()));
+            match background(move || pq::open_controlled(&input, &output, &key, &control)).await {
                 Ok(()) => notice.set(Some(Notice::Success(format!(
                     "Restored archive to {label}"
                 )))),
                 Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
             }
         }
+        transfer.set(None);
         busy.set(None);
     };
     let generate = move |_| async move {
@@ -170,6 +179,16 @@ pub(super) fn PostQuantum(
                 }
             }
             div { class: "create-footer",
+                if transfer.read().is_some() {
+                    button {
+                        onclick: move |_| {
+                            if let Some(control) = transfer.write().take() {
+                                busy.set(Some(if control.cancel() { "Cancelling transfer…" } else { "Finishing transfer…" }));
+                            }
+                        },
+                        "Cancel transfer"
+                    }
+                }
                 match operation() {
                     Operation::Seal => rsx! {
                         button {

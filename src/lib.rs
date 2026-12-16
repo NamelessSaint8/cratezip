@@ -525,14 +525,19 @@ impl ExtractionControl {
     }
 
     fn publish(&self, from: &Path, to: &Path) -> io::Result<()> {
-        {
-            let mut state = self.state.lock().unwrap();
-            if *state == ExtractionState::Cancelled {
-                return Err(io::Error::other("Extraction cancelled before publication"));
-            }
-            *state = ExtractionState::Publishing;
-        }
+        self.begin_publication()
+            .map_err(|_| io::Error::other("Extraction cancelled before publication"))?;
         publish_directory(from, to)
+    }
+
+    fn begin_publication(&self) -> Result<()> {
+        let mut state = self.state.lock().unwrap();
+        ensure!(
+            *state != ExtractionState::Cancelled,
+            "Cancelled before publication"
+        );
+        *state = ExtractionState::Publishing;
+        Ok(())
     }
 
     fn retry_publication(&self) {
