@@ -49,7 +49,7 @@ futures-util = { version = "0.3.34", default-features = false, features = ["std"
 lzma-rust2 = { version = "0.15.8", default-features = false, features = ["std", "encoder", "lzip"] }
 rfd = { version = "0.17.2", optional = true }
 tempfile = "3.27.0"
-zip = { version = "8.6.0", default-features = false, features = ["deflate", "aes-crypto"] }
+zip = { version = "=9.9.0", default-features = false, features = ["deflate", "aes-crypto"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = { version = "0.6.5", optional = true }

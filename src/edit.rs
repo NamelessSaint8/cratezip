@@ -349,9 +349,10 @@ fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> R
             mode & 0o170000 == 0 || mode & 0o170000 == if directory { 0o040000 } else { 0o100000 },
             "Cannot edit a ZIP containing links or special files"
         );
-        zip_metadata_fields(member.extra_data().unwrap_or_default())
-            .with_context(|| format!("Preserve ZIP metadata for {}", member.name()))?;
-        entries.push((canonical_member(member.name())?, directory));
+        let name = member.name().context("Read ZIP member name")?;
+        zip_metadata_fields(&member.extra_data().unwrap_or_default())
+            .with_context(|| format!("Preserve ZIP metadata for {name}"))?;
+        entries.push((canonical_member(&name)?, directory));
     }
     let plan = member_plan(&entries, edit)?;
     let mut writer = ZipWriter::new(BufWriter::new(target));
@@ -367,7 +368,8 @@ fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> R
         drop(input);
         if let Some(name) = name {
             let member = archive.by_index_raw(i)?;
-            let fields = zip_metadata_fields(member.extra_data().unwrap_or_default())?;
+            let extra = member.extra_data().unwrap_or_default();
+            let fields = zip_metadata_fields(&extra)?;
             if !member.is_dir() && fields.is_empty() {
                 writer.raw_copy_file_rename(member, name)?;
                 continue;
@@ -379,7 +381,7 @@ fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> R
                 .into_full_options()
                 .with_file_comment(member.comment());
             for (id, data) in fields {
-                options.add_extra_data(id, data, false)?;
+                options.add_extra_field(id, data, false)?;
             }
             if member.is_dir() {
                 writer.add_directory(name, options)?;

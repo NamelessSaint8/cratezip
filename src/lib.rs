@@ -883,7 +883,7 @@ impl Archive {
                 _ => EntryKind::Special,
             };
             entries.push(Entry {
-                name: member.name().to_owned(),
+                name: member.name().context("Read ZIP member name")?.into_owned(),
                 size: member.size(),
                 kind,
                 has_stream: true,
