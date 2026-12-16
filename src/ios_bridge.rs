@@ -1,13 +1,37 @@
+use crate::{ArchiveReadOptions, ExtractionControl, MOBILE_EXTRACTION_LIMIT};
 use std::{
     ffi::{CStr, CString, c_char},
     path::Path,
 };
+
+#[unsafe(no_mangle)]
+pub extern "C" fn seven_ios_control_new() -> *mut ExtractionControl {
+    Box::into_raw(Box::new(ExtractionControl::with_output_limit(
+        MOBILE_EXTRACTION_LIMIT,
+    )))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn seven_ios_control_cancel(control: *const ExtractionControl) {
+    if let Some(control) = unsafe { control.as_ref() } {
+        control.cancel();
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn seven_ios_control_free(control: *mut ExtractionControl) {
+    if !control.is_null() {
+        drop(unsafe { Box::from_raw(control) });
+    }
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn seven_ios_run(
     mode: i32,
     src: *const c_char,
     dst: *const c_char,
     password: *const c_char,
+    control: *const ExtractionControl,
 ) -> *mut c_char {
     let result = std::panic::catch_unwind(|| -> anyhow::Result<String> {
         anyhow::ensure!(
@@ -23,7 +47,16 @@ pub unsafe extern "C" fn seven_ios_run(
             0 => {
                 return Ok(format!(
                     "Extracted {}",
-                    crate::extract_with_report(a, b, pwd)?
+                    crate::extract_controlled(
+                        a,
+                        b,
+                        ArchiveReadOptions {
+                            password: pwd,
+                            ..Default::default()
+                        },
+                        unsafe { control.as_ref() }
+                            .ok_or_else(|| anyhow::anyhow!("Missing extraction control"))?,
+                    )?
                 ));
             }
             1 => {
@@ -32,6 +65,20 @@ pub unsafe extern "C" fn seven_ios_run(
                     .collect::<Result<Vec<_>, _>>()?;
                 items.sort();
                 crate::create(&items, b)?
+            }
+            2 => {
+                let info = crate::inspect_with_password(a, pwd)?;
+                let mut lines = vec![format!("{} · {} volume(s)", info.format, info.volumes)];
+                lines.extend(
+                    info.entries
+                        .iter()
+                        .take(1024)
+                        .map(|entry| entry.name.escape_debug().to_string()),
+                );
+                if info.entries.len() > 1024 {
+                    lines.push(format!("{} more entries", info.entries.len() - 1024));
+                }
+                return Ok(lines.join("\n"));
             }
             _ => anyhow::bail!("Unknown operation"),
         };

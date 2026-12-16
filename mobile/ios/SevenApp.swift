@@ -1,100 +1,152 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-@_silgen_name("seven_ios_run")
-func archiveRun(_ mode: Int32, _ source: UnsafePointer<CChar>, _ destination: UnsafePointer<CChar>, _ password: UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>
-@_silgen_name("seven_ios_free")
-func archiveFree(_ value: UnsafeMutablePointer<CChar>)
-
 @main struct SevenApp: App {
     var body: some Scene { WindowGroup { ArchiveView() } }
 }
 
+private enum PickerPurpose {
+    case files, sourceFolder, destination
+}
+
 struct ArchiveView: View {
-    @State private var files: [URL] = []
-    @State private var pickInput = false
-    @State private var pickOutput = false
-    @State private var compress = false
+    @State private var operation: ArchiveOperation = .extract
+    @State private var pickerPurpose: PickerPurpose = .files
+    @State private var presentingPicker = false
+    @State private var input: ArchiveInput?
+    @State private var displayedNames: [String] = []
+    @State private var folder: URL?
+    @State private var folderNames: [String] = []
+    @State private var presentingFolder = false
+    @State private var scanning = false
     @State private var password = ""
-    @State private var busy = false
+    @State private var job: ArchiveJob?
     @State private var status = "Choose an archive or the files to compress."
+
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Operation", selection: $compress) {
-                    Text("Extract").tag(false); Text("Compress").tag(true)
-                }.pickerStyle(.segmented).disabled(busy)
-                Button("Browse Files…") { pickInput = true }.disabled(busy)
-                if !files.isEmpty {
-                    Text(files.map(\.lastPathComponent).joined(separator: "\n"))
+                Picker("Operation", selection: $operation) {
+                    ForEach(ArchiveOperation.allCases) { mode in Text(mode.title).tag(mode) }
                 }
-                if !compress {
-                    Text("For split archives, select every numbered part from the same folder.")
-                    SecureField("ZIP password (optional)", text: $password)
+                .pickerStyle(.segmented)
+                .disabled(job != nil || scanning)
+                .onChange(of: operation) { _, _ in
+                    input = nil
+                    displayedNames = []
                 }
-                Button("Choose destination folder…") { pickOutput = true }
-                    .disabled(files.isEmpty || busy)
+                Button("Choose files…") { pick(.files) }.disabled(job != nil || scanning)
+                if operation != .compress {
+                    Button("Choose source folder…") { pick(.sourceFolder) }.disabled(job != nil || scanning)
+                    SecureField("Archive password (optional)", text: $password).disabled(job != nil)
+                }
+                if !displayedNames.isEmpty {
+                    Text(displayedNames.joined(separator: "\n"))
+                }
+                if operation == .browse {
+                    Button("Browse archive") { run(destination: nil) }.disabled(input == nil || job != nil || scanning)
+                } else {
+                    Button("Choose destination folder…") { pick(.destination) }.disabled(input == nil || job != nil || scanning)
+                }
+                if let job {
+                    Button("Cancel") {
+                        if job.cancel() { status = "Cancelling…" }
+                    }
+                }
                 Text(status).accessibilityAddTraits(.updatesFrequently)
-            }.navigationTitle("Seven")
-            .fileImporter(isPresented: $pickInput, allowedContentTypes: [.item], allowsMultipleSelection: true) {
-                switch $0 { case .success(let urls): files = urls; case .failure(let e): status = e.localizedDescription }
             }
-            .fileImporter(isPresented: $pickOutput, allowedContentTypes: [.folder], allowsMultipleSelection: false) {
-                switch $0 {
-                case .success(let urls): if let folder = urls.first { run(folder) }
-                case .failure(let e): status = e.localizedDescription
+            .navigationTitle("CrateZip")
+            .fileImporter(
+                isPresented: $presentingPicker,
+                allowedContentTypes: pickerPurpose == .files ? [.item] : [.folder],
+                allowsMultipleSelection: pickerPurpose == .files
+            ) { result in
+                switch result {
+                case .success(let urls): selected(urls)
+                case .failure(let error): status = error.localizedDescription
+                }
+            } onCancellation: {
+                status = "Cancelled."
+            }
+            .sheet(isPresented: $presentingFolder) {
+                NavigationStack {
+                    List(folderNames, id: \.self) { name in
+                        Button(name) {
+                            if let folder {
+                                input = .folder(folder, name)
+                                displayedNames = [name]
+                                status = "Archive selected."
+                            }
+                            presentingFolder = false
+                        }
+                    }
+                    .navigationTitle("Choose an archive or numbered part")
+                    .toolbar {
+                        Button("Cancel") {
+                            presentingFolder = false
+                            status = "Cancelled."
+                        }
+                    }
                 }
             }
         }
     }
-    private func run(_ folder: URL) {
-        let input = files, packing = compress, secret = password
-        guard !input.isEmpty else { return }
-        guard !secret.contains("\0") else { status = "The password contains an unsupported character."; return }
-        password = ""; busy = true; status = "Working…"
+
+    private func pick(_ purpose: PickerPurpose) {
+        pickerPurpose = purpose
+        presentingPicker = true
+    }
+
+    private func selected(_ urls: [URL]) {
+        guard let first = urls.first else { return }
+        switch pickerPurpose {
+        case .files:
+            input = .documents(urls)
+            displayedNames = urls.map(\.lastPathComponent)
+            status = "Files selected."
+        case .sourceFolder:
+            scanning = true
+            status = "Reading folder…"
+            Task {
+                let result = await Task.detached {
+                    Result { try browseInputFolder(first) }
+                }.value
+                scanning = false
+                switch result {
+                case .success(let names):
+                    if names.isEmpty {
+                        status = "No files in the selected folder."
+                    } else {
+                        folder = first
+                        folderNames = names
+                        presentingFolder = true
+                    }
+                case .failure(let error): status = error.localizedDescription
+                }
+            }
+        case .destination:
+            run(destination: first)
+        }
+    }
+
+    private func run(destination: URL?) {
+        guard let input, job == nil else { return }
+        let mode = operation
+        let secret = password
+        password = ""
+        let running = ArchiveJob()
+        job = running
+        status = "Working…"
         Task {
             let result = await Task.detached(priority: .userInitiated) {
-                do {
-                    let manager = FileManager.default
-                    let work = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-                    try manager.createDirectory(at: work, withIntermediateDirectories: false)
-                    defer { try? manager.removeItem(at: work) }
-                    let scoped = folder.startAccessingSecurityScopedResource()
-                    defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
-                    for item in input {
-                        let access = item.startAccessingSecurityScopedResource()
-                        defer { if access { item.stopAccessingSecurityScopedResource() } }
-                        try manager.copyItem(at: item, to: work.appendingPathComponent(item.lastPathComponent))
-                    }
-                    let names = input.map(\.lastPathComponent).sorted()
-                    let first = names[0]
-                    if !packing && names.count > 1 {
-                        func stem(_ name: String) -> String? {
-                            guard let dot = name.lastIndex(of: ".") else { return nil }
-                            let suffix = name[name.index(after: dot)...]
-                            guard suffix.count >= 3, let volume = Int(suffix), volume > 0 else { return nil }
-                            return String(name[..<dot])
-                        }
-                        guard let base = stem(first), names.allSatisfy({ stem($0) == base }) else {
-                            return "Select only numbered parts of the same archive."
-                        }
-                    }
-                    let src = packing ? work : work.appendingPathComponent(first)
-                    let label = packing ? "Archive.zip" : "Extracted"
-                    var destination = folder.appendingPathComponent(label)
-                    var number = 2
-                    while manager.fileExists(atPath: destination.path) {
-                        destination = folder.appendingPathComponent(packing ? "Archive \(number).zip" : "Extracted \(number)")
-                        number += 1
-                    }
-                    return src.path.withCString { a in destination.path.withCString { b in secret.withCString { p in
-                        let result = archiveRun(packing ? 1 : 0, a, b, p)
-                        defer { archiveFree(result) }
-                        return String(cString: result)
-                    }}}
-                } catch { return error.localizedDescription }
+                Result { try running.run(mode, input: input, destination: destination, password: secret) }
             }.value
-            status = result; busy = false
+            job = nil
+            switch result {
+            case .success(let message): status = message
+            case .failure(is CancellationError): status = "Cancelled."
+            case .failure(let error): status = error.localizedDescription
+            }
         }
     }
 }
