@@ -178,15 +178,13 @@ fn app() -> Element {
             busy.set(None);
         });
     });
-    let drop_archive = move |event: DragEvent| {
+    let mut drop_archive = move |event: DragEvent, action: fn(PathBuf) -> ShellAction| {
         event.prevent_default();
         if busy.read().is_some() {
             return;
         }
         match crate::split::one_archive_selection(dropped_paths(&event)) {
-            Ok(path) => shell_actions
-                .write()
-                .push_back(ShellAction::ExtractHere(path)),
+            Ok(path) => shell_actions.write().push_back(action(path)),
             Err(error) => notice.set(Some(Notice::Error(error.to_string()))),
         }
     };
@@ -533,7 +531,7 @@ fn app() -> Element {
                 if view() != View::PostQuantum {
                     div { class: "drop-row", aria_label: "Drag and drop actions",
                         div { class: "drop-action", ondragover: move |event| event.prevent_default(),
-                            ondrop: drop_archive,
+                            ondrop: move |event| drop_archive(event, ShellAction::ExtractHere),
                             button { disabled: working, onclick: open, "Browse files…" }
                             if cfg!(any(windows, target_vendor = "apple", target_os = "linux", target_os = "android")) {
                                 button { disabled: working, onclick: open_sparse_bundle, "Open sparse bundle…" }
@@ -682,9 +680,11 @@ fn app() -> Element {
                             }
                         }
                         section { class: "pane empty",
+                            ondragover: move |event| event.prevent_default(),
+                            ondrop: move |event| drop_archive(event, ShellAction::Open),
                             div { class: "archive-icon", aria_hidden: "true", span {} }
                             h2 { "Open an archive" }
-                            p { "Choose an archive or any numbered part of a split archive." }
+                            p { "Drop or choose an archive. For split archives, use any part." }
                             button { class: "primary", disabled: working, onclick: open, "Choose archive…" }
                         }
                     }
