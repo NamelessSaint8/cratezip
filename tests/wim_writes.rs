@@ -361,3 +361,63 @@ fn wim_edits_keep_integrity_and_restore_selected_hard_links() {
     assert!(String::from_utf8_lossy(&failed.stderr).contains("WIM integrity checksum mismatch"));
     assert_eq!(fs::read(archive).unwrap(), bytes);
 }
+
+#[cfg(unix)]
+#[test]
+fn wim_captures_hard_links_and_restores_relative_symlinks() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    fs::create_dir_all(root.join("tree/sub")).unwrap();
+    fs::write(root.join("tree/plain.txt"), b"original data").unwrap();
+    fs::set_permissions(
+        root.join("tree/plain.txt"),
+        fs::Permissions::from_mode(0o740),
+    )
+    .unwrap();
+    fs::hard_link(root.join("tree/plain.txt"), root.join("tree/twin.txt")).unwrap();
+    symlink("../plain.txt", root.join("tree/sub/link.txt")).unwrap();
+
+    cli(
+        &[
+            "a",
+            "capture.wim",
+            "tree",
+            "-snh",
+            "-snl",
+            "--wim-unix-data",
+        ],
+        root,
+    );
+    symlink("../twin.txt", root.join("tree/sub/added.txt")).unwrap();
+    cli(&["a", "capture.wim", "tree/sub/added.txt", "-snl"], root);
+    cli(&["x", "capture.wim", "-snl", "-onew"], root);
+    assert_eq!(
+        fs::read_link(root.join("new/tree/sub/link.txt")).unwrap(),
+        Path::new("../plain.txt")
+    );
+    assert_eq!(
+        fs::read_link(root.join("new/tree/sub/added.txt")).unwrap(),
+        Path::new("../twin.txt")
+    );
+    fs::write(root.join("new/tree/twin.txt"), b"changed through hard link").unwrap();
+    assert_eq!(
+        fs::read(root.join("new/tree/sub/link.txt")).unwrap(),
+        b"changed through hard link"
+    );
+
+    // A link extracted without its target must not be published by itself.
+    let result = run_cli(
+        &[
+            "x",
+            "capture.wim",
+            "-snl",
+            "-oincomplete",
+            "tree/sub/link.txt",
+        ],
+        root,
+    );
+    assert!(!result.status.success());
+    assert!(!root.join("incomplete").exists());
+}

@@ -28,6 +28,10 @@ pub fn extract_overwriting(
     flat: bool,
     mode: OverwriteMode,
 ) -> Result<ExtractionReport> {
+    ensure!(
+        !options.wim_links && !options.wim_security,
+        "WIM links and ACLs require a new extraction directory"
+    );
     let destination = fs::canonicalize(destination)?;
     ensure!(
         destination.is_dir(),

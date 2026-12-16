@@ -1,23 +1,29 @@
 use crate::{
-    EntryKind, ExtractionControl, ExtractionWriter, Selection, safe_path, wim_image::WimArchive,
+    ArchiveReadOptions, EntryKind, ExtractionControl, ExtractionWriter, Selection,
+    StagedExtraction, parent_dir, require_new_path, safe_path, wim_image::WimArchive, wim_links,
 };
 use anyhow::{Context, Result, ensure};
 use burnout_wim::{Dentry, ExtraStream, sha1::Digest};
 use std::{
     cmp::Reverse,
     collections::HashMap,
+    ffi::OsString,
     fs::{self, FileTimes, OpenOptions},
     io::{BufWriter, Write},
     path::{Path, PathBuf},
+    sync::Arc,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 pub(crate) struct RestoreEntry {
     index: usize,
     image: usize,
+    numbered: bool,
     link_group: u64,
     hash: Option<Digest>,
     streams: Vec<ExtraStream>,
+    reparse_tag: Option<u32>,
+    descriptor: Option<Arc<[u8]>>,
     #[cfg(windows)]
     created: u64,
     accessed: u64,
@@ -25,10 +31,17 @@ pub(crate) struct RestoreEntry {
 }
 
 impl RestoreEntry {
-    pub(crate) fn new(index: usize, image: usize, entry: &Dentry) -> Self {
+    pub(crate) fn new(
+        index: usize,
+        image: usize,
+        numbered: bool,
+        entry: &Dentry,
+        descriptor: Option<Arc<[u8]>>,
+    ) -> Self {
         Self {
             index,
             image,
+            numbered,
             link_group: entry.hard_link_group,
             hash: entry.data_hash().copied(),
             streams: entry
@@ -37,6 +50,8 @@ impl RestoreEntry {
                 .filter(|stream| !stream.name.is_empty())
                 .cloned()
                 .collect(),
+            reparse_tag: entry.reparse_tag,
+            descriptor,
             #[cfg(windows)]
             created: entry.creation_time,
             accessed: entry.last_access_time,
@@ -47,14 +62,22 @@ impl RestoreEntry {
 
 pub(crate) fn restore(
     archive: &mut WimArchive,
-    staging: &Path,
+    staging: &mut StagedExtraction,
     selection: &Selection,
     flat: bool,
-    named_streams: bool,
+    options: ArchiveReadOptions<'_>,
     control: &ExtractionControl,
 ) -> Result<()> {
-    let mut links = HashMap::<(usize, u64), (PathBuf, Option<Digest>, Vec<ExtraStream>)>::new();
+    struct LinkGroup {
+        target: PathBuf,
+        hash: Option<Digest>,
+        streams: Vec<ExtraStream>,
+        descriptor: Option<Arc<[u8]>>,
+    }
+    let mut links = HashMap::<(usize, u64), LinkGroup>::new();
+    let mut symlinks = Vec::new();
     let mut times = Vec::new();
+    let root = staging.path();
     for mut record in std::mem::take(&mut archive.restore) {
         control.check_cancelled()?;
         let entry = &archive.entries[record.index];
@@ -63,47 +86,74 @@ pub(crate) fn restore(
             continue;
         }
         let destination = if flat {
-            staging.join(
+            root.join(
                 relative
                     .file_name()
                     .context("Missing WIM member filename")?,
             )
         } else {
-            staging.join(relative)
+            root.join(&relative)
         };
+        if entry.kind == EntryKind::Special {
+            ensure!(
+                options.wim_links && record.reparse_tag == Some(wim_links::SYMLINK_TAG),
+                "Unsupported WIM reparse point at {}",
+                destination.display()
+            );
+            let (image_root, member) = if record.numbered {
+                let image = record.image.to_string();
+                (root.join(&image), relative.strip_prefix(image)?)
+            } else {
+                (root.to_owned(), relative.as_path())
+            };
+            let hash = record.hash.context("Missing WIM symbolic link content")?;
+            ensure!(
+                archive.edit_blob_size(&hash)? <= wim_links::MAX_REPARSE_DATA,
+                "WIM symbolic link data exceeds its limit"
+            );
+            let mut data = Vec::new();
+            archive.copy_edit_blob(&hash, &mut data)?;
+            let target = wim_links::decode(member, &data)?;
+            require_new_path(&destination)?;
+            // All targets must already resolve within the staged image before
+            // any links are created. This also rules out link chains.
+            let resolved =
+                fs::canonicalize(parent_dir(&destination).join(&target)).with_context(|| {
+                    format!(
+                        "WIM symbolic link target is absent for {}",
+                        destination.display()
+                    )
+                })?;
+            ensure!(
+                resolved.starts_with(fs::canonicalize(image_root)?),
+                "WIM symbolic link target leaves its image"
+            );
+            symlinks.push((destination, target, resolved.is_dir(), record.descriptor));
+            continue;
+        }
 
         let hard_link = entry.kind == EntryKind::File && record.link_group != 0;
         let group = (record.image, record.link_group);
-        if hard_link && let Some((target, hash, streams)) = links.get(&group) {
+        if hard_link && let Some(existing) = links.get(&group) {
             ensure!(
-                record.hash == *hash && record.streams == *streams,
+                record.hash == existing.hash
+                    && record.streams == existing.streams
+                    && record.descriptor == existing.descriptor,
                 "Conflicting WIM hard-link data for {}",
                 destination.display()
             );
-            let scratch = tempfile::tempdir_in(staging)?;
+            let scratch = tempfile::tempdir_in(root)?;
             let link = scratch.path().join("link");
-            fs::hard_link(target, &link)
+            fs::hard_link(&existing.target, &link)
                 .with_context(|| format!("Restore WIM hard link {}", destination.display()))?;
             fs::rename(link, &destination)?;
             continue;
         }
 
-        if named_streams {
+        if options.wim_streams {
             for stream in &record.streams {
                 control.check_cancelled()?;
-                ensure!(
-                    stream.name.encode_utf16().count() <= 255
-                        && !stream.name.ends_with(['.', ' '])
-                        && !stream
-                            .name
-                            .chars()
-                            .any(|c| c.is_control() || "<>:\"/\\|?*".contains(c)),
-                    "Invalid NTFS stream name"
-                );
-                let mut stream_path = destination.as_os_str().to_owned();
-                stream_path.push(":");
-                stream_path.push(&stream.name);
-                stream_path.push(":$DATA");
+                let stream_path = stream_path(&destination, &stream.name)?;
                 let file = OpenOptions::new()
                     .write(true)
                     .create_new(true)
@@ -122,21 +172,87 @@ pub(crate) fn restore(
         if hard_link {
             links.insert(
                 group,
-                (
-                    destination.clone(),
-                    record.hash,
-                    std::mem::take(&mut record.streams),
-                ),
+                LinkGroup {
+                    target: destination.clone(),
+                    hash: record.hash,
+                    streams: std::mem::take(&mut record.streams),
+                    descriptor: record.descriptor.clone(),
+                },
             );
         }
         times.push((destination, record));
     }
-    times.sort_by_key(|(path, _)| Reverse(path.components().count()));
-    for (path, record) in times {
+    for (path, target, directory, _) in &symlinks {
         control.check_cancelled()?;
-        restore_times(&path, &record)
+        create_symlink(target, path, *directory)
+            .with_context(|| format!("Restore WIM symbolic link {}", path.display()))?;
+    }
+    times.sort_by_key(|(path, _)| Reverse(path.components().count()));
+    for (path, record) in &times {
+        control.check_cancelled()?;
+        restore_times(path, record)
             .with_context(|| format!("Restore WIM timestamps for {}", path.display()))?;
     }
+    #[cfg(windows)]
+    if options.wim_security {
+        for (path, descriptor) in times
+            .into_iter()
+            .map(|(path, record)| (path, record.descriptor))
+            .chain(
+                symlinks
+                    .into_iter()
+                    .map(|(path, _, _, descriptor)| (path, descriptor)),
+            )
+        {
+            control.check_cancelled()?;
+            if let Some(descriptor) = descriptor {
+                staging.acls.prepare(&path, &descriptor).with_context(|| {
+                    format!("Prepare WIM discretionary ACL for {}", path.display())
+                })?;
+            }
+        }
+        staging
+            .acls
+            .apply(|| control.check_cancelled())
+            .context("Restore WIM discretionary ACLs")?;
+    }
+    Ok(())
+}
+
+pub(crate) fn validate_stream_name(name: &str) -> Result<()> {
+    ensure!(
+        !name.is_empty()
+            && name.encode_utf16().count() <= 255
+            && !name.ends_with(['.', ' '])
+            && !name
+                .chars()
+                .any(|c| c.is_control() || "<>:\"/\\|?*".contains(c)),
+        "Invalid NTFS stream name"
+    );
+    Ok(())
+}
+
+pub(crate) fn stream_path(path: &Path, name: &str) -> Result<OsString> {
+    validate_stream_name(name)?;
+    let mut output = path.as_os_str().to_owned();
+    output.push(":");
+    output.push(name);
+    output.push(":$DATA");
+    Ok(output)
+}
+
+fn create_symlink(target: &Path, path: &Path, _directory: bool) -> Result<()> {
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, path)?;
+    #[cfg(windows)]
+    if _directory {
+        std::os::windows::fs::symlink_dir(target, path)?;
+    } else {
+        std::os::windows::fs::symlink_file(target, path)?;
+    }
+    #[cfg(not(any(unix, windows)))]
+    anyhow::bail!("WIM symbolic link restoration is unavailable on this platform");
+    #[cfg(any(unix, windows))]
     Ok(())
 }
 

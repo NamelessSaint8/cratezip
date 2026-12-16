@@ -30,11 +30,14 @@ mod squash_image;
 mod streams;
 mod wim_image;
 mod wim_integrity;
+mod wim_links;
+#[cfg(windows)]
+mod wim_native;
 mod wim_restore;
 mod wim_write;
 mod zip_span;
 
-pub use edit::{ArchiveEdit, edit_archive, edit_wim_archive};
+pub use edit::{ArchiveEdit, edit_archive, edit_wim_archive, edit_wim_with_capture};
 pub use extract_overwrite::{OverwriteMode, extract_overwriting};
 pub use manifest::{ArchiveManifestEntry, MemberMetadata, MemberTime, manifest};
 pub use pe_sfx::create_self_extractor;
@@ -172,6 +175,10 @@ pub struct ArchiveReadOptions<'a> {
     pub wim_xml: bool,
     /// Restore named NTFS data streams in WIM extractions on Windows.
     pub wim_streams: bool,
+    /// Restore relative symbolic links that resolve within a selected WIM image.
+    pub wim_links: bool,
+    /// Restore discretionary Windows permissions on extracted WIM entries.
+    pub wim_security: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -469,6 +476,10 @@ pub fn extract_into_directory(
     flat: bool,
     member_prefix: Option<&str>,
 ) -> Result<ExtractionReport> {
+    ensure!(
+        !options.wim_links && !options.wim_security,
+        "WIM links and ACLs require a new extraction directory"
+    );
     let destination = fs::canonicalize(destination)?;
     ensure!(
         destination.is_dir(),
@@ -555,7 +566,7 @@ fn extract_selected_controlled(
         };
         match control.publish(staging.path(), &destination) {
             Ok(()) => {
-                let _ = staging.keep();
+                staging.published();
                 return Ok((destination, count));
             }
             Err(error) if !exclusive && error.kind() == io::ErrorKind::AlreadyExists => {
@@ -696,6 +707,28 @@ impl Write for ExtractionWriter {
     }
 }
 
+struct StagedExtraction {
+    // Restore the original permissions before TempDir attempts cleanup.
+    #[cfg(windows)]
+    acls: wim_native::RestoreAcls,
+    directory: tempfile::TempDir,
+}
+
+impl StagedExtraction {
+    fn path(&self) -> &Path {
+        self.directory.path()
+    }
+
+    fn published(self) {
+        #[cfg(windows)]
+        {
+            let mut acls = self.acls;
+            acls.commit();
+        }
+        let _ = self.directory.keep();
+    }
+}
+
 fn stage_extraction(
     path: &Path,
     parent: &Path,
@@ -703,14 +736,23 @@ fn stage_extraction(
     control: &ExtractionControl,
     selection: &Selection,
     flat: bool,
-) -> Result<(tempfile::TempDir, ExtractionReport)> {
+) -> Result<(StagedExtraction, ExtractionReport)> {
+    ensure!(
+        !flat || (!options.wim_links && !options.wim_security),
+        "WIM links and ACLs require extraction with archive paths"
+    );
     let password = options.password;
     let (mut archive, _, _) = Archive::open(path, options, true)?;
     // Nothing is written to the final destination until all entries have passed validation.
-    let staging = tempfile::Builder::new()
+    let directory = tempfile::Builder::new()
         .prefix(".seven-extract-")
         .tempdir_in(parent)
         .with_context(|| format!("Prepare extraction in {}", parent.display()))?;
+    let mut staging = StagedExtraction {
+        #[cfg(windows)]
+        acls: wim_native::RestoreAcls::default(),
+        directory,
+    };
     control.check_cancelled()?;
     if let Archive::Wim(archive) = &mut archive {
         archive.verify_integrity(|| control.check_cancelled())?;
@@ -769,7 +811,17 @@ fn stage_extraction(
                 );
             }
         }
-        let output = open_staged_entry(staging.path(), &mut seen, entry, relative)?;
+        let output = if options.wim_links && entry.kind == EntryKind::Special {
+            ensure!(
+                seen.insert(relative.clone()),
+                "Duplicate archive entry: {}",
+                entry.name
+            );
+            fs::create_dir_all(parent_dir(&staging.path().join(relative)))?;
+            None
+        } else {
+            open_staged_entry(staging.path(), &mut seen, entry, relative)?
+        };
         entries += 1;
         Ok(output.map(|file| ExtractionWriter {
             file,
@@ -805,14 +857,7 @@ fn stage_extraction(
     control.check_cancelled()?;
     processed?;
     if let Archive::Wim(archive) = &mut archive {
-        wim_restore::restore(
-            archive,
-            staging.path(),
-            selection,
-            flat,
-            options.wim_streams,
-            control,
-        )?;
+        wim_restore::restore(archive, &mut staging, selection, flat, options, control)?;
     }
     ensure!(
         (!flat && selection.is_empty()) || entries > 0,
@@ -998,13 +1043,17 @@ impl Archive {
         extraction: bool,
     ) -> Result<(Self, usize, u64)> {
         ensure!(
-            !options.wim_streams || cfg!(windows),
-            "NTFS stream extraction requires Windows"
+            (!options.wim_streams && !options.wim_security) || cfg!(windows),
+            "NTFS stream and ACL extraction requires Windows"
         );
         let (mut archive, volumes, packed_size) = Self::open_inner(path, options, extraction)?;
         ensure!(
-            (options.wim.is_none() && !options.wim_streams) || matches!(archive, Self::Wim(_)),
-            "Image selection requires a WIM archive"
+            (options.wim.is_none()
+                && !options.wim_streams
+                && !options.wim_links
+                && !options.wim_security)
+                || matches!(archive, Self::Wim(_)),
+            "These metadata and image options require a WIM archive"
         );
         archive.select_apple_volume(options.apple_volume)?;
         Ok((archive, volumes, packed_size))
@@ -1089,6 +1138,7 @@ impl Archive {
                     options.wim.unwrap_or_default(),
                     options.wim_xml,
                     extraction,
+                    options.wim_security,
                 )?;
                 return Ok((Self::Wim(archive), count, length));
             }
@@ -1242,6 +1292,7 @@ struct InputEntry {
     path: PathBuf,
     name: String,
     directory: bool,
+    symlink: bool,
     size: u64,
     modified: Option<std::time::SystemTime>,
 }
@@ -1260,10 +1311,43 @@ pub struct ArchiveWriteOptions {
     pub level: Option<u32>,
     pub solid: Option<bool>,
     pub wim: Option<WimImageOptions>,
+    pub wim_capture: WimCaptureOptions,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WimCaptureOptions {
+    pub hard_links: bool,
+    pub symlinks: bool,
+    pub streams: bool,
+    pub security: bool,
+    pub unix_data: bool,
+}
+
+impl WimCaptureOptions {
+    pub fn enabled(self) -> bool {
+        self.hard_links || self.symlinks || self.streams || self.security || self.unix_data
+    }
+
+    fn validate(self, wim: bool) -> Result<()> {
+        ensure!(
+            !self.enabled() || wim,
+            "These metadata switches require a WIM archive"
+        );
+        ensure!(
+            cfg!(windows) || (!self.streams && !self.security),
+            "NTFS stream and ACL capture requires Windows"
+        );
+        ensure!(
+            cfg!(unix) || !self.unix_data,
+            "Unix metadata capture is available on Unix"
+        );
+        Ok(())
+    }
 }
 
 impl ArchiveWriteOptions {
     fn validate(self, format: Format, encryption: CreateEncryption<'_>) -> Result<()> {
+        self.wim_capture.validate(format == Format::Wim)?;
         ensure!(
             self.wim.is_none() || format == Format::Wim,
             "Image selection requires a WIM archive"
@@ -1350,7 +1434,7 @@ enum InputPaths<'a> {
 }
 
 impl InputPaths<'_> {
-    fn entries(self) -> Result<Vec<InputEntry>> {
+    fn entries(self, symlinks: bool) -> Result<Vec<InputEntry>> {
         let (paths, relative) = match self {
             Self::Basenames(paths) => (paths, false),
             Self::Relative(paths) => (paths, true),
@@ -1386,7 +1470,7 @@ impl InputPaths<'_> {
                 roots.insert(name.clone()),
                 "Multiple sources have the same name: {name}"
             );
-            collect_input(path, name, &mut entries)?;
+            collect_input(path, name, &mut entries, symlinks)?;
         }
         if relative {
             edit::validate_layout(
@@ -1406,7 +1490,12 @@ fn create_archive(
     settings: ArchiveWriteOptions,
 ) -> Result<usize> {
     require_new_path(destination)?;
-    write_archive_entries(&paths.entries()?, destination, encryption, settings)
+    write_archive_entries(
+        &paths.entries(settings.wim_capture.symlinks)?,
+        destination,
+        encryption,
+        settings,
+    )
 }
 
 /// Write one named file from a stream through the normal archive creation path.
@@ -1427,6 +1516,7 @@ pub fn create_from_reader(
         path: source.path().to_owned(),
         name,
         directory: false,
+        symlink: false,
         size,
         modified: None,
     };
@@ -1488,6 +1578,7 @@ fn write_archive_entries(
                 entries,
                 staged.as_file_mut(),
                 settings.wim.unwrap_or_default(),
+                settings.wim_capture,
             )?;
             test(staged.path()).context("Verify the WIM before publication")?;
         }
@@ -1645,6 +1736,10 @@ pub fn extract_selected_to_writer(
     selection: &Selection,
     output: &mut impl Write,
 ) -> Result<()> {
+    ensure!(
+        !options.wim_links && !options.wim_security,
+        "WIM links and ACLs require a new extraction directory"
+    );
     let entries = inspect_selected(archive, options, selection)?.entries;
     let staging = tempfile::tempdir()?;
     let (extracted, _) = stage_extraction(
@@ -1663,7 +1758,12 @@ pub fn extract_selected_to_writer(
     Ok(())
 }
 
-fn collect_input(path: &Path, name: String, entries: &mut Vec<InputEntry>) -> Result<()> {
+fn collect_input(
+    path: &Path,
+    name: String,
+    entries: &mut Vec<InputEntry>,
+    allow_symlinks: bool,
+) -> Result<()> {
     ensure!(
         !name.contains('\\'),
         "Source name contains a backslash: {name:?}"
@@ -1672,16 +1772,32 @@ fn collect_input(path: &Path, name: String, entries: &mut Vec<InputEntry>) -> Re
     let metadata = path
         .symlink_metadata()
         .with_context(|| format!("Read {}", path.display()))?;
+    let symlink = metadata.is_symlink();
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
+        ensure!(
+            metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0 || symlink,
+            "Cannot traverse a reparse point while archiving: {}",
+            path.display()
+        );
+    }
     ensure!(
-        metadata.is_dir() || metadata.is_file(),
+        if symlink {
+            allow_symlinks
+        } else {
+            metadata.is_dir() || metadata.is_file()
+        },
         "Cannot archive links or special files: {}",
         path.display()
     );
-    let directory = metadata.is_dir();
+    let directory = metadata.is_dir() && !symlink;
     entries.push(InputEntry {
         path: path.to_owned(),
         name: name.clone(),
         directory,
+        symlink,
         size: metadata.len(),
         modified: metadata.modified().ok(),
     });
@@ -1693,7 +1809,12 @@ fn collect_input(path: &Path, name: String, entries: &mut Vec<InputEntry>) -> Re
             let child_name = child_name
                 .to_str()
                 .context("Archive names must be valid Unicode")?;
-            collect_input(&child.path(), format!("{name}/{child_name}"), entries)?;
+            collect_input(
+                &child.path(),
+                format!("{name}/{child_name}"),
+                entries,
+                allow_symlinks,
+            )?;
         }
     }
     Ok(())

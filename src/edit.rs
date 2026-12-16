@@ -1,5 +1,6 @@
 use crate::{
-    ArchiveSource, EntryKind, InputEntry, InputPaths, Selection, WimImageOptions,
+    ArchiveSource, EntryKind, InputEntry, InputPaths, Selection, WimCaptureOptions,
+    WimImageOptions,
     edit_time::{UpdateTime, zip_update_time, zip_write_options},
     safe_path,
     selection::slash_path,
@@ -13,7 +14,7 @@ use sevenz_rust2::{ArchiveEntry, ArchiveWriter};
 use sha2::{Digest, Sha256};
 use std::{
     cmp::Ordering,
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs::{File, OpenOptions},
     io::{self, BufWriter, Read, Seek, Write},
     num::NonZeroUsize,
@@ -35,7 +36,7 @@ pub enum ArchiveEdit<'a> {
 
 /// Apply an explicit edit to a supported single-file ZIP, 7z or WIM archive.
 pub fn edit_archive(path: &Path, edit: ArchiveEdit<'_>) -> Result<()> {
-    edit_before_publish(path, edit, None, || Ok(()))
+    edit_before_publish(path, edit, None, WimCaptureOptions::default(), || Ok(()))
 }
 
 /// Apply an edit in the numbered or image-relative view of an existing WIM.
@@ -44,13 +45,24 @@ pub fn edit_wim_archive(
     edit: ArchiveEdit<'_>,
     options: WimImageOptions,
 ) -> Result<()> {
-    edit_before_publish(path, edit, Some(options), || Ok(()))
+    edit_wim_with_capture(path, edit, options, WimCaptureOptions::default())
+}
+
+/// Apply a WIM edit with metadata capture enabled for new inputs.
+pub fn edit_wim_with_capture(
+    path: &Path,
+    edit: ArchiveEdit<'_>,
+    options: WimImageOptions,
+    capture: WimCaptureOptions,
+) -> Result<()> {
+    edit_before_publish(path, edit, Some(options), capture, || Ok(()))
 }
 
 fn edit_before_publish(
     path: &Path,
     edit: ArchiveEdit<'_>,
     wim_options: Option<WimImageOptions>,
+    capture: WimCaptureOptions,
     before_publish: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
     ensure!(
@@ -77,6 +89,7 @@ fn edit_before_publish(
         && (magic.starts_with(b"PK\x03\x04") || magic.starts_with(b"PK\x05\x06"));
     let seven_zip = extension.eq_ignore_ascii_case("7z") && &magic == seven::MAGIC;
     let wim = extension.eq_ignore_ascii_case("wim") && &magic == b"MSWIM\0";
+    capture.validate(wim)?;
     ensure!(
         (wim_options.is_none() && !matches!(edit, ArchiveEdit::DeleteWimImage(_))) || wim,
         "Image selection requires a WIM archive"
@@ -94,7 +107,14 @@ fn edit_before_publish(
     } else if seven_zip {
         rewrite_seven(&mut original, staged.as_file_mut(), edit)?
     } else {
-        rewrite_wim(&original, path, staged.as_file_mut(), edit, wim_options)?
+        rewrite_wim(
+            &original,
+            path,
+            staged.as_file_mut(),
+            edit,
+            wim_options,
+            capture,
+        )?
     };
     if !changed {
         return Ok(());
@@ -258,12 +278,17 @@ fn file_input(path: &Path, name: String) -> Result<InputEntry> {
         path: path.to_owned(),
         name,
         directory: false,
+        symlink: false,
         size: metadata.len(),
         modified: metadata.modified().ok(),
     })
 }
 
-fn member_plan(entries: &[ExistingMember], edit: ArchiveEdit<'_>) -> Result<EditMembers> {
+fn member_plan(
+    entries: &[ExistingMember],
+    edit: ArchiveEdit<'_>,
+    allow_symlinks: bool,
+) -> Result<EditMembers> {
     let mut retained: Vec<_> = entries
         .iter()
         .map(|entry| Some(entry.name.clone()))
@@ -277,7 +302,7 @@ fn member_plan(entries: &[ExistingMember], edit: ArchiveEdit<'_>) -> Result<Edit
                 ArchiveEdit::Add(_) => InputPaths::Basenames(paths),
                 _ => InputPaths::Relative(paths),
             }
-            .entries()?;
+            .entries(allow_symlinks)?;
             if !matches!(edit, ArchiveEdit::Add(_)) {
                 let existing: BTreeMap<_, _> = entries
                     .iter()
@@ -463,7 +488,7 @@ fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> R
         });
     }
     let only_newer = matches!(edit, ArchiveEdit::AddNewer(_));
-    let plan = member_plan(&entries, edit)?;
+    let plan = member_plan(&entries, edit, false)?;
     if only_newer && plan.additions.is_empty() {
         return Ok(false);
     }
@@ -551,7 +576,7 @@ fn rewrite_seven(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) ->
         });
     }
     let only_newer = matches!(edit, ArchiveEdit::AddNewer(_));
-    let plan = member_plan(&entries, edit)?;
+    let plan = member_plan(&entries, edit, false)?;
     if only_newer && plan.additions.is_empty() {
         return Ok(false);
     }
@@ -609,6 +634,7 @@ fn rewrite_wim(
     target: &mut File,
     edit: ArchiveEdit<'_>,
     options: Option<WimImageOptions>,
+    capture: WimCaptureOptions,
 ) -> Result<bool> {
     let source = ArchiveSource::from_file(original.try_clone()?, path)?;
     let (mut archive, mut metadata) = WimArchive::open_for_edit(source, path)?;
@@ -658,7 +684,13 @@ fn rewrite_wim(
             additions: Vec::new(),
         }
     } else {
-        wim_edit_plan(&entries, edit, options.unwrap_or_default(), image_count)?
+        wim_edit_plan(
+            &entries,
+            edit,
+            options.unwrap_or_default(),
+            image_count,
+            capture.symlinks,
+        )?
     };
     if matches!(edit, ArchiveEdit::AddNewer(_)) && plan.additions.is_empty() {
         return Ok(false);
@@ -710,8 +742,17 @@ fn rewrite_wim(
         metadata.boot_index = 0;
     }
 
-    let mut writer = WimWriter::new(target, metadata)?;
-    writer.retain_roots(&mut archive)?;
+    let mut writer = WimWriter::new(target, metadata, capture)?;
+    let mut replacing_root_streams = BTreeSet::new();
+    if capture.streams {
+        for item in &plan.additions {
+            let (image, name) = numbered_member(&item.name)?;
+            if name.is_empty() {
+                replacing_root_streams.insert(image);
+            }
+        }
+    }
+    writer.retain_roots(&mut archive, &replacing_root_streams)?;
     for (entry, name) in entries.into_iter().zip(plan.retained) {
         if let Some(name) = name
             && let Some(item) = attributes.remove(&entry.name)
@@ -722,7 +763,10 @@ fn rewrite_wim(
         }
     }
     for item in &plan.additions {
-        if let Some(previous) = attributes.get(&item.name) {
+        if !item.symlink
+            && !capture.streams
+            && let Some(previous) = attributes.get(&item.name)
+        {
             writer.retain_resources(&mut archive, &previous.entry, true)?;
         }
     }
@@ -740,13 +784,14 @@ fn wim_edit_plan(
     edit: ArchiveEdit<'_>,
     options: WimImageOptions,
     image_count: usize,
+    allow_symlinks: bool,
 ) -> Result<EditMembers> {
     let Some(image) = options
         .number
         .map(|number| number.get())
         .or_else(|| (image_count == 1 && !options.show_number).then_some(1))
     else {
-        return member_plan(entries, edit);
+        return member_plan(entries, edit, allow_symlinks);
     };
     let adds = matches!(
         edit,
@@ -778,7 +823,7 @@ fn wim_edit_plan(
             ..entry.clone()
         });
     }
-    let plan = member_plan(&visible, edit)?;
+    let plan = member_plan(&visible, edit, allow_symlinks)?;
     // Check edited paths in the selected view before translating them back.
     let archive_name = |name: String| -> Result<String> {
         if options.show_number {
@@ -815,5 +860,11 @@ pub(crate) fn edit_with_test_barrier(
     input: &Path,
     barrier: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
-    edit_before_publish(path, ArchiveEdit::Update { member, input }, None, barrier)
+    edit_before_publish(
+        path,
+        ArchiveEdit::Update { member, input },
+        None,
+        WimCaptureOptions::default(),
+        barrier,
+    )
 }

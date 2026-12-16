@@ -57,6 +57,8 @@ struct Arguments {
     overwrite: Option<OverwriteMode>,
     wim: Option<WimImageOptions>,
     wim_streams: bool,
+    wim_links: bool,
+    wim_security: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -166,6 +168,19 @@ impl Arguments {
                     "-so" if extraction => parsed.stdout = true,
                     "-sns" | "-sns+" if extraction => parsed.wim_streams = true,
                     "-sns-" if extraction => parsed.wim_streams = false,
+                    "-snl" | "-snl+" if extraction => parsed.wim_links = true,
+                    "-snl-" if extraction => parsed.wim_links = false,
+                    "-sni" | "-sni+" if extraction => parsed.wim_security = true,
+                    "-sni-" if extraction => parsed.wim_security = false,
+                    "-snh" | "-snh+" if writes => parsed.write.wim_capture.hard_links = true,
+                    "-snh-" if writes => parsed.write.wim_capture.hard_links = false,
+                    "-snl" | "-snl+" if writes => parsed.write.wim_capture.symlinks = true,
+                    "-snl-" if writes => parsed.write.wim_capture.symlinks = false,
+                    "-sns" | "-sns+" if writes => parsed.write.wim_capture.streams = true,
+                    "-sns-" if writes => parsed.write.wim_capture.streams = false,
+                    "-sni" | "-sni+" if writes => parsed.write.wim_capture.security = true,
+                    "-sni-" if writes => parsed.write.wim_capture.security = false,
+                    "--wim-unix-data" if writes => parsed.write.wim_capture.unix_data = true,
                     "-aoa" if extraction => parsed.overwrite = Some(OverwriteMode::Replace),
                     "-aos" if extraction => parsed.overwrite = Some(OverwriteMode::Skip),
                     "-aou" if extraction => parsed.overwrite = Some(OverwriteMode::RenameIncoming),
@@ -360,6 +375,8 @@ impl Arguments {
             wim: self.wim,
             wim_xml: true,
             wim_streams: self.wim_streams,
+            wim_links: self.wim_links,
+            wim_security: self.wim_security,
             ..Default::default()
         };
         match command {
@@ -375,8 +392,8 @@ impl Arguments {
             "e" | "x" => {
                 if self.stdout {
                     ensure!(
-                        !self.wim_streams,
-                        "NTFS streams require an extraction directory"
+                        !self.wim_streams && !self.wim_links && !self.wim_security,
+                        "WIM metadata restoration requires an extraction directory"
                     );
                     return cratezip::extract_selected_to_writer(
                         path,
@@ -443,8 +460,13 @@ impl Arguments {
     }
 
     fn edit(&self, path: &Path, edit: ArchiveEdit<'_>) -> Result<()> {
-        if let Some(options) = self.wim {
-            cratezip::edit_wim_archive(path, edit, options)
+        if self.wim.is_some() || self.write.wim_capture.enabled() {
+            cratezip::edit_wim_with_capture(
+                path,
+                edit,
+                self.wim.unwrap_or_default(),
+                self.write.wim_capture,
+            )
         } else {
             cratezip::edit_archive(path, edit)
         }
@@ -459,7 +481,12 @@ impl Arguments {
                     .is_some_and(|name| name.contains(['*', '?']));
             let recursive = self.recursion.applies(wildcard);
             if wildcard || (recursive && !self.literal) {
-                append_matches(source, recursive, &mut paths)?;
+                append_matches(
+                    source,
+                    recursive,
+                    self.write.wim_capture.symlinks,
+                    &mut paths,
+                )?;
             } else {
                 paths.push(source.clone());
             }
@@ -503,8 +530,9 @@ impl Arguments {
 
     fn add(&self, path: &Path, sources: &[PathBuf], only_newer: bool) -> Result<()> {
         ensure!(
-            self.wim.is_none() || (self.sfx.is_none() && self.volumes.is_none()),
-            "Image selection requires a single-file WIM archive"
+            (self.wim.is_none() && !self.write.wim_capture.enabled())
+                || (self.sfx.is_none() && self.volumes.is_none()),
+            "WIM metadata and image options require a single-file WIM archive"
         );
         let encryption = self
             .password
@@ -597,7 +625,12 @@ impl Arguments {
     }
 }
 
-fn append_matches(source: &Path, recursive: bool, paths: &mut Vec<PathBuf>) -> Result<()> {
+fn append_matches(
+    source: &Path,
+    recursive: bool,
+    symlinks: bool,
+    paths: &mut Vec<PathBuf>,
+) -> Result<()> {
     let relative = source.parent().context("Missing source directory")?;
     let parent = if relative.as_os_str().is_empty() {
         Path::new(".")
@@ -636,7 +669,9 @@ fn append_matches(source: &Path, recursive: bool, paths: &mut Vec<PathBuf>) -> R
             let name = child.file_name();
             let kind = child.file_type()?;
             let path = directory.join(&name);
-            if selection.matches(Path::new(&name)) && (kind.is_file() || kind.is_dir()) {
+            if selection.matches(Path::new(&name))
+                && (kind.is_file() || kind.is_dir() || (symlinks && kind.is_symlink()))
+            {
                 paths.push(path);
                 ensure!(paths.len() <= 32_768, "Too many matching source paths");
             } else if recursive && kind.is_dir() {

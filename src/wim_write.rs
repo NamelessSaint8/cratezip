@@ -1,5 +1,5 @@
 use crate::{
-    InputEntry, WimImageOptions,
+    InputEntry, WimCaptureOptions, WimImageOptions,
     edit::validate_layout,
     wim_image::{
         EditDentry, EditImage, EditMetadata, MAX_METADATA, MAX_WRITE_IMAGES, VERSION, WimArchive,
@@ -8,7 +8,7 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use burnout_wim::{
-    ATTRIBUTE_DIRECTORY, Dentry, ExtraStream, HEADER_BYTES, Resource,
+    ATTRIBUTE_DIRECTORY, ATTRIBUTE_REPARSE_POINT, Dentry, ExtraStream, HEADER_BYTES, Resource,
     sha1::{Digest, Sha1, sha1},
 };
 use quick_xml::{
@@ -17,8 +17,9 @@ use quick_xml::{
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs::File,
+    fs::{self, File},
     io::{self, Read, Seek, SeekFrom, Write},
+    path::Path,
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -30,6 +31,7 @@ pub(crate) fn create(
     items: &[InputEntry],
     output: &mut File,
     options: WimImageOptions,
+    capture: WimCaptureOptions,
 ) -> Result<()> {
     ensure!(
         options
@@ -67,6 +69,7 @@ pub(crate) fn create(
             xml: Vec::new(),
             images: (0..count).map(|_| empty_image()).collect(),
         },
+        capture,
     )?;
     for (item, (image, name)) in items.iter().zip(paths) {
         writer.add(image, item, name, None)?;
@@ -92,6 +95,13 @@ pub(crate) struct WimWriter<'a> {
     xml: Vec<u8>,
     images: Vec<ImageWriter>,
     blobs: BTreeMap<Digest, (Resource, u32)>,
+    capture: WimCaptureOptions,
+}
+
+struct CapturedLink {
+    group: u64,
+    hash: Digest,
+    streams: Vec<ExtraStream>,
 }
 
 struct ImageWriter {
@@ -99,10 +109,16 @@ struct ImageWriter {
     root: EditDentry,
     security: Vec<u8>,
     items: BTreeMap<String, EditDentry>,
+    captured_links: BTreeMap<(u64, u64), CapturedLink>,
+    last_link_group: u64,
 }
 
 impl<'a> WimWriter<'a> {
-    pub(crate) fn new(output: &'a mut File, metadata: EditMetadata) -> Result<Self> {
+    pub(crate) fn new(
+        output: &'a mut File,
+        metadata: EditMetadata,
+        capture: WimCaptureOptions,
+    ) -> Result<Self> {
         output.write_all(&[0; HEADER_BYTES])?;
         Ok(Self {
             output,
@@ -119,9 +135,12 @@ impl<'a> WimWriter<'a> {
                     root: image.root,
                     security: image.security,
                     items: BTreeMap::new(),
+                    captured_links: BTreeMap::new(),
+                    last_link_group: 0,
                 })
                 .collect(),
             blobs: BTreeMap::new(),
+            capture,
         })
     }
 
@@ -132,13 +151,27 @@ impl<'a> WimWriter<'a> {
         name: &str,
         previous: Option<EditDentry>,
     ) -> Result<()> {
-        let metadata = item.path.symlink_metadata()?;
+        let source = if item.symlink && !self.capture.security {
+            None
+        } else {
+            Some(open_capture_source(
+                &item.path,
+                item.directory || item.symlink,
+                self.capture.security,
+            )?)
+        };
+        let metadata = match &source {
+            Some(source) => source.metadata()?,
+            None => item.path.symlink_metadata()?,
+        };
         ensure!(
-            if item.directory {
+            if item.symlink {
+                self.capture.symlinks && metadata.is_symlink()
+            } else if item.directory {
                 metadata.is_dir()
             } else {
                 metadata.is_file()
-            },
+            } && (item.symlink || !is_reparse(&metadata)),
             "WIM source type changed: {}",
             item.path.display()
         );
@@ -157,7 +190,7 @@ impl<'a> WimWriter<'a> {
         });
         let entry = &mut record.entry;
         ensure!(
-            entry.reparse_tag.is_none(),
+            entry.reparse_tag.is_none() || item.symlink,
             "Replacing a WIM reparse point is unsupported"
         );
         if entry.creation_time == 0 {
@@ -165,13 +198,68 @@ impl<'a> WimWriter<'a> {
         }
         entry.last_access_time = metadata.accessed().ok().map_or(0, filetime);
         entry.last_write_time = metadata.modified().ok().map_or(0, filetime);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            const PORTABLE_ATTRIBUTES: u32 = 0x0000_2027; // Read-only, hidden, system, archive, not content indexed.
+            entry.attributes |= metadata.file_attributes() & PORTABLE_ATTRIBUTES;
+            if entry.attributes != NORMAL_FILE {
+                entry.attributes &= !NORMAL_FILE;
+            }
+            if self.capture.security {
+                let descriptor = crate::wim_native::capture_security(
+                    source.as_ref().context("Missing WIM source handle")?,
+                )?;
+                entry.security_id = Some(self.images[image].intern_security(&descriptor)?);
+            }
+        }
+        #[cfg(unix)]
+        if self.capture.unix_data {
+            capture_unix_tag(&metadata, &mut record.extra.tagged)?;
+        }
+        if item.symlink {
+            let data = crate::wim_links::encode(Path::new(name), &fs::read_link(&item.path)?)?;
+            entry.attributes = ATTRIBUTE_REPARSE_POINT;
+            entry.reparse_tag = Some(crate::wim_links::SYMLINK_TAG);
+            record.extra.reparse_tail = [0; 4];
+            entry.hard_link_group = 0;
+            entry.streams.clear();
+            entry.hash = self.store_file(data.as_slice(), data.len() as u64)?;
+            return self.insert_member(image, record, name);
+        }
+        let source = source.context("Missing WIM source handle")?;
+        #[cfg(windows)]
+        if self.capture.streams {
+            entry.streams.clear();
+            if item.directory {
+                entry.hash = [0; 20];
+            }
+            let identity = crate::wim_native::source_identity(&source)?.0;
+            for (name, bytes) in crate::wim_native::named_streams(&item.path)? {
+                let path = crate::wim_restore::stream_path(&item.path, &name)?;
+                let stream = open_capture_source(Path::new(&path), false, false)?;
+                ensure!(
+                    crate::wim_native::source_identity(&stream)?.0 == identity,
+                    "WIM named stream source changed during capture"
+                );
+                entry.streams.push(ExtraStream {
+                    name,
+                    hash: self.store_file(stream, bytes)?,
+                });
+            }
+        }
         if name.is_empty() {
             self.images[image].root = record;
             return Ok(());
         }
         if !item.directory {
             entry.hard_link_group = 0;
-            let hash = self.store_file(File::open(&item.path)?, item.size)?;
+            let hard_link = if self.capture.hard_links {
+                capture_link_identity(&source, &metadata)?
+            } else {
+                None
+            };
+            let hash = self.store_file(source, item.size)?;
             entry.streams.retain(|stream| !stream.name.is_empty());
             entry.hash = if entry.streams.is_empty() {
                 hash
@@ -185,6 +273,10 @@ impl<'a> WimWriter<'a> {
                 );
                 [0; 20]
             };
+            if let Some(identity) = hard_link {
+                entry.hard_link_group =
+                    self.images[image].capture_link(identity, hash, &entry.streams)?;
+            }
         }
         self.insert_member(image, record, name)
     }
@@ -200,10 +292,16 @@ impl<'a> WimWriter<'a> {
         self.insert_member(image, entry, name)
     }
 
-    pub(crate) fn retain_roots(&mut self, archive: &mut WimArchive) -> Result<()> {
+    pub(crate) fn retain_roots(
+        &mut self,
+        archive: &mut WimArchive,
+        replace_streams: &BTreeSet<usize>,
+    ) -> Result<()> {
         for index in 0..self.images.len() {
-            let root = self.images[index].root.entry.clone();
-            self.retain_resources(archive, &root, false)?;
+            if !replace_streams.contains(&index) {
+                let root = self.images[index].root.entry.clone();
+                self.retain_resources(archive, &root, false)?;
+            }
         }
         Ok(())
     }
@@ -256,6 +354,7 @@ impl<'a> WimWriter<'a> {
         }
         entry.path = name.to_owned();
         let image = &mut self.images[image];
+        image.last_link_group = image.last_link_group.max(entry.hard_link_group);
         ensure!(
             image.items.insert(name.to_owned(), record).is_none(),
             "Duplicate WIM member {name:?}"
@@ -350,6 +449,71 @@ impl<'a> WimWriter<'a> {
 }
 
 impl ImageWriter {
+    fn capture_link(
+        &mut self,
+        identity: (u64, u64),
+        hash: Digest,
+        streams: &[ExtraStream],
+    ) -> Result<u64> {
+        if let Some(existing) = self.captured_links.get(&identity) {
+            ensure!(
+                existing.hash == hash && existing.streams == streams,
+                "WIM hard-link source changed during capture"
+            );
+            return Ok(existing.group);
+        }
+        self.last_link_group = self
+            .last_link_group
+            .checked_add(1)
+            .context("WIM hard-link group limit exceeded")?;
+        self.captured_links.insert(
+            identity,
+            CapturedLink {
+                group: self.last_link_group,
+                hash,
+                streams: streams.to_vec(),
+            },
+        );
+        Ok(self.last_link_group)
+    }
+
+    #[cfg(windows)]
+    fn intern_security(&mut self, descriptor: &[u8]) -> Result<u32> {
+        let security = &mut self.security;
+        let count = u32::from_le_bytes(security[4..8].try_into().unwrap());
+        let table_end = 8 + count as usize * 8;
+        let mut descriptor_offset = table_end;
+        for (index, size) in security[8..table_end].chunks_exact(8).enumerate() {
+            let size = usize::try_from(u64::from_le_bytes(size.try_into().unwrap()))?;
+            let end = descriptor_offset
+                .checked_add(size)
+                .context("Invalid WIM security descriptor range")?;
+            if security
+                .get(descriptor_offset..end)
+                .context("Invalid WIM security descriptor range")?
+                == descriptor
+            {
+                return Ok(u32::try_from(index)?);
+            }
+            descriptor_offset = end;
+        }
+        let size = (descriptor_offset + 8 + descriptor.len()).next_multiple_of(8);
+        ensure!(
+            size <= MAX_METADATA as usize,
+            "WIM security table exceeds its size limit"
+        );
+        security.truncate(descriptor_offset);
+        security.splice(
+            table_end..table_end,
+            (descriptor.len() as u64).to_le_bytes(),
+        );
+        security.extend_from_slice(descriptor);
+        security.resize(size, 0);
+        security[..4].copy_from_slice(&(size as u32).to_le_bytes());
+        security[4..8].copy_from_slice(&(count + 1).to_le_bytes());
+        Ok(count)
+    }
+
     fn finish(
         &mut self,
         blobs: &BTreeMap<Digest, (Resource, u32)>,
@@ -408,6 +572,91 @@ impl ImageWriter {
             stats,
         ))
     }
+}
+
+#[cfg(windows)]
+fn open_capture_source(path: &Path, directory: bool, security: bool) -> Result<File> {
+    Ok(crate::wim_native::open_source(path, directory, security)?)
+}
+
+#[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
+fn open_capture_source(path: &Path, _directory: bool, _security: bool) -> Result<File> {
+    use rustix::fs::{Mode, OFlags};
+    Ok(rustix::fs::open(
+        path,
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+        Mode::empty(),
+    )?
+    .into())
+}
+
+#[cfg(not(any(
+    windows,
+    target_vendor = "apple",
+    target_os = "linux",
+    target_os = "android"
+)))]
+fn open_capture_source(path: &Path, _directory: bool, _security: bool) -> Result<File> {
+    Ok(File::open(path)?)
+}
+
+#[cfg(windows)]
+fn is_reparse(metadata: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    metadata.file_attributes() & ATTRIBUTE_REPARSE_POINT != 0
+}
+
+#[cfg(not(windows))]
+fn is_reparse(metadata: &fs::Metadata) -> bool {
+    metadata.is_symlink()
+}
+
+fn capture_link_identity(_file: &File, _metadata: &fs::Metadata) -> Result<Option<(u64, u64)>> {
+    #[cfg(windows)]
+    let (identity, count) = crate::wim_native::source_identity(_file)?;
+    #[cfg(unix)]
+    let (identity, count) = {
+        use std::os::unix::fs::MetadataExt;
+        ((_metadata.dev(), _metadata.ino()), _metadata.nlink())
+    };
+    #[cfg(not(any(windows, unix)))]
+    let (identity, count) = ((0, 0), 0);
+    Ok((count > 1).then_some(identity))
+}
+
+#[cfg(unix)]
+fn capture_unix_tag(metadata: &fs::Metadata, tagged: &mut Vec<u8>) -> Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    const UNIX_DATA: u32 = 0x337d_d873;
+    let mut output = Vec::with_capacity(tagged.len() + 24);
+    let mut remaining = tagged.as_slice();
+    while !remaining.is_empty() {
+        let header = remaining
+            .get(..8)
+            .context("Incomplete WIM tagged metadata")?;
+        let tag = u32::from_le_bytes(header[..4].try_into().unwrap());
+        let length = u32::from_le_bytes(header[4..].try_into().unwrap()) as usize;
+        let total = 8 + length.next_multiple_of(8);
+        let record = remaining
+            .get(..total)
+            .context("Invalid WIM tagged metadata length")?;
+        if tag != UNIX_DATA {
+            output.extend_from_slice(record);
+        }
+        remaining = &remaining[total..];
+    }
+    for value in [
+        UNIX_DATA,
+        16,
+        metadata.uid(),
+        metadata.gid(),
+        metadata.mode(),
+        u32::try_from(metadata.rdev())?,
+    ] {
+        output.extend_from_slice(&value.to_le_bytes());
+    }
+    *tagged = output;
+    Ok(())
 }
 
 fn entry(path: String, directory: bool, modified: u64) -> EditDentry {

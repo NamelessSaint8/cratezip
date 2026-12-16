@@ -10,7 +10,10 @@ use burnout_wim::{
 use std::collections::{HashMap, HashSet};
 use std::io::{self, Cursor, Read, Seek, SeekFrom, Write};
 use std::path::Path;
-use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+use std::sync::{
+    Arc,
+    mpsc::{Receiver, SyncSender, sync_channel},
+};
 
 pub(crate) const MAX_METADATA: u64 = 64 * 1024 * 1024;
 pub(crate) const MAX_WRITE_IMAGES: usize = 1024;
@@ -98,8 +101,17 @@ impl WimArchive {
         options: WimImageOptions,
         wim_xml: bool,
         extraction: bool,
+        restore_security: bool,
     ) -> Result<(Self, usize, u64)> {
-        Self::read(source, path, options, wim_xml, extraction, None)
+        Self::read(
+            source,
+            path,
+            options,
+            wim_xml,
+            extraction,
+            restore_security,
+            None,
+        )
     }
 
     pub(crate) fn open_for_edit(
@@ -116,6 +128,7 @@ impl WimArchive {
             },
             false,
             false,
+            false,
             Some(&mut metadata),
         )?;
         Ok((archive, metadata.context("Missing editable WIM metadata")?))
@@ -127,6 +140,7 @@ impl WimArchive {
         options: WimImageOptions,
         wim_xml: bool,
         extraction: bool,
+        restore_security: bool,
         edit: Option<&mut Option<EditMetadata>>,
     ) -> Result<(Self, usize, u64)> {
         let mut selected = Part::open(source, path)?;
@@ -229,6 +243,16 @@ impl WimArchive {
             let mut extra = HashMap::new();
             validate_tree(&bytes, edit_metadata.is_some().then_some(&mut extra))?;
             let metadata = parse_metadata(&bytes).map_err(anyhow::Error::msg)?;
+            let security: Vec<Arc<[u8]>> = if extraction && restore_security {
+                restore_metadata_bytes += metadata.security.iter().map(Vec::len).sum::<usize>();
+                ensure!(
+                    restore_metadata_bytes <= MAX_METADATA as usize,
+                    "WIM extraction security metadata exceeds its size limit"
+                );
+                metadata.security.into_iter().map(Arc::from).collect()
+            } else {
+                Vec::new()
+            };
             let mut seen = HashSet::new();
             for item in &metadata.entries {
                 if item.path.is_empty() && !numbered {
@@ -272,7 +296,7 @@ impl WimArchive {
                 let mtime = (item.last_write_time != 0).then(|| {
                     MemberTime::Unix((item.last_write_time / 10_000_000) as i64 - 11_644_473_600)
                 });
-                if extraction && kind != EntryKind::Special {
+                if extraction {
                     restore_metadata_bytes += item
                         .streams
                         .iter()
@@ -282,10 +306,24 @@ impl WimArchive {
                         restore_metadata_bytes <= MAX_METADATA as usize,
                         "WIM extraction stream metadata exceeds its size limit"
                     );
+                    let descriptor = if restore_security {
+                        item.security_id
+                            .map(|id| {
+                                security
+                                    .get(id as usize)
+                                    .cloned()
+                                    .context("Invalid WIM security descriptor index")
+                            })
+                            .transpose()?
+                    } else {
+                        None
+                    };
                     restore.push(crate::wim_restore::RestoreEntry::new(
                         entries.len(),
                         image_number,
+                        numbered,
                         item,
+                        descriptor,
                     ));
                 }
                 entries.push(Entry {
