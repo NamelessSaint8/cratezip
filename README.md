@@ -4,7 +4,7 @@
 
 CrateZip is a Rust archive manager with a desktop app and a command-line interface for macOS, Windows, and Linux. It runs independently of 7-Zip. Use 7-Zip as a comparator if you're testing archive compatibility.
 
-**Status:** Early source preview, not a claim of full 7-Zip parity. Windows sparse bundles have an x64 Wine check, not native NTFS acceptance. Android and iOS are prototypes. See the [format matrix](PARITY.md), [test results](PLATFORM-TESTS.md), and [license](LICENSE).
+**Status:** Early source preview. Native Windows ARM64 verified HFS+ and APFS sparse-bundle reads. The Android and iOS previews passed selected archive workflows on physical devices. See the [format matrix](PARITY.md), [test results](PLATFORM-TESTS.md), and [license](LICENSE).
 
 ## Open the app
 
