@@ -1,11 +1,14 @@
 use crate::{
-    InputEntry,
+    InputEntry, WimImageOptions,
     edit::validate_layout,
-    wim_image::{EditImage, EditMetadata, MAX_METADATA, VERSION},
+    wim_image::{
+        EditDentry, EditImage, EditMetadata, MAX_METADATA, MAX_WRITE_IMAGES, VERSION, WimArchive,
+        numbered_member,
+    },
 };
 use anyhow::{Context, Result, ensure};
 use burnout_wim::{
-    ATTRIBUTE_DIRECTORY, Dentry, HEADER_BYTES, Resource,
+    ATTRIBUTE_DIRECTORY, Dentry, ExtraStream, HEADER_BYTES, Resource,
     sha1::{Digest, Sha1, sha1},
 };
 use quick_xml::{
@@ -13,7 +16,7 @@ use quick_xml::{
     events::{BytesText, Event},
 };
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs::File,
     io::{self, Read, Seek, SeekFrom, Write},
     time::{SystemTime, UNIX_EPOCH},
@@ -23,7 +26,35 @@ const DENTRY_SIZE: usize = 0x66;
 const MAX_RESOURCE_BYTES: u64 = (1 << 56) - 1;
 const NORMAL_FILE: u32 = 0x80;
 
-pub(crate) fn create(items: &[InputEntry], output: &mut File) -> Result<()> {
+pub(crate) fn create(
+    items: &[InputEntry],
+    output: &mut File,
+    options: WimImageOptions,
+) -> Result<()> {
+    ensure!(
+        options
+            .number
+            .is_none_or(|number| number.get() <= MAX_WRITE_IMAGES),
+        "WIM image number exceeds the write limit"
+    );
+    let paths: Vec<_> = items
+        .iter()
+        .map(|item| {
+            if options.show_number {
+                let (image, name) = numbered_member(&item.name)?;
+                ensure!(
+                    options
+                        .number
+                        .is_none_or(|number| number.get() == image + 1),
+                    "Edit paths must stay in the selected WIM image"
+                );
+                Ok((image, name))
+            } else {
+                Ok((0, item.name.as_str()))
+            }
+        })
+        .collect::<Result<_>>()?;
+    let count = paths.iter().map(|(image, _)| image + 1).max().unwrap_or(1);
     let mut guid = [0; 16];
     getrandom::fill(&mut guid).context("Generate WIM image identifier")?;
     let mut writer = WimWriter::new(
@@ -32,18 +63,24 @@ pub(crate) fn create(items: &[InputEntry], output: &mut File) -> Result<()> {
             guid,
             flags: 0,
             boot_index: 0,
+            integrity: false,
             xml: Vec::new(),
-            images: vec![EditImage {
-                security: [8, 0, 0, 0, 0, 0, 0, 0].to_vec(),
-                root: entry(String::new(), true, 0),
-                items: Vec::new(),
-            }],
+            images: (0..count).map(|_| empty_image()).collect(),
         },
     )?;
-    for item in items {
-        writer.add(0, item, &item.name, None)?;
+    for (item, (image, name)) in items.iter().zip(paths) {
+        writer.add(image, item, name, None)?;
     }
     writer.finish()
+}
+
+pub(crate) fn empty_image() -> EditImage {
+    EditImage {
+        original_number: None,
+        security: [8, 0, 0, 0, 0, 0, 0, 0].to_vec(),
+        root: entry(String::new(), true, 0),
+        items: Vec::new(),
+    }
 }
 
 pub(crate) struct WimWriter<'a> {
@@ -51,16 +88,17 @@ pub(crate) struct WimWriter<'a> {
     guid: [u8; 16],
     flags: u32,
     boot_index: u32,
+    integrity: bool,
     xml: Vec<u8>,
     images: Vec<ImageWriter>,
     blobs: BTreeMap<Digest, (Resource, u32)>,
 }
 
 struct ImageWriter {
-    root: Dentry,
+    original_number: Option<usize>,
+    root: EditDentry,
     security: Vec<u8>,
-    items: BTreeMap<String, Dentry>,
-    total_file_bytes: u64,
+    items: BTreeMap<String, EditDentry>,
 }
 
 impl<'a> WimWriter<'a> {
@@ -71,15 +109,16 @@ impl<'a> WimWriter<'a> {
             guid: metadata.guid,
             flags: metadata.flags,
             boot_index: metadata.boot_index,
+            integrity: metadata.integrity,
             xml: metadata.xml,
             images: metadata
                 .images
                 .into_iter()
                 .map(|image| ImageWriter {
+                    original_number: image.original_number,
                     root: image.root,
                     security: image.security,
                     items: BTreeMap::new(),
-                    total_file_bytes: 0,
                 })
                 .collect(),
             blobs: BTreeMap::new(),
@@ -91,7 +130,7 @@ impl<'a> WimWriter<'a> {
         image: usize,
         item: &InputEntry,
         name: &str,
-        previous: Option<Dentry>,
+        previous: Option<EditDentry>,
     ) -> Result<()> {
         let metadata = item.path.symlink_metadata()?;
         ensure!(
@@ -103,34 +142,107 @@ impl<'a> WimWriter<'a> {
             "WIM source type changed: {}",
             item.path.display()
         );
-        let mut entry = previous.unwrap_or_else(|| entry(name.to_owned(), item.directory, 0));
+        if name.is_empty() {
+            ensure!(
+                item.directory,
+                "A numbered WIM image root must be a directory"
+            );
+        }
+        let mut record = previous.unwrap_or_else(|| {
+            if name.is_empty() {
+                self.images[image].root.clone()
+            } else {
+                entry(name.to_owned(), item.directory, 0)
+            }
+        });
+        let entry = &mut record.entry;
+        ensure!(
+            entry.reparse_tag.is_none(),
+            "Replacing a WIM reparse point is unsupported"
+        );
         if entry.creation_time == 0 {
             entry.creation_time = metadata.created().ok().map_or(0, filetime);
         }
         entry.last_access_time = metadata.accessed().ok().map_or(0, filetime);
         entry.last_write_time = metadata.modified().ok().map_or(0, filetime);
-        let input: Box<dyn Read> = if item.directory {
-            Box::new(io::empty())
-        } else {
-            Box::new(File::open(&item.path)?)
-        };
-        self.write_member(
-            image,
-            entry,
-            name,
-            if item.directory { 0 } else { item.size },
-            input,
-        )
+        if name.is_empty() {
+            self.images[image].root = record;
+            return Ok(());
+        }
+        if !item.directory {
+            entry.hard_link_group = 0;
+            let hash = self.store_file(File::open(&item.path)?, item.size)?;
+            entry.streams.retain(|stream| !stream.name.is_empty());
+            entry.hash = if entry.streams.is_empty() {
+                hash
+            } else {
+                entry.streams.insert(
+                    0,
+                    ExtraStream {
+                        name: String::new(),
+                        hash,
+                    },
+                );
+                [0; 20]
+            };
+        }
+        self.insert_member(image, record, name)
     }
 
-    pub(crate) fn write_member(
+    pub(crate) fn retain_member(
         &mut self,
+        archive: &mut WimArchive,
         image: usize,
-        mut entry: Dentry,
+        entry: EditDentry,
         name: &str,
-        bytes: u64,
-        input: impl Read,
     ) -> Result<()> {
+        self.retain_resources(archive, &entry.entry, false)?;
+        self.insert_member(image, entry, name)
+    }
+
+    pub(crate) fn retain_roots(&mut self, archive: &mut WimArchive) -> Result<()> {
+        for index in 0..self.images.len() {
+            let root = self.images[index].root.entry.clone();
+            self.retain_resources(archive, &root, false)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn retain_resources(
+        &mut self,
+        archive: &mut WimArchive,
+        entry: &Dentry,
+        replaced: bool,
+    ) -> Result<()> {
+        let hashes = std::iter::once(&entry.hash)
+            .filter(|_| !replaced || entry.is_directory())
+            .chain(
+                entry
+                    .streams
+                    .iter()
+                    .filter(|stream| !replaced || entry.is_directory() || !stream.name.is_empty())
+                    .map(|stream| &stream.hash),
+            );
+        for hash in hashes.filter(|&&hash| hash != [0; 20]) {
+            if let Some((_, references)) = self.blobs.get_mut(hash) {
+                *references = references
+                    .checked_add(1)
+                    .context("WIM resource reference limit exceeded")?;
+            } else {
+                let size = archive.edit_blob_size(hash)?;
+                ensure!(
+                    size <= MAX_RESOURCE_BYTES,
+                    "WIM member exceeds the format size limit"
+                );
+                let offset = self.output.stream_position()?;
+                archive.copy_edit_blob(hash, &mut *self.output)?;
+                self.blobs.insert(*hash, (resource(offset, size, 0), 1));
+            }
+        }
+        Ok(())
+    }
+
+    fn insert_member(&mut self, image: usize, mut record: EditDentry, name: &str) -> Result<()> {
         ensure!(
             !name.contains('\\')
                 && !name.chars().any(char::is_control)
@@ -138,26 +250,14 @@ impl<'a> WimWriter<'a> {
                 && name.len() <= 8192,
             "Unsupported WIM member path {name:?}"
         );
+        let entry = &mut record.entry;
         if entry.path.rsplit('/').next() != name.rsplit('/').next() {
             entry.short_name.clear();
         }
         entry.path = name.to_owned();
-        entry.hash = [0; 20];
-        let is_file = !entry.is_directory();
-        if is_file {
-            entry.hash = self
-                .store_file(input, bytes)
-                .with_context(|| format!("Write WIM member {name:?}"))?;
-        }
         let image = &mut self.images[image];
-        if is_file {
-            image.total_file_bytes = image
-                .total_file_bytes
-                .checked_add(bytes)
-                .context("WIM file size total overflow")?;
-        }
         ensure!(
-            image.items.insert(name.to_owned(), entry).is_none(),
+            image.items.insert(name.to_owned(), record).is_none(),
             "Duplicate WIM member {name:?}"
         );
         Ok(())
@@ -201,10 +301,10 @@ impl<'a> WimWriter<'a> {
         let mut directories = Vec::with_capacity(self.images.len());
         let mut stats = Vec::with_capacity(self.images.len());
         for image in &mut self.images {
-            let (directory, image_stats) = image.finish()?;
+            let (directory, image_stats) = image.finish(&self.blobs)?;
             let resource = write_resource(self.output, &directory, Resource::METADATA)?;
             directories.push((resource, sha1(&directory)));
-            stats.push(image_stats);
+            stats.push((image.original_number, image_stats));
         }
         let table_offset = self.output.stream_position()?;
         for (&hash, &(entry, references)) in &self.blobs {
@@ -236,6 +336,13 @@ impl<'a> WimWriter<'a> {
             header[0x60..0x78].copy_from_slice(&resource_header(resource));
             header[0x78..0x7c].copy_from_slice(&self.boot_index.to_le_bytes());
         }
+        if self.integrity {
+            let offset = self.output.stream_position()?;
+            let integrity = crate::wim_integrity::create(self.output, xml_offset)?;
+            self.output.seek(SeekFrom::Start(offset))?;
+            let resource = write_resource(self.output, &integrity, Resource::METADATA)?;
+            header[0x7c..0x94].copy_from_slice(&resource_header(resource));
+        }
         self.output.rewind()?;
         self.output.write_all(&header)?;
         Ok(())
@@ -243,7 +350,10 @@ impl<'a> WimWriter<'a> {
 }
 
 impl ImageWriter {
-    fn finish(&mut self) -> Result<(Vec<u8>, ImageStats)> {
+    fn finish(
+        &mut self,
+        blobs: &BTreeMap<Digest, (Resource, u32)>,
+    ) -> Result<(Vec<u8>, ImageStats)> {
         let names: Vec<_> = self.items.keys().cloned().collect();
         for name in &names {
             let mut path = name.as_str();
@@ -257,18 +367,42 @@ impl ImageWriter {
         validate_layout(
             self.items
                 .values()
-                .map(|entry| (entry.path.as_str(), entry.is_directory())),
+                .map(|record| (record.entry.path.as_str(), record.entry.is_directory())),
         )?;
         let dirs = self
             .items
             .values()
-            .filter(|item| item.is_directory())
+            .filter(|item| item.entry.is_directory())
             .count();
-        let stats = ImageStats {
+        let mut stats = ImageStats {
             files: self.items.len() - dirs,
             dirs,
-            bytes: self.total_file_bytes,
+            bytes: 0,
+            hard_link_bytes: 0,
         };
+        let mut link_groups = BTreeSet::new();
+        for record in std::iter::once(&self.root).chain(self.items.values()) {
+            let entry = &record.entry;
+            let hashes =
+                std::iter::once(&entry.hash).chain(entry.streams.iter().map(|stream| &stream.hash));
+            let size = hashes
+                .filter(|&&hash| hash != [0; 20])
+                .try_fold(0u64, |size, hash| {
+                    let (resource, _) = blobs.get(hash).context("Missing WIM resource in image")?;
+                    size.checked_add(resource.original_bytes)
+                        .context("WIM file size total overflow")
+                })?;
+            stats.bytes = stats
+                .bytes
+                .checked_add(size)
+                .context("WIM file size total overflow")?;
+            if entry.hard_link_group != 0 && !link_groups.insert(entry.hard_link_group) {
+                stats.hard_link_bytes = stats
+                    .hard_link_bytes
+                    .checked_add(size)
+                    .context("WIM hard-link size total overflow")?;
+            }
+        }
         Ok((
             directory_metadata(&self.security, &self.root, &self.items)?,
             stats,
@@ -276,8 +410,8 @@ impl ImageWriter {
     }
 }
 
-fn entry(path: String, directory: bool, modified: u64) -> Dentry {
-    Dentry {
+fn entry(path: String, directory: bool, modified: u64) -> EditDentry {
+    let entry = Dentry {
         path,
         short_name: String::new(),
         attributes: if directory {
@@ -293,6 +427,10 @@ fn entry(path: String, directory: bool, modified: u64) -> Dentry {
         reparse_tag: None,
         hard_link_group: 0,
         streams: Vec::new(),
+    };
+    EditDentry {
+        entry,
+        extra: Default::default(),
     }
 }
 
@@ -307,13 +445,17 @@ fn filetime(time: SystemTime) -> u64 {
 
 fn directory_metadata(
     security: &[u8],
-    root: &Dentry,
-    items: &BTreeMap<String, Dentry>,
+    root: &EditDentry,
+    items: &BTreeMap<String, EditDentry>,
 ) -> Result<Vec<u8>> {
-    let mut groups = BTreeMap::<&str, Vec<&Dentry>>::new();
-    for entry in items.values() {
-        let parent = entry.path.rsplit_once('/').map_or("", |(parent, _)| parent);
-        groups.entry(parent).or_default().push(entry);
+    let mut groups = BTreeMap::<&str, Vec<&EditDentry>>::new();
+    for record in items.values() {
+        let parent = record
+            .entry
+            .path
+            .rsplit_once('/')
+            .map_or("", |(parent, _)| parent);
+        groups.entry(parent).or_default().push(record);
     }
     let mut bytes = security.to_vec();
     bytes.resize(bytes.len().next_multiple_of(8), 0);
@@ -329,10 +471,15 @@ fn directory_metadata(
         bytes[entry_at + 0x10..entry_at + 0x18].copy_from_slice(&child_at.to_le_bytes());
         for child in children {
             let entry_at = bytes.len();
-            let name = child.path.rsplit('/').next().expect("member has a name");
+            let name = child
+                .entry
+                .path
+                .rsplit('/')
+                .next()
+                .expect("member has a name");
             write_dentry(&mut bytes, child, name)?;
-            if child.is_directory() {
-                pending.push((&child.path, entry_at));
+            if child.entry.is_directory() {
+                pending.push((&child.entry.path, entry_at));
             }
         }
         bytes.extend([0; 8]);
@@ -341,12 +488,14 @@ fn directory_metadata(
     Ok(bytes)
 }
 
-fn write_dentry(bytes: &mut Vec<u8>, entry: &Dentry, name: &str) -> Result<()> {
+fn write_dentry(bytes: &mut Vec<u8>, record: &EditDentry, name: &str) -> Result<()> {
+    let entry = &record.entry;
     let long = name.encode_utf16().count() * 2;
     let short = entry.short_name.encode_utf16().count() * 2;
-    let length =
+    let names_length =
         (DENTRY_SIZE + long + short + 2 * usize::from(long != 0) + 2 * usize::from(short != 0))
             .next_multiple_of(8);
+    let length = (names_length + record.extra.tagged.len()).next_multiple_of(8);
     let start = bytes.len();
     ensure!(
         start + length + 8 <= MAX_METADATA as usize,
@@ -356,10 +505,19 @@ fn write_dentry(bytes: &mut Vec<u8>, entry: &Dentry, name: &str) -> Result<()> {
     dentry[..8].copy_from_slice(&(length as u64).to_le_bytes());
     dentry[8..12].copy_from_slice(&entry.attributes.to_le_bytes());
     dentry[12..16].copy_from_slice(&entry.security_id.unwrap_or(u32::MAX).to_le_bytes());
+    dentry[0x18..0x28].copy_from_slice(&record.extra.reserved);
     dentry[0x28..0x30].copy_from_slice(&entry.creation_time.to_le_bytes());
     dentry[0x30..0x38].copy_from_slice(&entry.last_access_time.to_le_bytes());
     dentry[0x38..0x40].copy_from_slice(&entry.last_write_time.to_le_bytes());
     dentry[0x40..0x54].copy_from_slice(&entry.hash);
+    dentry[0x54..0x58].copy_from_slice(&record.extra.reserved_tail);
+    if let Some(tag) = entry.reparse_tag {
+        dentry[0x58..0x5c].copy_from_slice(&tag.to_le_bytes());
+        dentry[0x5c..0x60].copy_from_slice(&record.extra.reparse_tail);
+    } else {
+        dentry[0x58..0x60].copy_from_slice(&entry.hard_link_group.to_le_bytes());
+    }
+    dentry[0x60..0x62].copy_from_slice(&u16::try_from(entry.streams.len())?.to_le_bytes());
     dentry[0x62..0x64].copy_from_slice(&u16::try_from(short)?.to_le_bytes());
     dentry[0x64..0x66].copy_from_slice(&u16::try_from(long)?.to_le_bytes());
     bytes.extend(dentry);
@@ -370,7 +528,29 @@ fn write_dentry(bytes: &mut Vec<u8>, entry: &Dentry, name: &str) -> Result<()> {
             }
         }
     }
+    bytes.resize(start + names_length, 0);
+    bytes.extend_from_slice(&record.extra.tagged);
     bytes.resize(start + length, 0);
+    for stream in &entry.streams {
+        let name_bytes = u16::try_from(stream.name.encode_utf16().count() * 2)?;
+        let length =
+            (0x26 + usize::from(name_bytes) + 2 * usize::from(name_bytes != 0)).next_multiple_of(8);
+        let start = bytes.len();
+        ensure!(
+            start + length + 8 <= MAX_METADATA as usize,
+            "WIM directory metadata exceeds its size limit"
+        );
+        bytes.extend_from_slice(&(length as u64).to_le_bytes());
+        bytes.extend_from_slice(&[0; 8]);
+        bytes.extend_from_slice(&stream.hash);
+        bytes.extend_from_slice(&name_bytes.to_le_bytes());
+        if name_bytes != 0 {
+            for code in stream.name.encode_utf16().chain([0]) {
+                bytes.extend_from_slice(&code.to_le_bytes());
+            }
+        }
+        bytes.resize(start + length, 0);
+    }
     Ok(())
 }
 
@@ -446,23 +626,25 @@ struct ImageStats {
     files: usize,
     dirs: usize,
     bytes: u64,
+    hard_link_bytes: u64,
 }
 
-fn xml_metadata(existing: &[u8], packed: u64, images: &[ImageStats]) -> Result<Vec<u8>> {
+fn xml_metadata(
+    existing: &[u8],
+    packed: u64,
+    images: &[(Option<usize>, ImageStats)],
+) -> Result<Vec<u8>> {
     let xml = if existing.is_empty() {
-        let [stats] = images else {
-            anyhow::bail!("WIM XML is missing image metadata");
-        };
-        let now = filetime(SystemTime::now());
-        let time = format!(
-            "<HIGHPART>0x{:08X}</HIGHPART><LOWPART>0x{:08X}</LOWPART>",
-            now >> 32,
-            now as u32
+        ensure!(
+            images.iter().all(|(number, _)| number.is_none()),
+            "WIM XML is missing image metadata"
         );
-        format!(
-            "<WIM><TOTALBYTES>{}</TOTALBYTES><IMAGE INDEX=\"1\"><NAME>1</NAME><DIRCOUNT>{}</DIRCOUNT><FILECOUNT>{}</FILECOUNT><TOTALBYTES>{}</TOTALBYTES><CREATIONTIME>{time}</CREATIONTIME><LASTMODIFICATIONTIME>{time}</LASTMODIFICATIONTIME></IMAGE></WIM>",
-            packed, stats.dirs, stats.files, stats.bytes
-        )
+        let mut xml = format!("<WIM><TOTALBYTES>{packed}</TOTALBYTES>");
+        for (index, (_, stats)) in images.iter().enumerate() {
+            xml.push_str(&new_image_xml(index + 1, stats));
+        }
+        xml.push_str("</WIM>");
+        xml
     } else {
         let source = existing.strip_prefix(&[0xff, 0xfe]).unwrap_or(existing);
         ensure!(
@@ -484,13 +666,26 @@ fn xml_metadata(existing: &[u8], packed: u64, images: &[ImageStats]) -> Result<V
     Ok(output)
 }
 
-fn update_xml(xml: &str, packed: u64, images: &[ImageStats]) -> Result<String> {
+fn new_image_xml(number: usize, stats: &ImageStats) -> String {
+    let now = filetime(SystemTime::now());
+    let time = format!(
+        "<HIGHPART>0x{:08X}</HIGHPART><LOWPART>0x{:08X}</LOWPART>",
+        now >> 32,
+        now as u32
+    );
+    format!(
+        "<IMAGE INDEX=\"{number}\"><NAME>{number}</NAME><DIRCOUNT>{}</DIRCOUNT><FILECOUNT>{}</FILECOUNT><TOTALBYTES>{}</TOTALBYTES><HARDLINKBYTES>{}</HARDLINKBYTES><CREATIONTIME>{time}</CREATIONTIME><LASTMODIFICATIONTIME>{time}</LASTMODIFICATIONTIME></IMAGE>",
+        stats.dirs, stats.files, stats.bytes, stats.hard_link_bytes
+    )
+}
+
+fn update_xml(xml: &str, packed: u64, images: &[(Option<usize>, ImageStats)]) -> Result<String> {
     let mut reader = Reader::from_str(xml);
     let mut writer = Writer::new(Vec::with_capacity(xml.len()));
     let mut parents: Vec<Vec<u8>> = Vec::new();
     let mut replacement = None;
     let mut current_image = None;
-    let mut seen = vec![false; images.len()];
+    let mut seen = BTreeSet::new();
     loop {
         let event = reader.read_event()?;
         match &event {
@@ -509,12 +704,34 @@ fn update_xml(xml: &str, packed: u64, images: &[ImageStats]) -> Result<String> {
                                 .context("Missing WIM XML image index")?;
                             let index = std::str::from_utf8(&index.value)?.parse::<usize>()?;
                             ensure!(
-                                (1..=images.len()).contains(&index),
+                                (1..=MAX_WRITE_IMAGES).contains(&index),
                                 "Invalid WIM XML image index"
                             );
-                            ensure!(!seen[index - 1], "Duplicate WIM XML image index");
-                            seen[index - 1] = true;
-                            current_image = Some(&images[index - 1]);
+                            ensure!(seen.insert(index), "Duplicate WIM XML image index");
+                            let Some((target, (_, stats))) = images
+                                .iter()
+                                .enumerate()
+                                .find(|(_, (original, _))| *original == Some(index))
+                            else {
+                                reader.read_to_end(start.name())?;
+                                continue;
+                            };
+                            current_image = Some(stats);
+                            if target + 1 != index {
+                                let mut renamed = start.to_owned();
+                                renamed.clear_attributes();
+                                let number = (target + 1).to_string();
+                                renamed.push_attribute(("INDEX", number.as_str()));
+                                for attribute in start.attributes() {
+                                    let attribute = attribute?;
+                                    if attribute.key.as_ref() != b"INDEX" {
+                                        renamed.push_attribute(attribute);
+                                    }
+                                }
+                                writer.write_event(Event::Start(renamed))?;
+                                parents.push(b"IMAGE".to_vec());
+                                continue;
+                            }
                         }
                         _ => {}
                     }
@@ -526,6 +743,7 @@ fn update_xml(xml: &str, packed: u64, images: &[ImageStats]) -> Result<String> {
                         b"TOTALBYTES" => Some(stats.bytes),
                         b"DIRCOUNT" => Some(stats.dirs as u64),
                         b"FILECOUNT" => Some(stats.files as u64),
+                        b"HARDLINKBYTES" => Some(stats.hard_link_bytes),
                         _ => None,
                     };
                 }
@@ -538,11 +756,24 @@ fn update_xml(xml: &str, packed: u64, images: &[ImageStats]) -> Result<String> {
                 if parents.len() == 2 {
                     current_image = None;
                 }
+                if parents.len() == 1 && parents[0] == b"WIM" {
+                    for (index, (number, stats)) in images.iter().enumerate() {
+                        if number.is_none() {
+                            writer
+                                .get_mut()
+                                .extend_from_slice(new_image_xml(index + 1, stats).as_bytes());
+                        }
+                    }
+                }
                 parents.pop();
             }
             Event::Eof => {
                 ensure!(
-                    parents.is_empty() && seen.into_iter().all(|present| present),
+                    parents.is_empty()
+                        && images
+                            .iter()
+                            .filter_map(|(index, _)| index.as_ref())
+                            .all(|index| seen.contains(index)),
                     "Incomplete WIM XML"
                 );
                 break;

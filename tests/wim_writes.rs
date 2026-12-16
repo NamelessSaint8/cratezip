@@ -1,6 +1,7 @@
 use std::{fs, path::Path, process::Command};
 
 const TWO_IMAGES: &[u8] = include_bytes!("fixtures/wim/two-images.wim");
+const EXTENDED: &[u8] = include_bytes!("fixtures/wim/extended.wim");
 
 fn run_cli(arguments: &[&str], directory: &Path) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_cratezip"))
@@ -130,14 +131,14 @@ fn invalid_multi_image_wim_edits_preserve_the_original() {
     let root = directory.path();
     let archive = root.join("multi.wim");
     fs::write(&archive, TWO_IMAGES).unwrap();
-    fs::create_dir(root.join("3")).unwrap();
-    fs::write(root.join("3/new.txt"), b"unknown image").unwrap();
+    fs::create_dir(root.join("1025")).unwrap();
+    fs::write(root.join("1025/new.txt"), b"image number exceeds the limit").unwrap();
     fs::write(root.join("unscoped.txt"), b"no image").unwrap();
 
     for arguments in [
         &["a", "multi.wim", "unscoped.txt"][..],
-        &["a", "multi.wim", "3/new.txt"],
-        &["delete", "--recursive", "multi.wim", "2"],
+        &["a", "multi.wim", "1025/new.txt"],
+        &["rename", "multi.wim", "2", "7"],
         &["rename", "multi.wim", "2/same.txt", "1/crossed.txt"],
     ] {
         let result = run_cli(arguments, root);
@@ -207,7 +208,7 @@ fn wim_image_switches_scope_edits_and_protect_other_images() {
 
     let before = fs::read(&archive).unwrap();
     for arguments in [
-        &["a", "multi.wim", "-mim=3", "added.txt"][..],
+        &["a", "multi.wim", "-mim=1025", "added.txt"][..],
         &["a", "multi.wim", "-mim=2", "-mis", "added.txt"],
         &[
             "rn",
@@ -234,4 +235,129 @@ fn wim_image_switches_scope_edits_and_protect_other_images() {
     }
     assert!(!root.join("out/2/remove.txt").exists());
     assert!(!root.join("out/1/added.txt").exists());
+}
+
+#[test]
+fn wim_can_create_append_clear_and_remove_images_and_extract_xml() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    for number in [1, 3] {
+        let input = root.join(number.to_string());
+        fs::create_dir(&input).unwrap();
+        fs::write(input.join("added.txt"), format!("image {number}")).unwrap();
+    }
+    let reference = root.join("existing.wim");
+    fs::write(&reference, TWO_IMAGES).unwrap();
+    cli(&["a", "new.wim", "-mis", "1", "3/added.txt"], root);
+    cli(&["x", "new.wim", "-ocreated"], root);
+    assert_eq!(
+        fs::read(root.join("created/1/added.txt")).unwrap(),
+        b"image 1"
+    );
+    assert!(root.join("created/2").is_dir());
+    assert_eq!(
+        fs::read(root.join("created/3/added.txt")).unwrap(),
+        b"image 3"
+    );
+    assert!(
+        fs::read(root.join("created/[1].xml"))
+            .unwrap()
+            .starts_with(&[0xff, 0xfe])
+    );
+
+    cli(&["a", "existing.wim", "-mim=3", "3/added.txt"], root);
+    assert_eq!(
+        &fs::read(&reference).unwrap()[0x78..0x7c],
+        &2u32.to_le_bytes()
+    );
+    cli(&["d", "existing.wim", "1"], root);
+    cli(&["x", "existing.wim", "-mim=1", "-mis", "-ocleared"], root);
+    assert_eq!(fs::read_dir(root.join("cleared/1")).unwrap().count(), 0);
+    cli(&["wim-delete-image", "existing.wim", "1"], root);
+    assert_eq!(
+        &fs::read(&reference).unwrap()[0x78..0x7c],
+        &1u32.to_le_bytes()
+    );
+    cli(&["wim-delete-image", "existing.wim", "2"], root);
+    cli(&["x", "existing.wim", "-mis", "-ocompacted"], root);
+    assert_eq!(
+        fs::read(root.join("compacted/1/same.txt")).unwrap(),
+        b"second\n"
+    );
+    let xml = fs::read(root.join("compacted/[1].xml")).unwrap();
+    let xml = String::from_utf16(
+        &xml[2..]
+            .chunks_exact(2)
+            .map(|unit| u16::from_le_bytes([unit[0], unit[1]]))
+            .collect::<Vec<_>>(),
+    )
+    .unwrap();
+    assert!(xml.contains("<IMAGE INDEX=\"1\">") && xml.contains("<NAME>Second image</NAME>"));
+    assert!(!xml.contains("First image") && !xml.contains("<IMAGE INDEX=\"2\">"));
+    cli(&["wim-delete-image", "existing.wim", "1"], root);
+    cli(&["test", "existing.wim"], root);
+    assert_eq!(
+        &fs::read(&reference).unwrap()[0x2c..0x30],
+        &0u32.to_le_bytes()
+    );
+}
+
+#[test]
+fn wim_xml_member_is_the_exact_stored_bytes() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    fs::write(root.join("existing.wim"), TWO_IMAGES).unwrap();
+    let offset = u64::from_le_bytes(TWO_IMAGES[0x50..0x58].try_into().unwrap()) as usize;
+    let length = u64::from_le_bytes(TWO_IMAGES[0x58..0x60].try_into().unwrap()) as usize;
+    let xml = run_cli(&["x", "existing.wim", "-so", "[1].xml"], root);
+    assert!(xml.status.success());
+    assert_eq!(xml.stdout, TWO_IMAGES[offset..offset + length]);
+}
+
+#[test]
+fn wim_edits_keep_integrity_and_restore_selected_hard_links() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    let archive = root.join("extended.wim");
+    fs::write(&archive, EXTENDED).unwrap();
+    cli(
+        &["rn", "extended.wim", "replace.txt", "unrelated.txt"],
+        root,
+    );
+    cli(&["test", "extended.wim"], root);
+    cli(
+        &[
+            "x",
+            "extended.wim",
+            "alias.txt",
+            "regular.txt",
+            "-ohardlinks",
+        ],
+        root,
+    );
+    let first = root.join("hardlinks/alias.txt");
+    let second = root.join("hardlinks/regular.txt");
+    assert_eq!(fs::read(&first).unwrap(), b"shared file content\n");
+    assert_eq!(
+        fs::metadata(&first)
+            .unwrap()
+            .modified()
+            .unwrap()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs(),
+        1_735_805_040
+    );
+    fs::write(&first, b"updated hard link").unwrap();
+    assert_eq!(fs::read(second).unwrap(), b"updated hard link");
+
+    let mut bytes = fs::read(&archive).unwrap();
+    let offset = u64::from_le_bytes(bytes[0x84..0x8c].try_into().unwrap()) as usize;
+    assert!(offset > 0);
+    bytes[offset + 12] ^= 1;
+    fs::write(&archive, &bytes).unwrap();
+    let failed = run_cli(&["rn", "extended.wim", "unrelated.txt", "again.txt"], root);
+    assert!(!failed.status.success());
+    assert!(String::from_utf8_lossy(&failed.stderr).contains("WIM integrity checksum mismatch"));
+    assert_eq!(fs::read(archive).unwrap(), bytes);
 }

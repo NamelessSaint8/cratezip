@@ -13,6 +13,7 @@ use std::path::Path;
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 
 pub(crate) const MAX_METADATA: u64 = 64 * 1024 * 1024;
+pub(crate) const MAX_WRITE_IMAGES: usize = 1024;
 pub(crate) const VERSION: u32 = 0x10d00;
 const READ_ONLY: u32 = 0x04;
 const WRITE_IN_PROGRESS: u32 = 0x40;
@@ -24,22 +25,60 @@ const MAX_ENTRIES: usize = 1_000_000;
 pub(crate) struct WimArchive {
     parts: Vec<Part>,
     blobs: Vec<Blob>,
-    members: Vec<Option<usize>>,
+    members: Vec<Option<MemberStream>>,
+    edit_blobs: HashMap<Digest, usize>,
     pub(crate) entries: Vec<Entry>,
+    pub(crate) restore: Vec<crate::wim_restore::RestoreEntry>,
+}
+
+#[derive(Clone, Copy)]
+enum MemberStream {
+    Blob(usize),
+    Xml(usize),
 }
 
 pub(crate) struct EditMetadata {
     pub guid: [u8; 16],
     pub flags: u32,
     pub boot_index: u32,
+    pub integrity: bool,
     pub xml: Vec<u8>,
     pub images: Vec<EditImage>,
 }
 
 pub(crate) struct EditImage {
+    pub original_number: Option<usize>,
     pub security: Vec<u8>,
-    pub root: Dentry,
-    pub items: Vec<Dentry>,
+    pub root: EditDentry,
+    pub items: Vec<EditDentry>,
+}
+
+#[derive(Clone)]
+pub(crate) struct EditDentry {
+    pub entry: Dentry,
+    pub extra: ExtraDentryMetadata,
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct ExtraDentryMetadata {
+    pub reserved: [u8; 16],
+    pub reserved_tail: [u8; 4],
+    pub reparse_tail: [u8; 4],
+    pub tagged: Vec<u8>,
+}
+
+pub(crate) fn numbered_member(name: &str) -> Result<(usize, &str)> {
+    let (number, member) = name.split_once('/').unwrap_or((name, ""));
+    let image = number
+        .parse::<usize>()
+        .ok()
+        .filter(|&image| {
+            (1..=MAX_WRITE_IMAGES).contains(&image)
+                && number.as_bytes()[0].is_ascii_digit()
+                && !number.starts_with('0')
+        })
+        .context("Use a numbered WIM member path such as 2/file.txt")?;
+    Ok((image - 1, member))
 }
 
 struct Part {
@@ -49,6 +88,7 @@ struct Part {
     guid: [u8; 16],
     reader: BlobReader,
     solid_size: Option<u64>,
+    integrity_verified: bool,
 }
 
 impl WimArchive {
@@ -56,8 +96,10 @@ impl WimArchive {
         source: ArchiveSource,
         path: &Path,
         options: WimImageOptions,
+        wim_xml: bool,
+        extraction: bool,
     ) -> Result<(Self, usize, u64)> {
-        Self::read(source, path, options, None)
+        Self::read(source, path, options, wim_xml, extraction, None)
     }
 
     pub(crate) fn open_for_edit(
@@ -68,7 +110,12 @@ impl WimArchive {
         let (archive, _, _) = Self::read(
             source,
             path,
-            WimImageOptions::default(),
+            WimImageOptions {
+                show_number: true,
+                ..Default::default()
+            },
+            false,
+            false,
             Some(&mut metadata),
         )?;
         Ok((archive, metadata.context("Missing editable WIM metadata")?))
@@ -78,6 +125,8 @@ impl WimArchive {
         source: ArchiveSource,
         path: &Path,
         options: WimImageOptions,
+        wim_xml: bool,
+        extraction: bool,
         edit: Option<&mut Option<EditMetadata>>,
     ) -> Result<(Self, usize, u64)> {
         let mut selected = Part::open(source, path)?;
@@ -92,18 +141,20 @@ impl WimArchive {
                 selected.header.flags & (READ_ONLY | WRITE_IN_PROGRESS) == 0,
                 "This WIM is read-only or an update is in progress"
             );
-            ensure!(
-                selected.header.integrity.stored_bytes == 0,
-                "Editing WIM integrity tables is unsupported"
-            );
+            selected.verify_integrity(|| Ok(()))?;
             ensure!(
                 selected.header.boot_index <= selected.header.image_count,
                 "Invalid WIM boot index"
+            );
+            ensure!(
+                selected.header.image_count as usize <= MAX_WRITE_IMAGES,
+                "WIM contains too many images to edit"
             );
             Some(EditMetadata {
                 guid: selected.guid,
                 flags: selected.header.flags & REPARSE_FIXUP,
                 boot_index: selected.header.boot_index,
+                integrity: selected.header.integrity.stored_bytes != 0,
                 xml: selected.read_metadata(selected.header.xml)?,
                 images: Vec::new(),
             })
@@ -148,15 +199,17 @@ impl WimArchive {
             }
         }
         ensure!(
-            !images.is_empty() && images.len() == parts[0].header.image_count as usize,
+            images.len() == parts[0].header.image_count as usize,
             "WIM image metadata is incomplete"
         );
 
         let mut entries = Vec::new();
         let mut members = Vec::new();
+        let mut restore = Vec::new();
         let mut path_bytes = 0usize;
-        let mut security_bytes = 0u64;
-        let numbered = options.show_number || (images.len() > 1 && options.number.is_none());
+        let mut retained_metadata_bytes = 0usize;
+        let mut restore_metadata_bytes = 0usize;
+        let numbered = options.show_number || (images.len() != 1 && options.number.is_none());
         for (index, image) in images.into_iter().enumerate() {
             let image_number = index + 1;
             if options
@@ -173,7 +226,8 @@ impl WimArchive {
             let part = &mut parts[usize::from(blob.part) - 1];
             let bytes = part.read_metadata(blob.resource)?;
             ensure!(sha1(&bytes) == blob.hash, "WIM directory checksum mismatch");
-            validate_tree(&bytes)?;
+            let mut extra = HashMap::new();
+            validate_tree(&bytes, edit_metadata.is_some().then_some(&mut extra))?;
             let metadata = parse_metadata(&bytes).map_err(anyhow::Error::msg)?;
             let mut seen = HashSet::new();
             for item in &metadata.entries {
@@ -218,6 +272,22 @@ impl WimArchive {
                 let mtime = (item.last_write_time != 0).then(|| {
                     MemberTime::Unix((item.last_write_time / 10_000_000) as i64 - 11_644_473_600)
                 });
+                if extraction && kind != EntryKind::Special {
+                    restore_metadata_bytes += item
+                        .streams
+                        .iter()
+                        .map(|stream| stream.name.len() + std::mem::size_of_val(stream))
+                        .sum::<usize>();
+                    ensure!(
+                        restore_metadata_bytes <= MAX_METADATA as usize,
+                        "WIM extraction stream metadata exceeds its size limit"
+                    );
+                    restore.push(crate::wim_restore::RestoreEntry::new(
+                        entries.len(),
+                        image_number,
+                        item,
+                    ));
+                }
                 entries.push(Entry {
                     name,
                     kind,
@@ -225,35 +295,57 @@ impl WimArchive {
                     has_stream: kind == EntryKind::File,
                     metadata: MemberMetadata { mtime, mode: None },
                 });
-                members.push(member);
+                members.push(member.map(MemberStream::Blob));
             }
             if let Some(edit) = &mut edit_metadata {
-                ensure!(
-                    metadata.entries.iter().all(|item| {
-                        item.reparse_tag.is_none()
-                            && item.hard_link_group == 0
-                            && item.streams.is_empty()
-                    }),
-                    "Editing WIM links, reparse points and alternate streams is unsupported"
-                );
                 let security_size = u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
-                security_bytes += security_size as u64;
+                retained_metadata_bytes += security_size
+                    + extra
+                        .values()
+                        .map(|extra| extra.tagged.len())
+                        .sum::<usize>();
                 ensure!(
-                    security_bytes <= MAX_METADATA,
-                    "WIM security data exceeds its size limit"
+                    retained_metadata_bytes <= MAX_METADATA as usize,
+                    "WIM retained metadata exceeds its size limit"
                 );
                 let mut items = metadata.entries.into_iter();
                 let root = items
                     .next()
                     .filter(|item| item.path.is_empty() && item.is_directory())
                     .context("Invalid WIM root directory")?;
+                let mut preserve = |entry: Dentry| EditDentry {
+                    extra: extra.remove(&entry.path).unwrap_or_default(),
+                    entry,
+                };
                 edit.images.push(EditImage {
+                    original_number: Some(image_number),
                     security: bytes[..security_size].to_vec(),
-                    root,
-                    items: items.collect(),
+                    root: preserve(root),
+                    items: items.map(preserve).collect(),
                 });
             }
         }
+        if wim_xml && numbered {
+            for (index, part) in parts.iter().enumerate() {
+                let size = part.header.xml.original_bytes;
+                if size != 0 {
+                    ensure!(size <= MAX_METADATA, "WIM XML exceeds its size limit");
+                    entries.push(Entry {
+                        name: format!("[{}].xml", part.header.part),
+                        kind: EntryKind::File,
+                        size,
+                        has_stream: true,
+                        metadata: MemberMetadata::default(),
+                    });
+                    members.push(Some(MemberStream::Xml(index)));
+                }
+            }
+        }
+        let edit_blobs = if edit.is_some() || extraction {
+            by_hash
+        } else {
+            HashMap::new()
+        };
         if let Some(edit) = edit {
             *edit = edit_metadata;
         }
@@ -262,7 +354,9 @@ impl WimArchive {
                 parts,
                 blobs,
                 members,
+                edit_blobs,
                 entries,
+                restore,
             },
             count,
             length,
@@ -273,6 +367,7 @@ impl WimArchive {
         &mut self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
+        self.verify_integrity(|| Ok(()))?;
         // Burnout writes decoded bytes. A one-packet queue provides Read to the
         // extractor without buffering an entire file or writing it to disk.
         std::thread::scope(|scope| {
@@ -283,9 +378,20 @@ impl WimArchive {
             let blobs = &self.blobs;
             let worker = std::thread::Builder::new().spawn_scoped(scope, move || {
                 for &member in members.iter().flatten() {
-                    let blob = &blobs[member];
-                    let part = &mut parts[usize::from(blob.part) - 1];
-                    let result = part.copy(blob, &send).map(|()| Vec::new());
+                    let mut output = ChannelWriter(&send);
+                    let result = match member {
+                        MemberStream::Blob(index) => {
+                            let blob = &blobs[index];
+                            let part = &mut parts[usize::from(blob.part) - 1];
+                            part.copy(blob, output)
+                        }
+                        MemberStream::Xml(index) => {
+                            let part = &mut parts[index];
+                            part.read_metadata(part.header.xml)
+                                .and_then(|xml| Ok(output.write_all(&xml)?))
+                        }
+                    }
+                    .map(|()| Vec::new());
                     let failed = result.is_err();
                     if send.send(result.map_err(io::Error::other)).is_err() || failed {
                         break;
@@ -314,6 +420,30 @@ impl WimArchive {
                 .map_err(|_| anyhow::anyhow!("WIM decoder stopped unexpectedly"))?;
             result
         })
+    }
+
+    pub(crate) fn verify_integrity(&mut self, mut check: impl FnMut() -> Result<()>) -> Result<()> {
+        for part in &mut self.parts {
+            part.verify_integrity(&mut check)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn edit_blob_size(&self, hash: &Digest) -> Result<u64> {
+        let index = self
+            .edit_blobs
+            .get(hash)
+            .context("Missing WIM file resource")?;
+        Ok(self.blobs[*index].bytes())
+    }
+
+    pub(crate) fn copy_edit_blob(&mut self, hash: &Digest, output: impl Write) -> Result<()> {
+        let index = self
+            .edit_blobs
+            .get(hash)
+            .context("Missing WIM file resource")?;
+        let blob = &self.blobs[*index];
+        self.parts[usize::from(blob.part) - 1].copy(blob, output)
     }
 }
 
@@ -406,6 +536,7 @@ impl Part {
             guid: bytes[0x18..0x28].try_into().unwrap(),
             reader: BlobReader::new(),
             solid_size: None,
+            integrity_verified: false,
         })
     }
 
@@ -423,7 +554,25 @@ impl Part {
         )?)
     }
 
-    fn copy(&mut self, blob: &Blob, send: &SyncSender<io::Result<Vec<u8>>>) -> Result<()> {
+    fn verify_integrity(&mut self, check: impl FnMut() -> Result<()>) -> Result<()> {
+        if self.header.integrity.stored_bytes != 0 && !self.integrity_verified {
+            let table = self.read_metadata(self.header.integrity)?;
+            let blobs = self.header.offset_table;
+            let end = blobs
+                .offset
+                .checked_add(blobs.stored_bytes)
+                .context("Invalid WIM integrity range")?;
+            ensure!(
+                end <= self.source.length(),
+                "WIM integrity range exceeds its part"
+            );
+            crate::wim_integrity::verify(&mut self.source, end, &table, check)?;
+            self.integrity_verified = true;
+        }
+        Ok(())
+    }
+
+    fn copy(&mut self, blob: &Blob, output: impl Write) -> Result<()> {
         if let Some(run) = &blob.solid {
             if self.solid_size.is_none() {
                 let mut size = 0u64;
@@ -451,7 +600,7 @@ impl Part {
         }
 
         let mut output = MemberWriter {
-            send,
+            output,
             digest: Sha1::new(),
             bytes: 0,
         };
@@ -567,7 +716,10 @@ fn chunk_count(original: u64, chunk: u64) -> Result<u64> {
     Ok(count)
 }
 
-fn validate_tree(bytes: &[u8]) -> Result<()> {
+fn validate_tree(
+    bytes: &[u8],
+    mut extra: Option<&mut HashMap<String, ExtraDentryMetadata>>,
+) -> Result<()> {
     // Bound graph traversal and path expansion before decoding variable-length
     // names or following child pointers in the dependency.
     fn value<const N: usize>(bytes: &[u8], at: usize) -> Result<[u8; N]> {
@@ -590,10 +742,10 @@ fn validate_tree(bytes: &[u8]) -> Result<()> {
         "Invalid WIM security metadata"
     );
     let root = aligned(security);
-    let mut todo = vec![(root, 0usize, 0usize)];
+    let mut todo = vec![(root, 0usize, 0usize, String::new())];
     let mut seen = HashSet::new();
     let mut total_path = 0;
-    while let Some((mut at, parent, depth)) = todo.pop() {
+    while let Some((mut at, parent, depth, parent_name)) = todo.pop() {
         ensure!(depth <= 128, "WIM directory is too deep");
         loop {
             ensure!(
@@ -619,12 +771,53 @@ fn validate_tree(bytes: &[u8]) -> Result<()> {
                 path <= 32768 && total_path <= 128 * 1024 * 1024,
                 "WIM paths exceed metadata limit"
             );
+            let full_name = if let Some(extra) = extra.as_deref_mut() {
+                let short = u16::from_le_bytes(value(bytes, at + 0x62)?) as usize;
+                let names_end = at
+                    + 0x66
+                    + name
+                    + short
+                    + 2 * usize::from(name != 0)
+                    + 2 * usize::from(short != 0);
+                ensure!(
+                    names_end <= end && name.is_multiple_of(2),
+                    "Invalid WIM directory names"
+                );
+                let units: Vec<_> = bytes[at + 0x66..at + 0x66 + name]
+                    .chunks_exact(2)
+                    .map(|chunk| u16::from_le_bytes([chunk[0], chunk[1]]))
+                    .collect();
+                let name = String::from_utf16(&units)?;
+                let full_name = if parent_name.is_empty() {
+                    name
+                } else {
+                    format!("{parent_name}/{name}")
+                };
+                let tagged = bytes.get(aligned(names_end)..end).unwrap_or_default();
+                let attributes = u32::from_le_bytes(value(bytes, at + 0x08)?);
+                let mut fields = ExtraDentryMetadata {
+                    reserved: value(bytes, at + 0x18)?,
+                    reserved_tail: value(bytes, at + 0x54)?,
+                    reparse_tail: [0; 4],
+                    tagged: tagged.to_vec(),
+                };
+                if attributes & burnout_wim::ATTRIBUTE_REPARSE_POINT != 0 {
+                    fields.reparse_tail = value(bytes, at + 0x5c)?;
+                }
+                if !fields.tagged.is_empty()
+                    || fields.reserved != [0; 16]
+                    || fields.reserved_tail != [0; 4]
+                    || fields.reparse_tail != [0; 4]
+                {
+                    extra.insert(full_name.clone(), fields);
+                }
+                full_name
+            } else {
+                String::new()
+            };
             let children = size(bytes, at + 0x10)?;
             if children != 0 {
-                todo.push((children, path, depth + 1));
-            }
-            if depth == 0 {
-                break;
+                todo.push((children, path, depth + 1, full_name));
             }
             let streams = u16::from_le_bytes(value(bytes, at + 0x60)?);
             at = aligned(end);
@@ -637,26 +830,42 @@ fn validate_tree(bytes: &[u8]) -> Result<()> {
                         .context("WIM alternate stream exceeds metadata")?,
                 );
             }
+            if depth == 0 {
+                break;
+            }
         }
     }
     Ok(())
 }
 
-struct MemberWriter<'a> {
-    send: &'a SyncSender<io::Result<Vec<u8>>>,
+struct MemberWriter<W> {
+    output: W,
     digest: Sha1,
     bytes: u64,
 }
 
-impl Write for MemberWriter<'_> {
+impl<W: Write> Write for MemberWriter<W> {
+    fn write(&mut self, input: &[u8]) -> io::Result<usize> {
+        let count = self.output.write(input)?;
+        self.digest.update(&input[..count]);
+        self.bytes += count as u64;
+        Ok(count)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.output.flush()
+    }
+}
+
+struct ChannelWriter<'a>(&'a SyncSender<io::Result<Vec<u8>>>);
+
+impl Write for ChannelWriter<'_> {
     fn write(&mut self, input: &[u8]) -> io::Result<usize> {
         for packet in input.chunks(64 * 1024) {
-            self.send
+            self.0
                 .send(Ok(packet.to_vec()))
                 .map_err(|_| io::Error::new(io::ErrorKind::BrokenPipe, "WIM extraction stopped"))?;
         }
-        self.digest.update(input);
-        self.bytes += input.len() as u64;
         Ok(input.len())
     }
 

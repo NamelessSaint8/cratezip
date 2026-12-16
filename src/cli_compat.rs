@@ -56,6 +56,7 @@ struct Arguments {
     stdin_name: Option<String>,
     overwrite: Option<OverwriteMode>,
     wim: Option<WimImageOptions>,
+    wim_streams: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -163,6 +164,8 @@ impl Arguments {
                     "--" => switches = false,
                     "-slt" if command == "l" => parsed.technical = true,
                     "-so" if extraction => parsed.stdout = true,
+                    "-sns" | "-sns+" if extraction => parsed.wim_streams = true,
+                    "-sns-" if extraction => parsed.wim_streams = false,
                     "-aoa" if extraction => parsed.overwrite = Some(OverwriteMode::Replace),
                     "-aos" if extraction => parsed.overwrite = Some(OverwriteMode::Skip),
                     "-aou" if extraction => parsed.overwrite = Some(OverwriteMode::RenameIncoming),
@@ -355,6 +358,8 @@ impl Arguments {
         let read = ArchiveReadOptions {
             password: self.password.as_deref(),
             wim: self.wim,
+            wim_xml: true,
+            wim_streams: self.wim_streams,
             ..Default::default()
         };
         match command {
@@ -369,6 +374,10 @@ impl Arguments {
             }
             "e" | "x" => {
                 if self.stdout {
+                    ensure!(
+                        !self.wim_streams,
+                        "NTFS streams require an extraction directory"
+                    );
                     return cratezip::extract_selected_to_writer(
                         path,
                         read,
@@ -541,18 +550,16 @@ impl Arguments {
             );
         }
         let exists = path.try_exists()?;
-        if let Some(options) = self.wim {
+        if self.wim.is_some() {
             ensure!(
                 Format::from_output_path(&path) == Some(Format::Wim),
                 "Image selection requires a WIM archive"
             );
-            if !exists {
-                ensure!(
-                    options.number.is_none_or(|number| number.get() == 1) && !options.show_number,
-                    "Creating numbered WIM images is unsupported"
-                );
-            }
         }
+        let write = ArchiveWriteOptions {
+            wim: self.wim,
+            ..self.write
+        };
         if let Some(name) = &self.stdin_name {
             let name = if name.is_empty() {
                 path.file_stem()
@@ -561,7 +568,7 @@ impl Arguments {
             } else {
                 name
             };
-            cratezip::create_from_reader(name, io::stdin().lock(), &path, encryption, self.write)?;
+            cratezip::create_from_reader(name, io::stdin().lock(), &path, encryption, write)?;
             println!("Everything is Ok\n{}", path.display());
             return Ok(());
         }
@@ -583,7 +590,7 @@ impl Arguments {
             };
             self.edit(&path, edit)?;
         } else {
-            cratezip::create_with_relative_paths(sources, &path, encryption, self.write)?;
+            cratezip::create_with_relative_paths(sources, &path, encryption, write)?;
         }
         println!("Everything is Ok\n{}", path.display());
         Ok(())

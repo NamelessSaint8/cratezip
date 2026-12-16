@@ -29,6 +29,8 @@ mod split;
 mod squash_image;
 mod streams;
 mod wim_image;
+mod wim_integrity;
+mod wim_restore;
 mod wim_write;
 mod zip_span;
 
@@ -166,6 +168,10 @@ pub struct ArchiveReadOptions<'a> {
     pub apple_volume: Option<usize>,
     /// Restrict WIM reads to one image or expose its numbered root.
     pub wim: Option<WimImageOptions>,
+    /// Include the stored WIM XML as a member in a numbered view.
+    pub wim_xml: bool,
+    /// Restore named NTFS data streams in WIM extractions on Windows.
+    pub wim_streams: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -191,7 +197,7 @@ pub fn inspect_with_password(path: &Path, password: Option<&[u8]>) -> Result<Arc
 }
 
 pub fn inspect_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Result<ArchiveInfo> {
-    let (mut archive, volumes, packed_size) = Archive::open(path, options)?;
+    let (mut archive, volumes, packed_size) = Archive::open(path, options, false)?;
     if let Archive::Rar(archive) = archive {
         return archive.inspect(options.password);
     }
@@ -275,7 +281,7 @@ pub fn test_with_password(path: &Path, password: Option<&[u8]>) -> Result<usize>
 }
 
 pub fn test_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Result<usize> {
-    let (mut archive, _, _) = Archive::open(path, options)?;
+    let (mut archive, _, _) = Archive::open(path, options, false)?;
     if let Archive::Rar(archive) = archive {
         return archive.test(options.password);
     }
@@ -699,13 +705,16 @@ fn stage_extraction(
     flat: bool,
 ) -> Result<(tempfile::TempDir, ExtractionReport)> {
     let password = options.password;
-    let (mut archive, _, _) = Archive::open(path, options)?;
+    let (mut archive, _, _) = Archive::open(path, options, true)?;
     // Nothing is written to the final destination until all entries have passed validation.
     let staging = tempfile::Builder::new()
         .prefix(".seven-extract-")
         .tempdir_in(parent)
         .with_context(|| format!("Prepare extraction in {}", parent.display()))?;
     control.check_cancelled()?;
+    if let Archive::Wim(archive) = &mut archive {
+        archive.verify_integrity(|| control.check_cancelled())?;
+    }
     let skip_special = matches!(
         archive,
         Archive::Debian(_)
@@ -767,7 +776,7 @@ fn stage_extraction(
             control: control.clone(),
         }))
     };
-    let processed = if let Archive::Rar(archive) = archive {
+    let processed = if let Archive::Rar(archive) = &mut archive {
         archive.extract(password, |entry| {
             Ok(match open(entry)? {
                 Some(file) => Box::new(file),
@@ -795,6 +804,16 @@ fn stage_extraction(
     };
     control.check_cancelled()?;
     processed?;
+    if let Archive::Wim(archive) = &mut archive {
+        wim_restore::restore(
+            archive,
+            staging.path(),
+            selection,
+            flat,
+            options.wim_streams,
+            control,
+        )?;
+    }
     ensure!(
         (!flat && selection.is_empty()) || entries > 0,
         "No extractable archive members match"
@@ -973,17 +992,29 @@ impl Archive {
         }
     }
 
-    fn open(path: &Path, options: ArchiveReadOptions<'_>) -> Result<(Self, usize, u64)> {
-        let (mut archive, volumes, packed_size) = Self::open_inner(path, options)?;
+    fn open(
+        path: &Path,
+        options: ArchiveReadOptions<'_>,
+        extraction: bool,
+    ) -> Result<(Self, usize, u64)> {
         ensure!(
-            options.wim.is_none() || matches!(archive, Self::Wim(_)),
+            !options.wim_streams || cfg!(windows),
+            "NTFS stream extraction requires Windows"
+        );
+        let (mut archive, volumes, packed_size) = Self::open_inner(path, options, extraction)?;
+        ensure!(
+            (options.wim.is_none() && !options.wim_streams) || matches!(archive, Self::Wim(_)),
             "Image selection requires a WIM archive"
         );
         archive.select_apple_volume(options.apple_volume)?;
         Ok((archive, volumes, packed_size))
     }
 
-    fn open_inner(path: &Path, options: ArchiveReadOptions<'_>) -> Result<(Self, usize, u64)> {
+    fn open_inner(
+        path: &Path,
+        options: ArchiveReadOptions<'_>,
+        extraction: bool,
+    ) -> Result<(Self, usize, u64)> {
         let password = options.password;
         if let Some((disk, banded, packed_size)) = apple_sparse::open(path)? {
             let format = if banded {
@@ -1052,8 +1083,13 @@ impl Archive {
         let archive = match &magic {
             seven::MAGIC => Self::Seven(SevenArchive::open(source, password)?),
             b"MSWIM\0" => {
-                let (archive, count, length) =
-                    wim_image::WimArchive::open(source, path, options.wim.unwrap_or_default())?;
+                let (archive, count, length) = wim_image::WimArchive::open(
+                    source,
+                    path,
+                    options.wim.unwrap_or_default(),
+                    options.wim_xml,
+                    extraction,
+                )?;
                 return Ok((Self::Wim(archive), count, length));
             }
             [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] => Self::open_zip(Box::new(source))?,
@@ -1223,10 +1259,15 @@ pub enum CreateEncryption<'a> {
 pub struct ArchiveWriteOptions {
     pub level: Option<u32>,
     pub solid: Option<bool>,
+    pub wim: Option<WimImageOptions>,
 }
 
 impl ArchiveWriteOptions {
     fn validate(self, format: Format, encryption: CreateEncryption<'_>) -> Result<()> {
+        ensure!(
+            self.wim.is_none() || format == Format::Wim,
+            "Image selection requires a WIM archive"
+        );
         if let Some(level) = self.level {
             let supported = match format {
                 Format::Bzip2 | Format::TarBzip2 => (1..=9).contains(&level),
@@ -1443,7 +1484,11 @@ fn write_archive_entries(
             settings.level,
         )?,
         Format::Wim => {
-            wim_write::create(entries, staged.as_file_mut())?;
+            wim_write::create(
+                entries,
+                staged.as_file_mut(),
+                settings.wim.unwrap_or_default(),
+            )?;
             test(staged.path()).context("Verify the WIM before publication")?;
         }
         other => streams::create(other, entries, staged.as_file_mut(), settings.level)?,

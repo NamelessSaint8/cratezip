@@ -22,6 +22,7 @@ const HELP: &str = "CrateZip
   cratezip update <archive> <member> <file>
   cratezip delete [--recursive] <archive> <member>
   cratezip rename <archive> <member> <new-member>
+  cratezip wim-delete-image <archive.wim> <image-number>
   Editing supports ordinary single-file, unencrypted ZIP, 7z and WIM archives.
   list, manifest and extraction accept --member PATH, --include 'GLOB' and --exclude 'GLOB'
   before the archive path. Use ** for recursive matches. Extraction also accepts --flat.
@@ -298,6 +299,11 @@ fn run() -> Result<()> {
                     recursive,
                 },
             )?;
+            println!("Edited {}", path.display());
+        }
+        ("wim-delete-image", [number]) => {
+            let number = member_name(number)?.parse::<std::num::NonZeroUsize>()?;
+            cratezip::edit_archive(&path, ArchiveEdit::DeleteWimImage(number))?;
             println!("Edited {}", path.display());
         }
         ("rename", [from, to]) => {

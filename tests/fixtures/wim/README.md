@@ -16,3 +16,19 @@ wimlib-imagex capture first two-images.wim 'First image' 'First description' --c
 wimlib-imagex append second two-images.wim 'Second image' 'Second description' --boot
 wimlib-imagex verify two-images.wim
 ```
+
+`extended.wim` was generated with wimlib-imagex 1.13.5. It includes a
+two-name hard link, a relative symbolic link, Unix metadata and a WIM
+integrity table.
+
+```sh
+mkdir unix-extended
+printf 'shared file content\n' > unix-extended/regular.txt
+ln unix-extended/regular.txt unix-extended/alias.txt
+ln -s regular.txt unix-extended/link.txt
+printf 'separate content\n' > unix-extended/replace.txt
+chmod 740 unix-extended/regular.txt
+TZ=UTC touch -t 202501020804 unix-extended/regular.txt
+wimlib-imagex capture unix-extended extended.wim 'Extended metadata' --compress=LZX --check --unix-data
+wimlib-imagex verify extended.wim
+```
