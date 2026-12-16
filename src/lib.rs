@@ -322,6 +322,21 @@ pub fn extract_with_options(
     extract_controlled(path, destination, options, &ExtractionControl::default())
 }
 
+/// Extract into a new destination with a cumulative limit on bytes written.
+/// Exceeding the limit discards the staged result.
+pub fn extract_with_output_limit(
+    path: &Path,
+    destination: &Path,
+    options: ArchiveReadOptions<'_>,
+    max_output_bytes: u64,
+) -> Result<ExtractionReport> {
+    let control = ExtractionControl::with_output_limit(max_output_bytes);
+    extract_controlled(path, destination, options, &control)
+}
+
+/// Maximum decoded bytes staged by one mobile extraction.
+pub const MOBILE_EXTRACTION_LIMIT: u64 = 512 * 1024 * 1024;
+
 pub(crate) fn extract_controlled(
     path: &Path,
     destination: &Path,
@@ -445,6 +460,7 @@ enum ExtractionState {
 pub(crate) struct ExtractionControl {
     state: Arc<Mutex<ExtractionState>>,
     progress: Option<Arc<Mutex<ExtractionProgress>>>,
+    remaining_bytes: Option<Arc<Mutex<u64>>>,
 }
 
 struct ExtractionProgress {
@@ -454,6 +470,13 @@ struct ExtractionProgress {
 }
 
 impl ExtractionControl {
+    fn with_output_limit(bytes: u64) -> Self {
+        Self {
+            remaining_bytes: Some(Arc::new(Mutex::new(bytes))),
+            ..Self::default()
+        }
+    }
+
     #[cfg(any(feature = "desktop", test))]
     pub(crate) fn with_progress(report: impl FnMut(u64) + Send + 'static) -> Self {
         Self {
@@ -483,7 +506,7 @@ impl ExtractionControl {
         }
     }
 
-    #[cfg(any(feature = "desktop", test))]
+    #[cfg(any(feature = "desktop", target_os = "ios", test))]
     pub(crate) fn cancel(&self) -> bool {
         let mut state = self.state.lock().unwrap();
         if *state != ExtractionState::Running {
@@ -525,7 +548,19 @@ struct ExtractionWriter {
 impl Write for ExtractionWriter {
     fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
         self.control.check_cancelled().map_err(io::Error::other)?;
-        let count = self.file.write(buffer)?;
+        let count = if let Some(remaining) = &self.control.remaining_bytes {
+            let mut remaining = remaining.lock().unwrap();
+            if buffer.len() as u64 > *remaining {
+                return Err(io::Error::other(
+                    "Extraction would exceed the output size limit",
+                ));
+            }
+            let count = self.file.write(buffer)?;
+            *remaining -= count as u64;
+            count
+        } else {
+            self.file.write(buffer)?
+        };
         self.control.advance(count);
         Ok(count)
     }
@@ -564,6 +599,7 @@ fn stage_extraction(
     let mut entries = 0;
     let mut seen = HashSet::new();
     let mut flat_names = HashSet::new();
+    let mut bounded_paths = control.remaining_bytes.as_ref().map(|_| HashSet::new());
     let mut open = |entry: &Entry| -> Result<Option<ExtractionWriter>> {
         control.check_cancelled()?;
         let relative = safe_path(&entry.name)?;
@@ -589,6 +625,22 @@ fn stage_extraction(
         } else {
             relative
         };
+        if let Some(paths) = &mut bounded_paths {
+            ensure!(
+                relative.components().count() <= 64,
+                "Extraction would exceed the output directory depth limit"
+            );
+            for ancestor in relative
+                .ancestors()
+                .filter(|path| !path.as_os_str().is_empty())
+            {
+                paths.insert(ancestor.to_owned());
+                ensure!(
+                    paths.len() <= 4096,
+                    "Extraction would exceed the output item limit"
+                );
+            }
+        }
         let output = open_staged_entry(staging.path(), &mut seen, entry, relative)?;
         entries += 1;
         Ok(output.map(|file| ExtractionWriter {
