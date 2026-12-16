@@ -1,6 +1,6 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
-use seven_rust::desktop::{ShellAction, launch};
+use cratezip::desktop::{ShellAction, launch};
 use std::path::PathBuf;
 
 fn main() {

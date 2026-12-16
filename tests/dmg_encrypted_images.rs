@@ -1,4 +1,4 @@
-use seven_rust::{EntryKind, Format, extract_with_report, inspect_with_password};
+use cratezip::{EntryKind, Format, extract_with_report, inspect_with_password};
 use std::fs;
 
 const PASSWORD: &[u8] = b"fixture-only-password";
@@ -67,7 +67,7 @@ fn cli_unlocks_apple_encrypted_apfs_using_stdin() {
     let image = tmp.path().join("locked.dmg");
     let destination = tmp.path().join("out");
     fs::write(&image, fixture).unwrap();
-    let executable = env!("CARGO_BIN_EXE_seven-rust");
+    let executable = env!("CARGO_BIN_EXE_cratezip");
     let list = Command::new(executable)
         .arg("list")
         .arg(&image)

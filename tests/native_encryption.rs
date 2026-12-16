@@ -1,4 +1,4 @@
-use seven_rust::{
+use cratezip::{
     CreateEncryption, create_with_encryption, extract_with_password, inspect,
     inspect_with_password, test, test_with_password,
 };

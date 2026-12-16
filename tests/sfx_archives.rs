@@ -1,6 +1,6 @@
 use std::fs;
 
-use seven_rust::{Format, create, extract, inspect, test};
+use cratezip::{Format, create, extract, inspect, test};
 
 fn pe_stub(pe32_plus: bool) -> Vec<u8> {
     let mut data = vec![0; 1024];

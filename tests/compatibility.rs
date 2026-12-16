@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::Instant;
 
-const CRATEZIP: &str = env!("CARGO_BIN_EXE_seven-rust");
+const CRATEZIP: &str = env!("CARGO_BIN_EXE_cratezip");
 const REFERENCE_VERSION: &str = "26.06";
 
 fn run(root: &Path, case: &str, program: &Path, args: &[&str], expected: i32) -> Output {
@@ -142,9 +142,9 @@ fn cratezip_read(root: &Path, case: &str, name: &str, destination: &str, expecte
 #[test]
 #[ignore = "explicit compatibility check requires the pinned upstream 7-Zip binary"]
 fn pinned_upstream_round_trips() {
-    let upstream = std::env::var_os("SEVEN_UPSTREAM_7ZZ")
+    let upstream = std::env::var_os("CRATEZIP_UPSTREAM_7ZZ")
         .map(PathBuf::from)
-        .expect("Set SEVEN_UPSTREAM_7ZZ to the path of the 7-Zip 26.06 binary");
+        .expect("Set CRATEZIP_UPSTREAM_7ZZ to the path of the 7-Zip 26.06 binary");
     let upstream = upstream.canonicalize().unwrap();
     let cratezip = Path::new(CRATEZIP);
     let temp = tempfile::tempdir().unwrap();

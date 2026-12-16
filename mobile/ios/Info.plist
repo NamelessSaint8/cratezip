@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>local.seven.prototype</string>
-<key>CFBundleExecutable</key><string>Seven</string>
+<key>CFBundleExecutable</key><string>CrateZip</string>
 <key>CFBundleName</key><string>CrateZip</string>
 <key>CFBundleDisplayName</key><string>CrateZip</string>
 <key>CFBundlePackageType</key><string>APPL</string>

@@ -11,8 +11,9 @@ targets:
         excludes: ["Info.plist"]
     settings:
       INFOPLIST_FILE: App/Info.plist
+      EXECUTABLE_NAME: CrateZip
       PRODUCT_BUNDLE_IDENTIFIER: local.seven.prototype
-      OTHER_LDFLAGS: "$(SRCROOT)/libseven_rust.a"
+      OTHER_LDFLAGS: "$(SRCROOT)/libcratezip.a"
   Phase6UITests:
     type: bundle.ui-testing
     platform: iOS

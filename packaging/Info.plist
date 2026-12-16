@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDisplayName</key><string>CrateZip</string>
-    <key>CFBundleExecutable</key><string>seven-rust</string>
+    <key>CFBundleExecutable</key><string>cratezip</string>
     <key>CFBundleIdentifier</key><string>local.seven.rust</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>CrateZip</string>

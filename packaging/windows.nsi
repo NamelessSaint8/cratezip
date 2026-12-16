@@ -4,6 +4,8 @@ Unicode true
 !define PRODUCT_ID "Software\Microsoft\Windows\CurrentVersion\Uninstall\SevenArchive"
 !define SHELL_ROOT "Software\Classes\*\shell"
 !define ARCHIVE_FILTER 'System.FileExtension:=".zip" OR System.FileExtension:=".7z" OR System.FileExtension:=".tar" OR System.FileExtension:=".gz" OR System.FileExtension:=".tgz" OR System.FileExtension:=".rar" OR System.FileName:~"*.zip.???*" OR System.FileName:~"*.7z.???*"'
+!define MUI_ICON "${__FILEDIR__}\CrateZip.ico"
+!define MUI_UNICON "${__FILEDIR__}\CrateZip.ico"
 
 Name "CrateZip"
 OutFile "${INSTALLER_OUT}"
@@ -22,32 +24,40 @@ ShowUninstDetails show
 Section "CrateZip" AppSection
     SetShellVarContext current
     SetOutPath "$INSTDIR"
-    File "${BIN_DIR}\seven-rust.exe"
-    File "${BIN_DIR}\seven-gui.exe"
-    WriteUninstaller "$INSTDIR\Uninstall.exe"
-    CreateShortcut "$SMPROGRAMS\CrateZip.lnk" "$INSTDIR\seven-gui.exe"
-    ReadRegStr $0 HKCU "${PRODUCT_ID}" "DisplayName"
-    StrCmp $0 "Seven" 0 +4
     ReadRegStr $0 HKCU "${PRODUCT_ID}" "InstallLocation"
-    StrCmp $0 "$INSTDIR" 0 +2
-    Delete "$SMPROGRAMS\Seven.lnk"
+    ReadRegStr $1 HKCU "${PRODUCT_ID}" "DisplayName"
+    File "${BIN_DIR}\cratezip.exe"
+    File "${BIN_DIR}\cratezip-gui.exe"
+    WriteUninstaller "$INSTDIR\CrateZip-uninstall.exe"
+    CreateShortcut "$SMPROGRAMS\CrateZip.lnk" "$INSTDIR\cratezip-gui.exe"
 
     WriteRegStr HKCU "${PRODUCT_ID}" "DisplayName" "CrateZip"
-    WriteRegStr HKCU "${PRODUCT_ID}" "DisplayVersion" "${SEVEN_VERSION}"
+    WriteRegStr HKCU "${PRODUCT_ID}" "DisplayVersion" "${CRATEZIP_VERSION}"
+    WriteRegStr HKCU "${PRODUCT_ID}" "DisplayIcon" "$INSTDIR\cratezip-gui.exe,0"
     WriteRegStr HKCU "${PRODUCT_ID}" "InstallLocation" "$INSTDIR"
-    WriteRegStr HKCU "${PRODUCT_ID}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+    WriteRegStr HKCU "${PRODUCT_ID}" "UninstallString" '"$INSTDIR\CrateZip-uninstall.exe"'
     WriteRegDWORD HKCU "${PRODUCT_ID}" "NoModify" 1
     WriteRegDWORD HKCU "${PRODUCT_ID}" "NoRepair" 1
 
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.OpenArchive" "MUIVerb" "Open Archive in CrateZip"
+    WriteRegStr HKCU "${SHELL_ROOT}\Seven.OpenArchive" "Icon" "$INSTDIR\cratezip-gui.exe,0"
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.OpenArchive" "MultiSelectModel" "Single"
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.OpenArchive" "AppliesTo" '${ARCHIVE_FILTER}'
-    WriteRegStr HKCU "${SHELL_ROOT}\Seven.OpenArchive\command" "" '"$INSTDIR\seven-gui.exe" open "%1"'
+    WriteRegStr HKCU "${SHELL_ROOT}\Seven.OpenArchive\command" "" '"$INSTDIR\cratezip-gui.exe" open "%1"'
 
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere" "MUIVerb" "Extract Here with CrateZip"
+    WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere" "Icon" "$INSTDIR\cratezip-gui.exe,0"
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere" "MultiSelectModel" "Single"
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere" "AppliesTo" '${ARCHIVE_FILTER}'
-    WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere\command" "" '"$INSTDIR\seven-gui.exe" extract-here "%1"'
+    WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere\command" "" '"$INSTDIR\cratezip-gui.exe" extract-here "%1"'
+
+    StrCmp $0 "$INSTDIR" 0 refresh_shell
+    StrCmp $1 "Seven" 0 +2
+    Delete "$SMPROGRAMS\Seven.lnk"
+    Delete "$INSTDIR\seven-rust.exe"
+    Delete "$INSTDIR\seven-gui.exe"
+    Delete "$INSTDIR\Uninstall.exe"
+    refresh_shell:
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
@@ -57,9 +67,9 @@ Section "Uninstall"
     DeleteRegKey HKCU "${SHELL_ROOT}\Seven.OpenArchive"
     DeleteRegKey HKCU "${PRODUCT_ID}"
     Delete "$SMPROGRAMS\CrateZip.lnk"
-    Delete "$INSTDIR\seven-rust.exe"
-    Delete "$INSTDIR\seven-gui.exe"
-    Delete "$INSTDIR\Uninstall.exe"
+    Delete "$INSTDIR\cratezip.exe"
+    Delete "$INSTDIR\cratezip-gui.exe"
+    Delete "$INSTDIR\CrateZip-uninstall.exe"
     RMDir "$INSTDIR"
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd

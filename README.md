@@ -24,8 +24,8 @@ The installer adds CrateZip file-manager actions for opening and extracting arch
 | Platform | Portable | Installer and context menu |
 | --- | --- | --- |
 | macOS | Unzip and open `CrateZip.app` | Install the `.pkg` for your user in `~/Applications` or for all users in `/Applications`. Right-click in Finder and look under **Services**. If the services are missing after installation, run `/System/Library/CoreServices/pbs` to refresh the list, then check **Keyboard → Keyboard Shortcuts → Services** in System Settings. |
-| Windows | Unzip and open `seven-gui.exe` | Run the setup executable. On Windows 11, Explorer may show the actions under **Show more options**. The installer and uninstaller operate for the current user. |
-| Linux | Unpack and run `bin/seven-gui` | Unpack the installer and run `./install.py` with Python 3. Look for **CrateZip** in Dolphin and **Scripts** in Nautilus. The native picker uses the desktop’s XDG portal backend. The installer prints the uninstall command. |
+| Windows | Unzip and open `cratezip-gui.exe` | Run the setup executable. On Windows 11, Explorer may show the actions under **Show more options**. The installer and uninstaller operate for the current user. |
+| Linux | Unpack and run `bin/cratezip-gui` | Unpack the installer and run `./install.py` with Python 3. Look for **CrateZip** in Dolphin and **Scripts** in Nautilus. The native picker uses the desktop’s XDG portal backend. The installer prints the uninstall command. |
 
 Build packages on each target OS. The [test workflow](.github/workflows/tests.yml) is separate from local package builds. The package workflow is manual while public binary-distribution notices and native acceptance are being finished.
 
@@ -107,6 +107,8 @@ special files. The 7z decoder limits header/codec memory.
 
 ## Command line
 
+Use `cratezip` on macOS and Linux or `cratezip.exe` on Windows. Update scripts that call the earlier preview executable to use the new name.
+
 `extract-here` and `extract` run inside the terminal and work without a desktop session. Use `open` to browse an archive in CrateZip’s desktop window.
 
 ```sh
@@ -135,11 +137,11 @@ Generate a synthetic corpus in a new directory with Python 3 and the 7-Zip CLI. 
 ```sh
 python3 scripts/generate-cutover-fixture.py /tmp/cratezip-corpus --seven-zip 7zz
 CRATEZIP_CUTOVER_FIXTURES=/tmp/cratezip-corpus \
-CRATEZIP_CUTOVER_CLI=/absolute/path/to/seven-rust \
+CRATEZIP_CUTOVER_CLI=/absolute/path/to/cratezip \
 cargo test --locked --test desktop_cutover installed_archive_replay -- --ignored --exact --nocapture
 ```
 
-You can copy the corpus to another machine and rerun the test against its release executable. On Windows, set the two environment variables in PowerShell with `$env:` and point `CRATEZIP_CUTOVER_CLI` at `seven-rust.exe`. Use `--mib` to size the protected split fixture, which defaults to 256 MiB. The replay needs no reference tools on the test machine.
+You can copy the corpus to another machine and rerun the test against its release executable. On Windows, set the two environment variables in PowerShell with `$env:` and point `CRATEZIP_CUTOVER_CLI` at `cratezip.exe`. Use `--mib` to size the protected split fixture, which defaults to 256 MiB. The replay needs no reference tools on the test machine.
 
 ## Post-quantum encryption
 
@@ -155,9 +157,9 @@ In the desktop app, select **Post-quantum** in the sidebar:
 The same operations are available in the CLI:
 
 ```sh
-recipient=$(seven-rust pq-keygen "/private/path/cratezip-identity.txt")
-seven-rust pq-seal "archive.7z" "$recipient" "archive.7z.age"
-seven-rust pq-open "archive.7z.age" "/private/path/cratezip-identity.txt" "restored.7z"
+recipient=$(cratezip pq-keygen "/private/path/cratezip-identity.txt")
+cratezip pq-seal "archive.7z" "$recipient" "archive.7z.age"
+cratezip pq-open "archive.7z.age" "/private/path/cratezip-identity.txt" "restored.7z"
 ```
 
 Keep the identity in a private directory and back it up separately. It is an unencrypted private key file, not a password, and CrateZip does not display its contents. Share only the public recipient. Seal and open stream data and publish a new destination only on success. Key storage integration and direct multi-volume envelopes are not implemented. A set of numbered parts can be encrypted as separate age files or packaged into one archive before sealing. Use ordinary ZIP/7z when recipients require direct 7-Zip compatibility. This feature does not assert FIPS validation.

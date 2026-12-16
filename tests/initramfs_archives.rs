@@ -1,4 +1,4 @@
-use seven_rust::{EntryKind, Format, extract_with_report, inspect, test};
+use cratezip::{EntryKind, Format, extract_with_report, inspect, test};
 use std::{fs, io::Write};
 
 fn cpio_member(name: &str, bytes: &[u8], mode: u32, crc: bool, output: &mut Vec<u8>) {

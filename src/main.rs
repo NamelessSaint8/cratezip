@@ -1,35 +1,35 @@
 use anyhow::{Result, bail};
-use seven_rust::{ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, EntryKind, Selection};
+use cratezip::{ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, EntryKind, Selection};
 use std::io::{self, BufRead, IsTerminal, Read};
 use std::path::PathBuf;
 
 #[cfg(feature = "desktop")]
-use seven_rust::desktop::{self, ShellAction};
+use cratezip::desktop::{self, ShellAction};
 
 const HELP: &str = "CrateZip
-  seven-rust                             Open the desktop app
-  seven-rust open <archive>              Browse an archive in the desktop app
-  seven-rust extract-here <archive>      Extract to a new sibling folder
-  seven-rust list <archive>
-  seven-rust manifest <archive>          List member hashes and available metadata
-  seven-rust test <archive>
-  seven-rust extract <archive> [new-folder]
-  seven-rust add <archive> <file-or-folder>...
-  seven-rust update <archive> <member> <file>
-  seven-rust delete [--recursive] <archive> <member>
-  seven-rust rename <archive> <member> <new-member>
+  cratezip                             Open the desktop app
+  cratezip open <archive>              Browse an archive in the desktop app
+  cratezip extract-here <archive>      Extract to a new sibling folder
+  cratezip list <archive>
+  cratezip manifest <archive>          List member hashes and available metadata
+  cratezip test <archive>
+  cratezip extract <archive> [new-folder]
+  cratezip add <archive> <file-or-folder>...
+  cratezip update <archive> <member> <file>
+  cratezip delete [--recursive] <archive> <member>
+  cratezip rename <archive> <member> <new-member>
   Editing supports ordinary single-file, unencrypted ZIP and 7z archives.
   list, manifest and extraction accept --member PATH, --include 'GLOB' and --exclude 'GLOB'
   before the archive path. Use ** for recursive matches. Extraction also accepts --flat.
   Extract here uses a numbered sibling when the usual destination exists.
-  seven-rust create [--password-stdin [--encrypt-names]] <new-archive> <file-or-folder>...
-  seven-rust create-split [--password-stdin [--encrypt-names]] <new-volume-folder> <name.7z|name.zip> <bytes-per-volume> <file-or-folder>...
+  cratezip create [--password-stdin [--encrypt-names]] <new-archive> <file-or-folder>...
+  cratezip create-split [--password-stdin [--encrypt-names]] <new-volume-folder> <name.7z|name.zip> <bytes-per-volume> <file-or-folder>...
   Creation accepts --level N and --solid on|off before the destination.
   Output: .7z, .zip, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, .tar.zst.
   Standalone .gz, .bz2, .xz, .lz and .zst accept one file.
-  seven-rust pq-keygen <new-identity-file>
-  seven-rust pq-seal <archive> <age-pq-recipient> <new-output.age>
-  seven-rust pq-open <input.age> <identity-file> <new-output-archive>
+  cratezip pq-keygen <new-identity-file>
+  cratezip pq-seal <archive> <age-pq-recipient> <new-output.age>
+  cratezip pq-open <input.age> <identity-file> <new-output-archive>
   For protected ZIP, 7z, RAR or DMG: add --password-stdin before the archive path on
   list, manifest, test, extract or extract-here; provide the password on one line through a pipe.
   For Apple disk images: add --volume N (one-based) after any --password-stdin.
@@ -169,17 +169,17 @@ fn run() -> Result<()> {
         return Ok(());
     }
     match (command, remaining.as_slice()) {
-        ("pq-keygen", []) => println!("{}", seven_rust::pq::keygen(&path)?),
+        ("pq-keygen", []) => println!("{}", cratezip::pq::keygen(&path)?),
         ("pq-seal", [recipient, output]) => {
             let recipient = recipient
                 .to_str()
                 .ok_or_else(|| anyhow::anyhow!("Expected a text age recipient"))?;
-            seven_rust::pq::seal(&path, output, recipient)?;
+            cratezip::pq::seal(&path, output, recipient)?;
         }
-        ("pq-open", [identity, output]) => seven_rust::pq::open(&path, output, identity)?,
+        ("pq-open", [identity, output]) => cratezip::pq::open(&path, output, identity)?,
 
         ("list", []) => {
-            let info = seven_rust::inspect_selected(&path, read_options, &selection)?;
+            let info = cratezip::inspect_selected(&path, read_options, &selection)?;
             if info.apple_volumes.is_empty() {
                 print!("{} · {} volume(s)", info.format, info.volumes);
             } else {
@@ -212,7 +212,7 @@ fn run() -> Result<()> {
             }
         }
         ("manifest", []) => {
-            for row in seven_rust::manifest(&path, read_options, &selection)? {
+            for row in cratezip::manifest(&path, read_options, &selection)? {
                 let kind = match row.kind {
                     EntryKind::File => "file",
                     EntryKind::Directory => "directory",
@@ -236,25 +236,25 @@ fn run() -> Result<()> {
         }
         ("test", []) => println!(
             "Verified {} entries",
-            seven_rust::test_with_options(&path, read_options)?
+            cratezip::test_with_options(&path, read_options)?
         ),
         #[cfg(target_os = "android")]
         ("mobile-extract", [destination]) => {
-            let report = seven_rust::extract_with_output_limit(
+            let report = cratezip::extract_with_output_limit(
                 &path,
                 destination,
                 read_options,
-                seven_rust::MOBILE_EXTRACTION_LIMIT,
+                cratezip::MOBILE_EXTRACTION_LIMIT,
             )?;
             println!("Extracted {report} to {}", destination.display());
         }
         ("extract" | "extract-here", []) => {
             let (destination, count) =
-                seven_rust::extract_selected(&path, None, read_options, &selection, flat)?;
+                cratezip::extract_selected(&path, None, read_options, &selection, flat)?;
             println!("Extracted {count} to {}", destination.display());
         }
         ("extract", [destination]) => {
-            let (_, count) = seven_rust::extract_selected(
+            let (_, count) = cratezip::extract_selected(
                 &path,
                 Some(destination),
                 read_options,
@@ -264,11 +264,11 @@ fn run() -> Result<()> {
             println!("Extracted {count} to {}", destination.display());
         }
         ("add", [_, ..]) => {
-            seven_rust::edit_archive(&path, ArchiveEdit::Add(&remaining))?;
+            cratezip::edit_archive(&path, ArchiveEdit::Add(&remaining))?;
             println!("Edited {}", path.display());
         }
         ("update", [member, input]) => {
-            seven_rust::edit_archive(
+            cratezip::edit_archive(
                 &path,
                 ArchiveEdit::Update {
                     member: member_name(member)?,
@@ -278,7 +278,7 @@ fn run() -> Result<()> {
             println!("Edited {}", path.display());
         }
         ("delete", [member]) => {
-            seven_rust::edit_archive(
+            cratezip::edit_archive(
                 &path,
                 ArchiveEdit::Delete {
                     member: member_name(member)?,
@@ -288,7 +288,7 @@ fn run() -> Result<()> {
             println!("Edited {}", path.display());
         }
         ("rename", [from, to]) => {
-            seven_rust::edit_archive(
+            cratezip::edit_archive(
                 &path,
                 ArchiveEdit::Rename {
                     from: member_name(from)?,
@@ -298,8 +298,8 @@ fn run() -> Result<()> {
             println!("Edited {}", path.display());
         }
         ("create-split", [name, bytes, sources @ ..]) if !sources.is_empty() => {
-            let encryption = password.map_or(seven_rust::CreateEncryption::None, |password| {
-                seven_rust::CreateEncryption::Password {
+            let encryption = password.map_or(cratezip::CreateEncryption::None, |password| {
+                cratezip::CreateEncryption::Password {
                     password,
                     hide_names: encrypt_names,
                 }
@@ -311,7 +311,7 @@ fn run() -> Result<()> {
                 .to_str()
                 .ok_or_else(|| anyhow::anyhow!("Use a numeric volume size in bytes"))?
                 .parse()?;
-            let (items, count) = seven_rust::create_numbered_with_options(
+            let (items, count) = cratezip::create_numbered_with_options(
                 sources,
                 &path,
                 name,
@@ -325,14 +325,14 @@ fn run() -> Result<()> {
             );
         }
         ("create", [_, ..]) => {
-            let encryption = password.map_or(seven_rust::CreateEncryption::None, |password| {
-                seven_rust::CreateEncryption::Password {
+            let encryption = password.map_or(cratezip::CreateEncryption::None, |password| {
+                cratezip::CreateEncryption::Password {
                     password,
                     hide_names: encrypt_names,
                 }
             });
             let count =
-                seven_rust::create_with_options(&remaining, &path, encryption, write_options)?;
+                cratezip::create_with_options(&remaining, &path, encryption, write_options)?;
             println!("Archived {count} entries in {}", path.display());
         }
         _ => bail!("{HELP}"),

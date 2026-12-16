@@ -1,4 +1,4 @@
-use seven_rust::{Format, create, extract, extract_here, inspect, test};
+use cratezip::{Format, create, extract, extract_here, inspect, test};
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -174,7 +174,7 @@ fn empty_tar_and_explicit_unsupported_entries() {
     builder.into_inner().unwrap();
     assert_eq!(
         inspect(&link).unwrap().entries[0].kind,
-        seven_rust::EntryKind::Special
+        cratezip::EntryKind::Special
     );
     let out = dir.path().join("link-out");
     assert!(extract(&link, &out).is_err());
@@ -198,7 +198,7 @@ fn cli_create_list_test_extract_for_tar_gzip() {
 }
 
 fn run_cli(root: &Path, args: &[&str]) -> String {
-    let result = Command::new(env!("CARGO_BIN_EXE_seven-rust"))
+    let result = Command::new(env!("CARGO_BIN_EXE_cratezip"))
         .args(args)
         .current_dir(root)
         .output()

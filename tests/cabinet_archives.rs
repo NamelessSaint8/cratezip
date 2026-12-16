@@ -1,4 +1,4 @@
-use seven_rust::{Format, extract, inspect, test};
+use cratezip::{Format, extract, inspect, test};
 use std::{
     fs,
     io::{Cursor, Write},

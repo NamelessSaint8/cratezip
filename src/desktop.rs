@@ -54,6 +54,11 @@ pub fn launch(initial_action: Option<ShellAction>) {
             "<style>{}</style>",
             include_str!("../assets/style.css")
         ));
+    #[cfg(target_os = "linux")]
+    let config = config.with_icon(
+        dioxus::desktop::icon_from_memory(include_bytes!("../packaging/CrateZip.png"))
+            .expect("Decode the bundled CrateZip window icon"),
+    );
     #[cfg(target_os = "macos")]
     let config = config.with_on_window(move |window, _| {
         mac_services::register(sender.clone(), window);

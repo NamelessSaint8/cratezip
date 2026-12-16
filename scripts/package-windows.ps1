@@ -14,7 +14,7 @@ try {
     $build = (Resolve-Path (Join-Path $targetDir "$Target/release")).Path
     $base = Join-Path $dist.FullName "CrateZip-$version-Windows-$arch"
     $docs = Join-Path $root "README.md"
-    Compress-Archive -LiteralPath (Join-Path $build "seven-rust.exe"), (Join-Path $build "seven-gui.exe"), $docs `
+    Compress-Archive -LiteralPath (Join-Path $build "cratezip.exe"), (Join-Path $build "cratezip-gui.exe"), $docs `
         -DestinationPath "$base-portable.zip" -Force
 
     $compiler = Get-Command makensis -ErrorAction SilentlyContinue
@@ -23,7 +23,7 @@ try {
     } else {
         $compiler = Join-Path "${env:ProgramFiles(x86)}" "NSIS/makensis.exe"
     }
-    & $compiler "/DBIN_DIR=$build" "/DINSTALLER_OUT=$base-setup.exe" "/DSEVEN_VERSION=$version" "packaging/windows.nsi"
+    & $compiler "/DBIN_DIR=$build" "/DINSTALLER_OUT=$base-setup.exe" "/DCRATEZIP_VERSION=$version" "packaging/windows.nsi"
     if ($LASTEXITCODE -ne 0) { throw "NSIS failed with exit code $LASTEXITCODE" }
 } finally {
     Pop-Location

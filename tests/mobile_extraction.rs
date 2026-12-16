@@ -1,4 +1,4 @@
-use seven_rust::{create, extract_with_output_limit};
+use cratezip::{create, extract_with_output_limit};
 
 #[test]
 fn output_limit_is_shared_across_members_and_failure_leaves_no_staging() {

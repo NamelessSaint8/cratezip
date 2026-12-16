@@ -1,5 +1,5 @@
 [package]
-name = "seven-rust"
+name = "cratezip"
 version = "0.3.9"
 edition = "2024"
 rust-version = "1.95"
@@ -7,11 +7,11 @@ description = "CrateZip archive engine and desktop file manager"
 license = "MIT"
 repository = "https://github.com/NamelessSaint8/cratezip"
 readme = "README.md"
-default-run = "seven-rust"
+default-run = "cratezip"
 
 [[bin]]
-name = "seven-gui"
-path = "src/bin/seven-gui.rs"
+name = "cratezip-gui"
+path = "src/bin/cratezip-gui.rs"
 required-features = ["desktop"]
 
 [features]
@@ -20,6 +20,9 @@ desktop = [
     "dep:dioxus", "dep:rfd", "dep:futures-channel", "dep:futures-util",
     "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation",
 ]
+
+[build-dependencies]
+embed-resource = "3.0"
 
 [dependencies]
 age = { version = "=0.13.0", default-features = false }

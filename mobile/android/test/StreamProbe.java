@@ -101,7 +101,7 @@ public final class StreamProbe extends Instrumentation {
 
     private String run(int expected, String... arguments) throws Exception {
         String[] command = new String[arguments.length + 1];
-        command[0] = getTargetContext().getApplicationInfo().nativeLibraryDir + "/libseven_cli.so";
+        command[0] = getTargetContext().getApplicationInfo().nativeLibraryDir + "/libcratezip_cli.so";
         System.arraycopy(arguments, 0, command, 1, arguments.length);
         Process child = new ProcessBuilder(command).redirectErrorStream(true).start();
         ByteArrayOutputStream receipt = new ByteArrayOutputStream();

@@ -1,4 +1,4 @@
-use seven_rust::{EntryKind, extract_with_report, inspect, test};
+use cratezip::{EntryKind, extract_with_report, inspect, test};
 use std::{fs, io::Cursor, path::Path};
 
 const HFS: &[u8] = include_bytes!("fixtures/apple_sparse/apple-fixtures.zip");

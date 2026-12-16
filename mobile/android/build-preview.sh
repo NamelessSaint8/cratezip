@@ -22,16 +22,16 @@ export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$toolchain/aarch64-linux-andro
 # Static liblzma and Zstandard use cc-rs, independently of Rust's linker.
 export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
 export AR_aarch64_linux_android="$toolchain/llvm-ar"
-cargo build --locked --release --no-default-features --target aarch64-linux-android --bin seven-rust
-install -m 755 "$targetdir/aarch64-linux-android/release/seven-rust" "$stage/lib/arm64-v8a/libseven_cli.so"
+cargo build --locked --release --no-default-features --target aarch64-linux-android --bin cratezip
+install -m 755 "$targetdir/aarch64-linux-android/release/cratezip" "$stage/lib/arm64-v8a/libcratezip_cli.so"
 javac --release 8 -cp "$platform" -d "$stage/classes" mobile/android/MainActivity.java mobile/android/MobileStreams.java
 "$tools/d8" --min-api 26 --lib "$platform" --output "$stage/dex" "$stage"/classes/dev/seven/prototype/*.class
 "$tools/aapt2" link --manifest mobile/android/AndroidManifest.xml -I "$platform" -o "$stage/raw.apk"
 cp "$stage/dex/classes.dex" "$stage/classes.dex"
-(cd "$stage" && zip -0q raw.apk classes.dex lib/arm64-v8a/libseven_cli.so)
+(cd "$stage" && zip -0q raw.apk classes.dex lib/arm64-v8a/libcratezip_cli.so)
 "$tools/zipalign" -P 16 -f 4 "$stage/raw.apk" "$stage/aligned.apk"
 # A one-use key for the experimental APK, never stored in the checkout.
-keytool -genkeypair -alias seven-preview -keyalg RSA -keysize 2048 -validity 365 -keystore "$stage/preview.p12" -storetype PKCS12 -storepass preview-only -dname "CN=CrateZip local debug preview" >/dev/null 2>&1
+keytool -genkeypair -alias cratezip-preview -keyalg RSA -keysize 2048 -validity 365 -keystore "$stage/preview.p12" -storetype PKCS12 -storepass preview-only -dname "CN=CrateZip local debug preview" >/dev/null 2>&1
 "$tools/apksigner" sign --ks "$stage/preview.p12" --ks-pass pass:preview-only --out "$stage/signed.apk" "$stage/aligned.apk"
 "$tools/apksigner" verify --verbose "$stage/signed.apk"
 mv "$stage/signed.apk" "$output"

@@ -57,17 +57,17 @@ fn rpm_payload_is_read_only_and_verified_before_publish() {
     let bz = bz.finish().unwrap();
     for (n, contents) in [payload, gzip, zstandard, xz, bz].iter().enumerate() {
         fs::write(&file, package(contents)).unwrap();
-        let info = seven_rust::inspect(&file).unwrap();
-        assert_eq!(info.format, seven_rust::Format::Rpm);
+        let info = cratezip::inspect(&file).unwrap();
+        assert_eq!(info.format, cratezip::Format::Rpm);
         assert_eq!(info.entries[0].name, "example.txt");
-        assert_eq!(seven_rust::test(&file).unwrap(), 1);
+        assert_eq!(cratezip::test(&file).unwrap(), 1);
         let out = root.join(n.to_string());
-        seven_rust::extract(&file, &out).unwrap();
+        cratezip::extract(&file, &out).unwrap();
         assert_eq!(fs::read(out.join("example.txt")).unwrap(), benign);
 
         fs::write(&file, package(&contents[..contents.len() - 8])).unwrap();
         let refused = root.join(format!("refused-{n}"));
-        assert!(seven_rust::extract(&file, &refused).is_err());
+        assert!(cratezip::extract(&file, &refused).is_err());
         assert!(!refused.exists());
     }
 }
@@ -83,11 +83,11 @@ fn opens_an_independent_rpmbuild_package() {
         include_bytes!("rpm_fixtures/cratezip-fixture-1.0-1.noarch.rpm"),
     )
     .unwrap();
-    let info = seven_rust::inspect(&archive).unwrap();
-    assert_eq!(info.format, seven_rust::Format::Rpm);
-    assert_eq!(seven_rust::test(&archive).unwrap(), 1);
+    let info = cratezip::inspect(&archive).unwrap();
+    assert_eq!(info.format, cratezip::Format::Rpm);
+    assert_eq!(cratezip::test(&archive).unwrap(), 1);
     let out = dir.path().join("extracted");
-    seven_rust::extract(&archive, &out).unwrap();
+    cratezip::extract(&archive, &out).unwrap();
     assert_eq!(
         fs::read(out.join("usr/share/cratezip-fixture/hello.txt")).unwrap(),
         b"Independent RPM fixture\n",

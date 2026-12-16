@@ -11,11 +11,10 @@ export IPHONEOS_DEPLOYMENT_TARGET=18.0
 cargo rustc --locked --release --no-default-features --lib --target aarch64-apple-ios-sim --crate-type staticlib
 
 mkdir "$lab/App" "$lab/Tests"
-cp mobile/ios/{SevenApp.swift,ArchiveWorkflow.swift,Info.plist} "$lab/App/"
+cp mobile/ios/{CrateZipApp.swift,ArchiveWorkflow.swift,Info.plist} "$lab/App/"
 cp mobile/ios/test/PickerTests.swift "$lab/Tests/"
 cp mobile/ios/test/project.yml "$lab/"
-cp "$CARGO_TARGET_DIR/aarch64-apple-ios-sim/release/libseven_rust.a" "$lab/"
-/usr/libexec/PlistBuddy -c 'Set :CFBundleExecutable $(EXECUTABLE_NAME)' "$lab/App/Info.plist"
+cp "$CARGO_TARGET_DIR/aarch64-apple-ios-sim/release/libcratezip.a" "$lab/"
 python3 scripts/generate-mobile-fixture.py "$lab/fixture"
 
 cd "$lab"

@@ -50,16 +50,16 @@ pub fn reference_tool() -> PathBuf {
 }
 
 pub fn cli(root: &Path, args: &[&str], password: Option<&str>) -> Output {
-    let bin = env::var_os("CRATEZIP_PHASE2_CLI")
-        .unwrap_or_else(|| env!("CARGO_BIN_EXE_seven-rust").into());
+    let bin =
+        env::var_os("CRATEZIP_PHASE2_CLI").unwrap_or_else(|| env!("CARGO_BIN_EXE_cratezip").into());
     run(Path::new(&bin), root, args, password)
 }
 
 pub fn cli_identity() {
-    let bin = env::var_os("CRATEZIP_PHASE2_CLI")
-        .unwrap_or_else(|| env!("CARGO_BIN_EXE_seven-rust").into());
+    let bin =
+        env::var_os("CRATEZIP_PHASE2_CLI").unwrap_or_else(|| env!("CARGO_BIN_EXE_cratezip").into());
     println!(
-        "cratezip_version={} seven_rust_sha256={} desktop_feature={}",
+        "cratezip_version={} cratezip_sha256={} desktop_feature={}",
         env!("CARGO_PKG_VERSION"),
         file_hash(Path::new(&bin)),
         cfg!(feature = "desktop"),

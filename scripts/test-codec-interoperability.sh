@@ -3,8 +3,8 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 cd "$repo"
-cargo build --locked --no-default-features --bin seven-rust
-app="${CARGO_TARGET_DIR:-target}/debug/seven-rust"
+cargo build --locked --no-default-features --bin cratezip
+app="${CARGO_TARGET_DIR:-target}/debug/cratezip"
 case "$app" in /*) ;; *) app="$repo/$app";; esac
 for tool in tar gzip bzip2 xz zstd 7zz; do command -v "$tool" >/dev/null; done
 work=$(mktemp -d)

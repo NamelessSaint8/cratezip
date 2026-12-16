@@ -1,4 +1,4 @@
-use seven_rust::{CreateEncryption, create_numbered, extract_with_password, inspect};
+use cratezip::{CreateEncryption, create_numbered, extract_with_password, inspect};
 use std::{fs, process::Command};
 
 #[test]
@@ -60,7 +60,7 @@ fn cli_accepts_a_private_password_for_numbered_writes() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     fs::write(root.join("source.txt"), b"private fixture").unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_seven-rust"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cratezip"))
         .current_dir(root)
         .args([
             "create-split",
@@ -91,7 +91,7 @@ fn cli_accepts_a_private_password_for_numbered_writes() {
     let first = root.join("parts/output.7z.001");
     assert!(inspect(&first).unwrap().entries.is_empty());
     assert_eq!(
-        seven_rust::test_with_password(&first, Some(b"fixture password")).unwrap(),
+        cratezip::test_with_password(&first, Some(b"fixture password")).unwrap(),
         1
     );
 }

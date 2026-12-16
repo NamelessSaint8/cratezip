@@ -8,10 +8,11 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
 name="CrateZip-$version-Linux-$(uname -m)"
 mkdir -p "$stage/$name/bin" dist
-install -m 755 "${CARGO_TARGET_DIR:-target}/release/seven-gui" "$stage/$name/bin/seven-gui"
-install -m 755 "${CARGO_TARGET_DIR:-target}/release/seven-rust" "$stage/$name/bin/seven-rust"
+install -m 755 "${CARGO_TARGET_DIR:-target}/release/cratezip-gui" "$stage/$name/bin/cratezip-gui"
+install -m 755 "${CARGO_TARGET_DIR:-target}/release/cratezip" "$stage/$name/bin/cratezip"
 install -m 644 README.md "$stage/$name/README.md"
 tar -czf "dist/$name-portable.tar.gz" -C "$stage" "$name"
 
 install -m 755 packaging/install-linux.py "$stage/$name/install.py"
+install -m 644 packaging/CrateZip.png "$stage/$name/CrateZip.png"
 tar -czf "dist/$name-installer.tar.gz" -C "$stage" "$name"

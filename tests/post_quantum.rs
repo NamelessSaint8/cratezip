@@ -5,7 +5,7 @@ fn pq_cli_round_trip_and_failure_without_output() {
     let dir = tempfile::tempdir().unwrap();
     let path = |name: &str| dir.path().join(name);
     let run = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_seven-rust"))
+        Command::new(env!("CARGO_BIN_EXE_cratezip"))
             .current_dir(dir.path())
             .args(args)
             .output()
@@ -44,7 +44,7 @@ fn pq_cli_round_trip_and_failure_without_output() {
         })
         .collect::<Vec<_>>();
     fs::write(path("source.txt"), &payload).unwrap();
-    seven_rust::create(&[path("source.txt")], &path("input.zip")).unwrap();
+    cratezip::create(&[path("source.txt")], &path("input.zip")).unwrap();
     assert!(
         run(&["pq-seal", "input.zip", public.trim(), "sealed.age"])
             .status
@@ -66,7 +66,7 @@ fn pq_cli_round_trip_and_failure_without_output() {
         fs::read(path("input.zip")).unwrap(),
         fs::read(path("output.zip")).unwrap()
     );
-    assert_eq!(seven_rust::test(&path("output.zip")).unwrap(), 1);
+    assert_eq!(cratezip::test(&path("output.zip")).unwrap(), 1);
     assert!(run(&["pq-keygen", "wrong.txt"]).status.success());
     assert!(
         !run(&["pq-open", "sealed.age", "wrong.txt", "wrong.zip"])
@@ -102,7 +102,7 @@ fn pq_cli_round_trip_and_failure_without_output() {
 
 #[test]
 fn pq_rejects_invalid_credentials_and_unsupported_recipients() {
-    use seven_rust::pq;
+    use cratezip::pq;
 
     let dir = tempfile::tempdir().unwrap();
     let path = |name: &str| dir.path().join(name);
@@ -135,7 +135,7 @@ fn pq_rejects_invalid_credentials_and_unsupported_recipients() {
 
 #[test]
 fn pq_concurrent_seal_publishes_only_one_result() {
-    use seven_rust::pq;
+    use cratezip::pq;
     use std::sync::Barrier;
 
     let dir = tempfile::tempdir().unwrap();

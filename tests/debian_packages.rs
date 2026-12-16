@@ -1,4 +1,4 @@
-use seven_rust::{Format, extract, inspect, test};
+use cratezip::{Format, extract, inspect, test};
 use std::{fs, io::Write};
 
 fn tar_payload(path: &str, contents: &[u8]) -> Vec<u8> {

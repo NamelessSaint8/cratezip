@@ -267,7 +267,7 @@ public class MainActivity extends Activity {
     private String run(Job job, List<String> arguments) throws Exception {
         job.check();
         List<String> command = new ArrayList<>();
-        command.add(getApplicationInfo().nativeLibraryDir + "/libseven_cli.so");
+        command.add(getApplicationInfo().nativeLibraryDir + "/libcratezip_cli.so");
         command.addAll(arguments);
         Process worker = new ProcessBuilder(command).redirectErrorStream(true).start();
         job.process = worker;

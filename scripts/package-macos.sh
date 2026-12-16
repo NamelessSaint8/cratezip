@@ -2,8 +2,8 @@
 set -eu
 
 cd "$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-bundle="${SEVEN_APP_BUNDLE:-$PWD/dist/CrateZip.app}"
-SEVEN_APP_BUNDLE="$bundle" ./scripts/bundle-macos.sh
+bundle="${CRATEZIP_APP_BUNDLE:-$PWD/dist/CrateZip.app}"
+CRATEZIP_APP_BUNDLE="$bundle" ./scripts/bundle-macos.sh
 version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$bundle/Contents/Info.plist")
 release="$PWD/dist/CrateZip-$version-macOS-arm64"
 stage=$(mktemp -d)
@@ -20,8 +20,8 @@ TMPDIR="$stage" pkgbuild --analyze --root "$stage/installer" "$stage/components.
 plutil -replace 0.BundleIsRelocatable -bool NO "$stage/components.plist"
 TMPDIR="$stage" pkgbuild --root "$stage/installer" --install-location /Applications \
     --component-plist "$stage/components.plist" --identifier local.seven.rust \
-    --version "$version" "$stage/Seven-component.pkg"
-productbuild --synthesize --package "$stage/Seven-component.pkg" "$stage/Distribution"
+    --version "$version" "$stage/CrateZip-component.pkg"
+productbuild --synthesize --package "$stage/CrateZip-component.pkg" "$stage/Distribution"
 python3 - "$stage/Distribution" <<'DIST'
 import sys
 from xml.etree import ElementTree as ET
@@ -46,5 +46,5 @@ domains.attrib.update(
 )
 tree.write(path, encoding="utf-8", xml_declaration=True)
 DIST
-productbuild --distribution "$stage/Distribution" --package-path "$stage" "$stage/Seven.pkg"
-mv "$stage/Seven.pkg" "$release.pkg"
+productbuild --distribution "$stage/Distribution" --package-path "$stage" "$stage/CrateZip.pkg"
+mv "$stage/CrateZip.pkg" "$release.pkg"

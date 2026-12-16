@@ -1,4 +1,4 @@
-use seven_rust::{
+use cratezip::{
     Format, extract_here_with_password, extract_with_password, inspect, inspect_with_password,
     test, test_with_password,
 };
@@ -97,7 +97,7 @@ fn native_encrypted_volumes_accept_later_part_and_fail_on_gap() {
 
 #[test]
 fn cli_can_list_encrypted_headers_via_stdin() {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_seven-rust"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_cratezip"))
         .args(["list", "--password-stdin"])
         .arg(fixture("headers-encrypted.rar"))
         .stdin(Stdio::piped())

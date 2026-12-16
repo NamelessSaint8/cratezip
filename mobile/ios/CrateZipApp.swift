@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-@main struct SevenApp: App {
+@main struct CrateZipApp: App {
     var body: some Scene { WindowGroup { ArchiveView() } }
 }
 

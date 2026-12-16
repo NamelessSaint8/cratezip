@@ -16,7 +16,7 @@ fn infozip_physical_volumes_extract_from_first_later_and_final_disk() {
         .status()
         .unwrap();
     assert!(status.success(), "Info-ZIP split fixture generation failed");
-    let app = env!("CARGO_BIN_EXE_seven-rust");
+    let app = env!("CARGO_BIN_EXE_cratezip");
     for (n, name) in ["span.z01", "span.z02", "span.zip"].into_iter().enumerate() {
         let output = Command::new(app)
             .current_dir(root)

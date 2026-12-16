@@ -16,8 +16,8 @@ javac --release 8 -cp "$platform" -d "$stage/classes" \
 "$tools/aapt2" link --manifest "$root/mobile/android/test/AndroidManifest.xml" -I "$platform" -o "$stage/raw.apk"
 (cd "$stage/dex" && zip -0q ../raw.apk classes.dex)
 mkdir -p "$stage/lib/arm64-v8a"
-install -m 755 "$target/aarch64-linux-android/release/seven-rust" "$stage/lib/arm64-v8a/libseven_cli.so"
-(cd "$stage" && zip -0q raw.apk lib/arm64-v8a/libseven_cli.so)
+install -m 755 "$target/aarch64-linux-android/release/cratezip" "$stage/lib/arm64-v8a/libcratezip_cli.so"
+(cd "$stage" && zip -0q raw.apk lib/arm64-v8a/libcratezip_cli.so)
 "$tools/zipalign" -P 16 -f 4 "$stage/raw.apk" "$stage/aligned.apk"
 keytool -genkeypair -alias stream-preview -keyalg RSA -keysize 2048 -validity 7 \
   -keystore "$stage/probe.p12" -storetype PKCS12 -storepass preview-only -dname "CN=CrateZip local stream probe" >/dev/null 2>&1

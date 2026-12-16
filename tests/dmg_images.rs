@@ -1,4 +1,4 @@
-use seven_rust::{EntryKind, Format, extract_with_report, inspect, test};
+use cratezip::{EntryKind, Format, extract_with_report, inspect, test};
 use std::{fs, path::Path};
 
 const HFS: &[u8] = include_bytes!("fixtures/dmg/fixture.dmg");
@@ -128,7 +128,7 @@ fn apfs_cli_selects_one_volume_and_rejects_missing_volume() {
     let out = tmp.path().join("one");
     let invalid = tmp.path().join("invalid");
     fs::write(&image, APFS_MULTI).unwrap();
-    let exe = env!("CARGO_BIN_EXE_seven-rust");
+    let exe = env!("CARGO_BIN_EXE_cratezip");
     let list = Command::new(exe)
         .args(["list", "--volume", "2"])
         .arg(&image)
