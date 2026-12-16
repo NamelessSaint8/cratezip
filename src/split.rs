@@ -138,6 +138,17 @@ pub(crate) fn one_archive_selection(mut paths: Vec<PathBuf>) -> Result<PathBuf> 
         .first()
         .context("Choose an archive or its numbered parts")?;
     if paths.len() > 1 {
+        if let Some(identity) = super::wim_image::split_identity(first) {
+            ensure!(
+                paths
+                    .iter()
+                    .skip(1)
+                    .all(|path| parent_dir(path) == parent_dir(first)
+                        && super::wim_image::split_identity(path) == Some(identity)),
+                "Choose SWM parts from one image set in one folder"
+            );
+            return Ok(paths.remove(0));
+        }
         let rar_group = |path: &Path| {
             let (base, _, digits) = super::rar::part_name(path.file_name()?.to_str()?)?;
             (digits.parse::<usize>().ok()? > 0).then(|| base.to_owned())
@@ -235,6 +246,9 @@ pub(crate) fn archive_base(path: &Path) -> String {
 }
 
 pub(crate) fn archive_stem(path: &Path) -> String {
+    if let Some((stem, _, _)) = super::wim_image::split_identity(path) {
+        return stem.to_owned();
+    }
     let base = archive_base(path);
     if let Some((stem, _, _)) = super::rar::part_name(&base) {
         return stem.to_owned();

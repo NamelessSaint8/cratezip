@@ -40,8 +40,11 @@ Build packages on each target OS. The [test workflow](.github/workflows/tests.ym
 | Format | Browse and test | Extract | Create |
 | --- | --- | --- | --- |
 | ZIP | Stored and Deflate, WinZip AES and legacy ZipCrypto reads | Yes | Deflate, optional WinZip AES-256 |
-| 7z | Copy, LZMA/LZMA2, native AES-256, and additional library-provided coders | Yes, including verified encrypted splits | LZMA2, optional AES-256 with encrypted names |
+| 7z | Copy, LZMA/LZMA2, Deflate64, native AES-256, and additional library-provided coders | Yes, including verified encrypted splits | LZMA2, optional AES-256 with encrypted names |
 | Windows 7z self-extractors | Standard console and GUI stubs with a 7z payload immediately after the PE sections | Yes, as archive data | No |
+| NSIS installers | Static embedded files in supported Deflate, BZIP2 and LZMA installers | Regular files | No |
+| Windows WIM, ESD and SWM | Copy, XPRESS, LZX and solid LZMS reads, including split WIM sets | Regular files and directories | No |
+| Android sparse images | Version 1 data, fill, zero and CRC chunks | One expanded raw image | No |
 | TAR and compressed TAR | Plain TAR and TAR wrapped in GZIP, BZIP2, XZ, LZIP, or Zstandard | Regular files and directories | Yes |
 | GZIP, BZIP2, XZ, LZIP, Zstandard | Single decoded payload | Yes | One regular input file |
 | Legacy LZMA-Alone (`.lzma`) | Yes | Yes | No |
@@ -59,6 +62,8 @@ Build packages on each target OS. The [test workflow](.github/workflows/tests.ym
 | Numbered byte splits | Any supported inner format where the parts form one stream | Yes, in one operation | ZIP and 7z in a new parts folder |
 
 Keep numbered parts together in one directory and open any part. CrateZip reads the volumes directly as one seekable stream and uses the inner archive format. **Extract here** creates a folder beside the archive, using its name without the archive extension or part number. If the name already exists, CrateZip adds a number. **Extract to…** lets you choose the destination. The new folder appears after extraction succeeds.
+
+Keep split WIM files together under their original names. Multi-image WIM and ESD files use numbered directories for each image. Extraction restores ordinary file data and directories. The manifest reports member modification times. NSIS extraction reads stored files without running the installer. NSIS input is limited to 128 MiB, with a 64 MiB decoded limit per compressed file or solid stream.
 
 CrateZip supports WinZip AES-256 and native 7z AES-256 creation. ZIP member names
 remain visible. For filename privacy, choose 7z and enable **Encrypt file names**.

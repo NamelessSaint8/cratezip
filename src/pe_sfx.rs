@@ -9,9 +9,8 @@ const COFF_HEADER_LEN: u64 = 24;
 const SECTION_HEADER_LEN: u64 = 40;
 const MAX_PE_HEADER_OFFSET: u64 = 1 << 20;
 
-/// Find the 7z payload placed directly after the PE sections by the standard
-/// Windows SFX modules. Treat the executable as data throughout.
-pub(super) fn payload_offset(source: &mut ArchiveSource) -> Result<Option<u64>> {
+/// Locate the overlay after the mapped PE sections without loading the executable.
+pub(super) fn overlay_start(source: &mut ArchiveSource) -> Result<Option<u64>> {
     let length = source.length();
     if source.volume_count() != 1 || length < DOS_HEADER_LEN {
         return Ok(None);
@@ -61,13 +60,20 @@ pub(super) fn payload_offset(source: &mut ArchiveSource) -> Result<Option<u64>> 
             overlay = overlay.max(end);
         }
     }
-    if overlay == headers_end || length - overlay < 32 {
+    if overlay == headers_end || length - overlay < 6 {
         return Ok(None);
+    }
+    Ok(Some(overlay))
+}
+
+pub(super) fn has_7z_payload(source: &mut ArchiveSource, overlay: u64) -> Result<bool> {
+    if source.length() - overlay < 32 {
+        return Ok(false);
     }
     source.seek(SeekFrom::Start(overlay))?;
     let mut magic = [0; 6];
     source.read_exact(&mut magic)?;
-    Ok((&magic == seven::MAGIC).then_some(overlay))
+    Ok(&magic == seven::MAGIC)
 }
 
 fn u16_at(bytes: &[u8], offset: usize) -> u16 {

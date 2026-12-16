@@ -38,11 +38,13 @@ bzip2 = "0.6.1"
 cab = "=0.6.0"
 backhand = { version = "=0.25.5", default-features = false, features = ["gzip", "xz-static", "xz", "zstd", "lz4"] }
 getrandom = "0.4"
-sevenz-rust2 = { version = "=0.28.0", default-features = false, features = ["aes256", "compress", "bzip2", "ppmd", "deflate", "zstd"] }
+sevenz-rust2 = { version = "=0.28.0", default-features = false, features = ["aes256", "compress", "bzip2", "ppmd", "deflate", "deflate64", "zstd"] }
 flate2 = "1.1.11"
 rars = { version = "=0.13.4", default-features = false, features = ["encryption"] }
 zstd = { version = "0.13.3", default-features = false }
 liblzma = { version = "=0.4.9", default-features = false, features = ["static"] }
+nsis = "=0.6.3"
+burnout-wim = "=3.4.1"
 tar = { version = "0.4.46", default-features = false }
 sha2 = "0.10.9"
 crc32fast = "1.5.5"
@@ -64,3 +66,6 @@ rustix = { version = "1.1.5", features = ["fs"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.2", features = ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_Security"] }
+
+[patch.crates-io]
+sevenz-rust2 = { path = "vendor/sevenz-rust2" }

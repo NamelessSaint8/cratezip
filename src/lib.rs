@@ -1,6 +1,7 @@
 #[cfg(all(target_os = "macos", not(target_arch = "aarch64")))]
 compile_error!("macOS builds require Apple Silicon (aarch64-apple-darwin).");
 
+mod android_sparse;
 mod apple_sparse;
 mod ar_cpio;
 mod cabinet;
@@ -15,6 +16,7 @@ mod initramfs;
 mod ios_bridge;
 mod iso_image;
 mod manifest;
+mod nsis_archive;
 mod pe_sfx;
 pub mod pq;
 mod rar;
@@ -24,6 +26,7 @@ mod seven;
 mod split;
 mod squash_image;
 mod streams;
+mod wim_image;
 mod zip_span;
 
 pub use edit::{ArchiveEdit, edit_archive};
@@ -56,6 +59,9 @@ pub enum Format {
     Dmg,
     SparseImage,
     SparseBundle,
+    AndroidSparse,
+    Nsis,
+    Wim,
     Rpm,
     Initramfs,
     Debian,
@@ -88,6 +94,9 @@ impl fmt::Display for Format {
             Self::Dmg => "Apple DMG",
             Self::SparseImage => "Apple sparse image",
             Self::SparseBundle => "Apple sparse bundle",
+            Self::AndroidSparse => "Android sparse image",
+            Self::Nsis => "NSIS installer",
+            Self::Wim => "Windows Imaging Format",
             Self::Rpm => "RPM",
             Self::Initramfs => "CPIO / initramfs",
             Self::Debian => "Debian package",
@@ -179,6 +188,13 @@ pub fn inspect_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Res
         Archive::Rpm(archive) => (Format::Rpm, archive.inspect()?, false),
         Archive::Initramfs(archive) => (Format::Initramfs, archive.inspect()?, false),
         Archive::Iso(archive) => (Format::Iso, std::mem::take(&mut archive.entries), false),
+        Archive::AndroidSparse(archive) => (
+            Format::AndroidSparse,
+            std::mem::take(&mut archive.entries),
+            false,
+        ),
+        Archive::Nsis(archive) => (Format::Nsis, archive.inspect()?, false),
+        Archive::Wim(archive) => (Format::Wim, std::mem::take(&mut archive.entries), false),
         Archive::Dmg(archive) => (
             archive.format,
             std::mem::take(&mut archive.entries),
@@ -834,6 +850,9 @@ enum Archive {
     Basic(ar_cpio::Archive),
     Cabinet(cabinet::CabinetArchive),
     Iso(iso_image::IsoArchive),
+    AndroidSparse(android_sparse::AndroidSparseArchive),
+    Nsis(nsis_archive::NsisArchive),
+    Wim(wim_image::WimArchive),
     Dmg(dmg_image::DmgArchive),
     LockedDmg,
     Rpm(rpm_archive::RpmArchive),
@@ -891,12 +910,17 @@ impl Archive {
             .context("Archive is empty or incomplete")?;
         source.seek(SeekFrom::Start(0))?;
         if magic.starts_with(b"MZ") {
-            if let Some(offset) = pe_sfx::payload_offset(&mut source)? {
-                return Ok((
-                    Self::Seven(SevenArchive::open(source.skip_prefix(offset)?, password)?),
-                    count,
-                    length,
-                ));
+            if let Some(overlay) = pe_sfx::overlay_start(&mut source)? {
+                if pe_sfx::has_7z_payload(&mut source, overlay)? {
+                    return Ok((
+                        Self::Seven(SevenArchive::open(source.skip_prefix(overlay)?, password)?),
+                        count,
+                        length,
+                    ));
+                }
+                if let Some(archive) = nsis_archive::NsisArchive::probe(&mut source, overlay)? {
+                    return Ok((Self::Nsis(archive), count, length));
+                }
             }
             source.seek(SeekFrom::Start(0))?;
         }
@@ -918,6 +942,10 @@ impl Archive {
         }
         let archive = match &magic {
             seven::MAGIC => Self::Seven(SevenArchive::open(source, password)?),
+            b"MSWIM\0" => {
+                let (archive, count, length) = wim_image::WimArchive::open(source, path)?;
+                return Ok((Self::Wim(archive), count, length));
+            }
             [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] => Self::open_zip(Box::new(source))?,
             [0xed, 0xab, 0xee, 0xdb, ..] => Self::Rpm(rpm_archive::RpmArchive::open(source)?),
             b"!<arch" if debian::is_debian(&mut source)? => {
@@ -929,6 +957,9 @@ impl Archive {
             }
             [b'M', b'S', b'C', b'F', ..] => Self::Cabinet(cabinet::CabinetArchive::open(source)?),
             b"Rar!\x1a\x07" => Self::Rar(rar::RarArchive::new(path, count)),
+            _ if magic.starts_with(&android_sparse::MAGIC) => {
+                Self::AndroidSparse(android_sparse::AndroidSparseArchive::open(source, path)?)
+            }
             _ if dmg_image::detects(&mut source)? => {
                 Self::Dmg(dmg_image::DmgArchive::open(source)?)
             }
@@ -1004,8 +1035,23 @@ impl Archive {
                 ensure!(password.is_none(), "ISO9660 does not use passwords");
                 archive.process(visit)
             }
+            Self::AndroidSparse(archive) => {
+                ensure!(
+                    password.is_none(),
+                    "Android sparse images do not use passwords"
+                );
+                archive.process(visit)
+            }
             Self::Rpm(archive) => {
                 ensure!(password.is_none(), "RPM does not use passwords");
+                archive.process(visit)
+            }
+            Self::Nsis(archive) => {
+                ensure!(password.is_none(), "NSIS installers do not use passwords");
+                archive.process(visit)
+            }
+            Self::Wim(archive) => {
+                ensure!(password.is_none(), "WIM images do not use passwords");
                 archive.process(visit)
             }
             Self::Initramfs(archive) => {

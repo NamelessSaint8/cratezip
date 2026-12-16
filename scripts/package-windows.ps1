@@ -14,7 +14,9 @@ try {
     $build = (Resolve-Path (Join-Path $targetDir "$Target/release")).Path
     $base = Join-Path $dist.FullName "CrateZip-$version-Windows-$arch"
     $docs = Join-Path $root "README.md"
-    Compress-Archive -LiteralPath (Join-Path $build "cratezip.exe"), (Join-Path $build "cratezip-gui.exe"), $docs `
+    $license = Join-Path $root "LICENSE"
+    $notices = Join-Path $root "packaging/licenses"
+    Compress-Archive -LiteralPath (Join-Path $build "cratezip.exe"), (Join-Path $build "cratezip-gui.exe"), $docs, $license, $notices `
         -DestinationPath "$base-portable.zip" -Force
 
     $compiler = Get-Command makensis -ErrorAction SilentlyContinue
