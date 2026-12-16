@@ -2,7 +2,7 @@ use crate::{ArchiveWriteOptions, Entry, EntryKind, InputEntry};
 use anyhow::{Context, Result, bail, ensure};
 use sevenz_rust2::{
     Archive as Metadata, ArchiveEntry, ArchiveReader, ArchiveWriter, EncoderConfiguration,
-    EncoderMethod, Password, SourceReader,
+    EncoderMethod, NtTime, Password, SourceReader,
     encoder_options::{AesEncoderOptions, EncoderOptions, Lzma2Options},
 };
 use std::fs::File;
@@ -26,6 +26,12 @@ fn text_password(password: &[u8]) -> Result<Password> {
 }
 
 impl<R: Read + Seek> SevenArchive<R> {
+    pub(crate) fn members(&self) -> &[ArchiveEntry] {
+        self.reader
+            .as_ref()
+            .map_or(&[], |reader| reader.archive().files.as_slice())
+    }
+
     pub(crate) fn open(mut source: R, password: Option<&[u8]>) -> Result<Self> {
         let key = password.map(text_password).transpose()?.unwrap_or_default();
         // First parse without a password to distinguish hidden headers from
@@ -109,11 +115,7 @@ fn to_entry(file: &ArchiveEntry) -> Entry {
     let kind = if file.is_anti_item || raw & 0x400 != 0 {
         EntryKind::Special
     } else {
-        match ((raw >> 16) & 0o170000, file.is_directory) {
-            (0 | 0o040000, true) => EntryKind::Directory,
-            (0 | 0o100000, false) => EntryKind::File,
-            _ => EntryKind::Special,
-        }
+        crate::archive_member_kind(raw >> 16, file.is_directory, file.size)
     };
     Entry {
         name: file.name.clone(),
@@ -162,6 +164,19 @@ pub(super) fn compression(level: Option<u32>) -> EncoderConfiguration {
     }
 }
 
+fn entry_for_input(item: &InputEntry) -> ArchiveEntry {
+    let mut entry = if item.directory {
+        ArchiveEntry::new_directory(&item.name)
+    } else {
+        ArchiveEntry::new_file(&item.name)
+    };
+    if let Some(modified) = item.modified.and_then(|time| NtTime::try_from(time).ok()) {
+        entry.last_modified_date = modified;
+        entry.has_last_modified_date = u64::from(modified) != 0;
+    }
+    entry
+}
+
 pub(crate) fn create(
     items: &[InputEntry],
     file: &mut File,
@@ -186,11 +201,7 @@ pub(crate) fn create(
 
     for item in items {
         if item.directory || item.size == 0 {
-            let mut entry = if item.directory {
-                ArchiveEntry::new_directory(&item.name)
-            } else {
-                ArchiveEntry::new_file(&item.name)
-            };
+            let mut entry = entry_for_input(item);
             entry.has_stream = false;
             if !item.directory {
                 ensure!(
@@ -207,7 +218,7 @@ pub(crate) fn create(
             writer.set_content_methods(encrypted_methods(key, salt, settings.level)?);
         }
         let input = BufReader::with_capacity(128 * 1024, File::open(&item.path)?);
-        let result = writer.push_archive_entry(ArchiveEntry::new_file(&item.name), Some(input))?;
+        let result = writer.push_archive_entry(entry_for_input(item), Some(input))?;
         ensure!(result.size == item.size, "Source changed: {}", item.name);
     }
     // Header encryption uses this final coder configuration, irrespective of
@@ -233,16 +244,14 @@ fn write_solid<W: io::Write + Seek>(
     const MAX_GROUP_BYTES: u64 = 32 * 1024 * 1024;
     while let Some(first) = items.first() {
         if first.directory || first.size == 0 {
-            let mut entry = if first.directory {
-                ArchiveEntry::new_directory(&first.name)
-            } else {
+            if !first.directory {
                 ensure!(
                     File::open(&first.path)?.metadata()?.len() == 0,
                     "Source changed: {}",
                     first.name
                 );
-                ArchiveEntry::new_file(&first.name)
-            };
+            }
+            let mut entry = entry_for_input(first);
             entry.has_stream = false;
             writer.push_archive_entry::<io::Empty>(entry, None)?;
             items = &items[1..];
@@ -262,7 +271,7 @@ fn write_solid<W: io::Write + Seek>(
         let mut entries = Vec::with_capacity(count);
         let mut readers = Vec::with_capacity(count);
         for item in batch {
-            entries.push(ArchiveEntry::new_file(&item.name));
+            entries.push(entry_for_input(item));
             readers.push(SourceReader::new(ExactInput {
                 file: BufReader::new(File::open(&item.path)?),
                 remaining: item.size,

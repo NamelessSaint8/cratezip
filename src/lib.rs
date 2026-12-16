@@ -11,6 +11,8 @@ pub mod desktop;
 mod dmg_encrypted;
 mod dmg_image;
 mod edit;
+mod edit_time;
+mod extract_overwrite;
 mod initramfs;
 #[cfg(target_os = "ios")]
 mod ios_bridge;
@@ -31,6 +33,7 @@ mod wim_write;
 mod zip_span;
 
 pub use edit::{ArchiveEdit, edit_archive};
+pub use extract_overwrite::{OverwriteMode, extract_overwriting};
 pub use manifest::{ArchiveManifestEntry, MemberMetadata, MemberTime, manifest};
 pub use pe_sfx::create_self_extractor;
 pub use selection::Selection;
@@ -124,6 +127,16 @@ pub enum EntryKind {
     File,
     Directory,
     Special,
+}
+
+fn archive_member_kind(mode: u32, directory: bool, size: u64) -> EntryKind {
+    match (mode & 0o170000, directory) {
+        (0 | 0o040000, true) => EntryKind::Directory,
+        (0 | 0o100000, false) => EntryKind::File,
+        // 7-Zip can copy the stdin pipe's mode onto a stored byte stream.
+        (0o010000, false) if size != 0 => EntryKind::File,
+        _ => EntryKind::Special,
+    }
 }
 
 #[derive(Debug)]
@@ -1058,11 +1071,11 @@ impl Archive {
         for index in 0..zip.len() {
             let member = zip.by_index_raw(index)?;
             protected |= member.encrypted();
-            let kind = match (member.unix_mode().unwrap_or(0) & 0o170000, member.is_dir()) {
-                (0 | 0o040000, true) => EntryKind::Directory,
-                (0 | 0o100000, false) => EntryKind::File,
-                _ => EntryKind::Special,
-            };
+            let kind = archive_member_kind(
+                member.unix_mode().unwrap_or(0),
+                member.is_dir(),
+                member.size(),
+            );
             entries.push(Entry {
                 name: member.name().context("Read ZIP member name")?.into_owned(),
                 size: member.size(),
@@ -1174,6 +1187,7 @@ struct InputEntry {
     name: String,
     directory: bool,
     size: u64,
+    modified: Option<std::time::SystemTime>,
 }
 
 #[derive(Clone, Copy)]
@@ -1245,32 +1259,129 @@ pub fn create_with_options(
     encryption: CreateEncryption<'_>,
     settings: ArchiveWriteOptions,
 ) -> Result<usize> {
-    ensure!(!paths.is_empty(), "Choose at least one file or folder");
+    create_archive(
+        InputPaths::Basenames(paths),
+        destination,
+        encryption,
+        settings,
+    )
+}
+
+/// Create an archive preserving relative paths such as `folder/file.txt`.
+pub fn create_with_relative_paths(
+    paths: &[PathBuf],
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<usize> {
+    create_archive(
+        InputPaths::Relative(paths),
+        destination,
+        encryption,
+        settings,
+    )
+}
+
+#[derive(Clone, Copy)]
+enum InputPaths<'a> {
+    Basenames(&'a [PathBuf]),
+    Relative(&'a [PathBuf]),
+}
+
+impl InputPaths<'_> {
+    fn entries(self) -> Result<Vec<InputEntry>> {
+        let (paths, relative) = match self {
+            Self::Basenames(paths) => (paths, false),
+            Self::Relative(paths) => (paths, true),
+        };
+        ensure!(!paths.is_empty(), "Choose at least one file or folder");
+        let mut entries = Vec::new();
+        let mut roots = HashSet::new();
+        for path in paths {
+            let root;
+            let path = if path.file_name().is_none() {
+                root = path.canonicalize().context("Resolve source folder")?;
+                root.as_path()
+            } else {
+                path.as_path()
+            };
+            let name = if relative
+                && path
+                    .components()
+                    .all(|part| matches!(part, std::path::Component::Normal(_)))
+            {
+                ensure!(
+                    path.to_str().is_some(),
+                    "Archive names must be valid Unicode"
+                );
+                selection::slash_path(path)
+            } else {
+                path.file_name()
+                    .and_then(|name| name.to_str())
+                    .context("Archive names must be valid Unicode")?
+                    .to_owned()
+            };
+            ensure!(
+                roots.insert(name.clone()),
+                "Multiple sources have the same name: {name}"
+            );
+            collect_input(path, name, &mut entries)?;
+        }
+        if relative {
+            edit::validate_layout(
+                entries
+                    .iter()
+                    .map(|item| (item.name.as_str(), item.directory)),
+            )?;
+        }
+        Ok(entries)
+    }
+}
+
+fn create_archive(
+    paths: InputPaths<'_>,
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<usize> {
     require_new_path(destination)?;
+    write_archive_entries(&paths.entries()?, destination, encryption, settings)
+}
+
+/// Write one named file from a stream through the normal archive creation path.
+pub fn create_from_reader(
+    name: &str,
+    mut input: impl Read,
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<usize> {
+    require_new_path(destination)?;
+    let name = selection::slash_path(&safe_path(name)?);
+    ensure!(!name.is_empty(), "Provide an archive member name for stdin");
+    let mut source = tempfile::NamedTempFile::new_in(parent_dir(destination))?;
+    let size = io::copy(&mut input, &mut source).context("Read archive data from stdin")?;
+    source.flush()?;
+    let entry = InputEntry {
+        path: source.path().to_owned(),
+        name,
+        directory: false,
+        size,
+        modified: None,
+    };
+    write_archive_entries(&[entry], destination, encryption, settings)
+}
+
+fn write_archive_entries(
+    entries: &[InputEntry],
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<usize> {
     let format = Format::from_output_path(destination)
         .context("Choose a supported output extension: .7z, .zip, .wim, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, or .tar.zst")?;
 
     settings.validate(format, encryption)?;
-    let mut entries = Vec::new();
-    let mut roots = HashSet::new();
-    for path in paths {
-        let root;
-        let path = if path.file_name().is_none() {
-            root = path.canonicalize().context("Resolve source folder")?;
-            root.as_path()
-        } else {
-            path.as_path()
-        };
-        let name = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .context("Archive names must be valid Unicode")?;
-        ensure!(
-            roots.insert(name.to_owned()),
-            "Multiple sources have the same name: {name}"
-        );
-        collect_input(path, name.to_owned(), &mut entries)?;
-    }
 
     let password = match encryption {
         CreateEncryption::None => None,
@@ -1304,18 +1415,18 @@ pub fn create_with_options(
         .prefix(".seven-create-")
         .tempfile_in(parent_dir(destination))?;
     match format {
-        Format::SevenZip => seven::create(&entries, staged.as_file_mut(), password, settings)?,
+        Format::SevenZip => seven::create(entries, staged.as_file_mut(), password, settings)?,
         Format::Zip => create_zip(
-            &entries,
+            entries,
             staged.as_file_mut(),
             password.map(|(password, _)| password),
             settings.level,
         )?,
         Format::Wim => {
-            wim_write::create(&entries, staged.as_file_mut())?;
+            wim_write::create(entries, staged.as_file_mut())?;
             test(staged.path()).context("Verify the WIM before publication")?;
         }
-        other => streams::create(other, &entries, staged.as_file_mut(), settings.level)?,
+        other => streams::create(other, entries, staged.as_file_mut(), settings.level)?,
     }
     staged.as_file().sync_all()?;
     staged
@@ -1350,6 +1461,24 @@ pub fn create_numbered_with_options(
     encryption: CreateEncryption<'_>,
     settings: ArchiveWriteOptions,
 ) -> Result<(usize, usize)> {
+    create_numbered_archive(
+        InputPaths::Basenames(paths),
+        volume_folder,
+        archive_name,
+        bytes_per_volume,
+        encryption,
+        settings,
+    )
+}
+
+fn create_numbered_archive(
+    paths: InputPaths<'_>,
+    volume_folder: &Path,
+    archive_name: &str,
+    bytes_per_volume: u64,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<(usize, usize)> {
     ensure!(
         bytes_per_volume >= 1024,
         "Each volume must be at least 1024 bytes"
@@ -1375,7 +1504,7 @@ pub fn create_numbered_with_options(
         .prefix(".seven-volumes-")
         .tempdir_in(parent_dir(volume_folder))?;
     let archive = staging.path().join(filename);
-    let items = create_with_options(paths, &archive, encryption, settings)?;
+    let items = create_archive(paths, &archive, encryption, settings)?;
     let mut input = io::BufReader::with_capacity(128 * 1024, File::open(&archive)?);
     let length = input.get_ref().metadata()?.len();
     let count = length.div_ceil(bytes_per_volume);
@@ -1432,8 +1561,14 @@ pub fn create_numbered_beside(
     }
     let staging = tempfile::tempdir_in(&parent)?;
     let volumes = staging.path().join("volumes");
-    let result =
-        create_numbered_with_options(paths, &volumes, name, bytes_per_volume, encryption, options)?;
+    let result = create_numbered_archive(
+        InputPaths::Relative(paths),
+        &volumes,
+        name,
+        bytes_per_volume,
+        encryption,
+        options,
+    )?;
     publish_new_entries(&volumes, &parent)?;
     Ok(result)
 }
@@ -1483,6 +1618,7 @@ fn collect_input(path: &Path, name: String, entries: &mut Vec<InputEntry>) -> Re
         name: name.clone(),
         directory,
         size: metadata.len(),
+        modified: metadata.modified().ok(),
     });
     if directory {
         let mut children = fs::read_dir(path)?.collect::<io::Result<Vec<_>>>()?;
@@ -1514,8 +1650,9 @@ fn create_zip(
             .compression_level(level.map(i64::from))
     };
     for item in items {
+        let options = edit_time::zip_write_options(options, item.modified)?;
         if item.directory {
-            zip.add_directory(&item.name, SimpleFileOptions::default())?;
+            zip.add_directory(&item.name, options)?;
         } else {
             if let Some(password) = password {
                 zip.start_file(

@@ -116,7 +116,12 @@ special files. The 7z decoder limits header/codec memory.
 
 Use `cratezip` on macOS and Linux or `cratezip.exe` on Windows. Update scripts that call the earlier preview executable to use the new name.
 
-The short commands are `a`, `b`, `d`, `e`, `h`, `i`, `l`, `rn`, `t`, `u` and `x`. For example, run `cratezip l -slt archive.zip` for a technical listing or `cratezip e archive.zip -oExtracted "*.txt"` to extract matching files without their folders. Without `-o`, `e` and `x` publish into the current directory. They require unused destination names. Use `-so` to write verified file contents to stdout, `-v10m` to create numbered ZIP or 7z volumes, and `--password-stdin` to keep passwords out of process arguments.
+The short commands are `a`, `b`, `d`, `e`, `h`, `i`, `l`, `rn`, `t`, `u` and `x`. For example, run `cratezip l -slt archive.zip` for a technical listing or `cratezip e archive.zip -oExtracted "*.txt"` to extract matching files without their folders. Without `-o`, `e` and `x` publish into the current directory.
+
+- Extraction requires unused destination names by default. Use `-aos` to skip collisions, `-aou` to rename incoming items, `-aot` to rename existing items, or `-aoa` to replace existing regular files.
+- In ZIP, 7z and WIM, `u` adds new items and updates a file when the source is newer or has a different size at the same timestamp. `a` can replace an existing member regardless of its time.
+- Read paths or patterns from `@paths.txt`. Listfiles use UTF-8 by default and accept `-scsUTF-16LE` and `-scsUTF-16BE`. Use `-i@include.txt` and `-x@exclude.txt` to filter archive members, or `--` before a literal name starting with `@` or `-`.
+- Use `-so` to write verified file contents to stdout and `-siname.txt` to create an archive from stdin. Use `-v10m` to create numbered ZIP or 7z volumes and `--password-stdin` to keep passwords out of process arguments.
 
 To create a Windows self-extractor, run `cratezip a bundle.exe -sfx/path/to/7zCon.sfx folder` with a 7-Zip module for the intended Windows architecture. CrateZip verifies the embedded archive before saving the executable.
 

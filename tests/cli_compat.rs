@@ -1,7 +1,9 @@
 use std::{
-    fs,
+    fs::{self, OpenOptions},
+    io::Write,
     path::Path,
-    process::{Command, Output},
+    process::{Command, Output, Stdio},
+    time::{Duration, UNIX_EPOCH},
 };
 
 fn cli(directory: &Path, args: &[&str]) -> Output {
@@ -118,4 +120,211 @@ fn short_cli_creates_numbered_siblings_and_streams_selected_data() {
     let failed = cli(path, &["x", "-so", "split.zip.001", "payload.bin"]);
     assert_eq!(failed.status.code(), Some(2));
     assert!(failed.stdout.is_empty());
+}
+
+#[test]
+fn short_update_preserves_newer_and_unchanged_members_in_each_writable_archive() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    fs::create_dir(path.join("sources")).unwrap();
+    let input = path.join("sources/data.txt");
+    let seconds = 1_735_689_601;
+    let write = |payload: &[u8], delta: u64| {
+        fs::write(&input, payload).unwrap();
+        OpenOptions::new()
+            .write(true)
+            .open(&input)
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(seconds - 5 + delta))
+            .unwrap();
+    };
+    for extension in ["zip", "7z", "wim"] {
+        let archive = format!("current.{extension}");
+        let output = |member: &str| cli(path, &["x", "-so", &archive, member]).stdout;
+        write(b"original", 5);
+        succeed(path, &["a", &archive, "sources/data.txt"]);
+        let original = fs::read(path.join(&archive)).unwrap();
+        for (bytes, delta) in [(b"stale data".as_slice(), 1), (b"same len".as_slice(), 5)] {
+            write(bytes, delta);
+            succeed(path, &["u", &archive, "sources/data.txt"]);
+            assert_eq!(fs::read(path.join(&archive)).unwrap(), original);
+            assert_eq!(output("sources/data.txt"), b"original");
+        }
+        write(b"same time, different size", 5);
+        succeed(path, &["u", &archive, "sources/data.txt"]);
+        assert_eq!(output("sources/data.txt"), b"same time, different size");
+        write(b"newer", 6);
+        succeed(path, &["u", &archive, "sources/data.txt"]);
+        assert_eq!(output("sources/data.txt"), b"newer");
+        fs::write(path.join("added.txt"), b"new member").unwrap();
+        succeed(path, &["u", &archive, "sources/data.txt", "added.txt"]);
+        assert_eq!(output("added.txt"), b"new member");
+        write(b"explicitly replaced", 1);
+        succeed(path, &["a", &archive, "sources/data.txt"]);
+        assert_eq!(output("sources/data.txt"), b"explicitly replaced");
+    }
+}
+
+#[test]
+fn listfiles_select_and_exclude_unicode_relative_paths() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    fs::create_dir_all(path.join("nested/deeper")).unwrap();
+    fs::write(path.join("nested/é space.txt"), b"selected").unwrap();
+    fs::write(path.join("nested/deeper/日本語.txt"), b"filtered").unwrap();
+    fs::write(path.join("@entry"), b"at sign").unwrap();
+    let list = "\u{feff}\"nested/é space.txt\"\r\nnested/deeper/日本語.txt\r\n@entry\r\n";
+    for (index, charset) in ["-scsUTF-8", "-scsUTF-16LE", "-scsUTF-16BE"]
+        .into_iter()
+        .enumerate()
+    {
+        let bytes = match index {
+            0 => list.as_bytes().to_vec(),
+            1 => list.encode_utf16().flat_map(u16::to_le_bytes).collect(),
+            _ => list.encode_utf16().flat_map(u16::to_be_bytes).collect(),
+        };
+        fs::write(path.join("sources.txt"), bytes).unwrap();
+        let archive = format!("list-{index}.zip");
+        succeed(path, &["a", &archive, "@sources.txt", charset]);
+        let listed = succeed(path, &["l", "-slt", &archive]);
+        assert!(listed.contains("Path = nested/é space.txt"), "{listed}");
+        assert!(
+            listed.contains("Path = nested/deeper/日本語.txt"),
+            "{listed}"
+        );
+        assert!(listed.contains("Path = @entry"), "{listed}");
+    }
+
+    fs::write(path.join("include.txt"), b"*.txt\n").unwrap();
+    fs::write(path.join("exclude.txt"), "nested/deeper/日本語.txt\n").unwrap();
+    let result = cli(
+        path,
+        &[
+            "x",
+            "-so",
+            "list-0.zip",
+            "-ir@include.txt",
+            "-x@exclude.txt",
+        ],
+    );
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert_eq!(result.stdout, b"selected");
+
+    succeed(path, &["a", "recursive.zip", "-r0", "nested/*.txt"]);
+    let includes = succeed(path, &["l", "-slt", "recursive.zip"]);
+    assert!(
+        includes.contains("Path = nested/deeper/日本語.txt"),
+        "{includes}"
+    );
+    succeed(path, &["d", "recursive.zip", "nested/*.txt", "-r"]);
+    assert!(!succeed(path, &["l", "recursive.zip"]).contains(".txt"));
+
+    succeed(path, &["a", "escaped.zip", "--", "@entry"]);
+    assert!(succeed(path, &["l", "escaped.zip"]).contains("@entry"));
+    let bad = cli(path, &["u", "list-0.zip", "@sources.txt", "-scsUTF-16LE"]);
+    assert_eq!(bad.status.code(), Some(7));
+    assert!(succeed(path, &["l", "list-0.zip"]).contains("é space.txt"));
+    fs::write(path.join("empty.txt"), b"\n  \r\n").unwrap();
+    for operand in ["@empty.txt", "-i@empty.txt"] {
+        let result = cli(path, &["x", "-oempty-output", "list-0.zip", operand]);
+        assert_eq!(result.status.code(), Some(7));
+        assert!(!path.join("empty-output").exists());
+    }
+    assert!(succeed(path, &["l", "list-0.zip", "-x@empty.txt"]).contains("é space.txt"));
+}
+
+#[test]
+fn short_cli_streams_stdin_into_a_named_member() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    let payload = b"stdin data\x00\x01\xff\n";
+    let mut process = Command::new(env!("CARGO_BIN_EXE_cratezip"))
+        .current_dir(path)
+        .args(["a", "pipe.zip", "-sinested/data.txt"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    process.stdin.take().unwrap().write_all(payload).unwrap();
+    let result = process.wait_with_output().unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let extracted = cli(path, &["x", "pipe.zip", "-so", "nested/data.txt"]);
+    assert!(extracted.status.success());
+    assert_eq!(extracted.stdout, payload);
+    let failed = cli(path, &["a", "outside.zip", "-si../escape"]);
+    assert!(!failed.status.success());
+    assert!(!path.join("outside.zip").exists());
+}
+
+#[test]
+fn explicit_overwrite_modes_merge_nested_files_like_7zip() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    fs::create_dir(path.join("tree")).unwrap();
+    fs::write(path.join("tree/file.txt"), b"incoming").unwrap();
+    fs::write(path.join("tree/fresh.txt"), b"new").unwrap();
+    succeed(path, &["a", "edit.zip", "tree"]);
+
+    for (mode, original, alternate) in [
+        ("a", b"incoming".as_slice(), None),
+        ("s", b"old".as_slice(), None),
+        ("u", b"old".as_slice(), Some(b"incoming".as_slice())),
+        ("t", b"incoming".as_slice(), Some(b"old".as_slice())),
+    ] {
+        let destination = path.join(mode).join("tree");
+        fs::create_dir_all(&destination).unwrap();
+        fs::write(destination.join("file.txt"), b"old").unwrap();
+        fs::write(destination.join("file_1.txt"), b"occupied suffix").unwrap();
+        succeed(
+            path,
+            &["x", "edit.zip", &format!("-ao{mode}"), &format!("-o{mode}")],
+        );
+        assert_eq!(fs::read(destination.join("file.txt")).unwrap(), original);
+        assert_eq!(
+            fs::read(destination.join("file_1.txt")).unwrap(),
+            b"occupied suffix"
+        );
+        assert_eq!(
+            fs::read(destination.join("file_2.txt")).ok().as_deref(),
+            alternate
+        );
+        assert_eq!(fs::read(destination.join("fresh.txt")).unwrap(), b"new");
+    }
+}
+
+#[test]
+fn replacement_refuses_to_move_the_input_archive_or_an_existing_directory() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    fs::create_dir(path.join("source")).unwrap();
+    fs::write(path.join("source/input.zip"), b"unexpected target").unwrap();
+    fs::write(path.join("source/new.txt"), b"additional member").unwrap();
+    succeed(
+        path,
+        &["a", "input.zip", "./source/input.zip", "./source/new.txt"],
+    );
+    let original = fs::read(path.join("input.zip")).unwrap();
+    let result = cli(path, &["x", "-aoa", "input.zip"]);
+    assert!(!result.status.success());
+    assert_eq!(fs::read(path.join("input.zip")).unwrap(), original);
+    assert!(!path.join("new.txt").exists());
+
+    fs::create_dir_all(path.join("out/input.zip")).unwrap();
+    fs::write(path.join("out/input.zip/kept.txt"), b"keep the directory").unwrap();
+    let result = cli(path, &["x", "-aoa", "input.zip", "-oout"]);
+    assert!(!result.status.success());
+    assert_eq!(
+        fs::read(path.join("out/input.zip/kept.txt")).unwrap(),
+        b"keep the directory"
+    );
+    assert!(!path.join("out/new.txt").exists());
 }

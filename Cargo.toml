@@ -39,6 +39,7 @@ atlas-partition = "=26.1.1-a"
 atlas-sparsebundle = "=26.1.1-a"
 dsk-dmg = { version = "=0.2.2", default-features = false, features = ["crypto"] }
 bzip2 = "0.6.1"
+chrono = { version = "=0.4.46", default-features = false, features = ["clock"] }
 compcol = { version = "=0.8.3", default-features = false, features = ["quantum"] }
 lzxd = "=0.2.7"
 miniz_oxide = "=0.8.9"

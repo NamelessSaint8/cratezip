@@ -1,11 +1,18 @@
 use crate::{
-    ArchiveSource, EntryKind, InputEntry, collect_input, safe_path, selection::slash_path, seven,
-    split::parent_dir, wim_image::WimArchive, wim_write::WimWriter,
+    ArchiveSource, EntryKind, InputEntry, InputPaths, Selection,
+    edit_time::{UpdateTime, zip_update_time, zip_write_options},
+    safe_path,
+    selection::slash_path,
+    seven,
+    split::parent_dir,
+    wim_image::WimArchive,
+    wim_write::WimWriter,
 };
 use anyhow::{Context, Result, ensure};
 use sevenz_rust2::{ArchiveEntry, ArchiveWriter};
 use sha2::{Digest, Sha256};
 use std::{
+    cmp::Ordering,
     collections::{BTreeMap, BTreeSet},
     fs::{File, OpenOptions},
     io::{self, BufWriter, Read, Seek, Write},
@@ -16,8 +23,10 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter, write::SimpleFileOptions};
 pub enum ArchiveEdit<'a> {
     Add(&'a [std::path::PathBuf]),
     AddOrReplace(&'a [std::path::PathBuf]),
+    AddNewer(&'a [std::path::PathBuf]),
     Update { member: &'a str, input: &'a Path },
     Delete { member: &'a str, recursive: bool },
+    DeleteSelected(&'a Selection),
     Rename { from: &'a str, to: &'a str },
 }
 
@@ -63,12 +72,15 @@ fn edit_before_publish(
     let mut staged = tempfile::Builder::new()
         .prefix(".seven-edit-")
         .tempfile_in(parent_dir(path))?;
-    if zip {
-        rewrite_zip(&mut original, staged.as_file_mut(), edit)?;
+    let changed = if zip {
+        rewrite_zip(&mut original, staged.as_file_mut(), edit)?
     } else if seven_zip {
-        rewrite_seven(&mut original, staged.as_file_mut(), edit)?;
+        rewrite_seven(&mut original, staged.as_file_mut(), edit)?
     } else {
-        rewrite_wim(&original, path, staged.as_file_mut(), edit)?;
+        rewrite_wim(&original, path, staged.as_file_mut(), edit)?
+    };
+    if !changed {
+        return Ok(());
     }
     crate::test(staged.path()).context("Verify the replacement archive")?;
     staged.as_file().set_permissions(permissions)?;
@@ -191,6 +203,27 @@ struct EditMembers {
     additions: Vec<InputEntry>,
 }
 
+struct ExistingMember {
+    name: String,
+    directory: bool,
+    size: u64,
+    modified: Option<UpdateTime>,
+}
+
+impl ExistingMember {
+    fn accepts_update(&self, source: &InputEntry) -> bool {
+        let order = self
+            .modified
+            .zip(source.modified)
+            .and_then(|(old, new)| old.compare(new));
+        match order {
+            Some(Ordering::Equal) => !self.directory && self.size != source.size,
+            Some(Ordering::Less) => false,
+            Some(Ordering::Greater) | None => true,
+        }
+    }
+}
+
 fn canonical_member(value: &str) -> Result<String> {
     let canonical = slash_path(&safe_path(value)?);
     ensure!(
@@ -208,56 +241,69 @@ fn file_input(path: &Path, name: String) -> Result<InputEntry> {
         name,
         directory: false,
         size: metadata.len(),
+        modified: metadata.modified().ok(),
     })
 }
 
-fn member_plan(entries: &[(String, bool)], edit: ArchiveEdit<'_>) -> Result<EditMembers> {
-    let mut retained: Vec<_> = entries.iter().map(|(name, _)| Some(name.clone())).collect();
+fn member_plan(entries: &[ExistingMember], edit: ArchiveEdit<'_>) -> Result<EditMembers> {
+    let mut retained: Vec<_> = entries
+        .iter()
+        .map(|entry| Some(entry.name.clone()))
+        .collect();
     let mut additions = Vec::new();
     match edit {
-        ArchiveEdit::Add(paths) | ArchiveEdit::AddOrReplace(paths) => {
-            ensure!(!paths.is_empty(), "Choose at least one file or folder");
-            for path in paths {
-                let name = path
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .context("Choose a named UTF-8 file or folder")?;
-                collect_input(path, canonical_member(name)?, &mut additions)?;
+        ArchiveEdit::Add(paths)
+        | ArchiveEdit::AddOrReplace(paths)
+        | ArchiveEdit::AddNewer(paths) => {
+            additions = match edit {
+                ArchiveEdit::Add(_) => InputPaths::Basenames(paths),
+                _ => InputPaths::Relative(paths),
             }
-            if matches!(edit, ArchiveEdit::AddOrReplace(_)) {
-                let incoming: BTreeMap<_, _> = additions
+            .entries()?;
+            if !matches!(edit, ArchiveEdit::Add(_)) {
+                let existing: BTreeMap<_, _> = entries
                     .iter()
-                    .map(|item| (item.name.as_str(), item.directory))
+                    .enumerate()
+                    .map(|(index, entry)| (entry.name.as_str(), (index, entry)))
                     .collect();
-                for (index, (name, directory)) in entries.iter().enumerate() {
-                    if let Some(replacement_is_directory) = incoming.get(name.as_str()) {
+                let mut selected = Vec::with_capacity(additions.len());
+                for item in additions {
+                    if let Some(&(index, entry)) = existing.get(item.name.as_str()) {
                         ensure!(
-                            *replacement_is_directory == *directory,
-                            "Archive member type changed: {name}"
+                            item.directory == entry.directory,
+                            "Archive member type changed: {}",
+                            item.name
                         );
+                        if matches!(edit, ArchiveEdit::AddNewer(_)) && !entry.accepts_update(&item)
+                        {
+                            continue;
+                        }
                         retained[index] = None;
                     }
+                    selected.push(item);
                 }
+                additions = selected;
             }
         }
         ArchiveEdit::Update { member, input } => {
             let name = canonical_member(member)?;
-            let (index, (_, directory)) = entries
+            let (index, entry) = entries
                 .iter()
                 .enumerate()
-                .find(|(_, (entry, _))| entry == &name)
+                .find(|(_, entry)| entry.name == name)
                 .context("Update requires an existing archive member")?;
-            ensure!(!directory, "Update requires a regular file member");
+            ensure!(!entry.directory, "Update requires a regular file member");
             retained[index] = None;
             additions.push(file_input(input, name)?);
         }
         ArchiveEdit::Delete { member, recursive } => {
             let member = canonical_member(member)?;
             let mut found = false;
-            for (index, (name, dir)) in entries.iter().enumerate() {
+            for (index, entry) in entries.iter().enumerate() {
+                let name = &entry.name;
                 if name == &member || descendant(name, &member) {
                     ensure!(
-                        recursive || (name == &member && !dir),
+                        recursive || (name == &member && !entry.directory),
                         "Deleting a directory requires --recursive"
                     );
                     retained[index] = None;
@@ -265,6 +311,20 @@ fn member_plan(entries: &[(String, bool)], edit: ArchiveEdit<'_>) -> Result<Edit
                 }
             }
             ensure!(found, "No archive member matches {member:?}");
+        }
+        ArchiveEdit::DeleteSelected(selection) => {
+            ensure!(
+                !selection.is_empty(),
+                "Choose at least one member to delete"
+            );
+            let mut found = false;
+            for (index, entry) in entries.iter().enumerate() {
+                if selection.matches(Path::new(&entry.name)) {
+                    retained[index] = None;
+                    found = true;
+                }
+            }
+            ensure!(found, "No archive members match the selection");
         }
         ArchiveEdit::Rename { from, to } => {
             let from = canonical_member(from)?;
@@ -275,7 +335,8 @@ fn member_plan(entries: &[(String, bool)], edit: ArchiveEdit<'_>) -> Result<Edit
             );
             let destination = to.to_ascii_lowercase();
             let mut found = false;
-            for (index, (name, _)) in entries.iter().enumerate() {
+            for (index, entry) in entries.iter().enumerate() {
+                let name = &entry.name;
                 if name == &from || descendant(name, &from) {
                     retained[index] = Some(format!("{to}{}", &name[from.len()..]));
                     found = true;
@@ -290,12 +351,16 @@ fn member_plan(entries: &[(String, bool)], edit: ArchiveEdit<'_>) -> Result<Edit
             ensure!(found, "No archive member matches {from:?}");
         }
     }
-    validate_layout(entries.iter().map(|(name, dir)| (name.as_str(), *dir)))?;
+    validate_layout(
+        entries
+            .iter()
+            .map(|entry| (entry.name.as_str(), entry.directory)),
+    )?;
     validate_layout(
         retained
             .iter()
             .zip(entries)
-            .filter_map(|(name, (_, dir))| name.as_deref().map(|name| (name, *dir)))
+            .filter_map(|(name, entry)| name.as_deref().map(|name| (name, entry.directory)))
             .chain(
                 additions
                     .iter()
@@ -349,7 +414,7 @@ fn zip_metadata_fields(mut extra: &[u8]) -> Result<Vec<(u16, &[u8])>> {
     Ok(fields)
 }
 
-fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> Result<()> {
+fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> Result<bool> {
     let mut archive = ZipArchive::new(source)?;
     ensure!(
         archive.offset() == 0,
@@ -363,17 +428,26 @@ fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> R
             "Protected ZIP archives are read-only for editing"
         );
         let directory = member.is_dir();
-        let mode = member.unix_mode().unwrap_or(0);
         ensure!(
-            mode & 0o170000 == 0 || mode & 0o170000 == if directory { 0o040000 } else { 0o100000 },
+            crate::archive_member_kind(member.unix_mode().unwrap_or(0), directory, member.size())
+                != EntryKind::Special,
             "Cannot edit a ZIP containing links or special files"
         );
         let name = member.name().context("Read ZIP member name")?;
         zip_metadata_fields(&member.extra_data().unwrap_or_default())
             .with_context(|| format!("Preserve ZIP metadata for {name}"))?;
-        entries.push((canonical_member(&name)?, directory));
+        entries.push(ExistingMember {
+            name: canonical_member(&name)?,
+            directory,
+            size: member.size(),
+            modified: zip_update_time(member.last_modified(), member.extra_data_fields()),
+        });
     }
+    let only_newer = matches!(edit, ArchiveEdit::AddNewer(_));
     let plan = member_plan(&entries, edit)?;
+    if only_newer && plan.additions.is_empty() {
+        return Ok(false);
+    }
     let mut writer = ZipWriter::new(BufWriter::new(target));
     writer.set_raw_comment(archive.comment().into())?;
     for (i, name) in plan.retained.iter().enumerate() {
@@ -416,12 +490,13 @@ fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> R
         }
     }
     for item in plan.additions {
+        let options = zip_write_options(SimpleFileOptions::default(), item.modified)?;
         if item.directory {
-            writer.add_directory(item.name, SimpleFileOptions::default())?;
+            writer.add_directory(item.name, options)?;
         } else {
             writer.start_file(
                 item.name,
-                SimpleFileOptions::default()
+                options
                     .compression_method(CompressionMethod::Deflated)
                     .large_file(true),
             )?;
@@ -432,32 +507,40 @@ fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> R
         }
     }
     writer.finish()?.flush()?;
-    Ok(())
+    Ok(true)
 }
 
-fn rewrite_seven(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> Result<()> {
+fn rewrite_seven(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> Result<bool> {
     let mut original = seven::SevenArchive::open(source, None)?;
     ensure!(
         !original.protected,
         "Protected 7z archives are read-only for editing"
     );
     let mut entries = Vec::with_capacity(original.entries.len());
-    for entry in &original.entries {
+    for (entry, member) in original.entries.iter().zip(original.members()) {
         ensure!(
             entry.kind != EntryKind::Special,
             "Cannot edit a 7z containing links or special files"
         );
-        entries.push((
-            canonical_member(&entry.name)?,
-            entry.kind == EntryKind::Directory,
-        ));
+        entries.push(ExistingMember {
+            name: canonical_member(&entry.name)?,
+            directory: entry.kind == EntryKind::Directory,
+            size: entry.size,
+            modified: member
+                .has_last_modified_date
+                .then_some(UpdateTime::FileTime(member.last_modified_date)),
+        });
     }
+    let only_newer = matches!(edit, ArchiveEdit::AddNewer(_));
     let plan = member_plan(&entries, edit)?;
+    if only_newer && plan.additions.is_empty() {
+        return Ok(false);
+    }
     let mut writer = ArchiveWriter::new(BufWriter::new(target))?;
     writer.set_content_methods(vec![seven::compression(None)]);
     let mut names: BTreeMap<_, _> = entries
         .into_iter()
-        .map(|(name, _)| name)
+        .map(|entry| entry.name)
         .zip(plan.retained)
         .collect();
     original.visit_members(|member, mut data| {
@@ -498,7 +581,7 @@ fn rewrite_seven(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) ->
         );
     }
     writer.finish()?.flush()?;
-    Ok(())
+    Ok(true)
 }
 
 fn rewrite_wim(
@@ -506,7 +589,7 @@ fn rewrite_wim(
     path: &Path,
     target: &mut File,
     edit: ArchiveEdit<'_>,
-) -> Result<()> {
+) -> Result<bool> {
     let source = ArchiveSource::from_file(original.try_clone()?, path)?;
     let (mut archive, mut metadata) = WimArchive::open_for_edit(source, path)?;
     let root = metadata
@@ -524,16 +607,26 @@ fn rewrite_wim(
         .entries
         .iter()
         .map(|entry| {
-            Ok((
-                canonical_member(&entry.name)?,
-                entry.kind == EntryKind::Directory,
-            ))
+            let modified = attributes
+                .get(&entry.name)
+                .filter(|item| item.last_write_time != 0)
+                .map(|item| UpdateTime::FileTime(item.last_write_time.into()));
+            Ok(ExistingMember {
+                name: canonical_member(&entry.name)?,
+                directory: entry.kind == EntryKind::Directory,
+                size: entry.size,
+                modified,
+            })
         })
         .collect::<Result<_>>()?;
+    let only_newer = matches!(edit, ArchiveEdit::AddNewer(_));
     let plan = member_plan(&entries, edit)?;
+    if only_newer && plan.additions.is_empty() {
+        return Ok(false);
+    }
     let mut names: BTreeMap<_, _> = entries
         .into_iter()
-        .map(|(name, _)| name)
+        .map(|entry| entry.name)
         .zip(plan.retained)
         .collect();
     let additions: BTreeSet<_> = plan
@@ -562,7 +655,8 @@ fn rewrite_wim(
         let previous = replacements.remove(&item.name);
         writer.add(&item, previous)?;
     }
-    writer.finish()
+    writer.finish()?;
+    Ok(true)
 }
 
 #[cfg(test)]

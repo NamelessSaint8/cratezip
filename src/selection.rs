@@ -6,6 +6,7 @@ pub struct Selection {
     members: Vec<String>,
     include: Vec<Vec<String>>,
     exclude: Vec<Vec<String>>,
+    exclude_members: Vec<String>,
 }
 
 impl Selection {
@@ -15,11 +16,18 @@ impl Selection {
             "Invalid archive member selector"
         );
         ensure!(
-            self.members.len() + self.include.len() + self.exclude.len() < 128,
+            self.members.len()
+                + self.include.len()
+                + self.exclude.len()
+                + self.exclude_members.len()
+                < 128,
             "Choose at most 128 member selectors"
         );
         match kind {
             "--member" => self.members.push(slash_path(&super::safe_path(value)?)),
+            "--exclude-member" => self
+                .exclude_members
+                .push(slash_path(&super::safe_path(value)?)),
             "--include" | "--exclude" => {
                 let normalized = value.replace('\\', "/");
                 let parts: Vec<_> = normalized.split('/').map(str::to_owned).collect();
@@ -39,32 +47,45 @@ impl Selection {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.members.is_empty() && self.include.is_empty() && self.exclude.is_empty()
+        self.members.is_empty()
+            && self.include.is_empty()
+            && self.exclude.is_empty()
+            && self.exclude_members.is_empty()
     }
 
-    pub(crate) fn matches(&self, path: &Path) -> bool {
+    /// Check a normalized relative path against this selection.
+    pub fn matches(&self, path: &Path) -> bool {
         if self.is_empty() {
             return true;
         }
         let name = slash_path(path);
         let parts: Vec<_> = name.split('/').collect();
         let included = (self.members.is_empty() && self.include.is_empty())
-            || self.members.iter().any(|member| {
-                &name == member
-                    || name
-                        .strip_prefix(member)
-                        .is_some_and(|tail| tail.starts_with('/'))
-            })
+            || self
+                .members
+                .iter()
+                .any(|member| member_matches(member, &name))
             || self
                 .include
                 .iter()
                 .any(|pattern| glob_matches(pattern, &parts));
         included
             && !self
+                .exclude_members
+                .iter()
+                .any(|member| member_matches(member, &name))
+            && !self
                 .exclude
                 .iter()
                 .any(|pattern| glob_matches(pattern, &parts))
     }
+}
+
+fn member_matches(member: &str, path: &str) -> bool {
+    path == member
+        || path
+            .strip_prefix(member)
+            .is_some_and(|tail| tail.starts_with('/'))
 }
 
 pub(crate) fn slash_path(path: &Path) -> String {

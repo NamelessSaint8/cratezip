@@ -94,7 +94,7 @@ pub fn create_self_extractor(
     let parent = parent_dir(destination);
     let staging = tempfile::tempdir_in(parent)?;
     let payload = staging.path().join("payload.7z");
-    let count = crate::create_with_options(inputs, &payload, encryption, options)?;
+    let count = crate::create_with_relative_paths(inputs, &payload, encryption, options)?;
     let mut output = tempfile::NamedTempFile::new_in(parent)?;
     source.rewind()?;
     ensure!(

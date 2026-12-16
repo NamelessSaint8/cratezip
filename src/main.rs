@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 mod cli_compat;
 mod cli_hash;
+mod cli_listfile;
 
 #[cfg(feature = "desktop")]
 use cratezip::desktop::{self, ShellAction};

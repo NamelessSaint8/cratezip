@@ -1,8 +1,8 @@
-use super::cli_hash;
+use super::{cli_hash, cli_listfile::Charset};
 use anyhow::{Context, Result, bail, ensure};
 use cratezip::{
     ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, CreateEncryption, EntryKind, Format,
-    Selection,
+    OverwriteMode, Selection,
 };
 use std::{
     ffi::OsString,
@@ -48,10 +48,97 @@ struct Arguments {
     method: Option<cli_hash::Methods>,
     technical: bool,
     literal: bool,
-    recursive: bool,
+    recursion: Recursion,
     hide_names: bool,
     quiet_banner: bool,
     stdout: bool,
+    stdin_name: Option<String>,
+    overwrite: Option<OverwriteMode>,
+}
+
+#[derive(Clone, Copy, Default)]
+enum Recursion {
+    #[default]
+    None,
+    All,
+    Wildcards,
+}
+
+impl Recursion {
+    fn applies(self, wildcard: bool) -> bool {
+        matches!(self, Self::All) || (wildcard && matches!(self, Self::Wildcards))
+    }
+}
+
+enum Operand {
+    Path(PathBuf),
+    Listfile(PathBuf),
+}
+
+impl Operand {
+    fn paths(self, charset: Charset) -> Result<Vec<PathBuf>> {
+        match self {
+            Self::Path(path) => Ok(vec![path]),
+            Self::Listfile(path) => Ok(charset
+                .read(&path)?
+                .into_iter()
+                .map(PathBuf::from)
+                .collect()),
+        }
+    }
+}
+
+fn member_filter(text: &str) -> Option<(bool, Option<Recursion>, Operand)> {
+    let (exclude, tail) = if let Some(include) = text.strip_prefix("-i") {
+        (false, include)
+    } else {
+        (true, text.strip_prefix("-x")?)
+    };
+    let at = tail.find(['!', '@'])?;
+    let recursive = match &tail[..at] {
+        "" => None,
+        "r" => Some(Recursion::All),
+        "r0" => Some(Recursion::Wildcards),
+        "r-" => Some(Recursion::None),
+        _ => return None,
+    };
+    let path = PathBuf::from(&tail[at + 1..]);
+    let operand = if tail.as_bytes()[at] == b'@' {
+        Operand::Listfile(path)
+    } else {
+        Operand::Path(path)
+    };
+    Some((exclude, recursive, operand))
+}
+
+fn add_member_filter(
+    selection: &mut Selection,
+    name: &Path,
+    literal: bool,
+    recursion: Recursion,
+    exclude: bool,
+) -> Result<()> {
+    let name = super::member_name(name)?;
+    let metacharacters = name.contains(['*', '?']);
+    let wildcard = !literal && metacharacters;
+    let recursive = recursion.applies(wildcard) && (!literal || !metacharacters);
+    let kind = match (wildcard || recursive, exclude) {
+        (true, true) => "--exclude",
+        (true, false) => "--include",
+        (false, true) => "--exclude-member",
+        (false, false) => "--member",
+    };
+    if recursive {
+        let normalized = name.replace('\\', "/");
+        let (base, leaf) = normalized.rsplit_once('/').unwrap_or(("", &normalized));
+        if base.is_empty() {
+            selection.add(kind, &format!("**/{leaf}"))
+        } else {
+            selection.add(kind, &format!("{base}/**/{leaf}"))
+        }
+    } else {
+        selection.add(kind, name)
+    }
 }
 
 impl Arguments {
@@ -61,15 +148,26 @@ impl Arguments {
         let reads = matches!(command, "e" | "l" | "t" | "x");
         let extraction = matches!(command, "e" | "x");
         let writes = matches!(command, "a" | "u");
+        let member_selection = reads || command == "d";
+        let listfiles = member_selection || writes || command == "h";
+        let mut charset = Charset::default();
+        let mut operands = Vec::new();
+        let mut filters = Vec::new();
+        let mut password_stdin = false;
         for arg in args {
             if switches && let Some(text) = arg.to_str().filter(|text| text.starts_with('-')) {
                 match text {
                     "--" => switches = false,
                     "-slt" if command == "l" => parsed.technical = true,
                     "-so" if extraction => parsed.stdout = true,
-                    "-spd" if reads => parsed.literal = true,
-                    "-r" | "-r0" if reads || command == "d" => parsed.recursive = true,
-                    "-r-" if reads || command == "d" => parsed.recursive = false,
+                    "-aoa" if extraction => parsed.overwrite = Some(OverwriteMode::Replace),
+                    "-aos" if extraction => parsed.overwrite = Some(OverwriteMode::Skip),
+                    "-aou" if extraction => parsed.overwrite = Some(OverwriteMode::RenameIncoming),
+                    "-aot" if extraction => parsed.overwrite = Some(OverwriteMode::RenameExisting),
+                    "-spd" if listfiles => parsed.literal = true,
+                    "-r" if listfiles => parsed.recursion = Recursion::All,
+                    "-r0" if listfiles => parsed.recursion = Recursion::Wildcards,
+                    "-r-" if listfiles => parsed.recursion = Recursion::None,
                     "-mhe=on" if writes => parsed.hide_names = true,
                     "-mhe=off" if writes => parsed.hide_names = false,
                     "-ms=on" if writes => parsed.write.solid = Some(true),
@@ -80,7 +178,7 @@ impl Arguments {
                     "-ba" if command == "l" => parsed.quiet_banner = true,
                     "-bd" | "-y" => {}
                     "--password-stdin" if reads || writes => {
-                        parsed.password = Some(super::read_password()?);
+                        password_stdin = true;
                     }
                     _ if extraction && text.starts_with("-o") && text.len() > 2 => {
                         parsed.destination = Some(PathBuf::from(&text[2..]));
@@ -98,6 +196,9 @@ impl Arguments {
                     _ if writes && text.starts_with("-sfx") => {
                         parsed.sfx = Some(PathBuf::from(&text[4..]));
                     }
+                    _ if writes && text.starts_with("-si") => {
+                        parsed.stdin_name = Some(text[3..].to_owned());
+                    }
                     _ if writes && text.starts_with("-v") => {
                         parsed.volumes = Some(volume_size(&text[2..])?);
                     }
@@ -110,11 +211,15 @@ impl Arguments {
                                 .context("Unsupported output archive type")?,
                         );
                     }
-                    _ if reads && text.starts_with("-i!") => {
-                        parsed.selection.add("--include", &text[3..])?;
+                    _ if listfiles
+                        && text
+                            .get(..4)
+                            .is_some_and(|part| part.eq_ignore_ascii_case("-scs")) =>
+                    {
+                        charset = Charset::parse(&text[4..])?;
                     }
-                    _ if reads && text.starts_with("-x!") => {
-                        parsed.selection.add("--exclude", &text[3..])?;
+                    _ if member_selection && let Some(filter) = member_filter(text) => {
+                        filters.push(filter);
                     }
                     _ if command == "h" && text.starts_with("-scrc") => {
                         parsed.method = Some(cli_hash::Methods::parse(&text[5..])?);
@@ -122,7 +227,51 @@ impl Arguments {
                     _ => bail!("Unsupported switch for {command:?}"),
                 }
             } else {
-                parsed.paths.push(arg.into());
+                let list_path = (switches && listfiles)
+                    .then(|| arg.to_str().and_then(|arg| arg.strip_prefix('@')))
+                    .flatten();
+                operands.push(match list_path {
+                    Some(path) => Operand::Listfile(path.into()),
+                    None => Operand::Path(arg.into()),
+                });
+            }
+        }
+        if !matches!(command, "b" | "h" | "i") {
+            let index = operands
+                .iter()
+                .position(|arg| matches!(arg, Operand::Path(_)))
+                .context("Provide an archive name")?;
+            let Operand::Path(archive) = operands.remove(index) else {
+                unreachable!("the index refers to a path")
+            };
+            parsed.paths.push(archive);
+        }
+        for operand in operands {
+            let paths = operand.paths(charset)?;
+            ensure!(
+                !paths.is_empty(),
+                "A positional listfile must contain a path"
+            );
+            parsed.paths.extend(paths);
+            ensure!(parsed.paths.len() <= 32_768, "Too many command operands");
+        }
+
+        let mut includes = 0;
+        for (exclude, recursive, operand) in filters {
+            let paths = operand.paths(charset)?;
+            ensure!(
+                exclude || !paths.is_empty(),
+                "An include listfile must contain a path"
+            );
+            for name in paths {
+                add_member_filter(
+                    &mut parsed.selection,
+                    &name,
+                    parsed.literal,
+                    recursive.unwrap_or(parsed.recursion),
+                    exclude,
+                )?;
+                includes += usize::from(!exclude);
             }
         }
         let count = parsed.paths.len();
@@ -130,13 +279,23 @@ impl Arguments {
             match command {
                 "i" => count == 0,
                 "b" => count <= 1,
-                "d" => count == 2,
+                "d" => count >= 2 || includes > 0,
                 "rn" => count == 3,
-                "a" | "u" => count >= 2,
+                "a" | "u" => count >= 2 || parsed.stdin_name.is_some(),
                 _ => count >= 1,
             },
             "Invalid number of arguments for {command:?}"
         );
+        if parsed.stdin_name.is_some() {
+            ensure!(
+                count == 1 && !password_stdin && parsed.volumes.is_none() && parsed.sfx.is_none(),
+                "-si accepts one archive destination and reads stdin as the only file"
+            );
+        }
+        if password_stdin {
+            ensure!(parsed.password.is_none(), "Choose one password source");
+            parsed.password = Some(super::read_password()?);
+        }
         ensure!(
             !parsed.hide_names || parsed.password.is_some(),
             "-mhe=on requires a password"
@@ -149,16 +308,15 @@ impl Arguments {
             !(parsed.volumes.is_some() && parsed.sfx.is_some()),
             "Choose numbered volumes or a self-extractor"
         );
-        if reads {
+        if member_selection {
             for path in &parsed.paths[1..] {
-                let mut name = super::member_name(path)?.to_owned();
-                let wildcard = !parsed.literal && name.contains(['*', '?']);
-                if wildcard && parsed.recursive && !name.contains(['/', '\\']) {
-                    name = format!("**/{name}");
-                }
-                parsed
-                    .selection
-                    .add(if wildcard { "--include" } else { "--member" }, &name)?;
+                add_member_filter(
+                    &mut parsed.selection,
+                    path,
+                    parsed.literal,
+                    parsed.recursion,
+                    false,
+                )?;
             }
         }
         Ok(parsed)
@@ -173,7 +331,8 @@ impl Arguments {
             return benchmark(self.paths.first().map(PathBuf::as_path));
         }
         if command == "h" {
-            return cli_hash::files(&self.paths, self.method.unwrap_or_default());
+            let paths = self.expand_sources(&self.paths)?;
+            return cli_hash::files(&paths, self.method.unwrap_or_default());
         }
         let [path, rest @ ..] = self.paths.as_slice() else {
             unreachable!("the parser checked the operand count");
@@ -207,14 +366,25 @@ impl Arguments {
                     .map_or_else(std::env::current_dir, Ok)?;
                 let flat = command == "e";
                 let count = if output.try_exists()? {
-                    cratezip::extract_into_directory(
-                        path,
-                        &output,
-                        read,
-                        &self.selection,
-                        flat,
-                        None,
-                    )?
+                    if let Some(mode) = self.overwrite {
+                        cratezip::extract_overwriting(
+                            path,
+                            &output,
+                            read,
+                            &self.selection,
+                            flat,
+                            mode,
+                        )?
+                    } else {
+                        cratezip::extract_into_directory(
+                            path,
+                            &output,
+                            read,
+                            &self.selection,
+                            flat,
+                            None,
+                        )?
+                    }
                 } else {
                     cratezip::extract_selected(path, Some(&output), read, &self.selection, flat)?.1
                 };
@@ -223,13 +393,7 @@ impl Arguments {
                     output.display()
                 );
             }
-            "d" => cratezip::edit_archive(
-                path,
-                ArchiveEdit::Delete {
-                    member: super::member_name(&rest[0])?,
-                    recursive: self.recursive,
-                },
-            )?,
+            "d" => cratezip::edit_archive(path, ArchiveEdit::DeleteSelected(&self.selection))?,
             "rn" => cratezip::edit_archive(
                 path,
                 ArchiveEdit::Rename {
@@ -237,10 +401,28 @@ impl Arguments {
                     to: super::member_name(&rest[1])?,
                 },
             )?,
-            "a" | "u" => self.add(path, rest)?,
+            "a" | "u" => self.add(path, &self.expand_sources(rest)?, command == "u")?,
             _ => unreachable!("only short commands are dispatched here"),
         }
         Ok(())
+    }
+
+    fn expand_sources(&self, sources: &[PathBuf]) -> Result<Vec<PathBuf>> {
+        let mut paths = Vec::new();
+        for source in sources {
+            let wildcard = !self.literal
+                && source
+                    .to_str()
+                    .is_some_and(|name| name.contains(['*', '?']));
+            let recursive = self.recursion.applies(wildcard);
+            if wildcard || (recursive && !self.literal) {
+                append_matches(source, recursive, &mut paths)?;
+            } else {
+                paths.push(source.clone());
+            }
+            ensure!(paths.len() <= 32_768, "Too many matching source paths");
+        }
+        Ok(paths)
     }
 
     fn list(&self, path: &Path, read: ArchiveReadOptions<'_>) -> Result<()> {
@@ -276,7 +458,7 @@ impl Arguments {
         Ok(())
     }
 
-    fn add(&self, path: &Path, sources: &[PathBuf]) -> Result<()> {
+    fn add(&self, path: &Path, sources: &[PathBuf], only_newer: bool) -> Result<()> {
         let encryption = self
             .password
             .as_deref()
@@ -320,6 +502,18 @@ impl Arguments {
                 format.extension()
             );
         }
+        if let Some(name) = &self.stdin_name {
+            let name = if name.is_empty() {
+                path.file_stem()
+                    .and_then(|name| name.to_str())
+                    .context("Choose a Unicode name for the archived data")?
+            } else {
+                name
+            };
+            cratezip::create_from_reader(name, io::stdin().lock(), &path, encryption, self.write)?;
+            println!("Everything is Ok\n{}", path.display());
+            return Ok(());
+        }
         if let Some(bytes) = self.volumes {
             let (items, volumes) =
                 cratezip::create_numbered_beside(sources, &path, bytes, encryption, self.write)?;
@@ -331,13 +525,70 @@ impl Arguments {
                 self.password.is_none() && self.write.level.is_none() && self.write.solid.is_none(),
                 "Editing with a password or compression override is unsupported"
             );
-            cratezip::edit_archive(&path, ArchiveEdit::AddOrReplace(sources))?;
+            let edit = if only_newer {
+                ArchiveEdit::AddNewer(sources)
+            } else {
+                ArchiveEdit::AddOrReplace(sources)
+            };
+            cratezip::edit_archive(&path, edit)?;
         } else {
-            cratezip::create_with_options(sources, &path, encryption, self.write)?;
+            cratezip::create_with_relative_paths(sources, &path, encryption, self.write)?;
         }
         println!("Everything is Ok\n{}", path.display());
         Ok(())
     }
+}
+
+fn append_matches(source: &Path, recursive: bool, paths: &mut Vec<PathBuf>) -> Result<()> {
+    let relative = source.parent().context("Missing source directory")?;
+    let parent = if relative.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        relative
+    };
+    ensure!(
+        !parent.to_str().is_some_and(|s| s.contains(['*', '?'])),
+        "Use wildcards in the last source path component"
+    );
+    let pattern = source
+        .file_name()
+        .and_then(|leaf| leaf.to_str())
+        .context("Invalid source pattern")?;
+    let mut selection = Selection::default();
+    selection.add("--include", pattern)?;
+    let mut directories = vec![(relative.to_owned(), 0)];
+    let mut examined = 0;
+    let start = paths.len();
+    while let Some((directory, depth)) = directories.pop() {
+        let directory_path = if directory.as_os_str().is_empty() {
+            parent
+        } else {
+            &directory
+        };
+        let mut children = Vec::new();
+        for child in std::fs::read_dir(directory_path)
+            .with_context(|| format!("Read {}", directory_path.display()))?
+        {
+            examined += 1;
+            ensure!(examined <= 262_144, "Source search limit exceeded");
+            children.push(child?);
+        }
+        children.sort_unstable_by_key(|entry| entry.file_name());
+        for child in children {
+            let name = child.file_name();
+            let kind = child.file_type()?;
+            let path = directory.join(&name);
+            if selection.matches(Path::new(&name)) && (kind.is_file() || kind.is_dir()) {
+                paths.push(path);
+                ensure!(paths.len() <= 32_768, "Too many matching source paths");
+            } else if recursive && kind.is_dir() {
+                ensure!(depth < 128, "Source directory depth limit exceeded");
+                directories.push((path, depth + 1));
+            }
+        }
+    }
+    ensure!(paths.len() > start, "No files match {}", source.display());
+    Ok(())
 }
 
 fn volume_size(input: &str) -> Result<u64> {

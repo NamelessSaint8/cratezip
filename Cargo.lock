@@ -947,6 +947,7 @@ dependencies = [
  "burnout-wim",
  "bzip2",
  "cab",
+ "chrono",
  "compcol",
  "crc",
  "crc32fast",
