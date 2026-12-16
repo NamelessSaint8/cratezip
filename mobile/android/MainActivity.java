@@ -4,12 +4,15 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Insets;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
+import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -47,9 +50,20 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (getActionBar() != null) getActionBar().hide();
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(32, 100, 32, 32);
+        int margin = Math.round(16 * getResources().getDisplayMetrics().density);
+        panel.setPadding(margin, margin, margin, margin);
+        if (Build.VERSION.SDK_INT >= 35) {
+            panel.setOnApplyWindowInsetsListener((view, insets) -> {
+                Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                view.setPadding(bars.left + margin, bars.top + margin,
+                    bars.right + margin, bars.bottom + margin);
+                return insets;
+            });
+        }
         setContentView(panel);
         action(panel, "Browse archive", BROWSE);
         action(panel, "Extract archive", EXTRACT);
