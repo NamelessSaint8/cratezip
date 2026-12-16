@@ -146,3 +146,92 @@ fn invalid_multi_image_wim_edits_preserve_the_original() {
         assert_eq!(fs::read_dir(root).unwrap().count(), 3);
     }
 }
+
+#[test]
+fn wim_image_switches_select_members_before_listing_and_extraction() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    fs::write(root.join("multi.wim"), TWO_IMAGES).unwrap();
+
+    let listing = run_cli(&["l", "-ba", "-mim=2", "multi.wim"], root);
+    assert!(listing.status.success());
+    let listing = String::from_utf8(listing.stdout).unwrap();
+    assert!(listing.contains("  same.txt") && listing.contains("  remove.txt"));
+    assert!(!listing.contains("2/") && !listing.contains("empty"));
+    let second = run_cli(&["x", "multi.wim", "-mim=2", "-so", "same.txt"], root);
+    assert!(second.status.success());
+    assert_eq!(second.stdout, b"second\n");
+    cli(&["x", "multi.wim", "-mim=1", "-mis", "-oimage-one"], root);
+    assert_eq!(
+        fs::read(root.join("image-one/1/same.txt")).unwrap(),
+        b"first\n"
+    );
+    assert!(!root.join("image-one/2").exists());
+    cli(&["x", "multi.wim", "-mim=9", "-omissing"], root);
+    assert!(!root.join("missing").exists());
+
+    fs::write(root.join("seed.txt"), b"single").unwrap();
+    cli(&["a", "single.wim", "-mim=1", "seed.txt"], root);
+    cli(&["x", "single.wim", "-mis", "-osingle"], root);
+    assert_eq!(fs::read(root.join("single/1/seed.txt")).unwrap(), b"single");
+}
+
+#[test]
+fn wim_image_switches_scope_edits_and_protect_other_images() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    let archive = root.join("multi.wim");
+    fs::write(&archive, TWO_IMAGES).unwrap();
+    fs::create_dir(root.join("2")).unwrap();
+    fs::write(root.join("2/numbered.txt"), b"numbered addition").unwrap();
+    fs::write(root.join("added.txt"), b"relative addition").unwrap();
+    fs::write(root.join("same.txt"), b"relative replacement").unwrap();
+    fs::File::options()
+        .write(true)
+        .open(root.join("same.txt"))
+        .unwrap()
+        .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_893_456_000))
+        .unwrap();
+
+    cli(&["a", "multi.wim", "-mim=2", "added.txt"], root);
+    cli(
+        &["a", "multi.wim", "-mim=2", "-mis", "2/numbered.txt"],
+        root,
+    );
+    cli(&["u", "multi.wim", "-mim=2", "same.txt"], root);
+    cli(
+        &["rn", "multi.wim", "-mim=2", "same.txt", "renamed.txt"],
+        root,
+    );
+    cli(&["d", "multi.wim", "-mim=2", "-mis", "2/remove.txt"], root);
+
+    let before = fs::read(&archive).unwrap();
+    for arguments in [
+        &["a", "multi.wim", "-mim=3", "added.txt"][..],
+        &["a", "multi.wim", "-mim=2", "-mis", "added.txt"],
+        &[
+            "rn",
+            "multi.wim",
+            "-mim=2",
+            "-mis",
+            "2/renamed.txt",
+            "1/renamed.txt",
+        ],
+    ] {
+        let result = run_cli(arguments, root);
+        assert!(!result.status.success(), "{arguments:?}");
+        assert_eq!(fs::read(&archive).unwrap(), before);
+    }
+    assert_eq!(&before[0x78..0x7c], &2u32.to_le_bytes());
+    cli(&["extract", "multi.wim", "out"], root);
+    for (member, expected) in [
+        ("1/same.txt", b"first\n".as_slice()),
+        ("2/added.txt", b"relative addition"),
+        ("2/numbered.txt", b"numbered addition"),
+        ("2/renamed.txt", b"relative replacement"),
+    ] {
+        assert_eq!(fs::read(root.join("out").join(member)).unwrap(), expected);
+    }
+    assert!(!root.join("out/2/remove.txt").exists());
+    assert!(!root.join("out/1/added.txt").exists());
+}

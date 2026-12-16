@@ -117,6 +117,7 @@ fn run() -> Result<()> {
     let read_options = ArchiveReadOptions {
         password,
         apple_volume,
+        ..Default::default()
     };
     let mut selection = Selection::default();
     let mut flat = false;

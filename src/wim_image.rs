@@ -1,4 +1,6 @@
-use crate::{ArchiveSource, Entry, EntryKind, MemberMetadata, MemberTime, safe_path};
+use crate::{
+    ArchiveSource, Entry, EntryKind, MemberMetadata, MemberTime, WimImageOptions, safe_path,
+};
 use anyhow::{Context, Result, ensure};
 use burnout_wim::sha1::{Digest, Sha1, sha1};
 use burnout_wim::{
@@ -50,8 +52,12 @@ struct Part {
 }
 
 impl WimArchive {
-    pub(crate) fn open(source: ArchiveSource, path: &Path) -> Result<(Self, usize, u64)> {
-        Self::read(source, path, None)
+    pub(crate) fn open(
+        source: ArchiveSource,
+        path: &Path,
+        options: WimImageOptions,
+    ) -> Result<(Self, usize, u64)> {
+        Self::read(source, path, options, None)
     }
 
     pub(crate) fn open_for_edit(
@@ -59,13 +65,19 @@ impl WimArchive {
         path: &Path,
     ) -> Result<(Self, EditMetadata)> {
         let mut metadata = None;
-        let (archive, _, _) = Self::read(source, path, Some(&mut metadata))?;
+        let (archive, _, _) = Self::read(
+            source,
+            path,
+            WimImageOptions::default(),
+            Some(&mut metadata),
+        )?;
         Ok((archive, metadata.context("Missing editable WIM metadata")?))
     }
 
     fn read(
         source: ArchiveSource,
         path: &Path,
+        options: WimImageOptions,
         edit: Option<&mut Option<EditMetadata>>,
     ) -> Result<(Self, usize, u64)> {
         let mut selected = Part::open(source, path)?;
@@ -144,8 +156,15 @@ impl WimArchive {
         let mut members = Vec::new();
         let mut path_bytes = 0usize;
         let mut security_bytes = 0u64;
-        let multi_image = images.len() > 1;
+        let numbered = options.show_number || (images.len() > 1 && options.number.is_none());
         for (index, image) in images.into_iter().enumerate() {
+            let image_number = index + 1;
+            if options
+                .number
+                .is_some_and(|number| number.get() != image_number)
+            {
+                continue;
+            }
             let blob = &blobs[image];
             ensure!(
                 blob.solid.is_none(),
@@ -158,7 +177,7 @@ impl WimArchive {
             let metadata = parse_metadata(&bytes).map_err(anyhow::Error::msg)?;
             let mut seen = HashSet::new();
             for item in &metadata.entries {
-                if item.path.is_empty() && !multi_image {
+                if item.path.is_empty() && !numbered {
                     continue;
                 }
                 path_bytes += item.path.len();
@@ -166,8 +185,7 @@ impl WimArchive {
                     entries.len() < MAX_ENTRIES && path_bytes <= 128 * 1024 * 1024,
                     "WIM directory metadata exceeds the entry or path limit"
                 );
-                let name = if multi_image {
-                    let image_number = index + 1;
+                let name = if numbered {
                     if item.path.is_empty() {
                         image_number.to_string()
                     } else {

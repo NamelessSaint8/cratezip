@@ -1,5 +1,5 @@
 use crate::{
-    ArchiveSource, EntryKind, InputEntry, InputPaths, Selection,
+    ArchiveSource, EntryKind, InputEntry, InputPaths, Selection, WimImageOptions,
     edit_time::{UpdateTime, zip_update_time, zip_write_options},
     safe_path,
     selection::slash_path,
@@ -32,12 +32,22 @@ pub enum ArchiveEdit<'a> {
 
 /// Apply an explicit edit to a supported single-file ZIP, 7z or WIM archive.
 pub fn edit_archive(path: &Path, edit: ArchiveEdit<'_>) -> Result<()> {
-    edit_before_publish(path, edit, || Ok(()))
+    edit_before_publish(path, edit, None, || Ok(()))
+}
+
+/// Apply an edit in the numbered or image-relative view of an existing WIM.
+pub fn edit_wim_archive(
+    path: &Path,
+    edit: ArchiveEdit<'_>,
+    options: WimImageOptions,
+) -> Result<()> {
+    edit_before_publish(path, edit, Some(options), || Ok(()))
 }
 
 fn edit_before_publish(
     path: &Path,
     edit: ArchiveEdit<'_>,
+    wim_options: Option<WimImageOptions>,
     before_publish: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
     ensure!(
@@ -65,6 +75,10 @@ fn edit_before_publish(
     let seven_zip = extension.eq_ignore_ascii_case("7z") && &magic == seven::MAGIC;
     let wim = extension.eq_ignore_ascii_case("wim") && &magic == b"MSWIM\0";
     ensure!(
+        wim_options.is_none() || wim,
+        "Image selection requires a WIM archive"
+    );
+    ensure!(
         zip || seven_zip || wim,
         "Editing requires a single-file ZIP, 7z or WIM archive"
     );
@@ -77,7 +91,7 @@ fn edit_before_publish(
     } else if seven_zip {
         rewrite_seven(&mut original, staged.as_file_mut(), edit)?
     } else {
-        rewrite_wim(&original, path, staged.as_file_mut(), edit)?
+        rewrite_wim(&original, path, staged.as_file_mut(), edit, wim_options)?
     };
     if !changed {
         return Ok(());
@@ -203,6 +217,7 @@ struct EditMembers {
     additions: Vec<InputEntry>,
 }
 
+#[derive(Clone)]
 struct ExistingMember {
     name: String,
     directory: bool,
@@ -589,6 +604,7 @@ fn rewrite_wim(
     path: &Path,
     target: &mut File,
     edit: ArchiveEdit<'_>,
+    options: Option<WimImageOptions>,
 ) -> Result<bool> {
     let source = ArchiveSource::from_file(original.try_clone()?, path)?;
     let (mut archive, mut metadata) = WimArchive::open_for_edit(source, path)?;
@@ -621,7 +637,11 @@ fn rewrite_wim(
         })
         .collect::<Result<_>>()?;
     let only_newer = matches!(edit, ArchiveEdit::AddNewer(_));
-    let plan = member_plan(&entries, edit)?;
+    let plan = if let Some(options) = options {
+        wim_edit_plan(&entries, edit, options, image_count)?
+    } else {
+        member_plan(&entries, edit)?
+    };
     for (entry, name) in entries.iter().zip(&plan.retained) {
         if image_count > 1 && !entry.name.contains('/') {
             ensure!(
@@ -685,6 +705,81 @@ fn rewrite_wim(
     Ok(true)
 }
 
+fn wim_edit_plan(
+    entries: &[ExistingMember],
+    edit: ArchiveEdit<'_>,
+    options: WimImageOptions,
+    image_count: usize,
+) -> Result<EditMembers> {
+    let archive_numbered = image_count > 1;
+    let Some(image) = options
+        .number
+        .map(|number| number.get())
+        .or_else(|| (!archive_numbered && options.show_number).then_some(1))
+    else {
+        return member_plan(entries, edit);
+    };
+    ensure!(image <= image_count, "Choose an existing WIM image number");
+    if !archive_numbered && !options.show_number {
+        return member_plan(entries, edit);
+    }
+
+    let prefix = format!("{image}/");
+    let mut indices = Vec::new();
+    let mut visible = Vec::new();
+    for (index, entry) in entries.iter().enumerate() {
+        let name = if archive_numbered {
+            let Some(relative) = entry.name.strip_prefix(&prefix) else {
+                continue;
+            };
+            if options.show_number {
+                entry.name.clone()
+            } else {
+                relative.to_owned()
+            }
+        } else {
+            format!("{prefix}{}", entry.name)
+        };
+        indices.push(index);
+        visible.push(ExistingMember {
+            name,
+            ..entry.clone()
+        });
+    }
+    let plan = member_plan(&visible, edit)?;
+    // Translate the edit plan back to the writer's archive-wide paths only
+    // after selections and conflicts have been resolved in the image view.
+    let archive_name = |name: String| -> Result<String> {
+        if options.show_number {
+            let relative = name
+                .strip_prefix(&prefix)
+                .context("Edit paths must stay in the selected WIM image")?;
+            if archive_numbered {
+                Ok(name)
+            } else {
+                Ok(relative.to_owned())
+            }
+        } else {
+            Ok(format!("{prefix}{name}"))
+        }
+    };
+    let mut retained: Vec<_> = entries
+        .iter()
+        .map(|entry| Some(entry.name.clone()))
+        .collect();
+    for (index, name) in indices.into_iter().zip(plan.retained) {
+        retained[index] = name.map(&archive_name).transpose()?;
+    }
+    let mut additions = plan.additions;
+    for item in &mut additions {
+        item.name = archive_name(std::mem::take(&mut item.name))?;
+    }
+    Ok(EditMembers {
+        retained,
+        additions,
+    })
+}
+
 fn wim_member_path(name: &str, image_count: usize) -> Result<(usize, &str)> {
     if image_count == 1 {
         return Ok((0, name));
@@ -711,5 +806,5 @@ pub(crate) fn edit_with_test_barrier(
     input: &Path,
     barrier: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
-    edit_before_publish(path, ArchiveEdit::Update { member, input }, barrier)
+    edit_before_publish(path, ArchiveEdit::Update { member, input }, None, barrier)
 }

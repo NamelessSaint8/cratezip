@@ -120,6 +120,7 @@ The short commands are `a`, `b`, `d`, `e`, `h`, `i`, `l`, `rn`, `t`, `u` and `x`
 
 - Extraction requires unused destination names by default. Use `-aos` to skip collisions, `-aou` to rename incoming items, `-aot` to rename existing items, or `-aoa` to replace existing regular files.
 - In ZIP, 7z and WIM, `u` adds new items and updates a file when the source is newer or has a different size at the same timestamp. `a` can replace an existing member regardless of its time.
+- For WIM archives, `-mim=N` selects a one-based image for listing, testing, extraction, or editing. Paths are relative to the selected image. Add `-mis` to use numbered paths like `2/notes.txt`. For example, `cratezip a archive.wim -mim=2 notes.txt` adds `notes.txt` to image 2.
 - Read paths or patterns from `@paths.txt`. Listfiles use UTF-8 by default and accept `-scsUTF-16LE` and `-scsUTF-16BE`. Use `-i@include.txt` and `-x@exclude.txt` to filter archive members, or `--` before a literal name starting with `@` or `-`.
 - Use `-so` to write verified file contents to stdout and `-siname.txt` to create an archive from stdin. Use `-v10m` to create numbered ZIP or 7z volumes and `--password-stdin` to keep passwords out of process arguments.
 

@@ -32,7 +32,7 @@ mod wim_image;
 mod wim_write;
 mod zip_span;
 
-pub use edit::{ArchiveEdit, edit_archive};
+pub use edit::{ArchiveEdit, edit_archive, edit_wim_archive};
 pub use extract_overwrite::{OverwriteMode, extract_overwriting};
 pub use manifest::{ArchiveManifestEntry, MemberMetadata, MemberTime, manifest};
 pub use pe_sfx::create_self_extractor;
@@ -45,6 +45,7 @@ use std::collections::HashSet;
 use std::fmt;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
+use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -163,6 +164,16 @@ pub struct ArchiveReadOptions<'a> {
     pub password: Option<&'a [u8]>,
     /// One-based Apple filesystem volume; None reads all.
     pub apple_volume: Option<usize>,
+    /// Restrict WIM reads to one image or expose its numbered root.
+    pub wim: Option<WimImageOptions>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WimImageOptions {
+    /// One-based image number. None selects all images.
+    pub number: Option<NonZeroUsize>,
+    /// Include the image number in member paths even when only one image is selected.
+    pub show_number: bool,
 }
 
 pub fn inspect(path: &Path) -> Result<ArchiveInfo> {
@@ -180,8 +191,7 @@ pub fn inspect_with_password(path: &Path, password: Option<&[u8]>) -> Result<Arc
 }
 
 pub fn inspect_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Result<ArchiveInfo> {
-    let (mut archive, volumes, packed_size) = Archive::open(path, options.password)?;
-    archive.select_apple_volume(options.apple_volume)?;
+    let (mut archive, volumes, packed_size) = Archive::open(path, options)?;
     if let Archive::Rar(archive) = archive {
         return archive.inspect(options.password);
     }
@@ -265,8 +275,7 @@ pub fn test_with_password(path: &Path, password: Option<&[u8]>) -> Result<usize>
 }
 
 pub fn test_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Result<usize> {
-    let (mut archive, _, _) = Archive::open(path, options.password)?;
-    archive.select_apple_volume(options.apple_volume)?;
+    let (mut archive, _, _) = Archive::open(path, options)?;
     if let Archive::Rar(archive) = archive {
         return archive.test(options.password);
     }
@@ -690,8 +699,7 @@ fn stage_extraction(
     flat: bool,
 ) -> Result<(tempfile::TempDir, ExtractionReport)> {
     let password = options.password;
-    let (mut archive, _, _) = Archive::open(path, password)?;
-    archive.select_apple_volume(options.apple_volume)?;
+    let (mut archive, _, _) = Archive::open(path, options)?;
     // Nothing is written to the final destination until all entries have passed validation.
     let staging = tempfile::Builder::new()
         .prefix(".seven-extract-")
@@ -965,7 +973,18 @@ impl Archive {
         }
     }
 
-    fn open(path: &Path, password: Option<&[u8]>) -> Result<(Self, usize, u64)> {
+    fn open(path: &Path, options: ArchiveReadOptions<'_>) -> Result<(Self, usize, u64)> {
+        let (mut archive, volumes, packed_size) = Self::open_inner(path, options)?;
+        ensure!(
+            options.wim.is_none() || matches!(archive, Self::Wim(_)),
+            "Image selection requires a WIM archive"
+        );
+        archive.select_apple_volume(options.apple_volume)?;
+        Ok((archive, volumes, packed_size))
+    }
+
+    fn open_inner(path: &Path, options: ArchiveReadOptions<'_>) -> Result<(Self, usize, u64)> {
+        let password = options.password;
         if let Some((disk, banded, packed_size)) = apple_sparse::open(path)? {
             let format = if banded {
                 Format::SparseBundle
@@ -1033,7 +1052,8 @@ impl Archive {
         let archive = match &magic {
             seven::MAGIC => Self::Seven(SevenArchive::open(source, password)?),
             b"MSWIM\0" => {
-                let (archive, count, length) = wim_image::WimArchive::open(source, path)?;
+                let (archive, count, length) =
+                    wim_image::WimArchive::open(source, path, options.wim.unwrap_or_default())?;
                 return Ok((Self::Wim(archive), count, length));
             }
             [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] => Self::open_zip(Box::new(source))?,

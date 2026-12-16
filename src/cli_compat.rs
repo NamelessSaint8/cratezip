@@ -2,11 +2,12 @@ use super::{cli_hash, cli_listfile::Charset};
 use anyhow::{Context, Result, bail, ensure};
 use cratezip::{
     ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, CreateEncryption, EntryKind, Format,
-    OverwriteMode, Selection,
+    OverwriteMode, Selection, WimImageOptions,
 };
 use std::{
     ffi::OsString,
     io::{self, Write},
+    num::NonZeroUsize,
     path::{Path, PathBuf},
     time::Instant,
 };
@@ -54,6 +55,7 @@ struct Arguments {
     stdout: bool,
     stdin_name: Option<String>,
     overwrite: Option<OverwriteMode>,
+    wim: Option<WimImageOptions>,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -148,6 +150,7 @@ impl Arguments {
         let reads = matches!(command, "e" | "l" | "t" | "x");
         let extraction = matches!(command, "e" | "x");
         let writes = matches!(command, "a" | "u");
+        let wim_options = reads || writes || matches!(command, "d" | "rn");
         let member_selection = reads || command == "d";
         let listfiles = member_selection || writes || command == "h";
         let mut charset = Charset::default();
@@ -172,6 +175,12 @@ impl Arguments {
                     "-mhe=off" if writes => parsed.hide_names = false,
                     "-ms=on" if writes => parsed.write.solid = Some(true),
                     "-ms=off" if writes => parsed.write.solid = Some(false),
+                    "-mis" | "-mis+" | "-mis=on" if wim_options => {
+                        parsed.wim.get_or_insert_with(Default::default).show_number = true;
+                    }
+                    "-mis-" | "-mis=off" if wim_options => {
+                        parsed.wim.get_or_insert_with(Default::default).show_number = false;
+                    }
                     "-sfx" if writes => {
                         parsed.sfx = Some(std::env::current_exe()?.with_file_name("7z.sfx"));
                     }
@@ -192,6 +201,12 @@ impl Arguments {
                         let level = text[3..].strip_prefix('=').unwrap_or(&text[3..]);
                         parsed.write.level =
                             Some(level.parse().context("Expected a compression level")?);
+                    }
+                    _ if wim_options && text.starts_with("-mim=") => {
+                        let number: u32 =
+                            text[5..].parse().context("Expected a WIM image number")?;
+                        parsed.wim.get_or_insert_with(Default::default).number =
+                            NonZeroUsize::new(number as usize);
                     }
                     _ if writes && text.starts_with("-sfx") => {
                         parsed.sfx = Some(PathBuf::from(&text[4..]));
@@ -339,6 +354,7 @@ impl Arguments {
         };
         let read = ArchiveReadOptions {
             password: self.password.as_deref(),
+            wim: self.wim,
             ..Default::default()
         };
         match command {
@@ -365,7 +381,17 @@ impl Arguments {
                     .clone()
                     .map_or_else(std::env::current_dir, Ok)?;
                 let flat = command == "e";
-                let count = if output.try_exists()? {
+                let output_exists = output.try_exists()?;
+                if self.wim.is_some()
+                    && !output_exists
+                    && cratezip::inspect_selected(path, read, &self.selection)?
+                        .entries
+                        .is_empty()
+                {
+                    println!("Everything is Ok\nNothing to do");
+                    return Ok(());
+                }
+                let count = if output_exists {
                     if let Some(mode) = self.overwrite {
                         cratezip::extract_overwriting(
                             path,
@@ -393,8 +419,8 @@ impl Arguments {
                     output.display()
                 );
             }
-            "d" => cratezip::edit_archive(path, ArchiveEdit::DeleteSelected(&self.selection))?,
-            "rn" => cratezip::edit_archive(
+            "d" => self.edit(path, ArchiveEdit::DeleteSelected(&self.selection))?,
+            "rn" => self.edit(
                 path,
                 ArchiveEdit::Rename {
                     from: super::member_name(&rest[0])?,
@@ -405,6 +431,14 @@ impl Arguments {
             _ => unreachable!("only short commands are dispatched here"),
         }
         Ok(())
+    }
+
+    fn edit(&self, path: &Path, edit: ArchiveEdit<'_>) -> Result<()> {
+        if let Some(options) = self.wim {
+            cratezip::edit_wim_archive(path, edit, options)
+        } else {
+            cratezip::edit_archive(path, edit)
+        }
     }
 
     fn expand_sources(&self, sources: &[PathBuf]) -> Result<Vec<PathBuf>> {
@@ -459,6 +493,10 @@ impl Arguments {
     }
 
     fn add(&self, path: &Path, sources: &[PathBuf], only_newer: bool) -> Result<()> {
+        ensure!(
+            self.wim.is_none() || (self.sfx.is_none() && self.volumes.is_none()),
+            "Image selection requires a single-file WIM archive"
+        );
         let encryption = self
             .password
             .as_deref()
@@ -502,6 +540,19 @@ impl Arguments {
                 format.extension()
             );
         }
+        let exists = path.try_exists()?;
+        if let Some(options) = self.wim {
+            ensure!(
+                Format::from_output_path(&path) == Some(Format::Wim),
+                "Image selection requires a WIM archive"
+            );
+            if !exists {
+                ensure!(
+                    options.number.is_none_or(|number| number.get() == 1) && !options.show_number,
+                    "Creating numbered WIM images is unsupported"
+                );
+            }
+        }
         if let Some(name) = &self.stdin_name {
             let name = if name.is_empty() {
                 path.file_stem()
@@ -520,7 +571,7 @@ impl Arguments {
             println!("Everything is Ok\n{items} entries in {volumes} volumes");
             return Ok(());
         }
-        if path.try_exists()? {
+        if exists {
             ensure!(
                 self.password.is_none() && self.write.level.is_none() && self.write.solid.is_none(),
                 "Editing with a password or compression override is unsupported"
@@ -530,7 +581,7 @@ impl Arguments {
             } else {
                 ArchiveEdit::AddOrReplace(sources)
             };
-            cratezip::edit_archive(&path, edit)?;
+            self.edit(&path, edit)?;
         } else {
             cratezip::create_with_relative_paths(sources, &path, encryption, self.write)?;
         }

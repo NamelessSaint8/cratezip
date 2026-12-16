@@ -284,6 +284,7 @@ fn app() -> Element {
                 crate::ArchiveReadOptions {
                     password: password.as_deref(),
                     apple_volume: selected,
+                    ..Default::default()
                 },
             )
         })
@@ -325,6 +326,7 @@ fn app() -> Element {
             let options = crate::ArchiveReadOptions {
                 password: password.as_deref(),
                 apple_volume: selected,
+                ..Default::default()
             };
             if let Some(output) = destination {
                 let count = crate::extract_controlled(&path, &output, options, &control)?;

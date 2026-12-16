@@ -73,8 +73,7 @@ pub fn manifest(
     options: ArchiveReadOptions<'_>,
     selection: &Selection,
 ) -> Result<Vec<ArchiveManifestEntry>> {
-    let (mut archive, _, _) = Archive::open(path, options.password)?;
-    archive.select_apple_volume(options.apple_volume)?;
+    let (mut archive, _, _) = Archive::open(path, options)?;
     let mut rows = Vec::new();
     if let Archive::Rar(archive) = archive {
         let mut pending = Vec::new();
