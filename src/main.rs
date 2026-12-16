@@ -238,6 +238,16 @@ fn run() -> Result<()> {
             "Verified {} entries",
             seven_rust::test_with_options(&path, read_options)?
         ),
+        #[cfg(target_os = "android")]
+        ("mobile-extract", [destination]) => {
+            let report = seven_rust::extract_with_output_limit(
+                &path,
+                destination,
+                read_options,
+                seven_rust::MOBILE_EXTRACTION_LIMIT,
+            )?;
+            println!("Extracted {report} to {}", destination.display());
+        }
         ("extract" | "extract-here", []) => {
             let (destination, count) =
                 seven_rust::extract_selected(&path, None, read_options, &selection, flat)?;

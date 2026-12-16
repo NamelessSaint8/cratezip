@@ -24,7 +24,7 @@ export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
 export AR_aarch64_linux_android="$toolchain/llvm-ar"
 cargo build --locked --release --no-default-features --target aarch64-linux-android --bin seven-rust
 install -m 755 "$targetdir/aarch64-linux-android/release/seven-rust" "$stage/lib/arm64-v8a/libseven_cli.so"
-javac --release 8 -cp "$platform" -d "$stage/classes" mobile/android/MainActivity.java
+javac --release 8 -cp "$platform" -d "$stage/classes" mobile/android/MainActivity.java mobile/android/MobileStreams.java
 "$tools/d8" --min-api 26 --lib "$platform" --output "$stage/dex" "$stage"/classes/dev/seven/prototype/*.class
 "$tools/aapt2" link --manifest mobile/android/AndroidManifest.xml -I "$platform" -o "$stage/raw.apk"
 cp "$stage/dex/classes.dex" "$stage/classes.dex"
