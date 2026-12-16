@@ -1,11 +1,17 @@
 use std::{fs, path::Path, process::Command};
 
-fn cli(arguments: &[&str], directory: &Path) {
-    let result = Command::new(env!("CARGO_BIN_EXE_cratezip"))
+const TWO_IMAGES: &[u8] = include_bytes!("fixtures/wim/two-images.wim");
+
+fn run_cli(arguments: &[&str], directory: &Path) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_cratezip"))
         .args(arguments)
         .current_dir(directory)
         .output()
-        .unwrap();
+        .unwrap()
+}
+
+fn cli(arguments: &[&str], directory: &Path) {
+    let result = run_cli(arguments, directory);
     assert!(
         result.status.success(),
         "{arguments:?}: {}",
@@ -63,12 +69,80 @@ fn failed_wim_edit_keeps_the_archive_bytes() {
     let archive = root.join("image.wim");
     let original = fs::read(&archive).unwrap();
 
-    let result = Command::new(env!("CARGO_BIN_EXE_cratezip"))
-        .args(["rename", "image.wim", "existing.txt", "../outside.txt"])
-        .current_dir(root)
-        .output()
-        .unwrap();
+    let result = run_cli(
+        &["rename", "image.wim", "existing.txt", "../outside.txt"],
+        root,
+    );
     assert!(!result.status.success());
     assert_eq!(fs::read(archive).unwrap(), original);
     assert_eq!(fs::read_dir(root).unwrap().count(), 2);
+}
+
+#[test]
+fn multi_image_wim_edits_preserve_both_trees_and_boot_index() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    let archive = root.join("multi.wim");
+    fs::write(&archive, TWO_IMAGES).unwrap();
+    fs::create_dir_all(root.join("2/nested")).unwrap();
+    fs::write(root.join("2/nested/added.txt"), b"added").unwrap();
+    fs::write(root.join("replacement.txt"), b"replacement").unwrap();
+
+    cli(&["a", "multi.wim", "2/nested/added.txt"], root);
+    cli(
+        &["update", "multi.wim", "2/same.txt", "replacement.txt"],
+        root,
+    );
+    cli(&["rn", "multi.wim", "2/same.txt", "2/renamed.txt"], root);
+    cli(&["d", "multi.wim", "2/remove.txt"], root);
+    cli(&["test", "multi.wim"], root);
+    cli(&["extract", "multi.wim", "extracted"], root);
+
+    let output = root.join("extracted");
+    assert_eq!(fs::read(output.join("1/same.txt")).unwrap(), b"first\n");
+    assert!(output.join("1/empty").is_dir());
+    assert_eq!(
+        fs::read(output.join("2/renamed.txt")).unwrap(),
+        b"replacement"
+    );
+    assert_eq!(
+        fs::read(output.join("2/nested/added.txt")).unwrap(),
+        b"added"
+    );
+    assert!(!output.join("2/remove.txt").exists());
+    assert!(!output.join("2/same.txt").exists());
+    let shared = b"shared compressed payload\n".repeat(4096);
+    assert_eq!(fs::read(output.join("1/shared.txt")).unwrap(), shared);
+    assert_eq!(fs::read(output.join("2/shared.txt")).unwrap(), shared);
+
+    let bytes = fs::read(archive).unwrap();
+    assert_eq!(&bytes[0x18..0x30], &TWO_IMAGES[0x18..0x30]);
+    assert_eq!(&bytes[0x78..0x7c], &2u32.to_le_bytes());
+    assert!(
+        bytes.len() < shared.len() * 2,
+        "shared WIM resource was copied twice"
+    );
+}
+
+#[test]
+fn invalid_multi_image_wim_edits_preserve_the_original() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    let archive = root.join("multi.wim");
+    fs::write(&archive, TWO_IMAGES).unwrap();
+    fs::create_dir(root.join("3")).unwrap();
+    fs::write(root.join("3/new.txt"), b"unknown image").unwrap();
+    fs::write(root.join("unscoped.txt"), b"no image").unwrap();
+
+    for arguments in [
+        &["a", "multi.wim", "unscoped.txt"][..],
+        &["a", "multi.wim", "3/new.txt"],
+        &["delete", "--recursive", "multi.wim", "2"],
+        &["rename", "multi.wim", "2/same.txt", "1/crossed.txt"],
+    ] {
+        let result = run_cli(arguments, root);
+        assert!(!result.status.success(), "{arguments:?}");
+        assert_eq!(fs::read(&archive).unwrap(), TWO_IMAGES);
+        assert_eq!(fs::read_dir(root).unwrap().count(), 3);
+    }
 }

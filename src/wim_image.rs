@@ -30,8 +30,13 @@ pub(crate) struct EditMetadata {
     pub guid: [u8; 16],
     pub flags: u32,
     pub boot_index: u32,
-    pub security: Vec<u8>,
     pub xml: Vec<u8>,
+    pub images: Vec<EditImage>,
+}
+
+pub(crate) struct EditImage {
+    pub security: Vec<u8>,
+    pub root: Dentry,
     pub items: Vec<Dentry>,
 }
 
@@ -61,16 +66,15 @@ impl WimArchive {
     fn read(
         source: ArchiveSource,
         path: &Path,
-        mut edit: Option<&mut Option<EditMetadata>>,
+        edit: Option<&mut Option<EditMetadata>>,
     ) -> Result<(Self, usize, u64)> {
-        let selected = Part::open(source, path)?;
-        if edit.is_some() {
+        let mut selected = Part::open(source, path)?;
+        let mut edit_metadata = if edit.is_some() {
             ensure!(
                 selected.header.parts == 1
                     && selected.source.volume_count() == 1
-                    && selected.header.version == VERSION
-                    && selected.header.image_count == 1,
-                "Editing requires a single-file, single-image WIM 1.13 archive"
+                    && selected.header.version == VERSION,
+                "Editing requires a single-file WIM 1.13 archive"
             );
             ensure!(
                 selected.header.flags & (READ_ONLY | WRITE_IN_PROGRESS) == 0,
@@ -80,8 +84,20 @@ impl WimArchive {
                 selected.header.integrity.stored_bytes == 0,
                 "Editing WIM integrity tables is unsupported"
             );
-            ensure!(selected.header.boot_index <= 1, "Invalid WIM boot index");
-        }
+            ensure!(
+                selected.header.boot_index <= selected.header.image_count,
+                "Invalid WIM boot index"
+            );
+            Some(EditMetadata {
+                guid: selected.guid,
+                flags: selected.header.flags & REPARSE_FIXUP,
+                boot_index: selected.header.boot_index,
+                xml: selected.read_metadata(selected.header.xml)?,
+                images: Vec::new(),
+            })
+        } else {
+            None
+        };
         let mut parts = open_parts(selected, path)?;
         let count = parts.iter().map(|part| part.source.volume_count()).sum();
         let length = parts.iter().try_fold(0u64, |length, part| {
@@ -127,6 +143,7 @@ impl WimArchive {
         let mut entries = Vec::new();
         let mut members = Vec::new();
         let mut path_bytes = 0usize;
+        let mut security_bytes = 0u64;
         let multi_image = images.len() > 1;
         for (index, image) in images.into_iter().enumerate() {
             let blob = &blobs[image];
@@ -192,7 +209,7 @@ impl WimArchive {
                 });
                 members.push(member);
             }
-            if let Some(edit) = edit.take() {
+            if let Some(edit) = &mut edit_metadata {
                 ensure!(
                     metadata.entries.iter().all(|item| {
                         item.reparse_tag.is_none()
@@ -202,15 +219,25 @@ impl WimArchive {
                     "Editing WIM links, reparse points and alternate streams is unsupported"
                 );
                 let security_size = u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
-                *edit = Some(EditMetadata {
-                    guid: part.guid,
-                    flags: part.header.flags & REPARSE_FIXUP,
-                    boot_index: part.header.boot_index,
-                    xml: part.read_metadata(part.header.xml)?,
+                security_bytes += security_size as u64;
+                ensure!(
+                    security_bytes <= MAX_METADATA,
+                    "WIM security data exceeds its size limit"
+                );
+                let mut items = metadata.entries.into_iter();
+                let root = items
+                    .next()
+                    .filter(|item| item.path.is_empty() && item.is_directory())
+                    .context("Invalid WIM root directory")?;
+                edit.images.push(EditImage {
                     security: bytes[..security_size].to_vec(),
-                    items: metadata.entries,
+                    root,
+                    items: items.collect(),
                 });
             }
+        }
+        if let Some(edit) = edit {
+            *edit = edit_metadata;
         }
         Ok((
             Self {

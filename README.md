@@ -43,7 +43,7 @@ Build packages on each target OS. The [test workflow](.github/workflows/tests.ym
 | 7z | Copy, LZMA/LZMA2, Deflate64, native AES-256, and additional library-provided coders | Yes, including verified encrypted splits | LZMA2, optional AES-256 with encrypted names |
 | Windows 7z self-extractors | Standard console and GUI stubs with a 7z payload immediately after the PE sections | Yes, as archive data | With a supplied 7-Zip SFX module |
 | NSIS installers | Static embedded files in supported Deflate, BZIP2 and LZMA installers | Regular files | No |
-| Windows WIM, ESD and SWM | Copy, XPRESS, LZX and solid LZMS reads, including split WIM sets | Regular files and directories | Single-image WIM with Copy |
+| Windows WIM, ESD and SWM | Copy, XPRESS, LZX and solid LZMS reads, including split WIM sets | Regular files and directories | Single-image WIM creation and multi-image WIM edits with Copy |
 | Android sparse images | Version 1 data, fill, zero and CRC chunks | One expanded raw image | No |
 | TAR and compressed TAR | Plain TAR and TAR wrapped in GZIP, BZIP2, XZ, LZIP, or Zstandard | Regular files and directories | Yes |
 | GZIP, BZIP2, XZ, LZIP, Zstandard | Single decoded payload | Yes | One regular input file |
@@ -63,7 +63,7 @@ Build packages on each target OS. The [test workflow](.github/workflows/tests.ym
 
 Keep numbered parts together in one directory and open any part. CrateZip reads the volumes directly as one seekable stream and uses the inner archive format. **Extract here** creates a folder beside the archive, using its name without the archive extension or part number. If the name already exists, CrateZip adds a number. **Extract to…** lets you choose the destination. The new folder appears after extraction succeeds.
 
-Keep split WIM files together under their original names. Multi-image WIM and ESD files use numbered directories for each image. Extraction restores ordinary file data and directories. The manifest reports member modification times. Add, update, delete and rename support single-image, single-part WIMs containing ordinary files and directories. Edits retain existing file attributes, timestamps and security descriptors, and store the rebuilt image using Copy. NSIS extraction reads stored files without running the installer. NSIS input is limited to 128 MiB, with a 64 MiB decoded limit per compressed file or solid stream.
+Keep split WIM files together under their original names. Multi-image WIM and ESD files use numbered directories for each image. Extraction restores ordinary file data and directories. The manifest reports member modification times. Add, update, delete and rename support single-part WIMs containing ordinary files and directories. For multi-image WIM edits, include the image number in each member path. From a directory containing `2/notes.txt`, run `cratezip a archive.wim 2/notes.txt` to add that file to image 2. Edits retain existing file attributes, timestamps and security descriptors, preserve the image order and boot index, and store the rebuilt archive using Copy. NSIS extraction reads stored files without running the installer. NSIS input is limited to 128 MiB, with a 64 MiB decoded limit per compressed file or solid stream.
 
 Keep a native CAB set together under its original filenames. Open any cabinet in the set to browse or extract its combined contents.
 

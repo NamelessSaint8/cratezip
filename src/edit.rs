@@ -592,17 +592,18 @@ fn rewrite_wim(
 ) -> Result<bool> {
     let source = ArchiveSource::from_file(original.try_clone()?, path)?;
     let (mut archive, mut metadata) = WimArchive::open_for_edit(source, path)?;
-    let root = metadata
-        .items
-        .first()
-        .filter(|item| item.path.is_empty() && item.is_directory())
-        .context("Invalid WIM root directory")?
-        .clone();
-    let mut attributes: BTreeMap<_, _> = std::mem::replace(&mut metadata.items, vec![root])
-        .into_iter()
-        .filter(|item| !item.path.is_empty())
-        .map(|item| (item.path.clone(), item))
-        .collect();
+    let image_count = metadata.images.len();
+    let mut attributes = BTreeMap::new();
+    for (index, image) in metadata.images.iter_mut().enumerate() {
+        for item in std::mem::take(&mut image.items) {
+            let name = if image_count == 1 {
+                item.path.clone()
+            } else {
+                format!("{}/{}", index + 1, item.path)
+            };
+            attributes.insert(name, item);
+        }
+    }
     let entries: Vec<_> = archive
         .entries
         .iter()
@@ -621,6 +622,26 @@ fn rewrite_wim(
         .collect::<Result<_>>()?;
     let only_newer = matches!(edit, ArchiveEdit::AddNewer(_));
     let plan = member_plan(&entries, edit)?;
+    for (entry, name) in entries.iter().zip(&plan.retained) {
+        if image_count > 1 && !entry.name.contains('/') {
+            ensure!(
+                name.as_deref() == Some(entry.name.as_str()),
+                "Removing or renaming a WIM image root is unsupported"
+            );
+        } else if let Some(name) = name
+            && name != &entry.name
+        {
+            let (source, _) = wim_member_path(&entry.name, image_count)?;
+            let (destination, _) = wim_member_path(name, image_count)?;
+            ensure!(
+                source == destination,
+                "Moving a WIM member between images is unsupported"
+            );
+        }
+    }
+    for item in &plan.additions {
+        wim_member_path(&item.name, image_count)?;
+    }
     if only_newer && plan.additions.is_empty() {
         return Ok(false);
     }
@@ -637,14 +658,18 @@ fn rewrite_wim(
     let mut replacements = BTreeMap::new();
     let mut writer = WimWriter::new(target, metadata)?;
     archive.process(|entry, data| {
-        let item = attributes
-            .remove(&entry.name)
-            .context("Missing WIM member metadata")?;
         let name = names
             .remove(&entry.name)
             .context("Unexpected WIM member during edit")?;
+        if image_count > 1 && !entry.name.contains('/') {
+            return Ok(());
+        }
+        let item = attributes
+            .remove(&entry.name)
+            .context("Missing WIM member metadata")?;
         if let Some(name) = name {
-            writer.write_member(item, &name, entry.size, data)?;
+            let (image, member) = wim_member_path(&name, image_count)?;
+            writer.write_member(image, item, member, entry.size, data)?;
         } else if additions.contains(entry.name.as_str()) {
             replacements.insert(entry.name.clone(), item);
         }
@@ -653,10 +678,30 @@ fn rewrite_wim(
     ensure!(names.is_empty(), "Missing WIM member during edit");
     for item in plan.additions {
         let previous = replacements.remove(&item.name);
-        writer.add(&item, previous)?;
+        let (image, member) = wim_member_path(&item.name, image_count)?;
+        writer.add(image, &item, member, previous)?;
     }
     writer.finish()?;
     Ok(true)
+}
+
+fn wim_member_path(name: &str, image_count: usize) -> Result<(usize, &str)> {
+    if image_count == 1 {
+        return Ok((0, name));
+    }
+    let (number, member) = name
+        .split_once('/')
+        .context("Use a numbered WIM member path such as 2/file.txt")?;
+    let image = number
+        .parse::<usize>()
+        .ok()
+        .filter(|&image| {
+            (1..=image_count).contains(&image)
+                && number.as_bytes()[0].is_ascii_digit()
+                && !number.starts_with('0')
+        })
+        .context("Choose an existing WIM image number")?;
+    Ok((image - 1, member))
 }
 
 #[cfg(test)]
