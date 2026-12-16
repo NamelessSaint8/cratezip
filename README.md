@@ -150,6 +150,7 @@ In the desktop app, select **Post-quantum** in the sidebar:
 - **Generate identity** saves the private identity file and displays its public recipient. Select the recipient field to copy it or choose **Use recipient to seal an archive**.
 - **Seal archive** takes an existing archive and a public recipient. **Seal and save…** creates an `.age` file.
 - **Open sealed archive** takes an `.age` file and its matching private identity. **Restore and save…** restores the original archive, which you can then browse or extract.
+- **Cancel transfer** discards the staged result while a seal or restore is running. Once publication starts, the app finishes saving the result.
 
 The same operations are available in the CLI:
 
@@ -160,6 +161,8 @@ seven-rust pq-open "archive.7z.age" "/private/path/seven-identity.txt" "restored
 ```
 
 Keep the identity in a private directory and back it up separately. It is an unencrypted private key file, not a password, and Seven does not display its contents. Share only the public recipient. Seal and open stream data and publish a new destination only on success. Key storage integration and direct multi-volume envelopes are not implemented. A set of numbered parts can be encrypted as separate age files or packaged into one archive before sealing. Use ordinary ZIP/7z when recipients require direct 7-Zip compatibility. This feature does not assert FIPS validation.
+
+Hybrid age is available in the desktop app and CLI. Use either to restore the archive before opening it in an Android or iOS preview.
 
 
 ### File picker and drag and drop
