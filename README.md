@@ -174,6 +174,8 @@ archive and prompts instead of extracting without a password. Drop ordinary
 files or folders on the compression area to queue them; review the list,
 choose an output format, and save. Accessible browse buttons provide the same inputs.
 
-The SwiftUI iOS simulator preview is under `mobile/ios`. Mobile file-provider
-permissions are narrower than desktop filesystem access. Unless the app has
-the directory permission it needs, select every numbered volume together.
+The [Android preview](mobile/android/README.md) and
+[iOS preview](mobile/ios/README.md) use the system document picker. Choose a
+source folder to open a split archive from any numbered part. With individual
+file access, select every part. Extraction and ZIP creation use a separately
+chosen destination.

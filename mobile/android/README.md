@@ -19,5 +19,7 @@ creating, renaming and deleting a staged result. Some providers may expose
 temporary items during a save. Failed cleanup is reported in the app.
 
 For the physical tablet, follow the microSD rules in the project AGENTS.md.
-The stream probe in `test/` verifies unknown-length ContentProvider pipes,
-actual byte limits and cancellation on Android. It is a separate test APK.
+The probe in `test/` verifies unknown-length ContentProvider pipes, byte
+limits, cancellation, and native archive creation and multipart extraction.
+Build the preview before running `bash mobile/android/test/build-stream-probe.sh OUTPUT.apk`
+so the probe can include the ARM64 archive executable.

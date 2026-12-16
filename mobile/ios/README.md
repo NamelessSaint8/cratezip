@@ -15,3 +15,8 @@ up to 512 MiB and 4,096 filesystem items, with a maximum path depth of 64.
 The preview coordinates reads and saves through the chosen Files provider.
 Cancel before publication to discard the local result. Saving requires the
 selected provider to support staging and moving the result within its folder.
+
+Run `bash mobile/ios/test/run-picker-tests.sh SIMULATOR_UUID NEW_RESULTS_DIR`
+with XcodeGen and a dedicated booted iPad Simulator. The tests use a synthetic
+fixture in the preview's Files folder and keep the XCTest results in the
+chosen results directory.
