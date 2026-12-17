@@ -37,7 +37,9 @@ mod wim_restore;
 mod wim_write;
 mod zip_span;
 
-pub use edit::{ArchiveEdit, edit_archive, edit_wim_archive, edit_wim_with_capture};
+pub use edit::{
+    ArchiveEdit, ArchiveMemberNotFound, edit_archive, edit_wim_archive, edit_wim_with_capture,
+};
 pub use extract_overwrite::{OverwriteMode, extract_overwriting};
 pub use manifest::{ArchiveManifestEntry, MemberMetadata, MemberTime, manifest};
 pub use pe_sfx::create_self_extractor;
@@ -268,13 +270,20 @@ pub fn inspect_selected(
 ) -> Result<ArchiveInfo> {
     let mut info = inspect_with_options(path, options)?;
     if !selection.is_empty() {
+        let names_locked = info.password_protected && info.entries.is_empty();
         let mut selected = Vec::new();
         for entry in info.entries {
             if selection.matches(&safe_path(&entry.name)?) {
                 selected.push(entry);
             }
         }
-        ensure!(!selected.is_empty(), "No archive members match");
+        if selected.is_empty() {
+            ensure!(
+                !names_locked,
+                "An archive password is required to select members"
+            );
+            return Err(ArchiveMemberNotFound("No archive members match".into()).into());
+        }
         info.entries = selected;
     }
     Ok(info)
@@ -878,10 +887,10 @@ fn stage_extraction(
             control,
         )?;
     }
-    ensure!(
-        (!flat && selection.is_empty()) || entries > 0,
-        "No extractable archive members match"
-    );
+    if entries == 0 && (flat || !selection.is_empty()) {
+        ensure!(skipped_special == 0, "No extractable archive members match");
+        return Err(ArchiveMemberNotFound("No extractable archive members match".into()).into());
+    }
     Ok((
         staging,
         ExtractionReport {
@@ -1438,6 +1447,17 @@ pub fn create_with_relative_paths(
         encryption,
         settings,
     )
+}
+
+/// Publish an empty archive after a source selection matches no inputs.
+pub fn create_empty_archive(
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<()> {
+    require_new_path(destination)?;
+    write_archive_entries(&[], destination, encryption, settings)?;
+    Ok(())
 }
 
 #[derive(Clone, Copy)]

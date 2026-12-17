@@ -24,7 +24,7 @@ The installer adds CrateZip file-manager actions for opening and extracting arch
 | Platform | Portable | Installer and context menu |
 | --- | --- | --- |
 | macOS | Unzip and open `CrateZip.app` | Install the `.pkg` for your user in `~/Applications` or for all users in `/Applications`. Right-click in Finder and look under **Services**. If the services are missing after installation, run `/System/Library/CoreServices/pbs` to refresh the list, then check **Keyboard → Keyboard Shortcuts → Services** in System Settings. |
-| Windows | Unzip and open `cratezip-gui.exe` | Run the setup executable. On Windows 11, Explorer may show the actions under **Show more options**. The installer and uninstaller operate for the current user. |
+| Windows | Unzip and open `cratezip-gui.exe` | Run the setup executable. On Windows 11, Explorer may show **Open Archive in CrateZip**, **Extract Here**, **Extract To**, and **Compress with CrateZip** under **Show more options**. The installer and uninstaller operate for the current user. |
 | Linux | Unpack and run `bin/cratezip-gui` | Unpack the installer and run `./install.py` with Python 3. Look for **CrateZip** in Dolphin and **Scripts** in Nautilus. The native picker uses the desktop’s XDG portal backend. The installer prints the uninstall command. |
 
 Build packages on each target OS. The [test workflow](.github/workflows/tests.yml) is separate from local package builds. The package workflow is manual while public binary-distribution notices and native acceptance are being finished.
@@ -131,7 +131,10 @@ The short commands are `a`, `b`, `d`, `e`, `h`, `i`, `l`, `rn`, `t`, `u` and `x`
 - Move a file or directory between WIM images with `cratezip rn archive.wim -mis 2/notes.txt 1/notes.txt`. The destination number can also create a new image.
 - For WIM creation and edits, use `-snh` to capture hard links, `-snl` to capture relative symbolic links, and `--wim-unix-data` on Unix to capture owner, group and mode. On Windows, use `-sni` for readable security descriptors and `-sns` for named NTFS streams.
 - Read paths or patterns from `@paths.txt`. Listfiles use UTF-8 by default and accept `-scsUTF-16LE` and `-scsUTF-16BE`. Use `-i@include.txt` and `-x@exclude.txt` to filter archive members, or `--` before a literal name starting with `@` or `-`.
+- On Windows, listfiles can use `-scsWIN`, `-scsDOS`, or an installed code page number such as `-scs1252`. Use `-bso`, `-bse`, and `-bsp` followed by `0`, `1`, or `2` to send status, diagnostics, and operation progress to silence, stdout, or stderr. `-bd` suppresses progress. Use `-bb1` to log member names when testing or extracting.
+- The short commands return `0` on success, `1` when creation or update skips missing source paths, `2` on operation errors, and `7` on command syntax errors. An unmatched member selection is a no-op.
 - Use `-so` to write verified file contents to stdout and `-siname.txt` to create an archive from stdin. Use `-v10m` to create numbered ZIP or 7z volumes and `--password-stdin` to keep passwords out of process arguments.
+- With `-so`, route any status or diagnostic messages to stderr or disable them to keep stdout suitable for a binary pipe.
 
 To create a Windows self-extractor, run `cratezip a bundle.exe -sfx/path/to/7zCon.sfx folder` with a 7-Zip module for the intended Windows architecture. CrateZip verifies the embedded archive before saving the executable.
 

@@ -8,7 +8,7 @@ use futures_channel::{mpsc, oneshot};
 use futures_util::StreamExt;
 use rfd::AsyncFileDialog;
 use std::cell::RefCell;
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -24,6 +24,8 @@ const PAGE_SIZE: usize = 150;
 pub enum ShellAction {
     Open(PathBuf),
     ExtractHere(PathBuf),
+    ExtractTo(PathBuf),
+    Compress(PathBuf),
 }
 
 impl ShellAction {
@@ -31,6 +33,8 @@ impl ShellAction {
         match command {
             "open" => Some(Self::Open(path)),
             "extract-here" => Some(Self::ExtractHere(path)),
+            "extract-to" => Some(Self::ExtractTo(path)),
+            "compress" => Some(Self::Compress(path)),
             _ => None,
         }
     }
@@ -80,6 +84,7 @@ struct Opened {
     path: PathBuf,
     info: ArchiveInfo,
     names_locked: bool,
+    selected: BTreeSet<String>,
 }
 
 enum Notice {
@@ -124,10 +129,16 @@ fn app() -> Element {
         let Some(action) = shell_actions.write().pop_front() else {
             return;
         };
-        busy.set(Some(match action {
-            ShellAction::Open(_) => "Reading archive…",
-            ShellAction::ExtractHere(_) => "Extracting archive…",
-        }));
+        let action = match action {
+            ShellAction::Compress(path) => {
+                add_sources(&mut sources.write(), [path]);
+                view.set(View::Create);
+                notice.set(None);
+                return;
+            }
+            action => action,
+        };
+        busy.set(Some("Reading archive…"));
         notice.set(None);
         spawn(async move {
             view.set(View::Browse);
@@ -142,38 +153,67 @@ fn app() -> Element {
                     }
                     Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
                 },
-                ShellAction::ExtractHere(path) => match open_archive(path).await {
-                    Ok(archive) if archive.info.password_protected => {
-                        opened.set(Some(archive));
-                        apple_volume.set(None);
-                        filter.set(String::new());
-                        page.set(0);
-                        notice.set(Some(Notice::Success(
-                            "Enter the archive password, then choose Extract here.".into(),
-                        )));
-                    }
-                    Ok(archive) => {
-                        let (control, updates) = extraction_progress(extraction_bytes);
-                        extraction.set(Some(control.clone()));
-                        match background(move || {
-                            crate::extract_here_controlled(
-                                &archive.path,
-                                Default::default(),
-                                &control,
-                            )
-                        })
-                        .await
-                        {
-                            Ok((output, count)) => {
-                                notice.set(Some(extracted_notice(&output, count)))
-                            }
-                            Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
+                action @ (ShellAction::ExtractHere(_) | ShellAction::ExtractTo(_)) => {
+                    let (path, choose) = match action {
+                        ShellAction::ExtractHere(path) => (path, false),
+                        ShellAction::ExtractTo(path) => (path, true),
+                        _ => unreachable!(),
+                    };
+                    match open_archive(path).await {
+                        Ok(archive) if archive.info.password_protected => {
+                            opened.set(Some(archive));
+                            apple_volume.set(None);
+                            filter.set(String::new());
+                            page.set(0);
+                            let button = if choose {
+                                "Extract to…"
+                            } else {
+                                "Extract here"
+                            };
+                            notice.set(Some(Notice::Success(format!(
+                                "Enter the archive password, then choose {button}."
+                            ))));
                         }
-                        updates.cancel();
-                        extraction.set(None);
+                        Ok(archive) => {
+                            let destination = if choose {
+                                busy.set(Some("Choosing an extraction location…"));
+                                let Some(destination) =
+                                    pick_extraction_destination(&archive.path).await
+                                else {
+                                    busy.set(None);
+                                    return;
+                                };
+                                Some(destination)
+                            } else {
+                                None
+                            };
+                            busy.set(Some("Extracting archive…"));
+                            let (control, updates) = extraction_progress(extraction_bytes);
+                            extraction.set(Some(control.clone()));
+                            match background(move || {
+                                crate::extract_selected_controlled(
+                                    &archive.path,
+                                    destination.as_deref(),
+                                    Default::default(),
+                                    &Default::default(),
+                                    false,
+                                    &control,
+                                )
+                            })
+                            .await
+                            {
+                                Ok((output, count)) => {
+                                    notice.set(Some(extracted_notice(&output, count)))
+                                }
+                                Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
+                            }
+                            updates.cancel();
+                            extraction.set(None);
+                        }
+                        Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
                     }
-                    Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
-                },
+                }
+                ShellAction::Compress(_) => unreachable!(),
             }
             busy.set(None);
         });
@@ -257,6 +297,7 @@ fn app() -> Element {
                 path,
                 info,
                 names_locked: false,
+                selected: BTreeSet::new(),
             })
         })
         .await
@@ -296,23 +337,27 @@ fn app() -> Element {
         busy.set(None);
     };
     let extract = move |choose_destination: bool| async move {
-        let Some(path) = opened.read().as_ref().map(|archive| archive.path.clone()) else {
+        let Some((path, selected_entries)) = opened
+            .read()
+            .as_ref()
+            .map(|archive| (archive.path.clone(), archive.selected.clone()))
+        else {
             return;
         };
+        let mut selection = crate::Selection::default();
+        for name in selected_entries {
+            if let Err(error) = selection.add("--member", &name) {
+                notice.set(Some(Notice::Error(error.to_string())));
+                return;
+            }
+        }
         let destination = if choose_destination {
             busy.set(Some("Choosing an extraction location…"));
-            let mut dialog = AsyncFileDialog::new().set_title("Extract to a new folder");
-            if let Ok(default) = crate::suggested_destination(&path) {
-                dialog = dialog.set_file_name(file_name(&default));
-            }
-            if let Some(parent) = path.parent() {
-                dialog = dialog.set_directory(parent);
-            }
-            let Some(folder) = dialog.save_file().await else {
+            let Some(folder) = pick_extraction_destination(&path).await else {
                 busy.set(None);
                 return;
             };
-            Some(folder.path().to_owned())
+            Some(folder)
         } else {
             None
         };
@@ -328,12 +373,14 @@ fn app() -> Element {
                 apple_volume: selected,
                 ..Default::default()
             };
-            if let Some(output) = destination {
-                let count = crate::extract_controlled(&path, &output, options, &control)?;
-                Ok((output, count))
-            } else {
-                crate::extract_here_controlled(&path, options, &control)
-            }
+            crate::extract_selected_controlled(
+                &path,
+                destination.as_deref(),
+                options,
+                &selection,
+                false,
+                &control,
+            )
         })
         .await
         {
@@ -462,6 +509,7 @@ fn app() -> Element {
                         path,
                         info,
                         names_locked,
+                        selected: BTreeSet::new(),
                     },
                 ))
             })
@@ -567,8 +615,12 @@ fn app() -> Element {
                             div { class: "actions",
                                 button { disabled: working, onclick: open, "Open" }
                                 button { disabled: working, onclick: test, "Test" }
-                                button { disabled: working, onclick: move |_| extract(true), "Extract to…" }
-                                button { class: "primary", disabled: working, onclick: move |_| extract(false), "Extract here" }
+                                button { disabled: working, onclick: move |_| extract(true),
+                                    if archive.selected.is_empty() { "Extract to…" } else { "Extract selected to…" }
+                                }
+                                button { class: "primary", disabled: working, onclick: move |_| extract(false),
+                                    if archive.selected.is_empty() { "Extract here" } else { "Extract selected here" }
+                                }
                             }
                         }
                         if !archive.info.apple_volumes.is_empty() {
@@ -629,6 +681,16 @@ fn app() -> Element {
                                         if !query.is_empty() {
                                             span { class: "muted", "{total} matches" }
                                         }
+                                        if !archive.selected.is_empty() {
+                                            button { disabled: working,
+                                                onclick: move |_| {
+                                                    if let Some(archive) = opened.write().as_mut() {
+                                                        archive.selected.clear();
+                                                    }
+                                                },
+                                                "Clear selection ({archive.selected.len()})"
+                                            }
+                                        }
                                     }
                                     if total == 0 {
                                         p { class: "empty-list",
@@ -643,10 +705,37 @@ fn app() -> Element {
                                     } else {
                                         div { class: "table-scroll",
                                             table {
-                                                thead { tr { th { "Name" } th { "Kind" } th { class: "numeric", "Size" } } }
+                                                thead {
+                                                    tr {
+                                                        th { class: "selection-column", span { class: "sr-only", "Select" } }
+                                                        th { "Name" }
+                                                        th { class: "kind-column", "Kind" }
+                                                        th { class: "numeric", "Size" }
+                                                    }
+                                                }
                                                 tbody {
                                                     for entry in filtered.into_iter().skip(index * PAGE_SIZE).take(PAGE_SIZE) {
                                                         tr {
+                                                            td {
+                                                                input {
+                                                                    r#type: "checkbox",
+                                                                    aria_label: "Select {entry.name}",
+                                                                    checked: archive.selected.contains(&entry.name),
+                                                                    disabled: working || entry.kind == EntryKind::Special,
+                                                                    onchange: {
+                                                                        let name = entry.name.clone();
+                                                                        move |event: Event<FormData>| {
+                                                                            if let Some(archive) = opened.write().as_mut() {
+                                                                                if event.checked() {
+                                                                                    archive.selected.insert(name.clone());
+                                                                                } else {
+                                                                                    archive.selected.remove(&name);
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                }
+                                                            }
                                                             td { class: "entry-name", title: "{entry.name}", "{entry.name}" }
                                                             td { class: "muted",
                                                                 match entry.kind {
@@ -845,6 +934,20 @@ fn add_sources(items: &mut Vec<PathBuf>, paths: impl IntoIterator<Item = PathBuf
     }
 }
 
+async fn pick_extraction_destination(path: &Path) -> Option<PathBuf> {
+    let mut dialog = AsyncFileDialog::new().set_title("Extract to a new folder");
+    if let Ok(default) = crate::suggested_destination(path) {
+        dialog = dialog.set_file_name(file_name(&default));
+    }
+    if let Some(parent) = path.parent() {
+        dialog = dialog.set_directory(parent);
+    }
+    dialog
+        .save_file()
+        .await
+        .map(|folder| folder.path().to_owned())
+}
+
 async fn open_archive(path: PathBuf) -> Result<Opened> {
     background(move || {
         let info = crate::inspect(&path)?;
@@ -853,6 +956,7 @@ async fn open_archive(path: PathBuf) -> Result<Opened> {
             path,
             info,
             names_locked,
+            selected: BTreeSet::new(),
         })
     })
     .await

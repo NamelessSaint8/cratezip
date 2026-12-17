@@ -3,6 +3,7 @@ Unicode true
 
 !define PRODUCT_ID "Software\Microsoft\Windows\CurrentVersion\Uninstall\SevenArchive"
 !define SHELL_ROOT "Software\Classes\*\shell"
+!define DIRECTORY_SHELL "Software\Classes\Directory\shell"
 !define ARCHIVE_FILTER 'System.FileExtension:=".zip" OR System.FileExtension:=".7z" OR System.FileExtension:=".tar" OR System.FileExtension:=".gz" OR System.FileExtension:=".tgz" OR System.FileExtension:=".rar" OR System.FileName:~"*.zip.???*" OR System.FileName:~"*.7z.???*"'
 !define MUI_ICON "${__FILEDIR__}\CrateZip.ico"
 !define MUI_UNICON "${__FILEDIR__}\CrateZip.ico"
@@ -55,6 +56,21 @@ Section "CrateZip" AppSection
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere" "AppliesTo" '${ARCHIVE_FILTER}'
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere\command" "" '"$INSTDIR\cratezip-gui.exe" extract-here "%1"'
 
+    WriteRegStr HKCU "${SHELL_ROOT}\CrateZip.ExtractTo" "MUIVerb" "Extract To with CrateZip..."
+    WriteRegStr HKCU "${SHELL_ROOT}\CrateZip.ExtractTo" "Icon" "$INSTDIR\cratezip-gui.exe,0"
+    WriteRegStr HKCU "${SHELL_ROOT}\CrateZip.ExtractTo" "MultiSelectModel" "Single"
+    WriteRegStr HKCU "${SHELL_ROOT}\CrateZip.ExtractTo" "AppliesTo" '${ARCHIVE_FILTER}'
+    WriteRegStr HKCU "${SHELL_ROOT}\CrateZip.ExtractTo\command" "" '"$INSTDIR\cratezip-gui.exe" extract-to "%1"'
+
+    !macro RegisterCompress ROOT
+        WriteRegStr HKCU "${ROOT}\CrateZip.Compress" "MUIVerb" "Compress with CrateZip..."
+        WriteRegStr HKCU "${ROOT}\CrateZip.Compress" "Icon" "$INSTDIR\cratezip-gui.exe,0"
+        WriteRegStr HKCU "${ROOT}\CrateZip.Compress" "MultiSelectModel" "Single"
+        WriteRegStr HKCU "${ROOT}\CrateZip.Compress\command" "" '"$INSTDIR\cratezip-gui.exe" compress "%1"'
+    !macroend
+    !insertmacro RegisterCompress "${SHELL_ROOT}"
+    !insertmacro RegisterCompress "${DIRECTORY_SHELL}"
+
     StrCmp $0 "$INSTDIR" 0 refresh_shell
     StrCmp $1 "Seven" 0 +2
     Delete "$SMPROGRAMS\Seven.lnk"
@@ -69,6 +85,9 @@ Section "Uninstall"
     SetShellVarContext current
     DeleteRegKey HKCU "${SHELL_ROOT}\Seven.ExtractHere"
     DeleteRegKey HKCU "${SHELL_ROOT}\Seven.OpenArchive"
+    DeleteRegKey HKCU "${SHELL_ROOT}\CrateZip.ExtractTo"
+    DeleteRegKey HKCU "${SHELL_ROOT}\CrateZip.Compress"
+    DeleteRegKey HKCU "${DIRECTORY_SHELL}\CrateZip.Compress"
     DeleteRegKey HKCU "${PRODUCT_ID}"
     Delete "$SMPROGRAMS\CrateZip.lnk"
     Delete "$INSTDIR\cratezip.exe"

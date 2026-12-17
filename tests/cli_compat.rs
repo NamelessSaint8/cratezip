@@ -66,6 +66,83 @@ fn short_commands_create_list_update_and_extract_with_native_paths() {
 }
 
 #[test]
+fn short_cli_reports_scan_warnings_and_leaves_unmatched_operations_as_noops() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    fs::write(path.join("present.txt"), b"keep").unwrap();
+    let warned = cli(path, &["a", "archive.zip", "present.txt", "missing.txt"]);
+    assert_eq!(warned.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&warned.stderr).contains("missing.txt"));
+    assert!(!String::from_utf8_lossy(&warned.stdout).contains("Everything is Ok"));
+    assert_eq!(
+        succeed(path, &["x", "archive.zip", "-so", "present.txt"]),
+        "keep"
+    );
+    let archive = fs::read(path.join("archive.zip")).unwrap();
+    succeed(path, &["d", "archive.zip", "missing.txt"]);
+    succeed(path, &["rn", "archive.zip", "missing.txt", "renamed.txt"]);
+    succeed(path, &["x", "archive.zip", "missing.txt", "-oempty"]);
+    assert_eq!(fs::read(path.join("archive.zip")).unwrap(), archive);
+    assert!(!path.join("empty/present.txt").exists());
+    succeed(path, &["a", "empty.zip", "*.absent"]);
+    assert_eq!(succeed(path, &["x", "empty.zip", "-so"]), "");
+    succeed(path, &["d", "new.zip", "unused.txt"]);
+    succeed(path, &["t", "new.zip"]);
+}
+
+#[test]
+fn short_cli_routes_messages_without_mixing_them_with_binary_output() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    let payload = [0, 1, 0x80, 0xff, b'\n'];
+    fs::write(path.join("payload.bin"), payload).unwrap();
+    succeed(path, &["a", "fixture.zip", "payload.bin"]);
+
+    let verified = cli(path, &["t", "fixture.zip", "-bb1", "-bso2", "-bsp1"]);
+    assert!(verified.status.success());
+    assert!(String::from_utf8_lossy(&verified.stdout).contains("Testing fixture.zip"));
+    let diagnostics = String::from_utf8_lossy(&verified.stderr);
+    assert!(diagnostics.contains("T payload.bin"));
+    assert!(diagnostics.contains("Everything is Ok"));
+
+    let extracted = cli(path, &["x", "fixture.zip", "-so", "-bsp2", "payload.bin"]);
+    assert!(extracted.status.success());
+    assert_eq!(extracted.stdout, payload);
+    assert!(String::from_utf8_lossy(&extracted.stderr).contains("Extracting fixture.zip"));
+    let collision = cli(path, &["x", "fixture.zip", "-so", "-bso1"]);
+    assert_eq!(collision.status.code(), Some(7));
+    assert!(collision.stdout.is_empty());
+
+    let failed = cli(path, &["t", "absent.zip", "-bse1"]);
+    assert_eq!(failed.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&failed.stdout).contains("Error:"));
+    assert!(failed.stderr.is_empty());
+}
+
+#[cfg(windows)]
+#[test]
+fn short_cli_decodes_windows_code_page_listfiles() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    fs::write(path.join("café.txt"), b"legacy listfile").unwrap();
+    fs::write(path.join("cp1252.lst"), b"caf\xe9.txt\r\n").unwrap();
+    fs::write(path.join("cp437.lst"), b"caf\x82.txt\r\n").unwrap();
+    for (archive, listfile, code_page) in [
+        ("ansi.zip", "@cp1252.lst", "-scs1252"),
+        ("oem.zip", "@cp437.lst", "-scs437"),
+    ] {
+        succeed(path, &["a", archive, listfile, code_page]);
+        assert_eq!(
+            succeed(path, &["x", archive, "-so", "café.txt"]),
+            "legacy listfile"
+        );
+    }
+    let invalid = cli(path, &["a", "bad.zip", "@cp1252.lst", "-scs99998"]);
+    assert_eq!(invalid.status.code(), Some(7));
+    assert!(!path.join("bad.zip").exists());
+}
+
+#[test]
 fn hashes_match_7zip_26_06_for_all_advertised_algorithms() {
     let lab = tempfile::tempdir().unwrap();
     fs::write(lab.path().join("input"), b"New payload\n").unwrap();

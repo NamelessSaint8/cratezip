@@ -34,6 +34,17 @@ pub enum ArchiveEdit<'a> {
     DeleteWimImage(NonZeroUsize),
 }
 
+#[derive(Debug)]
+pub struct ArchiveMemberNotFound(pub(crate) String);
+
+impl std::fmt::Display for ArchiveMemberNotFound {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for ArchiveMemberNotFound {}
+
 /// Apply an explicit edit to a supported single-file ZIP, 7z or WIM archive.
 pub fn edit_archive(path: &Path, edit: ArchiveEdit<'_>) -> Result<()> {
     edit_before_publish(path, edit, None, WimCaptureOptions::default(), || Ok(()))
@@ -367,22 +378,32 @@ fn member_plan(
                     found = true;
                 }
             }
-            ensure!(found, "No archive members match the selection");
+            if !found {
+                return Err(
+                    ArchiveMemberNotFound("No archive members match the selection".into()).into(),
+                );
+            }
         }
         ArchiveEdit::Rename { from, to } => {
             let from = canonical_member(from)?;
             let to = canonical_member(to)?;
+            if !entries
+                .iter()
+                .any(|entry| entry.name == from || descendant(&entry.name, &from))
+            {
+                return Err(
+                    ArchiveMemberNotFound(format!("No archive member matches {from:?}")).into(),
+                );
+            }
             ensure!(
                 from != to && !descendant(&to, &from),
                 "Choose a different member destination"
             );
             let destination = to.to_ascii_lowercase();
-            let mut found = false;
             for (index, entry) in entries.iter().enumerate() {
                 let name = &entry.name;
                 if name == &from || descendant(name, &from) {
                     retained[index] = Some(format!("{to}{}", &name[from.len()..]));
-                    found = true;
                 } else {
                     let name = name.to_ascii_lowercase();
                     ensure!(
@@ -391,7 +412,6 @@ fn member_plan(
                     );
                 }
             }
-            ensure!(found, "No archive member matches {from:?}");
         }
         ArchiveEdit::DeleteWimImage(_) => anyhow::bail!("Image deletion requires a WIM archive"),
     }

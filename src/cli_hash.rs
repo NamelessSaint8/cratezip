@@ -101,7 +101,7 @@ impl Hasher {
     }
 }
 
-pub fn files(paths: &[PathBuf], methods: Methods) -> Result<()> {
+pub fn files(paths: &[PathBuf], methods: Methods, out: &mut impl std::io::Write) -> Result<()> {
     let mut buffer = [0; 64 * 1024];
     for path in paths {
         let mut file = File::open(path)?;
@@ -118,9 +118,15 @@ pub fn files(paths: &[PathBuf], methods: Methods) -> Result<()> {
         }
         for (index, hasher) in methods.indexes().zip(hashers) {
             if matches!(methods, Methods::All) {
-                println!("{}  {}  {}", hasher.finish(), NAMES[index], path.display());
+                writeln!(
+                    out,
+                    "{}  {}  {}",
+                    hasher.finish(),
+                    NAMES[index],
+                    path.display()
+                )?;
             } else {
-                println!("{}  {}", hasher.finish(), path.display());
+                writeln!(out, "{}  {}", hasher.finish(), path.display())?;
             }
         }
     }

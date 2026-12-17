@@ -20,18 +20,68 @@ pub fn is_command(command: &str) -> bool {
 }
 
 pub fn run(command: &str, args: impl Iterator<Item = OsString>) -> i32 {
-    let options = match Arguments::parse(command, args) {
+    let mut messages = MessageRoutes::default();
+    let options = match Arguments::parse(command, args, &mut messages) {
         Ok(options) => options,
         Err(error) => {
-            eprintln!("Command line error: {error:#}");
+            let _ = writeln!(messages.errors, "Command line error: {error:#}");
             return 7;
         }
     };
     match options.execute(command) {
-        Ok(()) => 0,
+        Ok(warnings) => i32::from(warnings),
+        Err(error) if error.is::<cratezip::ArchiveMemberNotFound>() => {
+            match writeln!(messages.output, "Nothing to do") {
+                Ok(()) => 0,
+                Err(_) => 2,
+            }
+        }
         Err(error) => {
-            eprintln!("Error: {error:#}");
+            let _ = writeln!(messages.errors, "Error: {error:#}");
             2
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default, PartialEq)]
+enum MessageStream {
+    #[default]
+    Off,
+    Stdout,
+    Stderr,
+}
+
+impl Write for MessageStream {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        match self {
+            Self::Off => Ok(bytes.len()),
+            Self::Stdout => io::stdout().write(bytes),
+            Self::Stderr => io::stderr().write(bytes),
+        }
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        match self {
+            Self::Off => Ok(()),
+            Self::Stdout => io::stdout().flush(),
+            Self::Stderr => io::stderr().flush(),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct MessageRoutes {
+    output: MessageStream,
+    errors: MessageStream,
+    progress: MessageStream,
+}
+
+impl Default for MessageRoutes {
+    fn default() -> Self {
+        Self {
+            output: MessageStream::Stdout,
+            errors: MessageStream::Stderr,
+            progress: MessageStream::Off,
         }
     }
 }
@@ -60,6 +110,8 @@ struct Arguments {
     wim_links: bool,
     wim_security: bool,
     wim_full_security: bool,
+    messages: MessageRoutes,
+    log_level: u8,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -148,7 +200,11 @@ fn add_member_filter(
 }
 
 impl Arguments {
-    fn parse(command: &str, args: impl Iterator<Item = OsString>) -> Result<Self> {
+    fn parse(
+        command: &str,
+        args: impl Iterator<Item = OsString>,
+        messages: &mut MessageRoutes,
+    ) -> Result<Self> {
         let mut parsed = Self::default();
         let mut switches = true;
         let reads = matches!(command, "e" | "l" | "t" | "x");
@@ -161,6 +217,8 @@ impl Arguments {
         let mut operands = Vec::new();
         let mut filters = Vec::new();
         let mut password_stdin = false;
+        let mut output_explicit = false;
+        let mut quiet_progress = false;
         for arg in args {
             if switches && let Some(text) = arg.to_str().filter(|text| text.starts_with('-')) {
                 match text {
@@ -205,7 +263,31 @@ impl Arguments {
                         parsed.sfx = Some(std::env::current_exe()?.with_file_name("7z.sfx"));
                     }
                     "-ba" if command == "l" => parsed.quiet_banner = true,
-                    "-bd" | "-y" => {}
+                    "-bd" => quiet_progress = true,
+                    "-y" => {}
+                    _ if text.starts_with("-bs") => {
+                        let stream = match text.as_bytes().get(4..) {
+                            Some(b"0") => MessageStream::Off,
+                            Some(b"1") => MessageStream::Stdout,
+                            Some(b"2") => MessageStream::Stderr,
+                            _ => bail!("Choose message stream 0, 1 or 2"),
+                        };
+                        match text.as_bytes()[3] {
+                            b'o' => {
+                                output_explicit = true;
+                                messages.output = stream;
+                            }
+                            b'e' => messages.errors = stream,
+                            b'p' => messages.progress = stream,
+                            _ => bail!("Use -bso, -bse or -bsp to select a message channel"),
+                        }
+                    }
+                    _ if text.starts_with("-bb") && (extraction || command == "t") => {
+                        parsed.log_level = text[3..]
+                            .parse()
+                            .context("Expected log level 0 through 3")?;
+                        ensure!(parsed.log_level <= 3, "Choose log level 0 through 3");
+                    }
                     "--password-stdin" if reads || writes => {
                         password_stdin = true;
                     }
@@ -339,6 +421,24 @@ impl Arguments {
             !(parsed.stdout && parsed.destination.is_some()),
             "-so and -o choose different output destinations"
         );
+        if parsed.stdout {
+            if !output_explicit {
+                messages.output = MessageStream::Off;
+            }
+            if messages.errors == MessageStream::Stdout {
+                messages.errors = MessageStream::Stderr;
+                bail!("-so cannot share stdout with error messages");
+            }
+            ensure!(
+                messages.output != MessageStream::Stdout
+                    && messages.progress != MessageStream::Stdout,
+                "-so cannot share stdout with status or progress messages"
+            );
+        }
+        if quiet_progress {
+            messages.progress = MessageStream::Off;
+        }
+        parsed.messages = *messages;
         ensure!(
             !(parsed.volumes.is_some() && parsed.sfx.is_some()),
             "Choose numbered volumes or a self-extractor"
@@ -357,17 +457,21 @@ impl Arguments {
         Ok(parsed)
     }
 
-    fn execute(&self, command: &str) -> Result<()> {
+    fn execute(&self, command: &str) -> Result<bool> {
+        let mut out = self.messages.output;
+        let mut progress = self.messages.progress;
         if command == "i" {
-            print_formats();
-            return Ok(());
+            print_formats(&mut out)?;
+            return Ok(false);
         }
         if command == "b" {
-            return benchmark(self.paths.first().map(PathBuf::as_path));
+            benchmark(self.paths.first().map(PathBuf::as_path), &mut out)?;
+            return Ok(false);
         }
         if command == "h" {
             let paths = self.expand_sources(&self.paths)?;
-            return cli_hash::files(&paths, self.method.unwrap_or_default());
+            cli_hash::files(&paths, self.method.unwrap_or_default(), &mut out)?;
+            return Ok(false);
         }
         let [path, rest @ ..] = self.paths.as_slice() else {
             unreachable!("the parser checked the operand count");
@@ -385,14 +489,18 @@ impl Arguments {
         match command {
             "l" => self.list(path, read)?,
             "t" => {
+                writeln!(progress, "Testing {}", path.display())?;
+                self.log_members(path, read, 'T')?;
                 let count = if self.selection.is_empty() {
                     cratezip::test_with_options(path, read)?
                 } else {
                     cratezip::manifest(path, read, &self.selection)?.len()
                 };
-                println!("Everything is Ok\nEntries: {count}");
+                writeln!(out, "Everything is Ok\nEntries: {count}")?;
             }
             "e" | "x" => {
+                writeln!(progress, "Extracting {}", path.display())?;
+                self.log_members(path, read, '-')?;
                 if self.stdout {
                     ensure!(
                         !read.wim_streams
@@ -401,12 +509,14 @@ impl Arguments {
                             && !read.wim_full_security,
                         "WIM metadata restoration requires an extraction directory"
                     );
-                    return cratezip::extract_selected_to_writer(
+                    cratezip::extract_selected_to_writer(
                         path,
                         read,
                         &self.selection,
                         &mut io::stdout().lock(),
-                    );
+                    )?;
+                    writeln!(out, "Everything is Ok")?;
+                    return Ok(false);
                 }
                 let output = self
                     .destination
@@ -420,8 +530,8 @@ impl Arguments {
                         .entries
                         .is_empty()
                 {
-                    println!("Everything is Ok\nNothing to do");
-                    return Ok(());
+                    writeln!(out, "Everything is Ok\nNothing to do")?;
+                    return Ok(false);
                 }
                 let count = if output_exists {
                     if let Some(mode) = self.overwrite {
@@ -456,21 +566,46 @@ impl Arguments {
                     };
                     cratezip::extract_selected(path, Some(&output), read, &self.selection, flat)?.1
                 };
-                println!(
+                writeln!(
+                    out,
                     "Everything is Ok\nExtracted {count} to {}",
                     output.display()
-                );
+                )?;
             }
-            "d" => self.edit(path, ArchiveEdit::DeleteSelected(&self.selection))?,
-            "rn" => self.edit(
+            "d" => {
+                let path = self.archive_destination(path)?;
+                if path.try_exists()? {
+                    self.edit_if_matched(&path, ArchiveEdit::DeleteSelected(&self.selection))?;
+                } else {
+                    cratezip::create_empty_archive(
+                        &path,
+                        CreateEncryption::None,
+                        ArchiveWriteOptions {
+                            wim: self.wim,
+                            ..self.write
+                        },
+                    )?;
+                }
+            }
+            "rn" => self.edit_if_matched(
                 path,
                 ArchiveEdit::Rename {
                     from: super::member_name(&rest[0])?,
                     to: super::member_name(&rest[1])?,
                 },
             )?,
-            "a" | "u" => self.add(path, &self.expand_sources(rest)?, command == "u")?,
+            "a" | "u" => return self.add_sources(path, rest, command == "u"),
             _ => unreachable!("only short commands are dispatched here"),
+        }
+        Ok(false)
+    }
+
+    fn log_members(&self, path: &Path, read: ArchiveReadOptions<'_>, action: char) -> Result<()> {
+        let mut output = self.messages.output;
+        if self.log_level != 0 && output != MessageStream::Off {
+            for entry in cratezip::inspect_selected(path, read, &self.selection)?.entries {
+                writeln!(output, "{action} {}", entry.name.escape_debug())?;
+            }
         }
         Ok(())
     }
@@ -486,6 +621,21 @@ impl Arguments {
         } else {
             cratezip::edit_archive(path, edit)
         }
+    }
+
+    fn edit_if_matched(&self, path: &Path, edit: ArchiveEdit<'_>) -> Result<()> {
+        match self.edit(path, edit) {
+            Err(error) if error.is::<cratezip::ArchiveMemberNotFound>() => Ok(()),
+            result => result,
+        }
+    }
+
+    fn archive_destination(&self, path: &Path) -> Result<PathBuf> {
+        if Format::from_output_path(path).is_some() || path.try_exists()? {
+            return Ok(path.to_owned());
+        }
+        let extension = self.format.unwrap_or(Format::SevenZip).extension();
+        Ok(path.with_added_extension(extension))
     }
 
     fn expand_sources(&self, sources: &[PathBuf]) -> Result<Vec<PathBuf>> {
@@ -512,18 +662,20 @@ impl Arguments {
     }
 
     fn list(&self, path: &Path, read: ArchiveReadOptions<'_>) -> Result<()> {
+        let mut out = self.messages.output;
         let info = cratezip::inspect_selected(path, read, &self.selection)?;
         if !self.quiet_banner {
-            println!(
+            writeln!(
+                out,
                 "Path = {}\nType = {}\nPhysical Size = {}\nVolumes = {}",
                 path.display(),
                 info.format.extension(),
                 info.packed_size,
                 info.volumes
-            );
+            )?;
         }
         if self.technical && !self.quiet_banner {
-            println!("----------");
+            writeln!(out, "----------")?;
         }
         for entry in info.entries {
             if self.technical {
@@ -532,19 +684,55 @@ impl Arguments {
                 } else {
                     "-"
                 };
-                println!(
+                writeln!(
+                    out,
                     "Path = {}\nFolder = {folder}\nSize = {}\n",
                     entry.name.escape_debug(),
                     entry.size
-                );
+                )?;
             } else {
-                println!("{:>12}  {}", entry.size, entry.name.escape_debug());
+                writeln!(out, "{:>12}  {}", entry.size, entry.name.escape_debug())?;
             }
         }
         Ok(())
     }
 
-    fn add(&self, path: &Path, sources: &[PathBuf], only_newer: bool) -> Result<()> {
+    fn add_sources(&self, path: &Path, sources: &[PathBuf], only_newer: bool) -> Result<bool> {
+        let mut present = Vec::new();
+        let mut diagnostics = self.messages.errors;
+        let mut missing = 0;
+        for path in self.expand_sources(sources)? {
+            match path.symlink_metadata() {
+                Ok(_) => present.push(path),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                    writeln!(
+                        diagnostics,
+                        "Warning: {}: {error}",
+                        path.display().to_string().escape_debug()
+                    )?;
+                    missing += 1;
+                }
+                Err(error) => {
+                    return Err(error).with_context(|| format!("Read {}", path.display()));
+                }
+            }
+        }
+        self.add(path, &present, only_newer, missing != 0)?;
+        if missing != 0 {
+            let mut output = self.messages.output;
+            writeln!(output, "Scan warnings: {missing}")?;
+        }
+        Ok(missing != 0)
+    }
+
+    fn add(
+        &self,
+        path: &Path,
+        sources: &[PathBuf],
+        only_newer: bool,
+        warnings: bool,
+    ) -> Result<()> {
+        let mut out = self.messages.output;
         ensure!(
             (self.wim.is_none() && !self.write.wim_capture.enabled())
                 || (self.sfx.is_none() && self.volumes.is_none()),
@@ -575,17 +763,10 @@ impl Arguments {
                 name.into()
             };
             cratezip::create_self_extractor(sources, &destination, stub, encryption, self.write)?;
-            println!("Everything is Ok\n{}", destination.display());
+            write_save_status(&mut out, warnings, destination.display())?;
             return Ok(());
         }
-        let mut path = path.to_owned();
-        if Format::from_output_path(&path).is_none() && !path.try_exists()? {
-            let extension = self.format.unwrap_or(Format::SevenZip).extension();
-            let mut name = path.into_os_string();
-            name.push(".");
-            name.push(extension);
-            path = name.into();
-        }
+        let path = self.archive_destination(path)?;
         if let Some(format) = self.format {
             ensure!(
                 Format::from_output_path(&path) == Some(format),
@@ -613,13 +794,17 @@ impl Arguments {
                 name
             };
             cratezip::create_from_reader(name, io::stdin().lock(), &path, encryption, write)?;
-            println!("Everything is Ok\n{}", path.display());
+            write_save_status(&mut out, warnings, path.display())?;
             return Ok(());
         }
         if let Some(bytes) = self.volumes {
             let (items, volumes) =
                 cratezip::create_numbered_beside(sources, &path, bytes, encryption, self.write)?;
-            println!("Everything is Ok\n{items} entries in {volumes} volumes");
+            write_save_status(
+                &mut out,
+                warnings,
+                format_args!("{items} entries in {volumes} volumes"),
+            )?;
             return Ok(());
         }
         if exists {
@@ -632,12 +817,28 @@ impl Arguments {
             } else {
                 ArchiveEdit::AddOrReplace(sources)
             };
-            self.edit(&path, edit)?;
+            if !sources.is_empty() {
+                self.edit(&path, edit)?;
+            }
+        } else if sources.is_empty() {
+            cratezip::create_empty_archive(&path, encryption, write)?;
         } else {
             cratezip::create_with_relative_paths(sources, &path, encryption, write)?;
         }
-        println!("Everything is Ok\n{}", path.display());
+        write_save_status(&mut out, warnings, path.display())?;
         Ok(())
+    }
+}
+
+fn write_save_status(
+    out: &mut impl Write,
+    warnings: bool,
+    detail: impl std::fmt::Display,
+) -> io::Result<()> {
+    if warnings {
+        writeln!(out, "{detail}")
+    } else {
+        writeln!(out, "Everything is Ok\n{detail}")
     }
 }
 
@@ -745,7 +946,6 @@ fn append_matches(
     selection.add("--include", pattern)?;
     let mut directories = vec![(relative.to_owned(), 0)];
     let mut examined = 0;
-    let start = paths.len();
     while let Some((directory, depth)) = directories.pop() {
         let directory_path = if directory.as_os_str().is_empty() {
             parent
@@ -776,7 +976,6 @@ fn append_matches(
             }
         }
     }
-    ensure!(paths.len() > start, "No files match {}", source.display());
     Ok(())
 }
 
@@ -796,21 +995,24 @@ fn volume_size(input: &str) -> Result<u64> {
         .context("Volume size is too large")
 }
 
-fn print_formats() {
-    println!(
+fn print_formats(out: &mut impl Write) -> Result<()> {
+    writeln!(
+        out,
         "CrateZip {}\n\nFormats with write support:",
         env!("CARGO_PKG_VERSION")
-    );
+    )?;
     for format in Format::WRITABLE {
-        println!("{:8} {format}", format.extension());
+        writeln!(out, "{:8} {format}", format.extension())?;
     }
-    println!(
+    writeln!(
+        out,
         "\nOther readable formats:\nAR, CAB, CPIO, DEB, DMG, ISO9660, LZMA, NSIS, RAR, RPM,\nAndroid sparse, Apple sparse images, ESD, SWM, SquashFS, AppImage"
-    );
-    println!("\nHashers:\n{}", cli_hash::NAMES.join(", "));
+    )?;
+    writeln!(out, "\nHashers:\n{}", cli_hash::NAMES.join(", "))?;
+    Ok(())
 }
 
-fn benchmark(iterations: Option<&Path>) -> Result<()> {
+fn benchmark(iterations: Option<&Path>, out: &mut impl Write) -> Result<()> {
     let iterations: u32 = iterations.map_or(Ok(1), |value| {
         super::member_name(value)?
             .parse()
@@ -824,7 +1026,10 @@ fn benchmark(iterations: Option<&Path>) -> Result<()> {
     let sample: Vec<_> = (0..2 * 1024 * 1024_u32)
         .map(|index| ((index / 8191) ^ (index % 7919)) as u8)
         .collect();
-    println!("LZMA2 benchmark\nRun       Compress MiB/s      Decompress MiB/s");
+    writeln!(
+        out,
+        "LZMA2 benchmark\nRun       Compress MiB/s      Decompress MiB/s"
+    )?;
     for iteration in 1..=iterations {
         let start = Instant::now();
         let mut writer = lzma_rust2::Lzma2Writer::new(Vec::new(), options.clone());
@@ -840,11 +1045,12 @@ fn benchmark(iterations: Option<&Path>) -> Result<()> {
         let mut decoded = Vec::with_capacity(sample.len());
         io::copy(&mut reader, &mut decoded)?;
         ensure!(sample == decoded, "Benchmark round trip failed");
-        println!(
+        writeln!(
+            out,
             "{iteration:<8}  {:>14.2}  {:>19.2}",
             2.0 / encode.as_secs_f64(),
             2.0 / start.elapsed().as_secs_f64()
-        );
+        )?;
     }
     Ok(())
 }

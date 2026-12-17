@@ -115,10 +115,9 @@ pub fn manifest(
             Ok(())
         })?;
     }
-    ensure!(
-        selection.is_empty() || !rows.is_empty(),
-        "No archive members match"
-    );
+    if !selection.is_empty() && rows.is_empty() {
+        return Err(crate::ArchiveMemberNotFound("No archive members match".into()).into());
+    }
     rows.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(rows)
 }
