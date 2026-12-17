@@ -28,7 +28,9 @@ install -m 644 packaging/CrateZip.png "$stage/res/drawable-nodpi/cratezip.png"
 unzip -qo "$stage/base.apk" -d "$payload"
 mv "$payload/AndroidManifest.xml" "$payload/manifest/"
 (cd "$payload" && zip -qr "$stage/base.zip" .)
-java -jar "$BUNDLETOOL_JAR" build-bundle --modules="$stage/base.zip" --output="$stage/unsigned.aab"
+# Android must extract the archive engine before the app can execute it.
+java -jar "$BUNDLETOOL_JAR" build-bundle --modules="$stage/base.zip" \
+  --config=mobile/android/BundleConfig.json --output="$stage/unsigned.aab"
 jarsigner -keystore "$CRATEZIP_PLAY_KEYSTORE" -storepass:env CRATEZIP_PLAY_KEYSTORE_PASSWORD \
   -signedjar "$stage/signed.aab" "$stage/unsigned.aab" "${CRATEZIP_PLAY_KEY_ALIAS:-cratezip-upload}"
 jarsigner -verify "$stage/signed.aab"
