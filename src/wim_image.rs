@@ -98,20 +98,10 @@ impl WimArchive {
     pub(crate) fn open(
         source: ArchiveSource,
         path: &Path,
-        options: WimImageOptions,
-        wim_xml: bool,
+        options: crate::ArchiveReadOptions<'_>,
         extraction: bool,
-        restore_security: bool,
     ) -> Result<(Self, usize, u64)> {
-        Self::read(
-            source,
-            path,
-            options,
-            wim_xml,
-            extraction,
-            restore_security,
-            None,
-        )
+        Self::read(source, path, options, extraction, None)
     }
 
     pub(crate) fn open_for_edit(
@@ -122,12 +112,13 @@ impl WimArchive {
         let (archive, _, _) = Self::read(
             source,
             path,
-            WimImageOptions {
-                show_number: true,
+            crate::ArchiveReadOptions {
+                wim: Some(WimImageOptions {
+                    show_number: true,
+                    ..Default::default()
+                }),
                 ..Default::default()
             },
-            false,
-            false,
             false,
             Some(&mut metadata),
         )?;
@@ -137,12 +128,12 @@ impl WimArchive {
     fn read(
         source: ArchiveSource,
         path: &Path,
-        options: WimImageOptions,
-        wim_xml: bool,
+        options: crate::ArchiveReadOptions<'_>,
         extraction: bool,
-        restore_security: bool,
         edit: Option<&mut Option<EditMetadata>>,
     ) -> Result<(Self, usize, u64)> {
+        let wim = options.wim.unwrap_or_default();
+        let restore_security = options.wim_security_enabled();
         let mut selected = Part::open(source, path)?;
         let mut edit_metadata = if edit.is_some() {
             ensure!(
@@ -223,10 +214,10 @@ impl WimArchive {
         let mut path_bytes = 0usize;
         let mut retained_metadata_bytes = 0usize;
         let mut restore_metadata_bytes = 0usize;
-        let numbered = options.show_number || (images.len() != 1 && options.number.is_none());
+        let numbered = wim.show_number || (images.len() != 1 && wim.number.is_none());
         for (index, image) in images.into_iter().enumerate() {
             let image_number = index + 1;
-            if options
+            if wim
                 .number
                 .is_some_and(|number| number.get() != image_number)
             {
@@ -241,7 +232,14 @@ impl WimArchive {
             let bytes = part.read_metadata(blob.resource)?;
             ensure!(sha1(&bytes) == blob.hash, "WIM directory checksum mismatch");
             let mut extra = HashMap::new();
-            validate_tree(&bytes, edit_metadata.is_some().then_some(&mut extra))?;
+            let fix_links =
+                extraction && options.wim_links && part.header.flags & REPARSE_FIXUP != 0;
+            let retain_fields = edit_metadata.is_some();
+            validate_tree(
+                &bytes,
+                (retain_fields || fix_links).then_some(&mut extra),
+                retain_fields,
+            )?;
             let metadata = parse_metadata(&bytes).map_err(anyhow::Error::msg)?;
             let security: Vec<Arc<[u8]>> = if extraction && restore_security {
                 restore_metadata_bytes += metadata.security.iter().map(Vec::len).sum::<usize>();
@@ -324,6 +322,10 @@ impl WimArchive {
                         numbered,
                         item,
                         descriptor,
+                        fix_links
+                            && extra
+                                .get(&item.path)
+                                .is_none_or(|fields| fields.reparse_tail[2..] == [0, 0]),
                     ));
                 }
                 entries.push(Entry {
@@ -363,7 +365,7 @@ impl WimArchive {
                 });
             }
         }
-        if wim_xml && numbered {
+        if options.wim_xml && numbered {
             for (index, part) in parts.iter().enumerate() {
                 let size = part.header.xml.original_bytes;
                 if size != 0 {
@@ -757,6 +759,7 @@ fn chunk_count(original: u64, chunk: u64) -> Result<u64> {
 fn validate_tree(
     bytes: &[u8],
     mut extra: Option<&mut HashMap<String, ExtraDentryMetadata>>,
+    retain_fields: bool,
 ) -> Result<()> {
     // Bound graph traversal and path expansion before decoding variable-length
     // names or following child pointers in the dependency.
@@ -837,15 +840,20 @@ fn validate_tree(
                     reserved: value(bytes, at + 0x18)?,
                     reserved_tail: value(bytes, at + 0x54)?,
                     reparse_tail: [0; 4],
-                    tagged: tagged.to_vec(),
+                    tagged: if retain_fields {
+                        tagged.to_vec()
+                    } else {
+                        Vec::new()
+                    },
                 };
                 if attributes & burnout_wim::ATTRIBUTE_REPARSE_POINT != 0 {
                     fields.reparse_tail = value(bytes, at + 0x5c)?;
                 }
-                if !fields.tagged.is_empty()
-                    || fields.reserved != [0; 16]
-                    || fields.reserved_tail != [0; 4]
-                    || fields.reparse_tail != [0; 4]
+                if fields.reparse_tail != [0; 4]
+                    || retain_fields
+                        && (!fields.tagged.is_empty()
+                            || fields.reserved != [0; 16]
+                            || fields.reserved_tail != [0; 4])
                 {
                     extra.insert(full_name.clone(), fields);
                 }

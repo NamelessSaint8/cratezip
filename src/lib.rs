@@ -175,10 +175,18 @@ pub struct ArchiveReadOptions<'a> {
     pub wim_xml: bool,
     /// Restore named NTFS data streams in WIM extractions on Windows.
     pub wim_streams: bool,
-    /// Restore relative symbolic links that resolve within a selected WIM image.
+    /// Restore supported links that resolve within a selected WIM image.
     pub wim_links: bool,
     /// Restore discretionary Windows permissions on extracted WIM entries.
     pub wim_security: bool,
+    /// Also restore Windows owner, group and audit ACLs with an authorized token.
+    pub wim_full_security: bool,
+}
+
+impl ArchiveReadOptions<'_> {
+    fn wim_security_enabled(self) -> bool {
+        self.wim_security || self.wim_full_security
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -477,7 +485,7 @@ pub fn extract_into_directory(
     member_prefix: Option<&str>,
 ) -> Result<ExtractionReport> {
     ensure!(
-        !options.wim_links && !options.wim_security,
+        !options.wim_links && !options.wim_security_enabled(),
         "WIM links and ACLs require a new extraction directory"
     );
     let destination = fs::canonicalize(destination)?;
@@ -488,6 +496,7 @@ pub fn extract_into_directory(
     let (staging, report) = stage_extraction(
         path,
         &destination,
+        None,
         options,
         &ExtractionControl::default(),
         selection,
@@ -557,7 +566,8 @@ fn extract_selected_controlled(
         require_new_path(destination)?;
     }
     let parent = parent_dir(destination.unwrap_or(path));
-    let (staging, count) = stage_extraction(path, parent, options, control, selection, flat)?;
+    let (staging, count) =
+        stage_extraction(path, parent, destination, options, control, selection, flat)?;
     loop {
         let exclusive = destination.is_some();
         let destination = match destination {
@@ -732,13 +742,14 @@ impl StagedExtraction {
 fn stage_extraction(
     path: &Path,
     parent: &Path,
+    destination: Option<&Path>,
     options: ArchiveReadOptions<'_>,
     control: &ExtractionControl,
     selection: &Selection,
     flat: bool,
 ) -> Result<(StagedExtraction, ExtractionReport)> {
     ensure!(
-        !flat || (!options.wim_links && !options.wim_security),
+        !flat || (!options.wim_links && !options.wim_security_enabled()),
         "WIM links and ACLs require extraction with archive paths"
     );
     let password = options.password;
@@ -857,7 +868,15 @@ fn stage_extraction(
     control.check_cancelled()?;
     processed?;
     if let Archive::Wim(archive) = &mut archive {
-        wim_restore::restore(archive, &mut staging, selection, flat, options, control)?;
+        wim_restore::restore(
+            archive,
+            &mut staging,
+            destination,
+            selection,
+            flat,
+            options,
+            control,
+        )?;
     }
     ensure!(
         (!flat && selection.is_empty()) || entries > 0,
@@ -1043,7 +1062,7 @@ impl Archive {
         extraction: bool,
     ) -> Result<(Self, usize, u64)> {
         ensure!(
-            (!options.wim_streams && !options.wim_security) || cfg!(windows),
+            (!options.wim_streams && !options.wim_security_enabled()) || cfg!(windows),
             "NTFS stream and ACL extraction requires Windows"
         );
         let (mut archive, volumes, packed_size) = Self::open_inner(path, options, extraction)?;
@@ -1051,7 +1070,7 @@ impl Archive {
             (options.wim.is_none()
                 && !options.wim_streams
                 && !options.wim_links
-                && !options.wim_security)
+                && !options.wim_security_enabled())
                 || matches!(archive, Self::Wim(_)),
             "These metadata and image options require a WIM archive"
         );
@@ -1132,14 +1151,8 @@ impl Archive {
         let archive = match &magic {
             seven::MAGIC => Self::Seven(SevenArchive::open(source, password)?),
             b"MSWIM\0" => {
-                let (archive, count, length) = wim_image::WimArchive::open(
-                    source,
-                    path,
-                    options.wim.unwrap_or_default(),
-                    options.wim_xml,
-                    extraction,
-                    options.wim_security,
-                )?;
+                let (archive, count, length) =
+                    wim_image::WimArchive::open(source, path, options, extraction)?;
                 return Ok((Self::Wim(archive), count, length));
             }
             [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] => Self::open_zip(Box::new(source))?,
@@ -1737,7 +1750,7 @@ pub fn extract_selected_to_writer(
     output: &mut impl Write,
 ) -> Result<()> {
     ensure!(
-        !options.wim_links && !options.wim_security,
+        !options.wim_links && !options.wim_security_enabled(),
         "WIM links and ACLs require a new extraction directory"
     );
     let entries = inspect_selected(archive, options, selection)?.entries;
@@ -1745,6 +1758,7 @@ pub fn extract_selected_to_writer(
     let (extracted, _) = stage_extraction(
         archive,
         staging.path(),
+        None,
         options,
         &ExtractionControl::default(),
         selection,
@@ -1901,6 +1915,7 @@ mod tests {
         let (staging, _) = stage_extraction(
             &archive,
             root,
+            None,
             options,
             &control,
             &Selection::default(),
@@ -1924,6 +1939,7 @@ mod tests {
         let (staging, _) = stage_extraction(
             &archive,
             root,
+            None,
             options,
             &control,
             &Selection::default(),

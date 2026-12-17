@@ -29,7 +29,7 @@ pub fn extract_overwriting(
     mode: OverwriteMode,
 ) -> Result<ExtractionReport> {
     ensure!(
-        !options.wim_links && !options.wim_security,
+        !options.wim_links && !options.wim_security_enabled(),
         "WIM links and ACLs require a new extraction directory"
     );
     let destination = fs::canonicalize(destination)?;
@@ -40,6 +40,7 @@ pub fn extract_overwriting(
     let (staging, mut report) = stage_extraction(
         path,
         &destination,
+        None,
         options,
         &ExtractionControl::default(),
         selection,

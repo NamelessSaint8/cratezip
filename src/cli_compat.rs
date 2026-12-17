@@ -59,6 +59,7 @@ struct Arguments {
     wim_streams: bool,
     wim_links: bool,
     wim_security: bool,
+    wim_full_security: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -172,6 +173,7 @@ impl Arguments {
                     "-snl-" if extraction => parsed.wim_links = false,
                     "-sni" | "-sni+" if extraction => parsed.wim_security = true,
                     "-sni-" if extraction => parsed.wim_security = false,
+                    "--wim-full-security" if extraction => parsed.wim_full_security = true,
                     "-snh" | "-snh+" if writes => parsed.write.wim_capture.hard_links = true,
                     "-snh-" if writes => parsed.write.wim_capture.hard_links = false,
                     "-snl" | "-snl+" if writes => parsed.write.wim_capture.symlinks = true,
@@ -377,6 +379,7 @@ impl Arguments {
             wim_streams: self.wim_streams,
             wim_links: self.wim_links,
             wim_security: self.wim_security,
+            wim_full_security: self.wim_full_security,
             ..Default::default()
         };
         match command {
@@ -392,7 +395,10 @@ impl Arguments {
             "e" | "x" => {
                 if self.stdout {
                     ensure!(
-                        !self.wim_streams && !self.wim_links && !self.wim_security,
+                        !read.wim_streams
+                            && !read.wim_links
+                            && !read.wim_security
+                            && !read.wim_full_security,
                         "WIM metadata restoration requires an extraction directory"
                     );
                     return cratezip::extract_selected_to_writer(
@@ -438,6 +444,16 @@ impl Arguments {
                         )?
                     }
                 } else {
+                    #[cfg(windows)]
+                    let _privileges = if read.wim_full_security {
+                        use windows_sys::Win32::Security::{SE_RESTORE_NAME, SE_SECURITY_NAME};
+                        Some([
+                            RestorePrivilege::enable(SE_RESTORE_NAME)?,
+                            RestorePrivilege::enable(SE_SECURITY_NAME)?,
+                        ])
+                    } else {
+                        None
+                    };
                     cratezip::extract_selected(path, Some(&output), read, &self.selection, flat)?.1
                 };
                 println!(
@@ -622,6 +638,86 @@ impl Arguments {
         }
         println!("Everything is Ok\n{}", path.display());
         Ok(())
+    }
+}
+
+#[cfg(windows)]
+struct RestorePrivilege {
+    token: std::os::windows::io::OwnedHandle,
+    previous: windows_sys::Win32::Security::TOKEN_PRIVILEGES,
+}
+
+#[cfg(windows)]
+impl RestorePrivilege {
+    fn enable(name: windows_sys::core::PCWSTR) -> Result<Self> {
+        use std::{
+            io,
+            os::windows::io::{AsRawHandle, FromRawHandle},
+        };
+        use windows_sys::Win32::{
+            Security::{
+                AdjustTokenPrivileges, LookupPrivilegeValueW, SE_PRIVILEGE_ENABLED,
+                TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES, TOKEN_QUERY,
+            },
+            System::Threading::{GetCurrentProcess, OpenProcessToken},
+        };
+        let mut handle = std::ptr::null_mut();
+        // Open the current CLI process token without changing its assigned privileges.
+        if unsafe {
+            OpenProcessToken(
+                GetCurrentProcess(),
+                TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY,
+                &mut handle,
+            )
+        } == 0
+        {
+            return Err(io::Error::last_os_error().into());
+        }
+        let token = unsafe { std::os::windows::io::OwnedHandle::from_raw_handle(handle) };
+        let mut request = TOKEN_PRIVILEGES {
+            PrivilegeCount: 1,
+            ..Default::default()
+        };
+        request.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+        let mut previous = TOKEN_PRIVILEGES::default();
+        let mut returned = 0;
+        // If the privilege is unassigned, Windows leaves the token unchanged.
+        // The filesystem checks access for each requested metadata operation.
+        if unsafe {
+            LookupPrivilegeValueW(std::ptr::null(), name, &mut request.Privileges[0].Luid) == 0
+                || AdjustTokenPrivileges(
+                    token.as_raw_handle(),
+                    0,
+                    &request,
+                    std::mem::size_of_val(&previous) as u32,
+                    &mut previous,
+                    &mut returned,
+                ) == 0
+        } {
+            return Err(io::Error::last_os_error().into());
+        }
+        Ok(Self { token, previous })
+    }
+}
+
+#[cfg(windows)]
+impl Drop for RestorePrivilege {
+    fn drop(&mut self) {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Security::AdjustTokenPrivileges;
+        // Restore only the state changed by this command on this process token.
+        if self.previous.PrivilegeCount != 0 {
+            unsafe {
+                AdjustTokenPrivileges(
+                    self.token.as_raw_handle(),
+                    0,
+                    &self.previous,
+                    0,
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                );
+            }
+        }
     }
 }
 

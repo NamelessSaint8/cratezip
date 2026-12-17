@@ -32,3 +32,15 @@ TZ=UTC touch -t 202501020804 unix-extended/regular.txt
 wimlib-imagex capture unix-extended extended.wim 'Extended metadata' --compress=LZX --check --unix-data
 wimlib-imagex verify extended.wim
 ```
+
+`absolute-fixed.wim` and `absolute-unfixed.wim` capture the same absolute
+symbolic link with wimlib-imagex 1.13.5 on Linux ARM64. The former records a
+reparse fixup so the link can resolve inside a different extraction directory.
+
+```sh
+mkdir -p absolute-source/dir
+printf 'absolute link payload\n' > absolute-source/dir/data.txt
+ln -s "$PWD/absolute-source/dir/data.txt" absolute-source/absolute.txt
+wimlib-imagex capture absolute-source absolute-fixed.wim --compress=none --rpfix
+wimlib-imagex capture absolute-source absolute-unfixed.wim --compress=none --norpfix
+```

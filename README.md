@@ -43,7 +43,7 @@ Build packages on each target OS. The [test workflow](.github/workflows/tests.ym
 | 7z | Copy, LZMA/LZMA2, Deflate64, native AES-256, and additional library-provided coders | Yes, including verified encrypted splits | LZMA2, optional AES-256 with encrypted names |
 | Windows 7z self-extractors | Standard console and GUI stubs with a 7z payload immediately after the PE sections | Yes, as archive data | With a supplied 7-Zip SFX module |
 | NSIS installers | Static embedded files in supported Deflate, BZIP2 and LZMA installers | Regular files | No |
-| Windows WIM, ESD and SWM | Copy, XPRESS, LZX and solid LZMS reads, including split WIM sets | Files, directories, timestamps, hard links, and opt-in relative symlinks, Windows discretionary ACLs and NTFS streams | Single- and multi-image WIM creation and edits with Copy |
+| Windows WIM, ESD and SWM | Copy, XPRESS, LZX and solid LZMS reads, including split WIM sets | Files, directories, timestamps, hard links, and opt-in symlinks, Windows junctions, security descriptors and NTFS streams | Single- and multi-image WIM creation and edits with Copy |
 | Android sparse images | Version 1 data, fill, zero and CRC chunks | One expanded raw image | No |
 | TAR and compressed TAR | Plain TAR and TAR wrapped in GZIP, BZIP2, XZ, LZIP, or Zstandard | Regular files and directories | Yes |
 | GZIP, BZIP2, XZ, LZIP, Zstandard | Single decoded payload | Yes | One regular input file |
@@ -65,7 +65,9 @@ Keep numbered parts together in one directory and open any part. CrateZip reads 
 
 Keep split WIM files together under their original names. Multi-image WIM and ESD files use numbered directories for each image. WIM edits retain existing security descriptors, hard-link groups, named streams, reparse data and tagged metadata. Rebuilt archives use Copy and regenerate any existing integrity table.
 
-WIM extraction restores regular-file hard links and timestamps. With `-snl`, it also restores relative symbolic links whose targets already exist in the extracted image. On Windows, `-sns` restores named NTFS streams and `-sni` restores discretionary ACLs. Link and ACL restoration require a new destination directory and archive paths. The Windows user must retain permission to roll back staged permissions if publication fails. Windows owners, groups, audit ACLs, junctions and other reparse types remain archive-only.
+WIM extraction restores regular-file hard links and timestamps. With `-snl`, it also restores relative symbolic links whose targets exist in the extracted image. It rebases absolute symlinks and Windows junctions marked with WIM reparse fixups to that image's explicit output path. Link and ACL restoration require a new destination directory and archive paths.
+
+On Windows, `-sns` restores named NTFS streams and `-sni` restores discretionary ACLs. Use `--wim-full-security` to also restore archived ownership, primary group and audit ACLs. This requires a Windows token authorized to apply the requested metadata. CrateZip checks that it can recover access to staged files before publishing. Other security and reparse types remain archive-only.
 
 NSIS extraction reads stored files without running the installer. NSIS input is limited to 128 MiB, with a 64 MiB decoded limit per compressed file or solid stream.
 
@@ -126,6 +128,7 @@ The short commands are `a`, `b`, `d`, `e`, `h`, `i`, `l`, `rn`, `t`, `u` and `x`
 - In ZIP, 7z and WIM, `u` adds new items and updates a file when the source is newer or has a different size at the same timestamp. `a` can replace an existing member regardless of its time.
 - For WIM archives, `-mim=N` selects a one-based image for listing, testing, extraction, or editing. Paths are relative to the selected image. Add `-mis` to use numbered paths like `2/notes.txt`. The numbered CLI view includes the WIM XML as `[1].xml`.
 - To create a WIM from numbered source directories, run `cratezip a archive.wim -mis 1 2`. To append a third image to an existing two-image WIM, run `cratezip a archive.wim -mim=3 folder`. To remove image 2 and renumber the remaining images, run `cratezip wim-delete-image archive.wim 2`. Short-form deletion of a numbered image root keeps its slot empty when a later image survives.
+- Move a file or directory between WIM images with `cratezip rn archive.wim -mis 2/notes.txt 1/notes.txt`. The destination number can also create a new image.
 - For WIM creation and edits, use `-snh` to capture hard links, `-snl` to capture relative symbolic links, and `--wim-unix-data` on Unix to capture owner, group and mode. On Windows, use `-sni` for readable security descriptors and `-sns` for named NTFS streams.
 - Read paths or patterns from `@paths.txt`. Listfiles use UTF-8 by default and accept `-scsUTF-16LE` and `-scsUTF-16BE`. Use `-i@include.txt` and `-x@exclude.txt` to filter archive members, or `--` before a literal name starting with `@` or `-`.
 - Use `-so` to write verified file contents to stdout and `-siname.txt` to create an archive from stdin. Use `-v10m` to create numbered ZIP or 7z volumes and `--password-stdin` to keep passwords out of process arguments.

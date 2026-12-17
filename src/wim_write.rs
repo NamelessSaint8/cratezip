@@ -110,6 +110,8 @@ struct ImageWriter {
     security: Vec<u8>,
     items: BTreeMap<String, EditDentry>,
     captured_links: BTreeMap<(u64, u64), CapturedLink>,
+    moved_links: BTreeMap<(usize, u64), u64>,
+    moved_security: BTreeMap<(usize, u32), u32>,
     last_link_group: u64,
 }
 
@@ -136,6 +138,8 @@ impl<'a> WimWriter<'a> {
                     security: image.security,
                     items: BTreeMap::new(),
                     captured_links: BTreeMap::new(),
+                    moved_links: BTreeMap::new(),
+                    moved_security: BTreeMap::new(),
                     last_link_group: 0,
                 })
                 .collect(),
@@ -290,6 +294,52 @@ impl<'a> WimWriter<'a> {
     ) -> Result<()> {
         self.retain_resources(archive, &entry.entry, false)?;
         self.insert_member(image, entry, name)
+    }
+
+    pub(crate) fn move_member(
+        &mut self,
+        archive: &mut WimArchive,
+        source: usize,
+        image: usize,
+        mut item: EditDentry,
+        name: &str,
+    ) -> Result<()> {
+        if let Some(id) = item.entry.security_id {
+            let key = (source, id);
+            let translated = if let Some(&translated) = self.images[image].moved_security.get(&key)
+            {
+                translated
+            } else {
+                let descriptor = self.images[source].security_descriptor(id)?.to_vec();
+                let destination = &mut self.images[image];
+                let translated = destination.intern_security(&descriptor)?;
+                destination.moved_security.insert(key, translated);
+                translated
+            };
+            item.entry.security_id = Some(translated);
+        }
+        // The hard-link ID is local to the source image. Allocate moved
+        // groups after inserting the destination's retained members.
+        let destination = &mut self.images[image];
+        let group = item.entry.hard_link_group;
+        if group != 0 {
+            let key = (source, group);
+            let group = match destination.moved_links.get(&key) {
+                Some(&group) => group,
+                None => {
+                    destination.last_link_group = destination
+                        .last_link_group
+                        .checked_add(1)
+                        .context("WIM hard-link group limit exceeded")?;
+                    destination
+                        .moved_links
+                        .insert(key, destination.last_link_group);
+                    destination.last_link_group
+                }
+            };
+            item.entry.hard_link_group = group;
+        }
+        self.retain_member(archive, image, item, name)
     }
 
     pub(crate) fn retain_roots(
@@ -477,7 +527,27 @@ impl ImageWriter {
         Ok(self.last_link_group)
     }
 
-    #[cfg(windows)]
+    fn security_descriptor(&self, id: u32) -> Result<&[u8]> {
+        let count = u32::from_le_bytes(self.security[4..8].try_into().unwrap());
+        ensure!(id < count, "Invalid WIM security descriptor index");
+        let table_end = 8 + count as usize * 8;
+        let mut offset = table_end;
+        for (index, size) in self.security[8..table_end].chunks_exact(8).enumerate() {
+            let size = usize::try_from(u64::from_le_bytes(size.try_into().unwrap()))?;
+            let end = offset
+                .checked_add(size)
+                .context("Invalid WIM security descriptor range")?;
+            if index == id as usize {
+                return self
+                    .security
+                    .get(offset..end)
+                    .context("Invalid WIM security descriptor range");
+            }
+            offset = end;
+        }
+        anyhow::bail!("Invalid WIM security descriptor index")
+    }
+
     fn intern_security(&mut self, descriptor: &[u8]) -> Result<u32> {
         let security = &mut self.security;
         let count = u32::from_le_bytes(security[4..8].try_into().unwrap());

@@ -3,6 +3,7 @@ use anyhow::{Context, Result, ensure};
 use std::path::{Path, PathBuf};
 
 pub(crate) const SYMLINK_TAG: u32 = 0xa000_000c;
+pub(crate) const JUNCTION_TAG: u32 = 0xa000_0003;
 pub(crate) const MAX_REPARSE_DATA: u64 = 16 * 1024 - 8;
 const RELATIVE_LINK: u32 = 1;
 
@@ -38,28 +39,66 @@ pub(crate) fn encode(member: &Path, target: &Path) -> Result<Vec<u8>> {
     Ok(payload)
 }
 
-pub(crate) fn decode(member: &Path, data: &[u8]) -> Result<PathBuf> {
+pub(crate) enum LinkTarget {
+    Relative(PathBuf),
+    ImageRelative(PathBuf),
+}
+
+pub(crate) fn decode(member: &Path, tag: u32, fixed: bool, data: &[u8]) -> Result<LinkTarget> {
+    let header = match tag {
+        SYMLINK_TAG => 12,
+        JUNCTION_TAG => 8,
+        _ => anyhow::bail!("Unsupported WIM reparse point tag {tag:#x}"),
+    };
     ensure!(
-        (12..=MAX_REPARSE_DATA as usize).contains(&data.len()),
-        "Invalid WIM symbolic link data size"
+        (header..=MAX_REPARSE_DATA as usize).contains(&data.len()),
+        "Invalid WIM link data size"
     );
     let offset = usize::from(u16::from_le_bytes([data[0], data[1]]));
     let length = usize::from(u16::from_le_bytes([data[2], data[3]]));
-    let flags = u32::from_le_bytes(data[8..12].try_into().unwrap());
+    let flags = if tag == SYMLINK_TAG {
+        u32::from_le_bytes(data[8..12].try_into().unwrap())
+    } else {
+        0
+    };
     ensure!(
-        flags == RELATIVE_LINK && offset.is_multiple_of(2) && length.is_multiple_of(2),
-        "Only relative WIM symbolic links can be restored"
+        flags <= RELATIVE_LINK && offset.is_multiple_of(2) && length.is_multiple_of(2),
+        "Invalid WIM link target range or flags"
     );
     let target = data
-        .get(12 + offset..12 + offset + length)
-        .context("Invalid WIM symbolic link name range")?;
+        .get(header + offset..header + offset + length)
+        .context("Invalid WIM link name range")?;
     let units: Vec<_> = target
         .chunks_exact(2)
         .map(|unit| u16::from_le_bytes([unit[0], unit[1]]))
         .collect();
     let target = String::from_utf16(&units)?.replace('\\', "/");
-    validate_target(member, &target)?;
-    Ok(PathBuf::from(target))
+    if flags == RELATIVE_LINK {
+        validate_target(member, &target)?;
+        return Ok(LinkTarget::Relative(PathBuf::from(target)));
+    }
+    ensure!(fixed, "Absolute WIM links require archive reparse fixups");
+    // WIM fixups use a placeholder drive letter. The path suffix is
+    // relative to the captured image, independent of that drive.
+    let drive_path = target
+        .strip_prefix("/??/")
+        .context("Invalid fixed WIM link prefix")?;
+    let prefix = drive_path.as_bytes();
+    ensure!(
+        prefix.len() >= 3 && prefix[0].is_ascii_alphabetic() && &prefix[1..3] == b":/",
+        "Invalid fixed WIM link drive"
+    );
+    let suffix = &drive_path[3..];
+    if suffix.is_empty() {
+        return Ok(LinkTarget::ImageRelative(PathBuf::new()));
+    }
+    ensure!(
+        suffix
+            .split('/')
+            .all(|part| !matches!(part, "" | "." | "..")),
+        "Invalid fixed WIM link target"
+    );
+    Ok(LinkTarget::ImageRelative(safe_path(suffix)?))
 }
 
 fn validate_target(member: &Path, target: &str) -> Result<()> {

@@ -139,13 +139,39 @@ fn invalid_multi_image_wim_edits_preserve_the_original() {
         &["a", "multi.wim", "unscoped.txt"][..],
         &["a", "multi.wim", "1025/new.txt"],
         &["rename", "multi.wim", "2", "7"],
-        &["rename", "multi.wim", "2/same.txt", "1/crossed.txt"],
+        &["rename", "multi.wim", "2/same.txt", "1/same.txt"],
+        &["rename", "multi.wim", "2/same.txt", "1025/crossed.txt"],
     ] {
         let result = run_cli(arguments, root);
         assert!(!result.status.success(), "{arguments:?}");
         assert_eq!(fs::read(&archive).unwrap(), TWO_IMAGES);
         assert_eq!(fs::read_dir(root).unwrap().count(), 3);
     }
+}
+
+#[test]
+fn numbered_wim_rename_moves_members_between_images() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    fs::write(root.join("multi.wim"), TWO_IMAGES).unwrap();
+    cli(
+        &["rn", "multi.wim", "-mis", "2/same.txt", "1/moved.txt"],
+        root,
+    );
+    cli(
+        &["rn", "multi.wim", "-mis", "1/empty", "3/tree/empty"],
+        root,
+    );
+    cli(&["x", "multi.wim", "-mis", "-ooutput"], root);
+    assert_eq!(
+        fs::read(root.join("output/1/moved.txt")).unwrap(),
+        b"second\n"
+    );
+    assert!(!root.join("output/2/same.txt").exists());
+    assert!(!root.join("output/1/empty").exists());
+    assert!(root.join("output/3/tree/empty").is_dir());
+    let bytes = fs::read(root.join("multi.wim")).unwrap();
+    assert_eq!(&bytes[0x78..0x7c], &2u32.to_le_bytes());
 }
 
 #[test]
@@ -360,6 +386,34 @@ fn wim_edits_keep_integrity_and_restore_selected_hard_links() {
     assert!(!failed.status.success());
     assert!(String::from_utf8_lossy(&failed.stderr).contains("WIM integrity checksum mismatch"));
     assert_eq!(fs::read(archive).unwrap(), bytes);
+}
+
+#[cfg(unix)]
+#[test]
+fn wim_rebases_fixed_absolute_links_to_the_published_directory() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    fs::write(
+        root.join("fixed.wim"),
+        include_bytes!("fixtures/wim/absolute-fixed.wim"),
+    )
+    .unwrap();
+    fs::write(
+        root.join("unfixed.wim"),
+        include_bytes!("fixtures/wim/absolute-unfixed.wim"),
+    )
+    .unwrap();
+
+    cli(&["x", "fixed.wim", "-snl", "-opublished"], root);
+    let target = root.join("published/dir/data.txt").canonicalize().unwrap();
+    let link = root.join("published/absolute.txt");
+    assert_eq!(fs::read_link(&link).unwrap(), target);
+    assert_eq!(fs::read(&link).unwrap(), b"absolute link payload\n");
+
+    let result = run_cli(&["x", "unfixed.wim", "-snl", "-orejected"], root);
+    assert!(!result.status.success());
+    assert!(!root.join("rejected").exists());
+    assert_eq!(fs::read_dir(root).unwrap().count(), 3);
 }
 
 #[cfg(unix)]

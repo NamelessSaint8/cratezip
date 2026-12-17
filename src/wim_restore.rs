@@ -23,6 +23,7 @@ pub(crate) struct RestoreEntry {
     hash: Option<Digest>,
     streams: Vec<ExtraStream>,
     reparse_tag: Option<u32>,
+    fixed_link: bool,
     descriptor: Option<Arc<[u8]>>,
     #[cfg(windows)]
     created: u64,
@@ -37,6 +38,7 @@ impl RestoreEntry {
         numbered: bool,
         entry: &Dentry,
         descriptor: Option<Arc<[u8]>>,
+        fixed_link: bool,
     ) -> Self {
         Self {
             index,
@@ -51,6 +53,7 @@ impl RestoreEntry {
                 .cloned()
                 .collect(),
             reparse_tag: entry.reparse_tag,
+            fixed_link,
             descriptor,
             #[cfg(windows)]
             created: entry.creation_time,
@@ -63,6 +66,7 @@ impl RestoreEntry {
 pub(crate) fn restore(
     archive: &mut WimArchive,
     staging: &mut StagedExtraction,
+    published_root: Option<&Path>,
     selection: &Selection,
     flat: bool,
     options: ArchiveReadOptions<'_>,
@@ -78,6 +82,7 @@ pub(crate) fn restore(
     let mut symlinks = Vec::new();
     let mut times = Vec::new();
     let root = staging.path();
+    let mut absolute_root = None;
     for mut record in std::mem::take(&mut archive.restore) {
         control.check_cancelled()?;
         let entry = &archive.entries[record.index];
@@ -95,11 +100,12 @@ pub(crate) fn restore(
             root.join(&relative)
         };
         if entry.kind == EntryKind::Special {
-            ensure!(
-                options.wim_links && record.reparse_tag == Some(wim_links::SYMLINK_TAG),
-                "Unsupported WIM reparse point at {}",
-                destination.display()
-            );
+            let tag = record
+                .reparse_tag
+                .filter(|_| options.wim_links)
+                .with_context(|| {
+                    format!("Unsupported WIM reparse point at {}", destination.display())
+                })?;
             let (image_root, member) = if record.numbered {
                 let image = record.image.to_string();
                 (root.join(&image), relative.strip_prefix(image)?)
@@ -113,22 +119,50 @@ pub(crate) fn restore(
             );
             let mut data = Vec::new();
             archive.copy_edit_blob(&hash, &mut data)?;
-            let target = wim_links::decode(member, &data)?;
             require_new_path(&destination)?;
+            let (target, staged_target) =
+                match wim_links::decode(member, tag, record.fixed_link, &data)? {
+                    wim_links::LinkTarget::Relative(target) => {
+                        let staged = parent_dir(&destination).join(&target);
+                        (target, staged)
+                    }
+                    wim_links::LinkTarget::ImageRelative(target) => {
+                        if absolute_root.is_none() {
+                            let output = published_root.context(
+                                "Absolute WIM links require an explicit extraction directory",
+                            )?;
+                            let leaf = output
+                                .file_name()
+                                .context("Missing extraction directory name")?;
+                            absolute_root = Some(fs::canonicalize(parent_dir(output))?.join(leaf));
+                        }
+                        let staged = image_root.join(target);
+                        let published = absolute_root
+                            .as_ref()
+                            .unwrap()
+                            .join(staged.strip_prefix(root)?);
+                        (published, staged)
+                    }
+                };
             // All targets must already resolve within the staged image before
             // any links are created. This also rules out link chains.
-            let resolved =
-                fs::canonicalize(parent_dir(&destination).join(&target)).with_context(|| {
-                    format!(
-                        "WIM symbolic link target is absent for {}",
-                        destination.display()
-                    )
-                })?;
+            let resolved = fs::canonicalize(staged_target).with_context(|| {
+                format!(
+                    "WIM symbolic link target is absent for {}",
+                    destination.display()
+                )
+            })?;
             ensure!(
                 resolved.starts_with(fs::canonicalize(image_root)?),
                 "WIM symbolic link target leaves its image"
             );
-            symlinks.push((destination, target, resolved.is_dir(), record.descriptor));
+            symlinks.push((
+                destination,
+                target,
+                resolved.is_dir(),
+                tag,
+                record.descriptor,
+            ));
             continue;
         }
 
@@ -182,10 +216,19 @@ pub(crate) fn restore(
         }
         times.push((destination, record));
     }
-    for (path, target, directory, _) in &symlinks {
+    for (path, target, directory, tag, _) in &symlinks {
         control.check_cancelled()?;
-        create_symlink(target, path, *directory)
-            .with_context(|| format!("Restore WIM symbolic link {}", path.display()))?;
+        if *tag == wim_links::JUNCTION_TAG {
+            ensure!(*directory, "WIM junction target must be a directory");
+            #[cfg(windows)]
+            crate::wim_native::create_junction(target, path)
+                .with_context(|| format!("Restore WIM junction {}", path.display()))?;
+            #[cfg(not(windows))]
+            anyhow::bail!("WIM junction restoration requires Windows");
+        } else {
+            create_symlink(target, path, *directory)
+                .with_context(|| format!("Restore WIM symbolic link {}", path.display()))?;
+        }
     }
     times.sort_by_key(|(path, _)| Reverse(path.components().count()));
     for (path, record) in &times {
@@ -194,27 +237,28 @@ pub(crate) fn restore(
             .with_context(|| format!("Restore WIM timestamps for {}", path.display()))?;
     }
     #[cfg(windows)]
-    if options.wim_security {
+    if options.wim_security_enabled() {
         for (path, descriptor) in times
             .into_iter()
             .map(|(path, record)| (path, record.descriptor))
             .chain(
                 symlinks
                     .into_iter()
-                    .map(|(path, _, _, descriptor)| (path, descriptor)),
+                    .map(|(path, _, _, _, descriptor)| (path, descriptor)),
             )
         {
             control.check_cancelled()?;
             if let Some(descriptor) = descriptor {
-                staging.acls.prepare(&path, &descriptor).with_context(|| {
-                    format!("Prepare WIM discretionary ACL for {}", path.display())
-                })?;
+                staging
+                    .acls
+                    .prepare(&path, &descriptor, options.wim_full_security)
+                    .with_context(|| format!("Prepare WIM permissions for {}", path.display()))?;
             }
         }
         staging
             .acls
             .apply(|| control.check_cancelled())
-            .context("Restore WIM discretionary ACLs")?;
+            .context("Restore WIM permissions")?;
     }
     Ok(())
 }

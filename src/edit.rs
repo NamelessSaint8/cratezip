@@ -703,11 +703,8 @@ fn rewrite_wim(
         if let Some(name) = destination {
             let (image, member) = numbered_member(name)?;
             ensure!(
-                source_image == image,
-                "Moving a WIM member between images is unsupported"
-            );
-            ensure!(
-                source_path.is_empty() == member.is_empty(),
+                source_path.is_empty() == member.is_empty()
+                    && (!source_path.is_empty() || source_image == image),
                 "Renaming a WIM image root is unsupported"
             );
             last_image = last_image.max(image + 1);
@@ -753,14 +750,24 @@ fn rewrite_wim(
         }
     }
     writer.retain_roots(&mut archive, &replacing_root_streams)?;
+    let mut moves = Vec::new();
     for (entry, name) in entries.into_iter().zip(plan.retained) {
         if let Some(name) = name
             && let Some(item) = attributes.remove(&entry.name)
         {
             let (image, member) = numbered_member(&name)?;
+            let (source, _) = numbered_member(&entry.name)?;
+            if image != source {
+                moves.push((source, item, name));
+                continue;
+            }
             let image = image - usize::from(compact.is_some_and(|deleted| image > deleted));
             writer.retain_member(&mut archive, image, item, member)?;
         }
+    }
+    for (source, item, name) in moves {
+        let (image, member) = numbered_member(&name)?;
+        writer.move_member(&mut archive, source, image, item, member)?;
     }
     for item in &plan.additions {
         if !item.symlink
