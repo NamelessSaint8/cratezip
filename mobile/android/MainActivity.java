@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,6 +32,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public class MainActivity extends Activity {
     private static final int FILES = 1, SOURCE = 2, DESTINATION = 3;
@@ -78,11 +80,28 @@ public class MainActivity extends Activity {
             }
         });
         panel.addView(cancel);
+        Button privacy = new Button(this);
+        privacy.setText("Privacy policy");
+        privacy.setOnClickListener(v -> showPrivacyPolicy());
+        panel.addView(privacy);
         status = new TextView(this);
         status.setAccessibilityLiveRegion(TextView.ACCESSIBILITY_LIVE_REGION_POLITE);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(status);
         panel.addView(scroll);
+    }
+
+    private void showPrivacyPolicy() {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                getAssets().open("privacy-policy.txt"), StandardCharsets.UTF_8))) {
+            new AlertDialog.Builder(this)
+                .setTitle("Privacy policy")
+                .setMessage(reader.lines().collect(Collectors.joining("\n")))
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+        } catch (IOException | java.io.UncheckedIOException error) {
+            status.setText("Could not open the privacy policy.");
+        }
     }
 
     private void action(LinearLayout panel, String label, int op) {
