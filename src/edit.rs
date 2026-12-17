@@ -1,11 +1,12 @@
 use crate::{
-    ArchiveSource, EntryKind, InputEntry, InputPaths, Selection, WimCaptureOptions,
-    WimImageOptions,
+    ArchiveSource, CreateEncryption, EntryKind, Format, InputEntry, InputPaths, Selection,
+    WimCaptureOptions, WimImageOptions,
     edit_time::{UpdateTime, zip_update_time, zip_write_options},
-    safe_path,
+    require_new_path, safe_path,
     selection::slash_path,
     seven,
     split::parent_dir,
+    stage_archive_entries,
     wim_image::{MAX_WRITE_IMAGES, WimArchive, numbered_member},
     wim_write::{WimWriter, empty_image},
 };
@@ -18,7 +19,7 @@ use std::{
     fs::{File, OpenOptions},
     io::{self, BufWriter, Read, Seek, Write},
     num::NonZeroUsize,
-    path::Path,
+    path::{Path, PathBuf},
 };
 use zip::{CompressionMethod, ZipArchive, ZipWriter, write::SimpleFileOptions};
 
@@ -55,7 +56,7 @@ enum UpdateAction {
     Compress,
 }
 
-/// In-place 7-Zip update actions for ordinary ZIP and 7z archives.
+/// 7-Zip update actions for ordinary ZIP and 7z archives.
 #[derive(Clone, Copy)]
 pub struct UpdatePolicy([UpdateAction; 7]);
 
@@ -89,7 +90,7 @@ impl UpdatePolicy {
                 (_, b'1') => Retain,
                 (b'p' | b'q', b'2') => anyhow::bail!("An archive-only file has no disk source"),
                 (_, b'2') => Compress,
-                _ => anyhow::bail!("Choose in-place update actions 0, 1 or 2"),
+                _ => anyhow::bail!("Choose update actions 0, 1 or 2"),
             };
         }
         Ok(())
@@ -128,6 +129,100 @@ impl std::error::Error for ArchiveMemberNotFound {}
 /// Apply an explicit edit to a supported single-file ZIP, 7z or WIM archive.
 pub fn edit_archive(path: &Path, edit: ArchiveEdit<'_>) -> Result<()> {
     edit_before_publish(path, edit, None, WimCaptureOptions::default(), || Ok(()))
+}
+
+/// Write and return the actual path of a separate update archive.
+pub fn write_update_archive(
+    base: &Path,
+    output: &Path,
+    sources: &[PathBuf],
+    scope: &Selection,
+    policy: UpdatePolicy,
+) -> Result<PathBuf> {
+    let format = Format::from_output_path(base)
+        .filter(|format| matches!(format, Format::Zip | Format::SevenZip))
+        .context("Alternate update outputs require a ZIP or 7z base archive name")?;
+    let destination = if output.extension().is_none() {
+        output.with_added_extension(format.extension())
+    } else {
+        output.to_owned()
+    };
+    require_new_path(&destination)?;
+    let mut original = match base.symlink_metadata() {
+        Ok(metadata) => {
+            ensure!(metadata.is_file(), "Choose a regular archive file");
+            let mut file = File::open(base)?;
+            file.try_lock_shared()
+                .context("Archive is already being edited or cannot be locked")?;
+            check_identity(&file, base)?;
+            let digest = fingerprint(&mut file)?;
+            Some((file, digest))
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+        Err(error) => return Err(error).with_context(|| format!("Read {}", base.display())),
+    };
+    let staged = if let Some((file, _)) = &mut original {
+        let output_folder = parent_dir(&destination);
+        let mut staged = None;
+        let slot = &mut staged;
+        let new_stage = || {
+            tempfile::Builder::new()
+                .prefix(".seven-edit-")
+                .tempfile_in(output_folder)
+        };
+        // Scan the inputs before creating a temporary archive inside a source directory.
+        let target = move || {
+            let slot = slot;
+            Ok(slot.insert(new_stage()?).as_file_mut())
+        };
+        let edit = ArchiveEdit::ApplyUpdate {
+            sources,
+            scope,
+            policy,
+        };
+        let changed = match format {
+            Format::Zip => rewrite_zip(file, target, edit)?,
+            Format::SevenZip => rewrite_seven(file, target, edit)?,
+            _ => unreachable!("validated update format"),
+        };
+        if changed {
+            staged.context("Missing staged update archive")?
+        } else {
+            let mut staged = new_stage()?;
+            file.rewind()?;
+            io::copy(file, staged.as_file_mut())?;
+            staged
+        }
+    } else {
+        let entries = if sources.is_empty() || !policy.adds_new_files() {
+            Vec::new()
+        } else {
+            InputPaths::Relative(sources).entries(false)?
+        };
+        stage_archive_entries(
+            &entries,
+            &destination,
+            format,
+            CreateEncryption::None,
+            Default::default(),
+        )?
+    };
+    crate::test(staged.path()).context("Verify the alternate update archive")?;
+    staged.as_file().sync_all()?;
+    if let Some((file, digest)) = &mut original {
+        check_identity(file, base)?;
+        ensure!(
+            fingerprint(file)? == *digest,
+            "Archive changed during editing"
+        );
+        check_identity(file, base)?;
+    } else {
+        require_new_path(base).context("Base archive appeared during update")?;
+    }
+    staged
+        .persist_noclobber(&destination)
+        .with_context(|| format!("Save archive to {}", destination.display()))?;
+    Ok(destination)
 }
 
 /// Apply an edit in the numbered or image-relative view of an existing WIM.
@@ -198,9 +293,9 @@ fn edit_before_publish(
         .prefix(".seven-edit-")
         .tempfile_in(parent_dir(path))?;
     let changed = if zip {
-        rewrite_zip(&mut original, staged.as_file_mut(), edit)?
+        rewrite_zip(&mut original, || Ok(staged.as_file_mut()), edit)?
     } else if seven_zip {
-        rewrite_seven(&mut original, staged.as_file_mut(), edit)?
+        rewrite_seven(&mut original, || Ok(staged.as_file_mut()), edit)?
     } else {
         rewrite_wim(
             &original,
@@ -641,7 +736,11 @@ fn zip_metadata_fields(mut extra: &[u8]) -> Result<Vec<(u16, &[u8])>> {
     Ok(fields)
 }
 
-fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> Result<bool> {
+fn rewrite_zip<'a>(
+    source: &mut File,
+    target: impl FnOnce() -> Result<&'a mut File>,
+    edit: ArchiveEdit<'_>,
+) -> Result<bool> {
     let mut archive = ZipArchive::new(source)?;
     ensure!(
         archive.offset() == 0,
@@ -674,7 +773,7 @@ fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> R
     if no_update_changes(edit, &plan) {
         return Ok(false);
     }
-    let mut writer = ZipWriter::new(BufWriter::new(target));
+    let mut writer = ZipWriter::new(BufWriter::new(target()?));
     writer.set_raw_comment(archive.comment().into())?;
     for (i, name) in plan.retained.iter().enumerate() {
         let mut input = archive.by_index(i)?;
@@ -736,7 +835,11 @@ fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> R
     Ok(true)
 }
 
-fn rewrite_seven(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> Result<bool> {
+fn rewrite_seven<'a>(
+    source: &mut File,
+    target: impl FnOnce() -> Result<&'a mut File>,
+    edit: ArchiveEdit<'_>,
+) -> Result<bool> {
     let mut original = seven::SevenArchive::open(source, None)?;
     ensure!(
         !original.protected,
@@ -761,7 +864,7 @@ fn rewrite_seven(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) ->
     if no_update_changes(edit, &plan) {
         return Ok(false);
     }
-    let mut writer = ArchiveWriter::new(BufWriter::new(target))?;
+    let mut writer = ArchiveWriter::new(BufWriter::new(target()?))?;
     writer.set_content_methods(vec![seven::compression(None)]);
     let mut names: BTreeMap<_, _> = entries
         .into_iter()

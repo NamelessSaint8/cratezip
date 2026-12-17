@@ -4,7 +4,7 @@
 
 CrateZip is a Rust archive manager with a desktop app and a command-line interface for macOS, Windows, and Linux. It runs independently of 7-Zip. Use 7-Zip as a comparator if you're testing archive compatibility.
 
-**Status:** Early source preview. Native Windows ARM64 verified HFS+ and APFS sparse-bundle reads. The Android and iOS previews passed selected archive workflows on physical devices. See the [format matrix](PARITY.md), [test results](PLATFORM-TESTS.md), and [license](LICENSE).
+**Version:** CrateZip 1.0 for desktop. The Android and iOS projects are device-tested previews. See the [format matrix](PARITY.md), [test results](PLATFORM-TESTS.md), and [license](LICENSE).
 
 ## Open the app
 
@@ -127,6 +127,7 @@ The short commands are `a`, `b`, `d`, `e`, `h`, `i`, `l`, `rn`, `t`, `u` and `x`
 - Extraction requires unused destination names by default. Use `-aos` to skip collisions, `-aou` to rename incoming items, `-aot` to rename existing items, or `-aoa` to replace existing regular files.
 - In ZIP, 7z and WIM, `u` adds new items and updates a file when the source is newer or has a different size at the same timestamp. `a` can replace an existing member regardless of its time.
 - For single-file ZIP or 7z archives, `cratezip u backup.7z -ur0 "*.txt"` refreshes existing text files. `cratezip u backup.7z -uq0 "*.txt"` also removes selected members whose source files are gone. Short `a` and `u` accept in-place `-u` actions `0` (omit), `1` (keep the archived member), and `2` (compress the disk file) for the applicable states. Use relative sources when changing whether missing and unselected members are kept.
+- To save a separate archive with the base unchanged, run `cratezip u backup.7z -u- '-u!updated.7z' '*.txt'`. Provide one unused output name. Optional action pairs before `!` apply to that output.
 - For WIM archives, `-mim=N` selects a one-based image for listing, testing, extraction, or editing. Paths are relative to the selected image. Add `-mis` to use numbered paths like `2/notes.txt`. The numbered CLI view includes the WIM XML as `[1].xml`.
 - To create a WIM from numbered source directories, run `cratezip a archive.wim -mis 1 2`. To append a third image to an existing two-image WIM, run `cratezip a archive.wim -mim=3 folder`. To remove image 2 and renumber the remaining images, run `cratezip wim-delete-image archive.wim 2`. Short-form deletion of a numbered image root keeps its slot empty when a later image survives.
 - Move a file or directory between WIM images with `cratezip rn archive.wim -mis 2/notes.txt 1/notes.txt`. The destination number can also create a new image.

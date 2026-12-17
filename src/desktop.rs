@@ -67,10 +67,50 @@ pub fn launch(initial_action: Option<ShellAction>) {
     let config = config.with_on_window(move |window, _| {
         mac_services::register(sender.clone(), window);
     });
+    #[cfg(target_os = "windows")]
+    let config = match serialize_webview_startup(config) {
+        Ok(config) => config,
+        Err(error) => {
+            rfd::MessageDialog::new()
+                .set_title("CrateZip")
+                .set_description(format!("Could not start the desktop window: {error:#}"))
+                .set_level(rfd::MessageLevel::Error)
+                .show();
+            std::process::exit(1);
+        }
+    };
     let mut dom = VirtualDom::new(app);
     let inbox: ShellInbox = Rc::new(RefCell::new(Some(receiver)));
     dom.insert_any_root_context(Box::new(inbox));
     launch_virtual_dom(dom, config);
+}
+
+#[cfg(target_os = "windows")]
+fn serialize_webview_startup(config: Config) -> Result<Config> {
+    use dioxus::desktop::tao::event::Event;
+    use std::{env, fs};
+
+    let app_data =
+        PathBuf::from(env::var_os("LOCALAPPDATA").context("Find local app data")?).join("CrateZip");
+    fs::create_dir_all(&app_data).context("Create the CrateZip local app data directory")?;
+    let lock = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(app_data.join("WebView2-startup.lock"))
+        .context("Open the WebView2 startup lock")?;
+    lock.lock().context("Lock WebView2 startup")?;
+
+    // Explorer starts one process per archive. WebView2 can share the profile
+    // after initialization, but starting two windows at once can fail.
+    let mut lock = Some(lock);
+    Ok(config.with_custom_event_handler(move |event, _| {
+        // Dioxus constructs the first webview during StartCause::Init.
+        if matches!(event, Event::MainEventsCleared) {
+            drop(lock.take());
+        }
+    }))
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -855,9 +895,13 @@ fn app() -> Element {
                                 }
                             }
                         }
-                        if sources.read().is_empty() {
-                            p { class: "empty-list", "Add the files and folders you want to compress." }
-                        } else {
+                        div {
+                            class: if sources.read().is_empty() { "drop-action source-drop source-drop-empty" } else { "drop-action source-drop" },
+                            ondragover: move |event| event.prevent_default(),
+                            ondrop: drop_sources,
+                            "Drop files or folders here to compress"
+                        }
+                        if !sources.read().is_empty() {
                             ul { class: "source-list",
                                 for (index, path) in sources.read().iter().enumerate() {
                                     li {

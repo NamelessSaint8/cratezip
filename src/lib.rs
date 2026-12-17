@@ -39,7 +39,7 @@ mod zip_span;
 
 pub use edit::{
     ArchiveEdit, ArchiveMemberNotFound, UpdatePolicy, edit_archive, edit_wim_archive,
-    edit_wim_with_capture,
+    edit_wim_with_capture, write_update_archive,
 };
 pub use extract_overwrite::{OverwriteMode, extract_overwriting, extract_overwriting_controlled};
 pub use manifest::{ArchiveManifestEntry, MemberMetadata, MemberTime, manifest};
@@ -1603,7 +1603,21 @@ fn write_archive_entries(
 ) -> Result<usize> {
     let format = Format::from_output_path(destination)
         .context("Choose a supported output extension: .7z, .zip, .wim, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, or .tar.zst")?;
+    let staged = stage_archive_entries(entries, destination, format, encryption, settings)?;
+    staged.as_file().sync_all()?;
+    staged
+        .persist_noclobber(destination)
+        .with_context(|| format!("Save archive to {}", destination.display()))?;
+    Ok(entries.len())
+}
 
+fn stage_archive_entries(
+    entries: &[InputEntry],
+    destination: &Path,
+    format: Format,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<tempfile::NamedTempFile> {
     settings.validate(format, encryption)?;
 
     let password = match encryption {
@@ -1656,11 +1670,7 @@ fn write_archive_entries(
         }
         other => streams::create(other, entries, staged.as_file_mut(), settings.level)?,
     }
-    staged.as_file().sync_all()?;
-    staged
-        .persist_noclobber(destination)
-        .with_context(|| format!("Save archive to {}", destination.display()))?;
-    Ok(entries.len())
+    Ok(staged)
 }
 
 /// Create a new folder holding a complete sequence of byte-split archive volumes.

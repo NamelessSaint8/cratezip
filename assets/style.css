@@ -106,3 +106,5 @@ tbody tr:hover { background: #1b2631; }
 .drop-action { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px; border: 1px dashed #53647c; border-radius: 9px; }
 .drop-action:hover, .drop-action:focus-within { border-color: #9fbefa; }
 .drop-action span { color: #b6c5da; font-size: 0.82rem; }
+.source-drop { justify-content: center; margin: 12px; color: #b6c5da; text-align: center; }
+.source-drop-empty { flex: 1; }

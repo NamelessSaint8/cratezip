@@ -143,6 +143,75 @@ fn short_cli_freshens_and_synchronizes_selected_zip_and_7z_members() {
 }
 
 #[test]
+fn short_cli_writes_alternate_update_archives_without_replacing_existing_files() {
+    let lab = tempfile::tempdir().unwrap();
+    for format in ["zip", "7z"] {
+        let work = lab.path().join(format);
+        fs::create_dir(&work).unwrap();
+        fs::write(work.join("stable.txt"), b"unchanged member").unwrap();
+        let base = format!("base.{format}");
+        succeed(&work, &["a", &base, "stable.txt"]);
+        let original = fs::read(work.join(&base)).unwrap();
+        fs::write(work.join("rêsumé.txt"), b"new member").unwrap();
+
+        succeed(
+            &work,
+            &["u", &base, "*.txt", "-u-", "-up0q0r2x0y2z0w2!new files"],
+        );
+        let delta = format!("new files.{format}");
+        let listed = succeed(&work, &["l", "-slt", &delta]);
+        assert!(listed.contains("Path = rêsumé.txt"));
+        assert!(!listed.contains("Path = stable.txt"));
+        assert_eq!(
+            succeed(&work, &["x", "-so", &delta, "rêsumé.txt"]),
+            "new member"
+        );
+
+        succeed(&work, &["u", &base, "stable.txt", "-u-", "-u!copy.backup"]);
+        assert_eq!(fs::read(work.join("copy.backup")).unwrap(), original);
+        let missing = format!("missing.{format}");
+        succeed(
+            &work,
+            &["a", &missing, "rêsumé.txt", "-u-", "-u!new-archive"],
+        );
+        assert!(!work.join(&missing).exists());
+        succeed(&work, &["t", &format!("new-archive.{format}")]);
+        fs::create_dir(work.join("payload")).unwrap();
+        fs::write(work.join("payload/file.txt"), b"nested source").unwrap();
+        succeed(&work, &["u", &base, "payload", "-u-", "-u!payload/update"]);
+        let nested = format!("payload/update.{format}");
+        let listed = succeed(&work, &["l", "-slt", &nested]);
+        assert!(listed.contains("Path = payload/file.txt"));
+        assert!(!listed.contains("Path = payload/.seven-"));
+
+        let occupied = fs::read(work.join(&delta)).unwrap();
+        assert_eq!(
+            cli(&work, &["u", &base, "*.txt", "-u-", &format!("-u!{delta}")])
+                .status
+                .code(),
+            Some(2)
+        );
+        assert_eq!(fs::read(work.join(&delta)).unwrap(), occupied);
+        for switches in [
+            vec!["-u!invalid"],
+            vec!["-u-", "-ur1!invalid"],
+            vec!["-u-", "-u!invalid", "-u!double"],
+        ] {
+            let args = [vec!["u", base.as_str(), "*.txt"], switches].concat();
+            assert_eq!(cli(&work, &args).status.code(), Some(7));
+        }
+        assert_eq!(fs::read(work.join(&base)).unwrap(), original);
+        assert!(fs::read_dir(&work).unwrap().all(|entry| {
+            let name = entry.unwrap().file_name();
+            let name = name.to_str().unwrap();
+            ["invalid", "double", ".seven-"]
+                .into_iter()
+                .all(|prefix| !name.starts_with(prefix))
+        }));
+    }
+}
+
+#[test]
 fn short_cli_routes_messages_without_mixing_them_with_binary_output() {
     let lab = tempfile::tempdir().unwrap();
     let path = lab.path();

@@ -193,6 +193,8 @@ struct Arguments {
     messages: MessageRoutes,
     log_level: u8,
     update_policy: Option<UpdatePolicy>,
+    update_output: Option<(UpdatePolicy, PathBuf)>,
+    skip_base_update: bool,
     update_scope: Selection,
 }
 
@@ -333,11 +335,29 @@ impl Arguments {
                     "-r-" if listfiles => parsed.recursion = Recursion::None,
                     "-mhe=on" if writes => parsed.hide_names = true,
                     "-mhe=off" if writes => parsed.hide_names = false,
+                    "-u-" if writes => parsed.skip_base_update = true,
                     _ if writes && text.starts_with("-u") => {
-                        parsed
-                            .update_policy
-                            .get_or_insert_with(|| UpdatePolicy::new(command == "u"))
-                            .apply(&text[2..])?;
+                        if let Some((actions, output)) = text[2..].split_once('!') {
+                            let output = PathBuf::from(output);
+                            ensure!(
+                                output.file_name().is_some(),
+                                "Provide an update output file name"
+                            );
+                            ensure!(
+                                parsed.update_output.is_none(),
+                                "Choose one alternate update output"
+                            );
+                            let mut policy = UpdatePolicy::new(command == "u");
+                            if !actions.is_empty() {
+                                policy.apply(actions)?;
+                            }
+                            parsed.update_output = Some((policy, output));
+                        } else {
+                            parsed
+                                .update_policy
+                                .get_or_insert_with(|| UpdatePolicy::new(command == "u"))
+                                .apply(&text[2..])?;
+                        }
                     }
                     "-ms=on" if writes => parsed.write.solid = Some(true),
                     "-ms=off" if writes => parsed.write.solid = Some(false),
@@ -497,7 +517,28 @@ impl Arguments {
                 "-si accepts one archive destination and reads stdin as the only file"
             );
         }
-        if let Some(policy) = parsed.update_policy {
+        if parsed.skip_base_update || parsed.update_output.is_some() {
+            ensure!(
+                parsed.skip_base_update
+                    && parsed.update_output.is_some()
+                    && parsed.update_policy.is_none(),
+                "Use -u- with one -uACTION!OUTPUT switch to preserve the base archive"
+            );
+            ensure!(
+                !password_stdin
+                    && parsed.password.is_none()
+                    && !parsed.hide_names
+                    && parsed.write.level.is_none()
+                    && parsed.write.solid.is_none()
+                    && parsed.wim.is_none()
+                    && !parsed.write.wim_capture.enabled(),
+                "Alternate update outputs use default ZIP or 7z settings"
+            );
+        }
+        if let Some(policy) = parsed
+            .update_policy
+            .or(parsed.update_output.as_ref().map(|(policy, _)| *policy))
+        {
             ensure!(
                 parsed.stdin_name.is_none() && parsed.sfx.is_none() && parsed.volumes.is_none(),
                 "Custom update actions require a single-file ZIP or 7z archive and disk inputs"
@@ -899,6 +940,17 @@ impl Arguments {
                 "Archive name does not match -t{}",
                 format.extension()
             );
+        }
+        if let Some((policy, output)) = &self.update_output {
+            let output = cratezip::write_update_archive(
+                &path,
+                output,
+                sources,
+                &self.update_scope,
+                *policy,
+            )?;
+            write_save_status(&mut out, warnings, output.display())?;
+            return Ok(());
         }
         let exists = path.try_exists()?;
         if self.update_policy.is_some() {
