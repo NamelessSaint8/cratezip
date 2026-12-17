@@ -11,7 +11,8 @@ mkdir -p "$stage/$name/bin" "$stage/$name/licenses" dist
 install -m 755 "${CARGO_TARGET_DIR:-target}/release/cratezip-gui" "$stage/$name/bin/cratezip-gui"
 install -m 755 "${CARGO_TARGET_DIR:-target}/release/cratezip" "$stage/$name/bin/cratezip"
 install -m 644 README.md "$stage/$name/README.md"
-install -m 644 LICENSE "$stage/$name/licenses/CrateZip-MIT.txt"
+install -m 644 LICENSE NOTICE "$stage/$name/licenses/"
+install -m 644 LICENSE-MIT "$stage/$name/licenses/CrateZip-MIT.txt"
 install -m 644 packaging/licenses/*.txt "$stage/$name/licenses/"
 tar -czf "dist/$name-portable.tar.gz" -C "$stage" "$name"
 

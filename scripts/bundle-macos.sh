@@ -20,7 +20,8 @@ rm -f "$bundle/Contents/MacOS/seven-rust"
 install -m 644 packaging/Info.plist "$bundle/Contents/Info.plist"
 mkdir -p "$bundle/Contents/Resources/licenses"
 install -m 644 packaging/CrateZip.icns "$bundle/Contents/Resources/CrateZip.icns"
-install -m 644 LICENSE "$bundle/Contents/Resources/licenses/CrateZip-MIT.txt"
+install -m 644 LICENSE NOTICE "$bundle/Contents/Resources/licenses/"
+install -m 644 LICENSE-MIT "$bundle/Contents/Resources/licenses/CrateZip-MIT.txt"
 install -m 644 packaging/licenses/*.txt "$bundle/Contents/Resources/licenses/"
 find "$bundle/Contents" -type f -exec sh -ec '
     for file do

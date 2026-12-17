@@ -3,7 +3,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 out="${1:-$root/dist/CrateZip-iOS-Simulator.app}"
-mkdir -p "$out"
+mkdir -p "$out/licenses"
+install -m 644 LICENSE LICENSE-MIT NOTICE "$out/licenses/"
 sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
 export IPHONEOS_DEPLOYMENT_TARGET=18.0
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target}"

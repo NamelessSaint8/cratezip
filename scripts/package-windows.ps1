@@ -16,11 +16,11 @@ try {
     $build = (Resolve-Path (Join-Path $targetDir "$Target/release")).Path
     $base = Join-Path $dist.FullName "CrateZip-$version-Windows-$arch"
     $docs = Join-Path $root "README.md"
-    $license = Join-Path $root "LICENSE"
+    $licenseFiles = (Join-Path $root "LICENSE"), (Join-Path $root "LICENSE-MIT"), (Join-Path $root "NOTICE")
     $notices = Join-Path $root "packaging/licenses"
-    Compress-Archive -LiteralPath (Join-Path $build "cratezip.exe"), (Join-Path $build "cratezip-gui.exe"), $docs, $license, $notices `
+    Compress-Archive -LiteralPath ((Join-Path $build "cratezip.exe"), (Join-Path $build "cratezip-gui.exe"), $docs, $notices + $licenseFiles) `
         -DestinationPath "$base-portable.zip" -Force
-    Compress-Archive -LiteralPath (Join-Path $build "cratezip_far.dll"), $license, (Join-Path $notices "far-plugin-api.txt") `
+    Compress-Archive -LiteralPath ((Join-Path $build "cratezip_far.dll"), (Join-Path $notices "far-plugin-api.txt") + $licenseFiles) `
         -DestinationPath "$base-far.zip" -Force
 
     $compiler = Get-Command makensis -ErrorAction SilentlyContinue
