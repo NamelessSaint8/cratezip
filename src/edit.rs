@@ -27,11 +27,91 @@ pub enum ArchiveEdit<'a> {
     Add(&'a [std::path::PathBuf]),
     AddOrReplace(&'a [std::path::PathBuf]),
     AddNewer(&'a [std::path::PathBuf]),
-    Update { member: &'a str, input: &'a Path },
-    Delete { member: &'a str, recursive: bool },
+    ApplyUpdate {
+        sources: &'a [std::path::PathBuf],
+        scope: &'a Selection,
+        policy: UpdatePolicy,
+    },
+    Update {
+        member: &'a str,
+        input: &'a Path,
+    },
+    Delete {
+        member: &'a str,
+        recursive: bool,
+    },
     DeleteSelected(&'a Selection),
-    Rename { from: &'a str, to: &'a str },
+    Rename {
+        from: &'a str,
+        to: &'a str,
+    },
     DeleteWimImage(NonZeroUsize),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum UpdateAction {
+    Omit,
+    Retain,
+    Compress,
+}
+
+/// In-place 7-Zip update actions for ordinary ZIP and 7z archives.
+#[derive(Clone, Copy)]
+pub struct UpdatePolicy([UpdateAction; 7]);
+
+const UPDATE_STATES: &[u8; 7] = b"pqrxyzw";
+
+impl UpdatePolicy {
+    pub fn new(only_newer: bool) -> Self {
+        use UpdateAction::{Compress, Retain};
+        let unchanged = if only_newer { Retain } else { Compress };
+        Self([
+            Retain, Retain, Compress, unchanged, Compress, unchanged, Compress,
+        ])
+    }
+
+    /// Override one or more state/action pairs, preserving defaults for the rest.
+    pub fn apply(&mut self, actions: &str) -> Result<()> {
+        use UpdateAction::{Compress, Omit, Retain};
+        ensure!(
+            !actions.is_empty() && actions.len() % 2 == 0,
+            "Expected update state/action pairs"
+        );
+        for pair in actions.as_bytes().chunks_exact(2) {
+            let state = UPDATE_STATES
+                .iter()
+                .position(|&key| key == pair[0])
+                .context("Unknown update state")?;
+            self.0[state] = match (pair[0], pair[1]) {
+                (_, b'0') => Omit,
+                (b'r', b'2') => Compress,
+                (b'r', _) => anyhow::bail!("A disk-only file can only be omitted or compressed"),
+                (_, b'1') => Retain,
+                (b'p' | b'q', b'2') => anyhow::bail!("An archive-only file has no disk source"),
+                (_, b'2') => Compress,
+                _ => anyhow::bail!("Choose in-place update actions 0, 1 or 2"),
+            };
+        }
+        Ok(())
+    }
+
+    pub fn adds_new_files(self) -> bool {
+        self.0[2] == UpdateAction::Compress
+    }
+
+    pub fn needs_scope(self) -> bool {
+        self.0[0] != self.0[1]
+    }
+
+    fn matching(self, member: &ExistingMember, source: &InputEntry) -> UpdateAction {
+        let state = match member.compare_source(source) {
+            Some(Ordering::Less) => 3,
+            Some(Ordering::Greater) => 4,
+            Some(Ordering::Equal) if member.directory || member.size == source.size => 5,
+            _ => 6,
+        };
+        self.0[state]
+    }
 }
 
 #[derive(Debug)]
@@ -108,6 +188,10 @@ fn edit_before_publish(
     ensure!(
         zip || seven_zip || wim,
         "Editing requires a single-file ZIP, 7z or WIM archive"
+    );
+    ensure!(
+        !wim || !matches!(edit, ArchiveEdit::ApplyUpdate { .. }),
+        "Custom update actions require a ZIP or 7z archive"
     );
     let snapshot = fingerprint(&mut original)?;
     let mut staged = tempfile::Builder::new()
@@ -260,17 +344,81 @@ struct ExistingMember {
 }
 
 impl ExistingMember {
-    fn accepts_update(&self, source: &InputEntry) -> bool {
-        let order = self
-            .modified
+    fn compare_source(&self, source: &InputEntry) -> Option<Ordering> {
+        self.modified
             .zip(source.modified)
-            .and_then(|(old, new)| old.compare(new));
-        match order {
+            .and_then(|(old, new)| old.compare(new))
+    }
+
+    fn accepts_update(&self, source: &InputEntry) -> bool {
+        match self.compare_source(source) {
             Some(Ordering::Equal) => !self.directory && self.size != source.size,
             Some(Ordering::Less) => false,
             Some(Ordering::Greater) | None => true,
         }
     }
+}
+
+fn apply_update(
+    entries: &[ExistingMember],
+    retained: &mut [Option<String>],
+    sources: &[std::path::PathBuf],
+    scope: &Selection,
+    policy: UpdatePolicy,
+) -> Result<Vec<InputEntry>> {
+    use UpdateAction::{Compress, Omit, Retain};
+    let mut existing: BTreeMap<_, _> = entries
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| (entry.name.as_str(), (index, entry)))
+        .collect();
+    let inputs = if sources.is_empty() {
+        Vec::new()
+    } else {
+        InputPaths::Relative(sources).entries(false)?
+    };
+    let mut additions = Vec::new();
+    for source in inputs {
+        if let Some((index, member)) = existing.remove(source.name.as_str()) {
+            ensure!(
+                source.directory == member.directory,
+                "Archive member type changed: {}",
+                member.name
+            );
+            match policy.matching(member, &source) {
+                Retain => continue,
+                Omit => retained[index] = None,
+                Compress => {
+                    retained[index] = None;
+                    additions.push(source);
+                }
+            }
+        } else if policy.adds_new_files() {
+            additions.push(source);
+        }
+    }
+    for (name, (index, _)) in existing {
+        let path = Path::new(name);
+        let selected = policy.needs_scope()
+            && path
+                .ancestors()
+                .take_while(|parent| !parent.as_os_str().is_empty())
+                .any(|parent| scope.matches(parent));
+        let action = policy.0[usize::from(selected)];
+        if action == Omit {
+            if selected {
+                match path.symlink_metadata() {
+                    Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                    Err(error) => {
+                        return Err(error).with_context(|| format!("Check update source {name:?}"));
+                    }
+                    Ok(_) => anyhow::bail!("Update did not scan an existing source: {name:?}"),
+                }
+            }
+            retained[index] = None;
+        }
+    }
+    Ok(additions)
 }
 
 fn canonical_member(value: &str) -> Result<String> {
@@ -338,6 +486,13 @@ fn member_plan(
                 }
                 additions = selected;
             }
+        }
+        ArchiveEdit::ApplyUpdate {
+            sources,
+            scope,
+            policy,
+        } => {
+            additions = apply_update(entries, &mut retained, sources, scope, policy)?;
         }
         ArchiveEdit::Update { member, input } => {
             let name = canonical_member(member)?;
@@ -437,6 +592,14 @@ fn member_plan(
     })
 }
 
+fn no_update_changes(edit: ArchiveEdit<'_>, plan: &EditMembers) -> bool {
+    matches!(
+        edit,
+        ArchiveEdit::AddNewer(_) | ArchiveEdit::ApplyUpdate { .. }
+    ) && plan.additions.is_empty()
+        && plan.retained.iter().all(Option::is_some)
+}
+
 fn descendant(name: &str, parent: &str) -> bool {
     name.strip_prefix(parent)
         .is_some_and(|tail| tail.starts_with('/'))
@@ -507,9 +670,8 @@ fn rewrite_zip(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) -> R
             modified: zip_update_time(member.last_modified(), member.extra_data_fields()),
         });
     }
-    let only_newer = matches!(edit, ArchiveEdit::AddNewer(_));
     let plan = member_plan(&entries, edit, false)?;
-    if only_newer && plan.additions.is_empty() {
+    if no_update_changes(edit, &plan) {
         return Ok(false);
     }
     let mut writer = ZipWriter::new(BufWriter::new(target));
@@ -595,9 +757,8 @@ fn rewrite_seven(source: &mut File, target: &mut File, edit: ArchiveEdit<'_>) ->
                 .then_some(UpdateTime::FileTime(member.last_modified_date)),
         });
     }
-    let only_newer = matches!(edit, ArchiveEdit::AddNewer(_));
     let plan = member_plan(&entries, edit, false)?;
-    if only_newer && plan.additions.is_empty() {
+    if no_update_changes(edit, &plan) {
         return Ok(false);
     }
     let mut writer = ArchiveWriter::new(BufWriter::new(target))?;

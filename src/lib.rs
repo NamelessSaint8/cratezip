@@ -38,9 +38,10 @@ mod wim_write;
 mod zip_span;
 
 pub use edit::{
-    ArchiveEdit, ArchiveMemberNotFound, edit_archive, edit_wim_archive, edit_wim_with_capture,
+    ArchiveEdit, ArchiveMemberNotFound, UpdatePolicy, edit_archive, edit_wim_archive,
+    edit_wim_with_capture,
 };
-pub use extract_overwrite::{OverwriteMode, extract_overwriting};
+pub use extract_overwrite::{OverwriteMode, extract_overwriting, extract_overwriting_controlled};
 pub use manifest::{ArchiveManifestEntry, MemberMetadata, MemberTime, manifest};
 pub use pe_sfx::create_self_extractor;
 pub use selection::Selection;
@@ -54,6 +55,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use zip::write::SimpleFileOptions;
@@ -493,6 +495,27 @@ pub fn extract_into_directory(
     flat: bool,
     member_prefix: Option<&str>,
 ) -> Result<ExtractionReport> {
+    extract_into_directory_controlled(
+        path,
+        destination,
+        options,
+        selection,
+        flat,
+        member_prefix,
+        &ExtractionControl::default(),
+    )
+}
+
+/// Extract into an existing directory, allowing cancellation before publication.
+pub fn extract_into_directory_controlled(
+    path: &Path,
+    destination: &Path,
+    options: ArchiveReadOptions<'_>,
+    selection: &Selection,
+    flat: bool,
+    member_prefix: Option<&str>,
+    control: &ExtractionControl,
+) -> Result<ExtractionReport> {
     ensure!(
         !options.wim_links && !options.wim_security_enabled(),
         "WIM links and ACLs require a new extraction directory"
@@ -502,19 +525,13 @@ pub fn extract_into_directory(
         destination.is_dir(),
         "Choose an existing extraction directory"
     );
-    let (staging, report) = stage_extraction(
-        path,
-        &destination,
-        None,
-        options,
-        &ExtractionControl::default(),
-        selection,
-        flat,
-    )?;
+    let (staging, report) =
+        stage_extraction(path, &destination, None, options, control, selection, flat)?;
     let source = match member_prefix {
         Some(prefix) => staging.path().join(safe_path(prefix)?),
         None => staging.path().to_owned(),
     };
+    control.begin_publication()?;
     publish_new_entries(&source, &destination)?;
     Ok(report)
 }
@@ -563,7 +580,8 @@ fn publish_staged_entry(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
-fn extract_selected_controlled(
+/// Extract to a new directory, allowing cancellation before publication.
+pub fn extract_selected_controlled(
     path: &Path,
     destination: Option<&Path>,
     options: ArchiveReadOptions<'_>,
@@ -607,11 +625,13 @@ enum ExtractionState {
     Publishing,
 }
 
+/// Shared cancellation and publication state for a staged extraction.
 #[derive(Clone, Default)]
-pub(crate) struct ExtractionControl {
+pub struct ExtractionControl {
     state: Arc<Mutex<ExtractionState>>,
     progress: Option<Arc<Mutex<ExtractionProgress>>>,
     remaining_bytes: Option<Arc<Mutex<u64>>>,
+    interrupt: Option<Arc<AtomicBool>>,
 }
 
 struct ExtractionProgress {
@@ -621,6 +641,24 @@ struct ExtractionProgress {
 }
 
 impl ExtractionControl {
+    /// Observe a flag that a signal or console handler can set without locking.
+    pub fn with_interrupt(interrupt: Arc<AtomicBool>) -> Self {
+        Self {
+            interrupt: Some(interrupt),
+            ..Self::default()
+        }
+    }
+
+    pub fn interrupted(&self) -> bool {
+        self.interrupt_requested() && *self.state.lock().unwrap() != ExtractionState::Publishing
+    }
+
+    fn interrupt_requested(&self) -> bool {
+        self.interrupt
+            .as_ref()
+            .is_some_and(|flag| flag.load(Ordering::Relaxed))
+    }
+
     fn with_output_limit(bytes: u64) -> Self {
         Self {
             remaining_bytes: Some(Arc::new(Mutex::new(bytes))),
@@ -669,7 +707,8 @@ impl ExtractionControl {
 
     fn check_cancelled(&self) -> Result<()> {
         ensure!(
-            *self.state.lock().unwrap() != ExtractionState::Cancelled,
+            *self.state.lock().unwrap() != ExtractionState::Cancelled
+                && !self.interrupt_requested(),
             "Extraction cancelled before publication"
         );
         Ok(())
@@ -684,7 +723,7 @@ impl ExtractionControl {
     fn begin_publication(&self) -> Result<()> {
         let mut state = self.state.lock().unwrap();
         ensure!(
-            *state != ExtractionState::Cancelled,
+            *state != ExtractionState::Cancelled && !self.interrupt_requested(),
             "Cancelled before publication"
         );
         *state = ExtractionState::Publishing;

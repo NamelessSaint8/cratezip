@@ -28,6 +28,27 @@ pub fn extract_overwriting(
     flat: bool,
     mode: OverwriteMode,
 ) -> Result<ExtractionReport> {
+    extract_overwriting_controlled(
+        path,
+        destination,
+        options,
+        selection,
+        flat,
+        mode,
+        &ExtractionControl::default(),
+    )
+}
+
+/// Merge verified output into an existing directory, allowing cancellation before publication.
+pub fn extract_overwriting_controlled(
+    path: &Path,
+    destination: &Path,
+    options: ArchiveReadOptions<'_>,
+    selection: &Selection,
+    flat: bool,
+    mode: OverwriteMode,
+    control: &ExtractionControl,
+) -> Result<ExtractionReport> {
     ensure!(
         !options.wim_links && !options.wim_security_enabled(),
         "WIM links and ACLs require a new extraction directory"
@@ -37,15 +58,8 @@ pub fn extract_overwriting(
         destination.is_dir(),
         "Choose an existing extraction directory"
     );
-    let (staging, mut report) = stage_extraction(
-        path,
-        &destination,
-        None,
-        options,
-        &ExtractionControl::default(),
-        selection,
-        flat,
-    )?;
+    let (staging, mut report) =
+        stage_extraction(path, &destination, None, options, control, selection, flat)?;
     let backup = tempfile::Builder::new()
         .prefix(".cratezip-overwrite-")
         .tempdir_in(&destination)?;
@@ -58,6 +72,7 @@ pub fn extract_overwriting(
     };
     publication.plan(staging.path(), &destination)?;
     let Publication { moves, skipped, .. } = publication;
+    control.begin_publication()?;
     publish(&destination, backup, &moves)?;
     report.entries = report.entries.saturating_sub(skipped);
     Ok(report)

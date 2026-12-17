@@ -46,13 +46,13 @@ Section "CrateZip" AppSection
 
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.OpenArchive" "MUIVerb" "Open Archive in CrateZip"
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.OpenArchive" "Icon" "$INSTDIR\cratezip-gui.exe,0"
-    WriteRegStr HKCU "${SHELL_ROOT}\Seven.OpenArchive" "MultiSelectModel" "Single"
+    WriteRegStr HKCU "${SHELL_ROOT}\Seven.OpenArchive" "MultiSelectModel" "Document"
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.OpenArchive" "AppliesTo" '${ARCHIVE_FILTER}'
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.OpenArchive\command" "" '"$INSTDIR\cratezip-gui.exe" open "%1"'
 
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere" "MUIVerb" "Extract Here with CrateZip"
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere" "Icon" "$INSTDIR\cratezip-gui.exe,0"
-    WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere" "MultiSelectModel" "Single"
+    WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere" "MultiSelectModel" "Document"
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere" "AppliesTo" '${ARCHIVE_FILTER}'
     WriteRegStr HKCU "${SHELL_ROOT}\Seven.ExtractHere\command" "" '"$INSTDIR\cratezip-gui.exe" extract-here "%1"'
 

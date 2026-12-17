@@ -1,14 +1,15 @@
 use super::{cli_hash, cli_listfile::Charset};
 use anyhow::{Context, Result, bail, ensure};
 use cratezip::{
-    ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, CreateEncryption, EntryKind, Format,
-    OverwriteMode, Selection, WimImageOptions,
+    ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, CreateEncryption, EntryKind,
+    ExtractionControl, Format, OverwriteMode, Selection, UpdatePolicy, WimImageOptions,
 };
 use std::{
     ffi::OsString,
     io::{self, Write},
     num::NonZeroUsize,
     path::{Path, PathBuf},
+    sync::{Arc, atomic::AtomicBool},
     time::Instant,
 };
 
@@ -28,7 +29,26 @@ pub fn run(command: &str, args: impl Iterator<Item = OsString>) -> i32 {
             return 7;
         }
     };
-    match options.execute(command) {
+    let control = if matches!(command, "e" | "x") && !options.stdout {
+        match console_interrupt() {
+            Ok(flag) => ExtractionControl::with_interrupt(flag),
+            Err(error) => {
+                let _ = writeln!(
+                    messages.errors,
+                    "Error: Set up extraction cancellation: {error}"
+                );
+                return 2;
+            }
+        }
+    } else {
+        ExtractionControl::default()
+    };
+    let result = options.execute(command, &control);
+    if control.interrupted() {
+        let _ = writeln!(messages.errors, "Extraction cancelled");
+        return 255;
+    }
+    match result {
         Ok(warnings) => i32::from(warnings),
         Err(error) if error.is::<cratezip::ArchiveMemberNotFound>() => {
             match writeln!(messages.output, "Nothing to do") {
@@ -38,9 +58,69 @@ pub fn run(command: &str, args: impl Iterator<Item = OsString>) -> i32 {
         }
         Err(error) => {
             let _ = writeln!(messages.errors, "Error: {error:#}");
-            2
+            failure_status(&error)
         }
     }
+}
+
+fn failure_status(error: &anyhow::Error) -> i32 {
+    if error.chain().any(|cause| {
+        let io_error = match cause.downcast_ref::<sevenz_rust2::Error>() {
+            Some(sevenz_rust2::Error::Io(error, _) | sevenz_rust2::Error::FileOpen(error, _)) => {
+                Some(error)
+            }
+            _ => cause.downcast_ref::<io::Error>(),
+        };
+        io_error.is_some_and(|error| error.kind() == io::ErrorKind::OutOfMemory)
+            || cause.is::<std::collections::TryReserveError>()
+    }) {
+        8
+    } else {
+        2
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn short_cli_distinguishes_recoverable_memory_errors_from_other_failures() {
+    let exhausted = io::Error::from(io::ErrorKind::OutOfMemory);
+    let error =
+        anyhow::Error::from(sevenz_rust2::Error::from(exhausted)).context("Read 7z archive");
+    assert_eq!(failure_status(&error), 8);
+
+    let denied = io::Error::from(io::ErrorKind::PermissionDenied);
+    assert_eq!(failure_status(&denied.into()), 2);
+}
+
+#[cfg(unix)]
+fn console_interrupt() -> io::Result<Arc<AtomicBool>> {
+    let flag = Arc::new(AtomicBool::new(false));
+    signal_hook::flag::register(signal_hook::consts::SIGINT, Arc::clone(&flag))?;
+    Ok(flag)
+}
+
+#[cfg(windows)]
+fn console_interrupt() -> io::Result<Arc<AtomicBool>> {
+    use std::sync::{OnceLock, atomic::Ordering};
+    use windows_sys::Win32::System::Console::{
+        CTRL_BREAK_EVENT, CTRL_C_EVENT, SetConsoleCtrlHandler,
+    };
+
+    static FLAG: OnceLock<Arc<AtomicBool>> = OnceLock::new();
+    unsafe extern "system" fn handle(event: u32) -> i32 {
+        if matches!(event, CTRL_C_EVENT | CTRL_BREAK_EVENT)
+            && let Some(flag) = FLAG.get()
+        {
+            flag.store(true, Ordering::Relaxed);
+            return 1;
+        }
+        0
+    }
+    let flag = FLAG.get_or_init(|| Arc::new(AtomicBool::new(false)));
+    if unsafe { SetConsoleCtrlHandler(Some(handle), 1) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(Arc::clone(flag))
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -112,6 +192,8 @@ struct Arguments {
     wim_full_security: bool,
     messages: MessageRoutes,
     log_level: u8,
+    update_policy: Option<UpdatePolicy>,
+    update_scope: Selection,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -251,6 +333,12 @@ impl Arguments {
                     "-r-" if listfiles => parsed.recursion = Recursion::None,
                     "-mhe=on" if writes => parsed.hide_names = true,
                     "-mhe=off" if writes => parsed.hide_names = false,
+                    _ if writes && text.starts_with("-u") => {
+                        parsed
+                            .update_policy
+                            .get_or_insert_with(|| UpdatePolicy::new(command == "u"))
+                            .apply(&text[2..])?;
+                    }
                     "-ms=on" if writes => parsed.write.solid = Some(true),
                     "-ms=off" if writes => parsed.write.solid = Some(false),
                     "-mis" | "-mis+" | "-mis=on" if wim_options => {
@@ -409,6 +497,34 @@ impl Arguments {
                 "-si accepts one archive destination and reads stdin as the only file"
             );
         }
+        if let Some(policy) = parsed.update_policy {
+            ensure!(
+                parsed.stdin_name.is_none() && parsed.sfx.is_none() && parsed.volumes.is_none(),
+                "Custom update actions require a single-file ZIP or 7z archive and disk inputs"
+            );
+            if policy.needs_scope() {
+                for source in &parsed.paths[1..] {
+                    let relative: PathBuf = source
+                        .components()
+                        .filter(|part| !matches!(part, std::path::Component::CurDir))
+                        .collect();
+                    ensure!(
+                        !relative.as_os_str().is_empty()
+                            && relative
+                                .components()
+                                .all(|part| matches!(part, std::path::Component::Normal(_))),
+                        "Use relative source names when applying different actions to excluded and missing members"
+                    );
+                    add_member_filter(
+                        &mut parsed.update_scope,
+                        &relative,
+                        parsed.literal,
+                        parsed.recursion,
+                        false,
+                    )?;
+                }
+            }
+        }
         if password_stdin {
             ensure!(parsed.password.is_none(), "Choose one password source");
             parsed.password = Some(super::read_password()?);
@@ -457,7 +573,7 @@ impl Arguments {
         Ok(parsed)
     }
 
-    fn execute(&self, command: &str) -> Result<bool> {
+    fn execute(&self, command: &str, control: &ExtractionControl) -> Result<bool> {
         let mut out = self.messages.output;
         let mut progress = self.messages.progress;
         if command == "i" {
@@ -535,22 +651,24 @@ impl Arguments {
                 }
                 let count = if output_exists {
                     if let Some(mode) = self.overwrite {
-                        cratezip::extract_overwriting(
+                        cratezip::extract_overwriting_controlled(
                             path,
                             &output,
                             read,
                             &self.selection,
                             flat,
                             mode,
+                            control,
                         )?
                     } else {
-                        cratezip::extract_into_directory(
+                        cratezip::extract_into_directory_controlled(
                             path,
                             &output,
                             read,
                             &self.selection,
                             flat,
                             None,
+                            control,
                         )?
                     }
                 } else {
@@ -564,7 +682,15 @@ impl Arguments {
                     } else {
                         None
                     };
-                    cratezip::extract_selected(path, Some(&output), read, &self.selection, flat)?.1
+                    cratezip::extract_selected_controlled(
+                        path,
+                        Some(&output),
+                        read,
+                        &self.selection,
+                        flat,
+                        control,
+                    )?
+                    .1
                 };
                 writeln!(
                     out,
@@ -775,6 +901,15 @@ impl Arguments {
             );
         }
         let exists = path.try_exists()?;
+        if self.update_policy.is_some() {
+            ensure!(
+                matches!(
+                    Format::from_output_path(&path),
+                    Some(Format::Zip | Format::SevenZip)
+                ),
+                "Custom update actions require a ZIP or 7z archive"
+            );
+        }
         if self.wim.is_some() {
             ensure!(
                 Format::from_output_path(&path) == Some(Format::Wim),
@@ -812,15 +947,25 @@ impl Arguments {
                 self.password.is_none() && self.write.level.is_none() && self.write.solid.is_none(),
                 "Editing with a password or compression override is unsupported"
             );
-            let edit = if only_newer {
+            let edit = if let Some(policy) = self.update_policy {
+                ArchiveEdit::ApplyUpdate {
+                    sources,
+                    scope: &self.update_scope,
+                    policy,
+                }
+            } else if only_newer {
                 ArchiveEdit::AddNewer(sources)
             } else {
                 ArchiveEdit::AddOrReplace(sources)
             };
-            if !sources.is_empty() {
+            if !sources.is_empty() || self.update_policy.is_some() {
                 self.edit(&path, edit)?;
             }
-        } else if sources.is_empty() {
+        } else if sources.is_empty()
+            || self
+                .update_policy
+                .is_some_and(|policy| !policy.adds_new_files())
+        {
             cratezip::create_empty_archive(&path, encryption, write)?;
         } else {
             cratezip::create_with_relative_paths(sources, &path, encryption, write)?;

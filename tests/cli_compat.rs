@@ -91,6 +91,58 @@ fn short_cli_reports_scan_warnings_and_leaves_unmatched_operations_as_noops() {
 }
 
 #[test]
+fn short_cli_freshens_and_synchronizes_selected_zip_and_7z_members() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    for format in ["zip", "7z"] {
+        let work = path.join(format);
+        fs::create_dir(&work).unwrap();
+        for name in ["same.txt", "gone.txt", "older.txt", "outside.bin"] {
+            fs::write(work.join(name), b"old").unwrap();
+        }
+        let archive = format!("archive.{format}");
+        succeed(&work, &["a", &archive, "*.txt", "outside.bin"]);
+        fs::remove_file(work.join("gone.txt")).unwrap();
+        fs::write(work.join("new.txt"), b"new source").unwrap();
+        fs::write(work.join("same.txt"), b"replacement data").unwrap();
+        OpenOptions::new()
+            .write(true)
+            .open(work.join("older.txt"))
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(1_600_000_000))
+            .unwrap();
+
+        succeed(&work, &["u", &archive, "-ur0", "*.txt"]);
+        let listed = succeed(&work, &["l", &archive, "-slt"]);
+        assert!(!listed.contains("Path = new.txt"));
+        assert!(listed.contains("Path = gone.txt"));
+        assert_eq!(
+            succeed(&work, &["x", &archive, "-so", "same.txt"]),
+            "replacement data"
+        );
+
+        succeed(&work, &["u", &archive, "-uq0x0", "*.txt"]);
+        let listed = succeed(&work, &["l", &archive, "-slt"]);
+        assert!(!listed.contains("Path = gone.txt"));
+        assert!(!listed.contains("Path = older.txt"));
+        for name in ["new.txt", "outside.bin", "same.txt"] {
+            assert!(listed.contains(&format!("Path = {name}")));
+        }
+        let unchanged = fs::read(work.join(&archive)).unwrap();
+        succeed(&work, &["u", &archive, "-ur0", "*.absent"]);
+        assert_eq!(fs::read(work.join(&archive)).unwrap(), unchanged);
+        assert_eq!(
+            cli(&work, &["u", &archive, "-ur1", "*.txt"]).status.code(),
+            Some(7)
+        );
+        assert_eq!(fs::read(work.join(&archive)).unwrap(), unchanged);
+        let empty = format!("empty.{format}");
+        succeed(&work, &["a", &empty, "-ur0", "*.txt"]);
+        assert!(!succeed(&work, &["l", &empty, "-slt"]).contains("Path = new.txt"));
+    }
+}
+
+#[test]
 fn short_cli_routes_messages_without_mixing_them_with_binary_output() {
     let lab = tempfile::tempdir().unwrap();
     let path = lab.path();
