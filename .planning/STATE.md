@@ -6,9 +6,9 @@ current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
 stopped_at: Phase 9 remediation implemented in dedicated PR #2; remaining quality objectives and remote gates are open.
-last_updated: "2026-12-20T16:59:00Z"
+last_updated: "2026-12-20T17:16:00Z"
 last_activity: 2026-12-20
-last_activity_desc: Native Windows and Linux acceptance advanced, local final tests and platform coverage improved, remaining structural and CodeScene targets open.
+last_activity_desc: Final native tests and coverage gates pass. Structural quality, CodeScene contract review and deferred native acceptance remain open.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -34,8 +34,8 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [dra
 
 ## Blockers and Concerns
 
-- At `9c16c17`, CodeScene direct review scored 194 of 218 attempted files, mean 9.96 and minimum 9.38 in the Android test provider. Native CodeScene health fails only the new-code and advisory contract gates (eight new files below 10, nine advisory files, zero critical violations). The actual-base safeguard reports findings in 46 of 201 eligible files. The owner has been asked to review the exact required signature exceptions. Native CodeScene overall and changed coverage both passed at `6e8162d` with 95.2% and 95.9%, respectively. Additional Android converter, iOS Rust ABI and pinned external oracle coverage changes are under hosted verification. Android privacy-dialog synchronization at `9c16c17` passed four consecutive real local emulator invocations and the exact hosted job, including converter tests. The iPad picker confirmation fix at `374a405` passed all eight local simulator tests.
-- Pinned Rust maximum complexity 15, zero functions above 15, 3,023 decisions and zero measured duplication pass. Mean complexity 3.23 and MI 13.65 remain below the required quality objectives. PLOC/LLOC 17,445/4,676 and 98 detected module edges exceed the release comparison ceilings of 15,007/4,666/65. Java, Python and Swift mean complexity targets remain open. Local final full-feature tests passed 209, and instrumented headless tests passed 191, with 13 intentional ignores in each. macOS headless coverage reached 96.90%, with all applicable critical files above 90%. Actual Windows x64 headless coverage at `d93e2d4` was 95.85%, and WIM restore measured 98.90%. Physical Android and API 36 emulator coverage reached 97.64%. All eight iPad simulator tests passed, with local Swift coverage of 93.93%. Native UTM Windows ARM64 library and FAR ABI tests passed 59 and 3 respectively, alongside native installer and GUI picker/create/extract workflows. Native Linux ARM64 installer and GUI picker/create/extract workflows passed. Native drag-and-drop remains unverified on Windows and Linux and physical Apple-device smoke testing is deferred at the owner's direction.
+- At `7d8aadb`, CodeScene direct review scored 194 of 218 attempted files, mean 9.96 and minimum 9.38 in the Android test provider. Native CodeScene health fails only the new-code and advisory contract gates (eight new files below 10, nine advisory files, zero critical violations). The actual-base safeguard reports findings in 46 of 201 eligible files. The owner has been asked to review the exact required signature exceptions. Native CodeScene overall and changed coverage passed at `6e8162d` (95.2%/95.9%), `9c16c17` (96.1%/96.5%) and the final exact `7d8aadb` (96.0%/96.5%). All final native tests, desktop/mobile coverage jobs, Python tooling coverage and real CodeScene coverage submission passed at `7d8aadb`. Android and iPad synchronization fixes passed their actual hosted acceptance.
+- Pinned Rust maximum complexity 15, zero functions above 15, 3,023 decisions and zero measured duplication pass. Mean complexity 3.23 and MI 13.65 remain below the required quality objectives. PLOC/LLOC 17,445/4,676 and 98 detected module edges exceed the release comparison ceilings of 15,007/4,666/65. Java, Python and Swift mean complexity targets remain open. Local final full-feature tests passed 209, and instrumented headless tests passed 191, with 13 intentional ignores in each. macOS headless coverage reached 96.90%, with all applicable critical files above 90%. Actual Windows x64 headless coverage at `7d8aadb` was 95.85%, and WIM restore measured 98.90%. Physical Android and API 36 emulator coverage reached 97.64%. All eight iPad simulator tests passed, with local Swift coverage of 93.93%. Native UTM Windows ARM64 library and FAR ABI tests passed 59 and 3 respectively, alongside native installer and GUI picker/create/extract workflows. Native Linux ARM64 installer and GUI picker/create/extract workflows passed. Native drag-and-drop remains unverified on Windows and Linux and physical Apple-device smoke testing is deferred at the owner's direction.
 
 - The 664-case Phase 5 matrix includes 30 verified, 135 partial, 498 unverified and one unsupported case. The latest receipts cover separate ZIP and 7z update outputs, interruption before extraction publication and native Windows keyboard workflows.
 - Phase 5 archive parser and lockfile security verification passed. Seven transitive dependency warnings are still tracked.
@@ -49,7 +49,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [dra
 
 ## Next Action
 
-Complete same-head hosted coverage verification, obtain the owner decision on the enumerated mandatory CodeScene contracts, and continue genuine structural consolidation and native drag acceptance. Required checks and ruleset activation remain conditional on passing evidence. Store packaging retains its prior separate authorization boundary.
+Obtain the owner decision on the enumerated mandatory CodeScene contracts, and continue genuine structural consolidation and native drag acceptance. Reverify the actual checks after each remaining change. Required checks and ruleset activation remain conditional on passing evidence. Store packaging retains its prior separate authorization boundary.
 
 ## Accumulated Context
 

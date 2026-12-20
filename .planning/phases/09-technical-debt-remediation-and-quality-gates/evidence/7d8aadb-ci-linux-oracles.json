@@ -1,0 +1,16 @@
+{
+  "sourceRevision": "7d8aadb9681580b5630c12df4642f227173c1aed",
+  "job": "https://github.com/NamelessSaint8/cratezip/actions/runs/50653724532/job/156300860720",
+  "profile": "Actual hosted Linux x64 native workspace and pinned interoperability test executable DA records including tests",
+  "nativeWorkspace": {
+    "covered": 19494,
+    "count": 19989,
+    "files": 109,
+    "percent": 97.52
+  },
+  "additionalOracleTests": {
+    "passed": 24,
+    "failed": 0,
+    "ignored": 0
+  }
+}
