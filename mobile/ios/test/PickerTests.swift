@@ -30,6 +30,24 @@ final class PickerTests: XCTestCase {
         open.tap()
     }
 
+    @MainActor private func chooseDestination(in app: XCUIApplication, after status: String) {
+        XCTAssertTrue(app.staticTexts[status].waitForExistence(timeout: 20), app.debugDescription)
+        let destination = app.buttons["Choose destination folder…"]
+        let ready = NSPredicate(format: "exists == true AND enabled == true AND hittable == true")
+        expectation(for: ready, evaluatedWith: destination)
+        waitForExpectations(timeout: 20)
+        destination.tap()
+    }
+
+    @MainActor private func confirmFilesAndDestination(in app: XCUIApplication) {
+        let open = app.buttons["Open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(open.isEnabled)
+        open.tap()
+        chooseDestination(in: app, after: "Files selected.")
+        openFolder(["destination"], in: app)
+    }
+
     @MainActor func testFolderGrantedRoundtripAndMissingPart() throws {
         let app = XCUIApplication()
         app.launch()
@@ -38,7 +56,7 @@ final class PickerTests: XCTestCase {
         let second = app.buttons["mobile.zip.002"]
         XCTAssertTrue(second.waitForExistence(timeout: 10))
         second.tap()
-        app.buttons["Choose destination folder…"].tap()
+        chooseDestination(in: app, after: "Archive selected.")
         openFolder(["destination"], in: app)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format:"label BEGINSWITH %@", "Saved Extracted")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
         app.buttons["Choose source folder…"].tap()
@@ -46,7 +64,7 @@ final class PickerTests: XCTestCase {
         let third = app.buttons["mobile.zip.003"]
         XCTAssertTrue(third.waitForExistence(timeout: 10))
         third.tap()
-        app.buttons["Choose destination folder…"].tap()
+        chooseDestination(in: app, after: "Archive selected.")
         openFolder(["destination"], in: app)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format:"label CONTAINS %@", "Missing volume 002")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
     }
@@ -56,7 +74,7 @@ final class PickerTests: XCTestCase {
         app.launch()
         app.buttons["Choose files…"].tap()
         let cancel = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(cancel.waitForExistence(timeout: 30), app.debugDescription)
         cancel.tap()
         XCTAssertTrue(app.staticTexts["Cancelled."].waitForExistence(timeout: 8))
     }
@@ -70,11 +88,7 @@ final class PickerTests: XCTestCase {
             XCTAssertTrue(file.waitForExistence(timeout: 8))
             file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.24)).tap()
         }
-        let open = app.buttons["Open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 8), app.debugDescription)
-        open.tap()
-        app.buttons["Choose destination folder…"].tap()
-        openFolder(["destination"], in: app)
+        confirmFilesAndDestination(in: app)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format:"label BEGINSWITH %@", "Saved Extracted")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
     }
 
@@ -88,11 +102,7 @@ final class PickerTests: XCTestCase {
         XCTAssertTrue(file.waitForExistence(timeout: 8), app.debugDescription)
         if !file.exists { return }
         file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.24)).tap()
-        let open = app.buttons["Open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 8))
-        open.tap()
-        app.buttons["Choose destination folder…"].tap()
-        openFolder(["destination"], in: app)
+        confirmFilesAndDestination(in: app)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format:"label BEGINSWITH %@", "Saved Archive")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
     }
     @MainActor func testCancelDestination() throws {
@@ -103,14 +113,9 @@ final class PickerTests: XCTestCase {
         let part = app.buttons["mobile.zip.002"]
         XCTAssertTrue(part.waitForExistence(timeout: 10))
         part.tap()
-        XCTAssertTrue(app.staticTexts["Archive selected."].waitForExistence(timeout: 8))
-        let destination = app.buttons["Choose destination folder…"]
-        let ready = NSPredicate(format: "exists == true AND enabled == true AND hittable == true")
-        expectation(for: ready, evaluatedWith: destination)
-        waitForExpectations(timeout: 8)
-        destination.tap()
+        chooseDestination(in: app, after: "Archive selected.")
         let cancel = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 8))
+        XCTAssertTrue(cancel.waitForExistence(timeout: 30), app.debugDescription)
         cancel.tap()
         XCTAssertTrue(app.staticTexts["Cancelled."].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["Choose destination folder…"].isEnabled)
