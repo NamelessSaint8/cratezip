@@ -46,11 +46,11 @@ jobs:
           if (-not ($report -match '^SF:src/') -or -not ($report -match '^DA:')) {
             throw 'Missing instrumented source lines'
           }
-          $report | Set-Content -LiteralPath target/quality/codescene.lcov -Encoding utf8NoBOM
+          $report | Set-Content -LiteralPath target/quality/codescene.info -Encoding utf8NoBOM
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: codescene-lcov
-          path: target/quality/codescene.lcov
+          path: target/quality/codescene.info
           if-no-files-found: error
           retention-days: 7
 
@@ -94,8 +94,8 @@ jobs:
         env:
           CS_ACCESS_TOKEN: ${{ secrets.CS_ACCESS_TOKEN }}
         run: |
-          test -s coverage/codescene.lcov
-          "$RUNNER_TEMP/cs-coverage/cs-coverage" check --project-id 89507 --coverage-files "coverage/codescene.lcov"
+          test -s coverage/codescene.info
+          "$RUNNER_TEMP/cs-coverage/cs-coverage" check --project-id 89507 --coverage-files "coverage/codescene.info"
 
   test:
     strategy:
