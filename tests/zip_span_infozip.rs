@@ -44,6 +44,7 @@ fn infozip_physical_volumes_extract_from_first_later_and_final_disk() {
 fn classic_span_invalid_volume_rolls_back_extraction() {
     for (disk, length) in [
         ("span.z01", None),
+        ("span.z01", Some(0)),
         ("span.z02", Some(64)),
         ("span.zip", Some(251)),
     ] {

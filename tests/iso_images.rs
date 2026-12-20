@@ -89,3 +89,25 @@ fn invalid_iso9660_extent_and_directory_cycle_are_rejected() {
         assert!(!out.exists());
     }
 }
+
+#[test]
+fn iso9660_posix_attributes_allow_regular_files_and_reject_links() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("attributes.iso");
+    let mut member = record(b"FILE.TXT;1", 19, CONTENT.len() as u32, false);
+    let mode = member.len() + 4;
+    member.extend_from_slice(b"PX\x0c\x01\0\0\0\0\0\0\0\0ST\x04\x01");
+    member[0] = member.len() as u8;
+    both32(&mut member[mode..mode + 8], 0o100644);
+    fs::write(&path, image(&member)).unwrap();
+    let out = root.path().join("out");
+    assert_eq!(extract(&path, &out).unwrap(), 1);
+    assert_eq!(fs::read(out.join("FILE.TXT")).unwrap(), CONTENT);
+
+    both32(&mut member[mode..mode + 8], 0o120777);
+    fs::write(&path, image(&member)).unwrap();
+    let rejected = root.path().join("rejected");
+    let error = extract(&path, &rejected).unwrap_err();
+    assert!(format!("{error:#}").contains("ISO9660 special files are not supported"));
+    assert!(!rejected.exists());
+}

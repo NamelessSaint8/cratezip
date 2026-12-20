@@ -33,12 +33,10 @@ impl Initramfs {
     pub(crate) fn detects(source: &mut ArchiveSource, magic: &[u8], path: &Path) -> Result<bool> {
         let base = super::split::archive_base(path).to_ascii_lowercase();
         let named = base.starts_with("initramfs") || base.starts_with("initrd");
-        let format = encoding(magic);
-        if named && (format.is_some() || magic.first() == Some(&0)) {
-            return Ok(true);
-        }
-        let Some(format @ (Format::Gzip | Format::Zstd)) = format else {
-            return Ok(false);
+        let format = match (named, encoding(magic), magic.first()) {
+            (true, Some(_), _) | (true, _, Some(0)) => return Ok(true),
+            (_, Some(format @ (Format::Gzip | Format::Zstd)), _) => format,
+            _ => return Ok(false),
         };
         // Only probe a few decoded bytes; arbitrary .gz/.zst still use their ordinary path.
         let mut first = [0; 6];

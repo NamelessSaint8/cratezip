@@ -1,7 +1,7 @@
 //! Read RPM package payloads without invoking the package manager or scripts.
-use super::{ArchiveSource, Entry};
+use super::{ArchiveSource, Entry, Format, streams};
 use anyhow::{Context, Result, bail, ensure};
-use std::io::{BufReader, Read, Seek, SeekFrom};
+use std::io::{Read, Seek, SeekFrom};
 
 pub(super) struct RpmArchive {
     source: ArchiveSource,
@@ -73,26 +73,15 @@ impl RpmArchive {
         let mut magic = [0; 6];
         self.source.read_exact(&mut magic)?;
         self.source.seek(SeekFrom::Start(self.payload))?;
-        let mut reader: Box<dyn Read + '_> = match &magic {
-            b"070701" | b"070702" => Box::new(&mut self.source),
-            [0x1f, 0x8b, 8, ..] => Box::new(flate2::read::MultiGzDecoder::new(&mut self.source)),
-            b"\xfd7zXZ\x00" => Box::new(liblzma::bufread::XzDecoder::new_stream(
-                BufReader::new(&mut self.source),
-                liblzma::stream::Stream::new_stream_decoder(
-                    128 << 20,
-                    liblzma::stream::CONCATENATED,
-                )?,
-            )),
-            [0x28, 0xb5, 0x2f, 0xfd, ..] => {
-                let mut decoder = zstd::stream::read::Decoder::new(&mut self.source)?;
-                decoder.window_log_max(27)?;
-                Box::new(decoder)
-            }
-            [b'B', b'Z', b'h', b'1'..=b'9', ..] => {
-                Box::new(bzip2::read::MultiBzDecoder::new(&mut self.source))
-            }
+        let format = match &magic {
+            b"070701" | b"070702" => Format::Cpio,
+            [0x1f, 0x8b, 8, ..] => Format::Gzip,
+            b"\xfd7zXZ\x00" => Format::Xz,
+            [0x28, 0xb5, 0x2f, 0xfd, ..] => Format::Zstd,
+            [b'B', b'Z', b'h', b'1'..=b'9', ..] => Format::Bzip2,
             _ => bail!("Unsupported RPM payload compression"),
         };
+        let mut reader = streams::reader(format, &mut self.source)?;
         super::ar_cpio::cpio(&mut reader, &mut visit).context("Read ordinary newc/CRC RPM payload")
     }
 }

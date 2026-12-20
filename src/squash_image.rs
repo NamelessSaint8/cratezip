@@ -11,41 +11,6 @@ pub(crate) struct SquashArchive {
     pub(super) entries: Vec<Entry>,
 }
 
-struct Region {
-    source: ArchiveSource,
-    start: u64,
-    len: u64,
-    at: u64,
-}
-impl Read for Region {
-    fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
-        let count = out
-            .len()
-            .min(usize::try_from(self.len - self.at).unwrap_or(usize::MAX));
-        if count == 0 {
-            return Ok(0);
-        }
-        let got = self.source.read(&mut out[..count])?;
-        self.at += got as u64;
-        Ok(got)
-    }
-}
-impl Seek for Region {
-    fn seek(&mut self, from: SeekFrom) -> io::Result<u64> {
-        let at = match from {
-            SeekFrom::Start(pos) => Some(pos),
-            SeekFrom::End(d) => self.len.checked_add_signed(d),
-            SeekFrom::Current(d) => self.at.checked_add_signed(d),
-        }
-        .filter(|&p| p <= self.len)
-        .ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "Seek outside SquashFS image")
-        })?;
-        self.source.seek(SeekFrom::Start(self.start + at))?;
-        self.at = at;
-        Ok(at)
-    }
-}
 fn u16le(s: &[u8], i: usize) -> u16 {
     u16::from_le_bytes(s[i..i + 2].try_into().unwrap())
 }
@@ -86,7 +51,7 @@ fn appimage_offset(head: &[u8], length: u64) -> Result<u64> {
     Ok(offset)
 }
 
-fn read_region(mut source: ArchiveSource, start: u64) -> Result<Region> {
+fn read_region(mut source: ArchiveSource, start: u64) -> Result<ArchiveSource> {
     source.seek(SeekFrom::Start(start))?;
     let mut header = [0; 96];
     source
@@ -117,16 +82,10 @@ fn read_region(mut source: ArchiveSource, start: u64) -> Result<Region> {
             && (dir_table..=inode_table.saturating_add(32 * 1024 * 1024)).contains(&len),
         "SquashFS metadata exceeds limits"
     );
-    source.seek(SeekFrom::Start(start))?;
-    Ok(Region {
-        source,
-        start,
-        len,
-        at: 0,
-    })
+    source.bounded_region(start, len)
 }
 
-fn read_filesystem(region: Region) -> Result<FilesystemReader<'static>> {
+fn read_filesystem(region: ArchiveSource) -> Result<FilesystemReader<'static>> {
     use backhand::v4::inode::InodeInner;
 
     let raw = backhand::Squashfs::from_reader(BufReader::new(region))
@@ -246,11 +205,9 @@ impl SquashArchive {
             if let InnerNode::File(file) = &node.inner {
                 let handle = self.filesystem.file(file);
                 let mut payload = handle.reader_checked()?;
-                let mut limited = (&mut payload).take(entry.size);
-                visit(entry, &mut limited)?;
-                io::copy(&mut limited, &mut io::sink())?;
+                entry.visit_exact(&mut payload, &mut visit)?;
                 ensure!(
-                    limited.limit() == 0 && payload.read(&mut [0; 1])? == 0,
+                    payload.read(&mut [0; 1])? == 0,
                     "Invalid SquashFS member size"
                 );
             } else {

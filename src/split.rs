@@ -8,6 +8,7 @@ pub(crate) struct ArchiveSource {
     volumes: Vec<Volume>,
     position: u64,
     prefix: u64,
+    bounded: bool,
     open: Option<OpenVolume>,
     length: u64,
 }
@@ -36,6 +37,7 @@ impl ArchiveSource {
             }],
             position: 0,
             prefix: 0,
+            bounded: false,
             length,
             open: Some(OpenVolume {
                 index: 0,
@@ -46,7 +48,10 @@ impl ArchiveSource {
     }
 
     pub(crate) fn open(path: &Path) -> Result<Self> {
-        let paths = discover_volumes(path)?;
+        Self::open_volumes(discover_volumes(path)?, false)
+    }
+
+    pub(crate) fn open_volumes(paths: Vec<PathBuf>, nonempty: bool) -> Result<Self> {
         let mut length: u64 = 0;
         let mut volumes = Vec::with_capacity(paths.len());
         for path in paths {
@@ -55,6 +60,11 @@ impl ArchiveSource {
             ensure!(
                 metadata.is_file(),
                 "{} is not a regular file",
+                path.display()
+            );
+            ensure!(
+                !nonempty || metadata.len() > 0,
+                "{} is an empty archive volume",
                 path.display()
             );
             let end = length
@@ -71,6 +81,7 @@ impl ArchiveSource {
             volumes,
             position: 0,
             prefix: 0,
+            bounded: false,
             open: None,
             length,
         })
@@ -84,6 +95,12 @@ impl ArchiveSource {
         self.volumes.len()
     }
 
+    pub(crate) fn volume_range(&self, index: usize) -> Option<std::ops::Range<u64>> {
+        self.volumes
+            .get(index)
+            .map(|volume| volume.start..volume.end)
+    }
+
     pub(crate) fn skip_prefix(mut self, bytes: u64) -> Result<Self> {
         ensure!(
             self.prefix == 0 && bytes < self.length,
@@ -92,6 +109,18 @@ impl ArchiveSource {
         self.prefix = bytes;
         self.position = 0;
         self.length -= bytes;
+        Ok(self)
+    }
+
+    pub(crate) fn bounded_region(mut self, start: u64, len: u64) -> Result<Self> {
+        ensure!(
+            self.prefix == 0 && start <= self.length && len <= self.length - start,
+            "Invalid archive region"
+        );
+        self.prefix = start;
+        self.length = len;
+        self.position = 0;
+        self.bounded = true;
         Ok(self)
     }
 }
@@ -239,13 +268,16 @@ fn rar_group(path: &Path) -> Option<&str> {
 #[cfg(any(feature = "desktop", test))]
 fn zip_group(path: &Path) -> Option<&str> {
     let (base, suffix) = path.file_name()?.to_str()?.rsplit_once('.')?;
-    let lower = suffix.to_ascii_lowercase();
-    let is_part = lower.strip_prefix('z').is_some_and(|digits| {
-        (2..=4).contains(&digits.len())
-            && digits.bytes().all(|byte| byte.is_ascii_digit())
-            && digits.parse::<u16>().is_ok_and(|part| part > 0)
-    });
-    (lower == "zip" || is_part).then_some(base)
+    (suffix.eq_ignore_ascii_case("zip") || zip_disk_number(suffix).is_some()).then_some(base)
+}
+
+pub(super) fn zip_disk_number(ext: &str) -> Option<u16> {
+    let digits = ext.strip_prefix(['z', 'Z'])?;
+    if !(2..=4).contains(&digits.len()) || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let value = digits.parse().ok()?;
+    (value > 0).then_some(value)
 }
 
 #[cfg(test)]
@@ -304,6 +336,31 @@ mod selection_tests {
         let mut truncated = ArchiveSource::open(&second).unwrap();
         fs::write(&second, b"").unwrap();
         assert!(truncated.read_exact(&mut [0; 6]).is_err());
+    }
+
+    #[test]
+    fn bounded_region_crosses_volumes_without_exposing_outside_bytes() {
+        let root = tempfile::tempdir().unwrap();
+        let first = root.path().join("archive.001");
+        let second = root.path().join("archive.002");
+        fs::write(&first, b"abc").unwrap();
+        fs::write(&second, b"def").unwrap();
+        let source = ArchiveSource::open(&first).unwrap();
+        assert!(source.bounded_region(4, 3).is_err());
+        let mut region = ArchiveSource::open(&first)
+            .unwrap()
+            .bounded_region(1, 4)
+            .unwrap();
+        let mut bytes = Vec::new();
+        region.read_to_end(&mut bytes).unwrap();
+        assert_eq!(&bytes, b"bcde");
+        assert!(region.seek(SeekFrom::End(1)).is_err());
+        assert_eq!(region.stream_position().unwrap(), 4);
+        region.seek(SeekFrom::End(-2)).unwrap();
+        let mut bytes = [0; 2];
+        region.read_exact(&mut bytes).unwrap();
+        assert_eq!(&bytes, b"de");
+        assert_eq!(region.read(&mut bytes).unwrap(), 0);
     }
 }
 fn is_numbered_suffix(suffix: &str) -> bool {
@@ -376,11 +433,10 @@ impl Read for ArchiveSource {
             open.reader.seek(SeekFrom::Start(offset))?;
             open.offset = offset;
         }
-        let limit = buf.len().min(
-            (volume.end - physical_position)
-                .try_into()
-                .unwrap_or(usize::MAX),
-        );
+        let remaining = (volume.end - physical_position).min(self.length - self.position);
+        let limit = buf
+            .len()
+            .min(usize::try_from(remaining).unwrap_or(usize::MAX));
         let count = open.reader.read(&mut buf[..limit])?;
         if count == 0 {
             return Err(io::Error::new(
@@ -401,6 +457,7 @@ impl Seek for ArchiveSource {
             SeekFrom::End(offset) => self.length.checked_add_signed(offset),
             SeekFrom::Current(offset) => self.position.checked_add_signed(offset),
         }
+        .filter(|&position| !self.bounded || position <= self.length)
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Invalid archive seek"))?;
         Ok(self.position)
     }

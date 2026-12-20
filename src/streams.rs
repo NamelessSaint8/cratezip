@@ -11,6 +11,24 @@ use std::path::Path;
 // during the extraction callback; inspect reports the actual decoded size.
 pub(super) const STREAM_LENGTH: u64 = u64::MAX;
 
+impl Entry {
+    pub(super) fn visit_exact(
+        &self,
+        input: &mut dyn Read,
+        visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
+    ) -> Result<()> {
+        let mut limited = input.take(self.size);
+        visit(self, &mut limited)?;
+        io::copy(&mut limited, &mut io::sink())?;
+        ensure!(
+            limited.limit() == 0,
+            "Truncated archive member: {}",
+            self.name
+        );
+        Ok(())
+    }
+}
+
 impl Format {
     pub const WRITABLE: &[Self] = &[
         Self::SevenZip,
@@ -80,7 +98,7 @@ pub(crate) struct StreamArchive {
 
 pub(super) fn reader<'a>(format: Format, source: impl Read + 'a) -> Result<Box<dyn Read + 'a>> {
     Ok(match format {
-        Format::Tar => Box::new(source),
+        Format::Tar | Format::Cpio => Box::new(source),
         Format::Gzip | Format::TarGzip => Box::new(MultiGzDecoder::new(source)),
         Format::Bzip2 | Format::TarBzip2 => Box::new(MultiBzDecoder::new(source)),
         Format::Xz | Format::TarXz => Box::new(liblzma::bufread::XzDecoder::new_stream(
@@ -224,10 +242,7 @@ pub(super) fn process_tar(
                 mode: member.header().mode().ok().map(|mode| mode & 0o777),
             },
         };
-        let mut limited = (&mut member).take(entry.size);
-        visit(&entry, &mut limited)?;
-        io::copy(&mut limited, &mut io::sink())?;
-        ensure!(limited.limit() == 0, "Truncated TAR entry: {}", entry.name);
+        entry.visit_exact(&mut member, &mut visit)?;
         count += 1;
     }
 
@@ -262,21 +277,22 @@ fn verify_tar_tail(mut decoded: impl Read) -> Result<()> {
     Ok(())
 }
 
+fn read_probe(source: &mut impl Read, bytes: &mut [u8]) -> io::Result<bool> {
+    match source.read_exact(bytes) {
+        Err(err) if err.kind() == io::ErrorKind::UnexpectedEof => Ok(false),
+        result => result.map(|()| true),
+    }
+}
+
 fn looks_like_tar(mut source: impl Read, allow_empty: bool) -> Result<bool> {
     let mut header = tar::Header::new_old();
-    match source.read_exact(header.as_mut_bytes()) {
-        Err(err) if err.kind() == io::ErrorKind::UnexpectedEof => return Ok(false),
-        result => result?,
+    if !read_probe(&mut source, header.as_mut_bytes())? {
+        return Ok(false);
     }
     let bytes = header.as_bytes();
     if allow_empty && bytes.iter().all(|&byte| byte == 0) {
         let mut second = [0; 512];
-        return match source.read_exact(&mut second) {
-            Err(err) if err.kind() == io::ErrorKind::UnexpectedEof => Ok(false),
-            result => result
-                .map(|_| second.iter().all(|&byte| byte == 0))
-                .map_err(Into::into),
-        };
+        return Ok(read_probe(&mut source, &mut second)? && second.iter().all(|&byte| byte == 0));
     }
     let sum = bytes[..148]
         .iter()

@@ -72,22 +72,6 @@ impl EntryBudget {
     }
 }
 
-fn emit(
-    entry: &Entry,
-    input: &mut dyn Read,
-    visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-) -> Result<()> {
-    let mut limited = input.take(entry.size);
-    visit(entry, &mut limited)?;
-    io::copy(&mut limited, &mut io::sink())?;
-    ensure!(
-        limited.limit() == 0,
-        "Truncated archive member: {}",
-        entry.name
-    );
-    Ok(())
-}
-
 pub(super) struct ArHeader<'a> {
     pub(super) tag: &'a str,
     mode: &'a [u8],
@@ -190,7 +174,7 @@ fn ar(
                 if let Some(entry) =
                     header.payload(input, table.as_deref().unwrap_or_default(), &mut budget)?
                 {
-                    emit(&entry, input, visit)?;
+                    entry.visit_exact(input, visit)?;
                 }
             }
         }
@@ -404,7 +388,9 @@ fn read_cpio(
             sum: 0,
             enabled: crc,
         };
-        emit(&budget.entry(&name, kind, size)?, &mut reader, visit)?;
+        budget
+            .entry(&name, kind, size)?
+            .visit_exact(&mut reader, visit)?;
         ensure!(
             !crc || reader.sum == expected_sum,
             "CPIO checksum did not match"

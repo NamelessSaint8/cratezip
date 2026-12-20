@@ -303,10 +303,7 @@ impl IsoArchive {
                 visit(entry, &mut io::empty())?;
             } else {
                 self.source.seek(SeekFrom::Start(*offset))?;
-                let mut member = (&mut self.source).take(entry.size);
-                visit(entry, &mut member)?;
-                io::copy(&mut member, &mut io::sink())?;
-                ensure!(member.limit() == 0, "Truncated ISO9660 member");
+                entry.visit_exact(&mut self.source, &mut visit)?;
             }
         }
         Ok(self.entries.len())

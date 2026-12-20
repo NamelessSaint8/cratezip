@@ -1,7 +1,8 @@
+use crate::split::{ArchiveSource, zip_disk_number};
 use anyhow::{Context, Result, ensure};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
-use std::io::{self, BufReader, Read, Seek, SeekFrom};
+use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 const END: &[u8] = b"PK\x05\x06";
@@ -9,17 +10,8 @@ const CENTRAL: &[u8] = b"PK\x01\x02";
 const LOCAL: &[u8] = b"PK\x03\x04";
 
 pub(crate) struct Span {
-    disks: Vec<Disk>,
-    active: Option<(usize, BufReader<File>)>,
-    length: u64,
-    position: u64,
+    source: ArchiveSource,
     patches: BTreeMap<u64, Vec<u8>>,
-}
-
-struct Disk {
-    path: PathBuf,
-    start: u64,
-    end: u64,
 }
 
 struct EndRecord {
@@ -88,7 +80,7 @@ impl Span {
         else {
             return Ok(None);
         };
-        let selected = disk_number(suffix);
+        let selected = zip_disk_number(suffix);
         if selected.is_none() && !suffix.eq_ignore_ascii_case("zip") {
             return Ok(None);
         }
@@ -111,30 +103,29 @@ impl Span {
         if selected.is_none() {
             parts = siblings(path, stem)?.0;
         }
-        let mut span = Self {
-            disks: Vec::new(),
-            active: None,
-            length: 0,
-            position: 0,
-            patches: BTreeMap::new(),
-        };
+        let mut disks = Vec::with_capacity(usize::from(end.disk) + 1);
         for number in 1..=end.disk {
-            let part = parts
-                .remove(&number)
-                .with_context(|| format!("Missing ZIP disk .z{number:02}"))?;
-            span.append(part)?;
+            disks.push(
+                parts
+                    .remove(&number)
+                    .with_context(|| format!("Missing ZIP disk .z{number:02}"))?,
+            );
         }
         ensure!(parts.is_empty(), "Unexpected extra ZIP disk");
-        span.append(final_path)?;
+        disks.push(final_path);
+        let mut span = Self {
+            source: ArchiveSource::open_volumes(disks, true)?,
+            patches: BTreeMap::new(),
+        };
         span.normalize_directory(&end)?;
-        span.position = 0;
-        let length = span.length;
+        span.rewind()?;
+        let length = span.source.length();
         Ok(Some((span, usize::from(end.disk) + 1, length)))
     }
 
     fn normalize_directory(&mut self, end: &EndRecord) -> Result<()> {
         // The locator can be present even when all classic fields fit.
-        let end_pos = self.disks[end.disk as usize].start + end.position;
+        let end_pos = self.source.volume_range(end.disk as usize).unwrap().start + end.position;
         if end_pos >= 20 {
             self.seek(SeekFrom::Start(end_pos - 20))?;
             let mut marker = [0; 4];
@@ -205,28 +196,10 @@ impl Span {
             + u64::from(u16_at(&header, 32)))
     }
 
-    fn append(&mut self, path: PathBuf) -> Result<()> {
-        let meta = fs::metadata(&path)?;
-        ensure!(
-            meta.is_file() && meta.len() > 0,
-            "ZIP disk must be a nonempty regular file"
-        );
-        let start = self.length;
-        self.length = start
-            .checked_add(meta.len())
-            .context("ZIP disk set too large")?;
-        self.disks.push(Disk {
-            path,
-            start,
-            end: self.length,
-        });
-        Ok(())
-    }
-
     fn absolute(&self, disk: u16, offset: u32) -> Result<u64> {
         let part = self
-            .disks
-            .get(disk as usize)
+            .source
+            .volume_range(disk as usize)
             .context("ZIP entry references a nonexistent disk")?;
         ensure!(
             u64::from(offset) < part.end - part.start,
@@ -253,7 +226,7 @@ fn siblings(path: &Path, stem: &str) -> Result<(BTreeMap<u16, PathBuf>, Vec<Path
             finals.push(sibling.path());
             continue;
         }
-        if let Some(number) = disk_number(ext) {
+        if let Some(number) = zip_disk_number(ext) {
             ensure!(
                 parts.insert(number, sibling.path()).is_none(),
                 "Duplicate ZIP disk {number}"
@@ -261,15 +234,6 @@ fn siblings(path: &Path, stem: &str) -> Result<(BTreeMap<u16, PathBuf>, Vec<Path
         }
     }
     Ok((parts, finals))
-}
-
-fn disk_number(ext: &str) -> Option<u16> {
-    let digits = ext.strip_prefix(['z', 'Z'])?;
-    if !(2..=4).contains(&digits.len()) || !digits.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    let value = digits.parse().ok()?;
-    (value > 0).then_some(value)
 }
 
 fn u16_at(data: &[u8], offset: usize) -> u16 {
@@ -282,31 +246,8 @@ fn u32_at(data: &[u8], offset: usize) -> u32 {
 
 impl Read for Span {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        if buf.is_empty() || self.position >= self.length {
-            return Ok(0);
-        }
-        let index = self.disks.partition_point(|d| d.end <= self.position);
-        let disk = &self.disks[index];
-        if self.active.as_ref().is_none_or(|(i, _)| *i != index) {
-            self.active = Some((
-                index,
-                BufReader::with_capacity(128 * 1024, File::open(&disk.path)?),
-            ));
-        }
-        let (_, reader) = self.active.as_mut().unwrap();
-        let len = usize::try_from((disk.end - self.position).min(buf.len() as u64)).unwrap();
-        let offset = self.position - disk.start;
-        if reader.stream_position()? != offset {
-            reader.seek(SeekFrom::Start(offset))?;
-        }
-        let n = reader.read(&mut buf[..len])?;
-        if n == 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "ZIP disk was truncated",
-            ));
-        }
-        let start = self.position;
+        let start = self.source.stream_position()?;
+        let n = self.source.read(buf)?;
         let end = start + n as u64;
         for (&pos, patch) in self.patches.range(start.saturating_sub(15)..end) {
             let from = start.max(pos);
@@ -316,19 +257,12 @@ impl Read for Span {
                     .copy_from_slice(&patch[(from - pos) as usize..(to - pos) as usize]);
             }
         }
-        self.position = end;
         Ok(n)
     }
 }
 
 impl Seek for Span {
     fn seek(&mut self, from: SeekFrom) -> io::Result<u64> {
-        self.position = match from {
-            SeekFrom::Start(pos) => Some(pos),
-            SeekFrom::Current(offset) => self.position.checked_add_signed(offset),
-            SeekFrom::End(offset) => self.length.checked_add_signed(offset),
-        }
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Invalid ZIP seek"))?;
-        Ok(self.position)
+        self.source.seek(from)
     }
 }
