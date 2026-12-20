@@ -2,13 +2,34 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
+function relativeInside(root, source) {
+  const relative = path.relative(root, source);
+  return relative && !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`) ? relative : null;
+}
+
+export function* lcovRecords(contents) {
+  for (const record of contents.split(/^end_of_record\r?$/m)) {
+    const sources = [...record.matchAll(/^SF:([^\r\n]+)/gm)];
+    assert.ok(sources.length <= 1, 'Multiple LCOV source paths in one record');
+    if (sources.length) yield { source: sources[0][1], record };
+  }
+}
+
+export function lineHits({ record }) {
+  return record.split(/\r?\n/).filter(line => line.startsWith('DA:')).map(line => {
+    const [number, hits] = line.slice(3).split(',').map(Number);
+    assert.ok(Number.isSafeInteger(number) && number > 0 && Number.isSafeInteger(hits) && hits >= 0, 'Invalid LCOV line record');
+    return [number, hits];
+  });
+}
+
 export function normalizeCoverage(root, contents) {
   root = fs.realpathSync(root);
   const lines = contents.split(/\r?\n/).map((line) => {
     if (!line.startsWith('SF:')) return line;
     const source = fs.realpathSync(path.resolve(root, line.slice(3)));
-    const relative = path.relative(root, source);
-    assert.ok(relative && !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`), 'Unexpected coverage source outside repository');
+    const relative = relativeInside(root, source);
+    assert.ok(relative, 'Unexpected coverage source outside repository');
     assert.ok(fs.statSync(source).isFile(), `Coverage source is not a file: ${relative}`);
     return `SF:${relative.split(path.sep).join('/')}`;
   });
@@ -21,13 +42,8 @@ export function normalizeCoverage(root, contents) {
 export function normalizeVendorCoverage(root, contents) {
   root = fs.realpathSync(root);
   const directory = path.join(root, 'vendor', 'sevenz-rust2');
-  const records = contents.split(/^end_of_record\r?$/m).filter((record) => {
-    const source = record.match(/^SF:([^\r\n]+)/m)?.[1];
-    if (!source) return false;
-    const relative = path.relative(directory, path.resolve(root, source));
-    return relative && !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`);
-  });
-  return normalizeCoverage(root, records.map((record) => `${record.trim()}\nend_of_record\n`).join(''));
+  const records = [...lcovRecords(contents)].filter(({ source }) => relativeInside(directory, path.resolve(root, source)));
+  return normalizeCoverage(root, records.map(({ record }) => `${record.trim()}\nend_of_record\n`).join(''));
 }
 
 // CodeScene evaluates line coverage. Merge duplicate platform records by
@@ -35,19 +51,12 @@ export function normalizeVendorCoverage(root, contents) {
 export function mergeCoverage(root, reports) {
   const sources = new Map();
   for (const report of reports) {
-    let lines;
-    for (const line of normalizeCoverage(root, report).split('\n')) {
-      if (line.startsWith('SF:')) {
-        const source = line.slice(3);
-        lines = sources.get(source) ?? new Map();
-        sources.set(source, lines);
-      } else if (line === 'end_of_record') {
-        lines = undefined;
-      } else if (lines && line.startsWith('DA:')) {
-        const [number, hits] = line.slice(3).split(',').map(Number);
-        assert.ok(Number.isSafeInteger(number) && number > 0 && Number.isSafeInteger(hits) && hits >= 0, 'Invalid LCOV line record');
+    for (const record of lcovRecords(normalizeCoverage(root, report))) {
+      const lines = sources.get(record.source) ?? new Map();
+      for (const [number, hits] of lineHits(record)) {
         lines.set(number, Math.max(lines.get(number) ?? 0, hits));
       }
+      sources.set(record.source, lines);
     }
   }
   assert.ok(sources.size > 0, 'Missing coverage source records');

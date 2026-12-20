@@ -57,6 +57,18 @@ def swift_profile(paths):
     return {**summarize(units, paths), "analyzer": "lizard 1.26.2", "meanMI": None}
 
 
+def far_profile():
+    # FAR is a separate Rust crate. Use the same production AST masking as src/,
+    # including test-only module trees, rather than measuring its test fixtures.
+    source = """import { measure } from './scripts/quality/check.mjs';
+console.log(JSON.stringify(measure('packaging/far')));"""
+    report = json.loads(run("node", "--input-type=module", "-e", source))
+    rows = [{**row, "file": f"packaging/far/{row['file']}"} for row in report["files"]]
+    hotspots = [{**row, "file": f"packaging/far/{row['file']}"} for row in report["hotspots"]]
+    return {**report["rust"], "analyzer": "rust-code-analysis-cli 0.0.25 (production AST mask)",
+            "byFile": rows, "hotspots": hotspots}
+
+
 def measure():
     for tool, version in ((RCA, "rust-code-analysis-cli 0.0.25"), (LIZARD, "1.26.2")):
         if run(tool, "--version").strip() != version:
@@ -65,7 +77,7 @@ def measure():
         "Java": rca_profile(list((ROOT / "mobile/android").glob("*.java"))),
         "Python": rca_profile([*(ROOT / "scripts").glob("*.py"), *(ROOT / "scripts/quality").glob("*.py"), *(ROOT / "packaging").glob("*.py")]),
         "JavaScript": rca_profile([path for path in (ROOT / "scripts/quality").glob("*.mjs") if not path.name.endswith(".test.mjs")]),
-        "FAR Rust": rca_profile(list((ROOT / "packaging/far/src").glob("*.rs"))),
+        "FAR Rust": far_profile(),
         "Swift": swift_profile(sorted((ROOT / "mobile/ios").glob("*.swift"))),
     }
 

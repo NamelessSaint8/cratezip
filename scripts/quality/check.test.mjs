@@ -146,6 +146,10 @@ test('coverage parser merges repeated source records and masks only test lines',
   const files = [{ name: 'src/lib.rs', testLines: [[2, 2]] }];
   assert.deepEqual(readCoverageLines(root, lcov, files), new Map([['src/lib.rs', new Map([[1, true], [3, false]])]]));
   assert.throws(() => readCoverageLines(root, path.join(root, 'missing'), files), /ENOENT/);
+  fs.writeFileSync(lcov, 'SF:src/lib.rs\nDA:2,1\nend_of_record\n');
+  assert.deepEqual(readCoverageLines(root, lcov, files), new Map());
+  fs.writeFileSync(lcov, 'SF:src/lib.rs\nDA:1,-1\nend_of_record\n');
+  assert.throws(() => readCoverageLines(root, lcov, files), /Invalid LCOV line record/);
 });
 
 
@@ -202,6 +206,7 @@ test('merge of measured platform reports preserves covered and uncovered executa
   assert.throws(() => mergeCoverage(root, []), /Missing coverage source records/);
   assert.throws(() => mergeCoverage(root, ['SF:a.rs\nDA:0,1\nend_of_record\n']), /Invalid LCOV line record/);
   assert.throws(() => mergeCoverage(root, [a + 'SF:b.rs\nend_of_record\n']), /Missing instrumented lines/);
+  assert.throws(() => mergeCoverage(root, ['SF:a.rs\nDA:1,1\nSF:b.rs\nDA:1,1\nend_of_record\n']), /Multiple LCOV source paths/);
   const first = path.join(root, 'a.info'); const second = path.join(root, 'b.info'); const output = path.join(root, 'combined.lcov');
   fs.writeFileSync(first, a); fs.writeFileSync(second, b);
   execFileSync(process.execPath, [fileURLToPath(new URL('./normalize-coverage.mjs', import.meta.url)), '--merge', output, first, second], { cwd: root });
