@@ -26,12 +26,16 @@ fn captured_dacl(path: &Path) -> Vec<u8> {
 }
 
 fn write_named_stream(path: &Path, name: &str, bytes: &[u8]) {
-    fs::write(crate::wim_restore::stream_path(path, name).unwrap(), bytes).unwrap();
+    fs::write(
+        crate::archive_paths::stream_path(path, name).unwrap(),
+        bytes,
+    )
+    .unwrap();
 }
 
 fn assert_named_stream(path: &Path, name: &str, bytes: &[u8]) {
     assert_eq!(
-        fs::read(crate::wim_restore::stream_path(path, name).unwrap()).unwrap(),
+        fs::read(crate::archive_paths::stream_path(path, name).unwrap()).unwrap(),
         bytes
     );
 }
