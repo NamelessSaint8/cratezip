@@ -85,7 +85,6 @@ pub(crate) use archive_publish::{
 };
 pub(crate) use archive_read::Archive;
 pub(crate) use archive_staging::{StageRequest, StagedExtraction, stage_extraction};
-pub(crate) use archive_write::stage_archive_entries;
 pub(crate) use extraction_control::ExtractionWriter;
 
 use split::{ArchiveSource, parent_dir};

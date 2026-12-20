@@ -1,10 +1,10 @@
 use crate::{
     ArchiveSource, CreateEncryption, Format, InputPaths, Selection, WimCaptureOptions,
     WimImageOptions,
+    archive_write::CreationOptions,
     edit_time::UpdateTime,
     require_new_path, seven,
     split::parent_dir,
-    stage_archive_entries,
     wim_image::{EditDentry, EditMetadata, MAX_WRITE_IMAGES, WimArchive, numbered_member},
     wim_write::{MemberMove, MemberPath, WimWriter, empty_image},
 };
@@ -122,12 +122,10 @@ fn stage_new_update(
     } else {
         InputPaths::Relative(sources).entries(false)?
     };
-    stage_archive_entries(
+    CreationOptions::new(CreateEncryption::None, Default::default()).stage(
         &entries,
         destination,
         format,
-        CreateEncryption::None,
-        Default::default(),
     )
 }
 

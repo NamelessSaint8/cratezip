@@ -26,6 +26,12 @@ pub struct ArchiveWriteOptions {
     pub wim_capture: WimCaptureOptions,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct CreationOptions<'a> {
+    encryption: CreateEncryption<'a>,
+    settings: ArchiveWriteOptions,
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct WimCaptureOptions {
     pub hard_links: bool,
@@ -116,8 +122,7 @@ pub fn create_with_options(
     encryption: CreateEncryption<'_>,
     settings: ArchiveWriteOptions,
 ) -> Result<usize> {
-    let inputs = InputPaths::Basenames(paths);
-    create_archive(inputs, destination, encryption, settings)
+    CreationOptions::new(encryption, settings).create(InputPaths::Basenames(paths), destination)
 }
 
 /// Create an archive preserving relative paths such as `folder/file.txt`.
@@ -127,8 +132,7 @@ pub fn create_with_relative_paths(
     encryption: CreateEncryption<'_>,
     settings: ArchiveWriteOptions,
 ) -> Result<usize> {
-    let inputs = InputPaths::Relative(paths);
-    create_archive(inputs, destination, encryption, settings)
+    CreationOptions::new(encryption, settings).create(InputPaths::Relative(paths), destination)
 }
 
 /// Publish an empty archive after a source selection matches no inputs.
@@ -138,22 +142,9 @@ pub fn create_empty_archive(
     settings: ArchiveWriteOptions,
 ) -> Result<()> {
     require_new_path(destination)?;
-    write_archive_entries(&[], destination, encryption, settings).map(|_| ())
-}
-
-pub(crate) fn create_archive(
-    paths: InputPaths<'_>,
-    destination: &Path,
-    encryption: CreateEncryption<'_>,
-    settings: ArchiveWriteOptions,
-) -> Result<usize> {
-    require_new_path(destination)?;
-    write_archive_entries(
-        &paths.entries(settings.wim_capture.symlinks)?,
-        destination,
-        encryption,
-        settings,
-    )
+    CreationOptions::new(encryption, settings)
+        .write(&[], destination)
+        .map(|_| ())
 }
 
 /// Write one named file from a stream through the normal archive creation path.
@@ -178,87 +169,102 @@ pub fn create_from_reader(
         size,
         modified: None,
     };
-    write_archive_entries(&[entry], destination, encryption, settings)
+    CreationOptions::new(encryption, settings).write(&[entry], destination)
 }
 
-fn write_archive_entries(
-    entries: &[InputEntry],
-    destination: &Path,
-    encryption: CreateEncryption<'_>,
-    settings: ArchiveWriteOptions,
-) -> Result<usize> {
-    let format = Format::from_output_path(destination)
-        .context("Choose a supported output extension: .7z, .zip, .wim, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, or .tar.zst")?;
-    let staged = stage_archive_entries(entries, destination, format, encryption, settings)?;
-    staged.as_file().sync_all()?;
-    staged
-        .persist_noclobber(destination)
-        .with_context(|| format!("Save archive to {}", destination.display()))
-        .map(|_| entries.len())
-}
-
-pub(crate) fn stage_archive_entries(
-    entries: &[InputEntry],
-    destination: &Path,
-    format: Format,
-    encryption: CreateEncryption<'_>,
-    settings: ArchiveWriteOptions,
-) -> Result<tempfile::NamedTempFile> {
-    settings.validate(format, encryption)?;
-
-    let password = match encryption {
-        CreateEncryption::None => None,
-        CreateEncryption::Password {
-            password,
-            hide_names,
-        } => {
-            ensure!(
-                !password.is_empty() && password.len() <= 4096,
-                "Enter a nonempty password of at most 4096 bytes"
-            );
-            ensure!(
-                matches!(format, Format::Zip | Format::SevenZip),
-                "Native password encryption is available only for ZIP and 7z"
-            );
-            ensure!(
-                !hide_names || format == Format::SevenZip,
-                "ZIP cannot encrypt file names; select 7z"
-            );
-            ensure!(
-                hide_names
-                    || entries
-                        .iter()
-                        .any(|item| !item.directory && (format == Format::Zip || item.size != 0)),
-                "There is no file data to encrypt; enable encrypted 7z names or add a nonempty file"
-            );
-            Some((password, hide_names))
+impl<'a> CreationOptions<'a> {
+    pub(crate) fn new(encryption: CreateEncryption<'a>, settings: ArchiveWriteOptions) -> Self {
+        Self {
+            encryption,
+            settings,
         }
-    };
-    let mut staged = tempfile::Builder::new()
-        .prefix(".seven-create-")
-        .tempfile_in(parent_dir(destination))?;
-    match format {
-        Format::SevenZip => seven::create(entries, staged.as_file_mut(), password, settings),
-        Format::Zip => create_zip(
-            entries,
-            staged.as_file_mut(),
-            password.map(|(password, _)| password),
-            settings.level,
-        ),
-        Format::Wim => {
-            wim_write::create(
+    }
+
+    pub(crate) fn create(self, paths: InputPaths<'_>, destination: &Path) -> Result<usize> {
+        require_new_path(destination)?;
+        self.write(
+            &paths.entries(self.settings.wim_capture.symlinks)?,
+            destination,
+        )
+    }
+
+    fn write(self, entries: &[InputEntry], destination: &Path) -> Result<usize> {
+        let format = Format::from_output_path(destination)
+        .context("Choose a supported output extension: .7z, .zip, .wim, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, or .tar.zst")?;
+        let staged = self.stage(entries, destination, format)?;
+        staged.as_file().sync_all()?;
+        staged
+            .persist_noclobber(destination)
+            .with_context(|| format!("Save archive to {}", destination.display()))
+            .map(|_| entries.len())
+    }
+
+    pub(crate) fn stage(
+        self,
+        entries: &[InputEntry],
+        destination: &Path,
+        format: Format,
+    ) -> Result<tempfile::NamedTempFile> {
+        let Self {
+            encryption,
+            settings,
+        } = self;
+        settings.validate(format, encryption)?;
+
+        let password = match encryption {
+            CreateEncryption::None => None,
+            CreateEncryption::Password {
+                password,
+                hide_names,
+            } => {
+                ensure!(
+                    !password.is_empty() && password.len() <= 4096,
+                    "Enter a nonempty password of at most 4096 bytes"
+                );
+                ensure!(
+                    matches!(format, Format::Zip | Format::SevenZip),
+                    "Native password encryption is available only for ZIP and 7z"
+                );
+                ensure!(
+                    !hide_names || format == Format::SevenZip,
+                    "ZIP cannot encrypt file names; select 7z"
+                );
+                ensure!(
+                    hide_names
+                        || entries.iter().any(
+                            |item| !item.directory && (format == Format::Zip || item.size != 0)
+                        ),
+                    "There is no file data to encrypt; enable encrypted 7z names or add a nonempty file"
+                );
+                Some((password, hide_names))
+            }
+        };
+        let mut staged = tempfile::Builder::new()
+            .prefix(".seven-create-")
+            .tempfile_in(parent_dir(destination))?;
+        match format {
+            Format::SevenZip => seven::create(entries, staged.as_file_mut(), password, settings),
+            Format::Zip => create_zip(
                 entries,
                 staged.as_file_mut(),
-                settings.wim.unwrap_or_default(),
-                settings.wim_capture,
-            )?;
-            test(staged.path())
-                .context("Verify the WIM before publication")
-                .map(|_| ())
+                password.map(|(password, _)| password),
+                settings.level,
+            ),
+            Format::Wim => {
+                wim_write::create(
+                    entries,
+                    staged.as_file_mut(),
+                    settings.wim.unwrap_or_default(),
+                    settings.wim_capture,
+                )?;
+                test(staged.path())
+                    .context("Verify the WIM before publication")
+                    .map(|_| ())
+            }
+            other => streams::create(other, entries, staged.as_file_mut(), settings.level),
         }
-        other => streams::create(other, entries, staged.as_file_mut(), settings.level),
+        .map(|()| staged)
     }
-    .map(|()| staged)
 }
 
 fn create_zip(
