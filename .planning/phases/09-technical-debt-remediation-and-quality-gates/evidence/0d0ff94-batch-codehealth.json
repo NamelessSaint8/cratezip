@@ -1,0 +1,63 @@
+{
+  "metadata": {
+    "checked-file-count": 20,
+    "code-health-eligible-file-count": 20,
+    "status": "issues-found",
+    "total-modified-file-count": 29
+  },
+  "quality_gates": "passed",
+  "results": [
+    {
+      "findings": [
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "VolumeWalk.directory is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 406,
+                  "function": "VolumeWalk.directory",
+                  "start-line-before": 382
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.5,
+          "threshold": 2
+        }
+      ],
+      "name": "src/dmg_image.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Conditional",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "child no longer has a complex conditional",
+              "locations": [
+                {
+                  "end-line-before": 81,
+                  "function": "child",
+                  "start-line-before": 78
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.0,
+          "threshold": 2
+        }
+      ],
+      "name": "src/apple_sparse/windows.rs",
+      "verdict": "improved"
+    }
+  ]
+}
