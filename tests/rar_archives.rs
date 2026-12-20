@@ -1,6 +1,6 @@
 use cratezip::{
-    Format, extract_here_with_password, extract_with_password, inspect, inspect_with_password,
-    test, test_with_password,
+    ArchiveReadOptions, Format, Selection, extract_here_with_password, extract_with_password,
+    inspect, inspect_with_password, manifest, test, test_with_password,
 };
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -66,6 +66,21 @@ fn data_and_header_encryption_require_correct_password() {
             2
         );
         verify_texts(&out);
+        let rows = manifest(
+            &archive,
+            ArchiveReadOptions {
+                password: Some(PASS),
+                ..Default::default()
+            },
+            &Selection::default(),
+        )
+        .unwrap();
+        assert_eq!(rows.len(), 2);
+        for row in rows {
+            let bytes = fs::read(out.join(&row.name)).unwrap();
+            assert_eq!(row.size, bytes.len() as u64);
+            assert_eq!(row.sha256, Some(format!("{:x}", Sha256::digest(bytes))));
+        }
     }
 }
 
@@ -89,7 +104,20 @@ fn native_encrypted_volumes_accept_later_part_and_fail_on_gap() {
         format!("{:x}", Sha256::digest(data)),
         "959b9b20d9192b9addee4956287037a3a5e4a74a94a8519d649f3e66449d01c7"
     );
+    let options = ArchiveReadOptions {
+        password: Some(PASS),
+        ..Default::default()
+    };
+    let selection = Selection::default();
+    let rows = manifest(&later, options, &selection).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].size, 5500);
+    assert_eq!(
+        rows[0].sha256.as_deref(),
+        Some("959b9b20d9192b9addee4956287037a3a5e4a74a94a8519d649f3e66449d01c7")
+    );
     fs::remove_file(dir.path().join("numbered.part3.rar")).unwrap();
+    assert!(manifest(&later, options, &selection).is_err());
     let out = dir.path().join("must-not-publish");
     assert!(extract_with_password(&later, &out, Some(PASS)).is_err());
     assert!(!out.exists());

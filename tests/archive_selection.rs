@@ -55,6 +55,27 @@ fn phase3_selected_zip_manifest() {
 }
 
 #[test]
+fn manifest_hashes_empty_files_and_unknown_stream_lengths() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::create_dir(root.join("tree")).unwrap();
+    fs::write(root.join("tree/empty"), b"").unwrap();
+    fs::write(root.join("data"), b"stream content").unwrap();
+    pass(&cli(root, &["create", "tree.zip", "tree"], None), "ZIP");
+    pass(&cli(root, &["create", "data.gz", "data"], None), "GZIP");
+    let zip = cli(root, &["manifest", "tree.zip"], None);
+    pass(&zip, "ZIP manifest");
+    assert!(has_text(&zip, "directory\t0\t-\t"));
+    assert!(has_text(&zip, &format!("file\t0\t{}\t", digest(b""))));
+    let gzip = cli(root, &["manifest", "data.gz"], None);
+    pass(&gzip, "GZIP manifest");
+    assert!(has_text(
+        &gzip,
+        &format!("file\t14\t{}\t", digest(b"stream content"))
+    ));
+}
+
+#[test]
 fn phase3_selection_and_collision_acceptance() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
@@ -194,6 +215,13 @@ fn verify_corrupt_selection(root: &Path) {
         .success()
     );
     assert!(!root.join("reject").exists());
+    let manifest = cli(
+        root,
+        &["manifest", "--member", "selected", "broken.zip"],
+        None,
+    );
+    assert!(!manifest.status.success());
+    assert!(manifest.stdout.is_empty());
     no_staging(root);
 }
 

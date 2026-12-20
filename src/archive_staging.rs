@@ -3,12 +3,12 @@ use crate::wim_native;
 use crate::{
     Archive, ArchiveMemberNotFound, ArchiveReadOptions, Entry, EntryKind, ExtractionControl,
     ExtractionReport, ExtractionRequest, ExtractionWriter, Selection, parent_dir, safe_path,
-    streams, wim_restore,
+    wim_restore,
 };
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, BufWriter, Write};
+use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 
 pub(crate) struct StagedExtraction {
@@ -243,7 +243,7 @@ pub(crate) fn stage_extraction(
     }
     let skip_special = skips_special_entries(&archive);
     let mut stager = EntryStager::new(staging.path(), request, skip_special);
-    let processed = extract_archive_members(&mut archive, password, &mut stager);
+    let processed = archive.write_members(password, |entry| stager.open(entry));
     control.check_cancelled()?;
     processed?;
     if let Archive::Wim(archive) = &mut archive {
@@ -263,38 +263,6 @@ fn skips_special_entries(archive: &Archive) -> bool {
             | Archive::Squash(_)
             | Archive::Dmg(_)
     )
-}
-
-fn extract_archive_members(
-    archive: &mut Archive,
-    password: Option<&[u8]>,
-    stager: &mut EntryStager<'_>,
-) -> Result<usize> {
-    if let Archive::Rar(archive) = archive {
-        return archive.extract(password, |entry| {
-            Ok(match stager.open(entry)? {
-                Some(file) => Box::new(file),
-                None => Box::new(io::sink()),
-            })
-        });
-    }
-    archive.process(password, |entry, member| {
-        if let Some(mut output) = stager.open(entry)? {
-            let bytes =
-                io::copy(member, &mut output).with_context(|| format!("Extract {}", entry.name))?;
-            ensure!(
-                entry.size == streams::STREAM_LENGTH || bytes == entry.size,
-                "Wrong extracted size for {}",
-                entry.name
-            );
-            output
-                .flush()
-                .with_context(|| format!("Finish writing {}", entry.name))?;
-        } else {
-            io::copy(member, &mut io::sink())?;
-        }
-        Ok(())
-    })
 }
 
 fn open_staged_entry(

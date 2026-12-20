@@ -6,7 +6,7 @@ use crate::{
     wim_image, zip_span,
 };
 use anyhow::{Context, Result, bail, ensure};
-use std::io::{Read, Seek, SeekFrom};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use zip::{ZipArchive, ZipReadOptions};
 
@@ -300,6 +300,38 @@ impl Archive {
             });
         }
         Ok(Self::Zip(zip, entries, protected))
+    }
+
+    pub(crate) fn write_members<W: Write + 'static>(
+        &mut self,
+        password: Option<&[u8]>,
+        mut open: impl FnMut(&Entry) -> Result<Option<W>>,
+    ) -> Result<usize> {
+        if let Self::Rar(archive) = self {
+            return archive.extract(password, |entry| {
+                Ok(match open(entry)? {
+                    Some(output) => Box::new(output),
+                    None => Box::new(io::sink()),
+                })
+            });
+        }
+        self.process(password, |entry, member| {
+            if let Some(mut output) = open(entry)? {
+                let bytes = io::copy(member, &mut output)
+                    .with_context(|| format!("Extract {}", entry.name))?;
+                ensure!(
+                    entry.size == streams::STREAM_LENGTH || bytes == entry.size,
+                    "Wrong extracted size for {}",
+                    entry.name
+                );
+                output
+                    .flush()
+                    .with_context(|| format!("Finish writing {}", entry.name))?;
+            } else {
+                io::copy(member, &mut io::sink())?;
+            }
+            Ok(())
+        })
     }
 
     pub(crate) fn process(
