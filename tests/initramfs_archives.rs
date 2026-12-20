@@ -1,42 +1,14 @@
+#[path = "support/cpio.rs"]
+mod cpio;
+use cpio::{Member, Newc};
 use cratezip::{EntryKind, Format, extract_with_report, inspect, test};
 use std::{fs, io::Write};
 
-fn cpio_member(name: &str, bytes: &[u8], mode: u32, crc: bool, output: &mut Vec<u8>) {
-    output.extend_from_slice(if crc { b"070702" } else { b"070701" });
-    let sum = if crc {
-        bytes.iter().map(|&b| u32::from(b)).sum()
-    } else {
-        0
-    };
-    let fields = [
-        1,
-        mode,
-        0,
-        0,
-        1,
-        0,
-        bytes.len() as u32,
-        0,
-        0,
-        0,
-        0,
-        name.len() as u32 + 1,
-        sum,
-    ];
-    for n in fields {
-        write!(output, "{n:08x}").unwrap();
-    }
-    output.extend_from_slice(name.as_bytes());
-    output.push(0);
-    output.resize(output.len().next_multiple_of(4), 0);
-    output.extend_from_slice(bytes);
-    output.resize(output.len().next_multiple_of(4), 0);
-}
-
 fn single(name: &str, bytes: &[u8], crc: bool) -> Vec<u8> {
     let mut result = Vec::new();
-    cpio_member(name, bytes, 0o100644, crc, &mut result);
-    cpio_member("TRAILER!!!", b"", 0, crc, &mut result);
+    let format = Newc { crc, inode: 1 };
+    format.append(&mut result, Member::new(0o100644, name, bytes));
+    format.append(&mut result, Member::new(0, "TRAILER!!!", b""));
     result
 }
 
@@ -94,9 +66,13 @@ fn compressed_cpio_autodetects_and_reports_special_entries_not_extracted() {
     let root = tempfile::tempdir().unwrap();
     let archive = root.path().join("archive.cpio.gz");
     let mut data = Vec::new();
-    cpio_member("ordinary.txt", b"hello", 0o100644, true, &mut data);
-    cpio_member("alias", b"ordinary.txt", 0o120777, true, &mut data);
-    cpio_member("TRAILER!!!", b"", 0, true, &mut data);
+    let format = Newc {
+        crc: true,
+        inode: 1,
+    };
+    format.append(&mut data, Member::new(0o100644, "ordinary.txt", b"hello"));
+    format.append(&mut data, Member::new(0o120777, "alias", b"ordinary.txt"));
+    format.append(&mut data, Member::new(0, "TRAILER!!!", b""));
     fs::write(&archive, gzip(&data)).unwrap();
     let info = inspect(&archive).unwrap();
     assert_eq!(info.format, Format::Initramfs);

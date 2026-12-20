@@ -1,3 +1,6 @@
+#[path = "support/cpio.rs"]
+mod cpio;
+use cpio::{Member, Newc};
 use cratezip::{Format, extract, inspect, test};
 use std::fs;
 
@@ -54,53 +57,18 @@ fn ar_supports_common_bsd_and_gnu_names() {
     assert!(test(&archive).is_err());
 }
 
-fn cpio_member(data: &mut Vec<u8>, crc: bool, mode: u64, name: &str, bytes: &[u8]) -> usize {
-    data.extend(if crc { b"070702" } else { b"070701" });
-    let sum = if crc {
-        bytes.iter().map(|&b| u64::from(b)).sum()
-    } else {
-        0
-    };
-    for field in [
-        0,
-        mode,
-        0,
-        0,
-        1,
-        0,
-        bytes.len() as u64,
-        0,
-        0,
-        0,
-        0,
-        name.len() as u64 + 1,
-        sum,
-    ] {
-        data.extend(format!("{field:08x}").as_bytes());
-    }
-    data.extend(name.as_bytes());
-    data.push(0);
-    data.resize(data.len().next_multiple_of(4), 0);
-    let payload_position = data.len();
-    data.extend(bytes);
-    data.resize(data.len().next_multiple_of(4), 0);
-    payload_position
-}
-
 #[test]
 fn newc_and_crc_cpio_roundtrip_and_detect_damage() {
     let dir = tempfile::tempdir().unwrap();
     for crc in [false, true] {
         let mut data = Vec::new();
-        cpio_member(&mut data, crc, 0o040755, "folder", b"");
-        let payload = cpio_member(
+        let format = Newc { crc, inode: 0 };
+        format.append(&mut data, Member::new(0o040755, "folder", b""));
+        let payload = format.append(
             &mut data,
-            crc,
-            0o100644,
-            "folder/sample.txt",
-            b"three bytes more",
+            Member::new(0o100644, "folder/sample.txt", b"three bytes more"),
         );
-        cpio_member(&mut data, crc, 0, "TRAILER!!!", b"");
+        format.append(&mut data, Member::new(0, "TRAILER!!!", b""));
         let path = dir.path().join(format!("{crc}.cpio"));
         fs::write(&path, &data).unwrap();
         assert_eq!(inspect(&path).unwrap().format, Format::Cpio);
@@ -132,7 +100,13 @@ enum LegacyCpio {
 }
 
 impl LegacyCpio {
-    fn append(self, output: &mut Vec<u8>, mode: u16, links: u16, name: &str, payload: &[u8]) {
+    fn append(self, output: &mut Vec<u8>, member: Member<'_>) {
+        let Member {
+            mode,
+            links,
+            name,
+            bytes: payload,
+        } = member;
         let size = payload.len() as u32;
         let name_size = name.len() as u16 + 1;
         match self {
@@ -197,11 +171,17 @@ fn legacy_cpio_reads_aligned_records_and_rejects_links() {
         fs::create_dir(&root).unwrap();
         let archive = root.join("fixture");
         let mut data = Vec::new();
-        kind.append(&mut data, 0o040755, 2, "dir", b"");
-        kind.append(&mut data, 0o100644, 1, "dir/data", &payload);
-        kind.append(&mut data, 0o100644, 1, "empty", b"");
+        kind.append(
+            &mut data,
+            Member {
+                links: 2,
+                ..Member::new(0o040755, "dir", b"")
+            },
+        );
+        kind.append(&mut data, Member::new(0o100644, "dir/data", &payload));
+        kind.append(&mut data, Member::new(0o100644, "empty", b""));
         let trailer = data.len();
-        kind.append(&mut data, 0, 1, "TRAILER!!!", b"");
+        kind.append(&mut data, Member::new(0, "TRAILER!!!", b""));
         fs::write(&archive, &data).unwrap();
         assert_eq!(inspect(&archive).unwrap().format, Format::Cpio);
         assert_eq!(test(&archive).unwrap(), 3);
@@ -217,8 +197,14 @@ fn legacy_cpio_reads_aligned_records_and_rejects_links() {
 
         for (name, mode, links) in [("link", 0o120777, 1), ("hardlink", 0o100644, 2)] {
             let mut linked = data[..trailer].to_vec();
-            kind.append(&mut linked, mode, links, name, b"dir/data");
-            kind.append(&mut linked, 0, 1, "TRAILER!!!", b"");
+            kind.append(
+                &mut linked,
+                Member {
+                    links,
+                    ..Member::new(mode, name, b"dir/data")
+                },
+            );
+            kind.append(&mut linked, Member::new(0, "TRAILER!!!", b""));
             fs::write(&archive, &linked).unwrap();
             let linked_out = root.join(name);
             assert!(extract(&archive, &linked_out).is_err());

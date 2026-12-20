@@ -581,3 +581,56 @@ fn short_cli_creates_and_verifies_header_encrypted_7z() {
     assert_eq!(denied.status.code(), Some(2));
     assert!(!path.join("denied").exists());
 }
+
+#[test]
+fn wim_metadata_switches_preserve_mode_and_last_value() {
+    let lab = tempfile::tempdir().unwrap();
+    let root = lab.path();
+    fs::write(root.join("input.txt"), b"payload").unwrap();
+    succeed(
+        root,
+        &[
+            "a",
+            "archive.zip",
+            "input.txt",
+            "-snh+",
+            "-snh-",
+            "-snl",
+            "-snl-",
+            "-sns+",
+            "-sns-",
+            "-sni",
+            "-sni-",
+        ],
+    );
+    assert_eq!(
+        succeed(
+            root,
+            &[
+                "x",
+                "archive.zip",
+                "-so",
+                "-sns+",
+                "-sns-",
+                "-snl",
+                "-snl-",
+                "-sni+",
+                "-sni-"
+            ]
+        ),
+        "payload"
+    );
+    for switch in ["-snh", "-sns++", "--wim-unix-data+"] {
+        assert_eq!(
+            cli(root, &["x", "archive.zip", switch]).status.code(),
+            Some(7)
+        );
+    }
+    assert_eq!(
+        cli(root, &["a", "other.zip", "input.txt", "-sns++"])
+            .status
+            .code(),
+        Some(7)
+    );
+    assert!(!root.join("other.zip").exists());
+}
