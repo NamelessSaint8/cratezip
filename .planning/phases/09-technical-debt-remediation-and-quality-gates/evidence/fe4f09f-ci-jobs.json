@@ -1,0 +1,99 @@
+{
+  "conclusion": "failure",
+  "databaseId": 50612410565,
+  "headSha": "fe4f09fe7afc07e6ff5259d30e8c4bdd0c6051cf",
+  "jobs": [
+    {
+      "name": "Code quality non-regression",
+      "databaseId": 156171527869,
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50612410565/job/156171527869",
+      "startedAt": "2026-12-20T10:17:55Z",
+      "completedAt": "2026-12-20T10:25:47Z"
+    },
+    {
+      "name": "Native production coverage (windows-2025)",
+      "databaseId": 156171528069,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50612410565/job/156171528069",
+      "startedAt": "2026-12-20T10:17:55Z",
+      "completedAt": "2026-12-20T10:25:39Z"
+    },
+    {
+      "name": "Native production coverage (ubuntu-24.04)",
+      "databaseId": 156171528078,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50612410565/job/156171528078",
+      "startedAt": "2026-12-20T10:17:55Z",
+      "completedAt": "2026-12-20T10:23:58Z"
+    },
+    {
+      "name": "test (windows-11-vs2026-arm)",
+      "databaseId": 156171528112,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50612410565/job/156171528112",
+      "startedAt": "2026-12-20T10:17:55Z",
+      "completedAt": "2026-12-20T10:29:46Z"
+    },
+    {
+      "name": "iPad simulator production coverage",
+      "databaseId": 156171528118,
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50612410565/job/156171528118",
+      "startedAt": "2026-12-20T10:17:56Z",
+      "completedAt": "2026-12-20T10:30:28Z"
+    },
+    {
+      "name": "test (windows-2025)",
+      "databaseId": 156171528131,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50612410565/job/156171528131",
+      "startedAt": "2026-12-20T10:17:55Z",
+      "completedAt": "2026-12-20T10:26:48Z"
+    },
+    {
+      "name": "test (macos-15)",
+      "databaseId": 156171528132,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50612410565/job/156171528132",
+      "startedAt": "2026-12-20T10:17:56Z",
+      "completedAt": "2026-12-20T10:23:53Z"
+    },
+    {
+      "name": "Native production coverage (macos-15)",
+      "databaseId": 156171528161,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50612410565/job/156171528161",
+      "startedAt": "2026-12-20T10:17:56Z",
+      "completedAt": "2026-12-20T10:24:36Z"
+    },
+    {
+      "name": "test (ubuntu-24.04)",
+      "databaseId": 156171528165,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50612410565/job/156171528165",
+      "startedAt": "2026-12-20T10:17:55Z",
+      "completedAt": "2026-12-20T10:25:05Z"
+    },
+    {
+      "name": "CodeScene coverage integration",
+      "databaseId": 156175384637,
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50612410565/job/156175384637",
+      "startedAt": "2026-12-20T10:30:31Z",
+      "completedAt": "2026-12-20T10:30:39Z"
+    }
+  ],
+  "status": "completed",
+  "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50612410565"
+}

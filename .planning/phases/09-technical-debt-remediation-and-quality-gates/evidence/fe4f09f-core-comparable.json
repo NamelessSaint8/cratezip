@@ -1,0 +1,34 @@
+{
+  "before": {
+    "all": {
+      "functions": 936,
+      "decisions": 3125,
+      "max": 178,
+      "mean": 4.338675213675214
+    },
+    "core": {
+      "functions": 333,
+      "decisions": 1333,
+      "max": 178,
+      "mean": 5.003003003003003
+    }
+  },
+  "after": {
+    "all": {
+      "functions": 1340,
+      "decisions": 3082,
+      "max": 15,
+      "mean": 3.3
+    },
+    "core": {
+      "functions": 568,
+      "decisions": 1305,
+      "max": 15,
+      "mean": 3.2975352112676055
+    }
+  },
+  "beforeRevision": "4feab12",
+  "afterRevision": "fe4f09f",
+  "profile": "Same pinned production AST masking and RCA function/decision extraction; supplemental CLI, archive core and edit cluster, full repository scope preserved for the actual gate",
+  "clusterPattern": "^src\\/(?:archive_[^/]+\\.rs|cli_compat(?:\\.rs|\\/.*\\.rs)|cli_hash\\.rs|cli_listfile\\.rs|edit(?:\\.rs|_[^/]+\\.rs)|extract_overwrite\\.rs|extraction_control\\.rs|numbered_write\\.rs|lib\\.rs|main\\.rs|manifest\\.rs|selection\\.rs)$"
+}
