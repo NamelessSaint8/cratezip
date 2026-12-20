@@ -11,7 +11,8 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/classes" "$stage/dex" "$(dirname "$output")"
 javac --release 8 -cp "$platform" -d "$stage/classes" \
-  "$root/mobile/android/MobileStreams.java" "$root/mobile/android/test/StreamProbe.java" "$root/mobile/android/test/PipeProvider.java"
+  "$root/mobile/android/MobileStreams.java" "$root/mobile/android/ArchiveJob.java" "$root/mobile/android/DocumentStore.java" \
+  "$root/mobile/android/test/StreamProbe.java" "$root/mobile/android/test/PipeProvider.java"
 "$tools/d8" --min-api 26 --lib "$platform" --output "$stage/dex" "$stage"/classes/dev/seven/prototype/*.class
 "$tools/aapt2" link --manifest "$root/mobile/android/test/AndroidManifest.xml" -I "$platform" -o "$stage/raw.apk"
 (cd "$stage/dex" && zip -0q ../raw.apk classes.dex)

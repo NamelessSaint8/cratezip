@@ -2,7 +2,8 @@
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <application android:label="CrateZip stream probe" android:extractNativeLibs="true">
         <provider android:name="dev.seven.prototype.PipeProvider"
-            android:authorities="dev.seven.streamprobe" android:exported="false" />
+            android:authorities="dev.seven.streamprobe" android:exported="true"
+            android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS" />
     </application>
     <instrumentation android:name="dev.seven.prototype.StreamProbe"
         android:targetPackage="dev.seven.streamprobe" />

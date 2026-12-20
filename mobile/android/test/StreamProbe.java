@@ -12,6 +12,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class StreamProbe extends Instrumentation {
@@ -27,8 +28,10 @@ public final class StreamProbe extends Instrumentation {
         try {
             checkProviderStream();
             checkArchiveEngine();
+            checkWorkflowFailures();
             results.putString("stream", "Android provider pipe has unknown length; bounded copy and cancellation passed.");
             results.putString("archive", "Native Android ZIP create, multipart browse and extraction, payload and missing-part cleanup passed.");
+            results.putString("workflow", "Input validation, cancellation and provider staging failures passed.");
             finish(Activity.RESULT_OK, results);
         } catch (Exception failure) {
             results.putString("stream", failure.toString());
@@ -36,7 +39,7 @@ public final class StreamProbe extends Instrumentation {
         }
     }
 
-    private void checkProviderStream() throws IOException {
+    private void checkProviderStream() throws Exception {
         require(MobileStreams.volumeStem(null) == null, "Missing input name should not crash volume selection.");
         android.content.ContentResolver provider = getTargetContext().getContentResolver();
         try (ParcelFileDescriptor descriptor = provider.openFileDescriptor(PipeProvider.URI, "r")) {
@@ -94,6 +97,46 @@ public final class StreamProbe extends Instrumentation {
         }
     }
 
+    private void checkWorkflowFailures() throws Exception {
+        DocumentStore documents = new DocumentStore(getTargetContext().getContentResolver());
+        File cache = getTargetContext().getCacheDir();
+        String executable = getTargetContext().getApplicationInfo().nativeLibraryDir + "/libcratezip_cli.so";
+        DocumentStore.InputDocument first = new DocumentStore.InputDocument(PipeProvider.URI, "fixture.zip.001");
+        DocumentStore.InputDocument second = new DocumentStore.InputDocument(PipeProvider.URI, "fixture.zip.002");
+        DocumentStore.InputDocument unrelated = new DocumentStore.InputDocument(PipeProvider.URI, "other.zip");
+        DocumentStore.validateInputs(Arrays.asList(first, second), ArchiveJob.Operation.BROWSE);
+        expectMessage(() -> DocumentStore.validateInputs(Collections.emptyList(), ArchiveJob.Operation.BROWSE), "Too many files");
+        expectMessage(() -> DocumentStore.validateInputs(Arrays.asList(first, first), ArchiveJob.Operation.COMPRESS), "duplicate input filename");
+        expectMessage(() -> DocumentStore.validateInputs(Arrays.asList(first, unrelated), ArchiveJob.Operation.BROWSE), "numbered parts");
+        require(MobileStreams.volumeStem("fixture.zip.000") == null, "Zero part is not valid.");
+        ArchiveJob cancelled = new ArchiveJob(cache, executable, documents);
+        require(cancelled.cancel(), "Pre-publication cancellation was rejected.");
+        expectMessage(() -> cancelled.process(Collections.singletonList(first), ArchiveJob.Operation.BROWSE, null), "Cancelled");
+        ArchiveJob published = new ArchiveJob(cache, executable, documents);
+        published.beginPublication();
+        require(!published.cancel(), "Cancellation won after publication began.");
+        expectMessage(() -> new ArchiveJob(cache, executable, documents).process(Collections.singletonList(unrelated), ArchiveJob.Operation.BROWSE, null), "Error");
+        checkProviderSaveFailures(cache, executable, documents);
+    }
+
+    private void checkProviderSaveFailures(File cache, String executable, DocumentStore documents) throws Exception {
+        File result = File.createTempFile("save-failure-", ".zip", cache);
+        try {
+            expectMessage(() -> documents.export(new ArchiveJob(cache, executable, documents), PipeProvider.ROOT, result), "does not support staged saves");
+            require(!PipeProvider.staged, "Rejected staging item was not deleted.");
+            PipeProvider.scenario = PipeProvider.Scenario.EMPTY_METADATA;
+            expectMessage(() -> documents.export(new ArchiveJob(cache, executable, documents), PipeProvider.ROOT, result), "Cannot inspect staged document");
+            require(!PipeProvider.staged, "Missing provider row left a staging item.");
+            PipeProvider.scenario = PipeProvider.Scenario.REJECT_CLEANUP;
+            expectMessage(() -> documents.export(new ArchiveJob(cache, executable, documents), PipeProvider.ROOT, result), "Remove the CrateZip staging item");
+            require(PipeProvider.staged, "Provider rejection was not exercised.");
+        } finally {
+            PipeProvider.scenario = PipeProvider.Scenario.UNSUPPORTED_SAVE;
+            PipeProvider.staged = false;
+            Files.deleteIfExists(result.toPath());
+        }
+    }
+
     private String run(int expected, String... arguments) throws Exception {
         String[] command = new String[arguments.length + 1];
         command[0] = getTargetContext().getApplicationInfo().nativeLibraryDir + "/libcratezip_cli.so";
@@ -122,7 +165,7 @@ public final class StreamProbe extends Instrumentation {
         if (!passed) throw new IOException(message);
     }
 
-    private static void expectMessage(Check test, String message) throws IOException {
+    private static void expectMessage(Check test, String message) throws Exception {
         try {
             test.run();
         } catch (IOException failure) {
@@ -132,6 +175,6 @@ public final class StreamProbe extends Instrumentation {
         throw new IOException("Expected a failure mentioning " + message);
     }
 
-    private interface Check { void run() throws IOException; }
+    private interface Check { void run() throws Exception; }
 
 }
