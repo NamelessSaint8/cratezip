@@ -62,9 +62,11 @@ if [[ "$fixture_volume" != emulated ]]; then
     android shell "run-as $package sh -c 'cat > \"$(dirname "$capture")/probe.log\"'" < "$lab/probe.log"
   fi
 fi
-if ! android pull "$capture" "$lab/coverage.exec"; then
-  android exec-out run-as "$package" cat "$capture" > "$lab/coverage.exec"
-fi
+# Instrumentation returns the same bytes written to the fixture volume, avoiding
+# scoped-storage permissions on Android/data during host-side retrieval.
+encoded="$(sed -n 's/^INSTRUMENTATION_RESULT: coverageData=//p' "$lab/probe.log" | tr -d '\r')"
+[[ -n "$encoded" && "$encoded" != *$'\n'* ]]
+printf '%s' "$encoded" | python3 -c 'import base64, sys; sys.stdout.buffer.write(base64.b64decode(sys.stdin.buffer.read(), validate=True))' > "$lab/coverage.exec"
 test -s "$lab/coverage.exec"
 shasum -a 256 -c "$lab/source.sha256"
 java -jar "$lab/cli.jar" report "$lab/coverage.exec" --classfiles "$lab/classes" --xml "$lab/report.xml"

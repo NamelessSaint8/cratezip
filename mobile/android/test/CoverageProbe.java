@@ -11,6 +11,7 @@ import android.os.SystemClock;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
 import android.text.TextUtils;
+import android.util.Base64;
 import dev.seven.prototype.CoverageActivity.Picker;
 import dev.seven.prototype.ArchiveJob.Operation;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -54,8 +55,10 @@ public class CoverageProbe extends StreamProbe {
             PipeProvider.fixtures = null;
         }
         File coverage = new File(root, "coverage.exec");
-        Files.write(coverage.toPath(), RT.getAgent().getExecutionData(false));
+        byte[] executionData = RT.getAgent().getExecutionData(false);
+        Files.write(coverage.toPath(), executionData);
         results.putString("coverageFile", coverage.getAbsolutePath());
+        results.putString("coverageData", Base64.encodeToString(executionData, Base64.NO_WRAP));
         results.putString("activity", "Real archive browse, compression, extraction, multipart folder, picker and active-copy cancellation verified.");
     }
 
