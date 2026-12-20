@@ -19,6 +19,9 @@ use post_quantum::PostQuantum;
 
 mod browse;
 mod create;
+mod dialogs;
+#[cfg(test)]
+mod ui_tests;
 use browse::{Browse, BrowseState};
 use create::{Create, CreateState};
 
@@ -43,11 +46,23 @@ impl ShellAction {
 
 type ShellInbox = Rc<RefCell<Option<mpsc::UnboundedReceiver<ShellAction>>>>;
 
-pub fn launch(initial_action: Option<ShellAction>) {
+fn workspace_dom(
+    initial_action: Option<ShellAction>,
+) -> (mpsc::UnboundedSender<ShellAction>, VirtualDom) {
     let (sender, receiver) = mpsc::unbounded();
     if let Some(action) = initial_action {
         let _ = sender.unbounded_send(action);
     }
+    let mut dom = VirtualDom::new(app);
+    let inbox: ShellInbox = Rc::new(RefCell::new(Some(receiver)));
+    dom.insert_any_root_context(Box::new(inbox));
+    (sender, dom)
+}
+
+pub fn launch(initial_action: Option<ShellAction>) {
+    let (sender, dom) = workspace_dom(initial_action);
+    #[cfg(not(target_os = "macos"))]
+    let _shell_sender = sender;
     let window = WindowBuilder::new()
         .with_title("CrateZip")
         .with_inner_size(LogicalSize::new(1050, 680))
@@ -80,9 +95,6 @@ pub fn launch(initial_action: Option<ShellAction>) {
             std::process::exit(1);
         }
     };
-    let mut dom = VirtualDom::new(app);
-    let inbox: ShellInbox = Rc::new(RefCell::new(Some(receiver)));
-    dom.insert_any_root_context(Box::new(inbox));
     launch_virtual_dom(dom, config);
 }
 
@@ -389,10 +401,7 @@ mod tests {
 
     #[test]
     fn shell_compression_queue_updates_create_sources() {
-        let (sender, receiver) = mpsc::unbounded();
-        let inbox: ShellInbox = Rc::new(RefCell::new(Some(receiver)));
-        let mut dom = VirtualDom::new(app);
-        dom.insert_any_root_context(Box::new(inbox));
+        let (sender, mut dom) = workspace_dom(None);
         dom.rebuild_in_place();
         dom.render_immediate_to_vec();
 

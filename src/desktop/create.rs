@@ -1,9 +1,9 @@
 use super::browse::{BrowseState, Opened, take_archive_password};
+use super::dialogs::{DialogKind, DialogRequest};
 use super::{Notice, View, Workspace, background, dropped_paths, file_name};
 use crate::Format;
 use anyhow::{Context, Result};
 use dioxus::prelude::*;
-use rfd::AsyncFileDialog;
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -55,26 +55,16 @@ impl CreateState {
     }
 
     async fn pick_sources(mut self, mut workspace: Workspace, folders: bool) {
-        let paths = if folders {
-            workspace.busy.set(Some("Choosing a folder…"));
-            AsyncFileDialog::new()
-                .set_title("Add folder")
-                .pick_folder()
-                .await
-                .into_iter()
-                .map(|folder| folder.path().to_owned())
-                .collect::<Vec<_>>()
+        let (message, title, kind) = if folders {
+            ("Choosing a folder…", "Add folder", DialogKind::Folder)
         } else {
-            workspace.busy.set(Some("Choosing files…"));
-            AsyncFileDialog::new()
-                .set_title("Add files")
-                .pick_files()
-                .await
-                .unwrap_or_default()
-                .into_iter()
-                .map(|file| file.path().to_owned())
-                .collect()
+            ("Choosing files…", "Add files", DialogKind::Files)
         };
+        workspace.busy.set(Some(message));
+        let paths = DialogRequest::new(kind, title)
+            .choose()
+            .await
+            .unwrap_or_default();
         self.add_sources(paths);
         workspace.busy.set(None);
     }
@@ -206,14 +196,12 @@ fn volume_bytes(raw_size: &str) -> Result<Option<u64>> {
 
 async fn save_archive_path(selected: Format, items: &[PathBuf]) -> Option<PathBuf> {
     let extension = selected.extension();
-    let mut dialog = AsyncFileDialog::new()
-        .set_title("Save new archive")
-        .set_file_name(format!("Archive.{extension}"));
-    if let Some(parent) = items.first().and_then(|path| path.parent()) {
-        dialog = dialog.set_directory(parent);
-    }
-    let file = dialog.save_file().await?;
-    let path = file.path().to_owned();
+    let directory = items.first().and_then(|path| path.parent());
+    let path = DialogRequest::new(DialogKind::Save, "Save new archive")
+        .name(Some(format!("Archive.{extension}")))
+        .directory(directory)
+        .choose_one()
+        .await?;
     Some(if Format::from_output_path(&path) != Some(selected) {
         path.with_added_extension(extension)
     } else {

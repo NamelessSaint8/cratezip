@@ -1,7 +1,7 @@
+use super::dialogs::{DialogKind, DialogRequest};
 use super::{Notice, background, file_name};
 use crate::{ExtractionControl, pq};
 use dioxus::prelude::*;
-use rfd::AsyncFileDialog;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -351,12 +351,9 @@ fn FilePicker(
                             return;
                         }
                         busy.set(Some("Choosing a file…"));
-                        let mut dialog = AsyncFileDialog::new().set_title(label);
-                        if let Some(parent) = path.read().as_deref().and_then(Path::parent) {
-                            dialog = dialog.set_directory(parent);
-                        }
-                        if let Some(file) = dialog.pick_file().await {
-                            path.set(Some(file.path().into()));
+                        let directory = path.read().as_deref().and_then(Path::parent).map(Path::to_owned);
+                        if let Some(file) = DialogRequest::new(DialogKind::File, label).directory(directory.as_deref()).choose_one().await {
+                            path.set(Some(file));
                         }
                         busy.set(None);
                     },
@@ -367,12 +364,12 @@ fn FilePicker(
     }
 }
 
-async fn save_path(title: &str, name: &str, directory: Option<&Path>) -> Option<PathBuf> {
-    let mut dialog = AsyncFileDialog::new().set_title(title).set_file_name(name);
-    if let Some(directory) = directory {
-        dialog = dialog.set_directory(directory);
-    }
-    dialog.save_file().await.map(|file| file.path().into())
+async fn save_path(title: &'static str, name: &str, directory: Option<&Path>) -> Option<PathBuf> {
+    DialogRequest::new(DialogKind::Save, title)
+        .name(Some(name.to_owned()))
+        .directory(directory)
+        .choose_one()
+        .await
 }
 
 fn restored_name(envelope: &Path) -> String {
@@ -389,6 +386,50 @@ fn restored_name(envelope: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn cancelling_transfer_fixture(control: ExtractionControl) -> Element {
+        let mut state = PqState::new();
+        let busy = use_signal(|| Some("Sealing archive…"));
+        let notice = use_signal(|| None::<Notice>);
+        use_hook(move || state.transfer.set(Some(control)));
+        rsx! {
+            TransferButtons { state, busy, notice }
+            p { "{busy().unwrap_or_default()}" }
+        }
+    }
+
+    #[test]
+    fn transfer_cancel_button_reports_running_and_publishing() {
+        use super::super::ui_tests::{dispatch, vnode_text};
+        use dioxus::core::NoOpMutations;
+        use dioxus::html::{
+            SerializedHtmlEventConverter, SerializedMouseData, set_event_converter,
+        };
+        set_event_converter(Box::new(SerializedHtmlEventConverter));
+        for publishing in [false, true] {
+            let control = ExtractionControl::default();
+            if publishing {
+                control.begin_publication().unwrap();
+            }
+            let mut dom = VirtualDom::new_with_props(cancelling_transfer_fixture, control.clone());
+            dom.rebuild(&mut NoOpMutations);
+            dispatch(
+                &mut dom,
+                "click",
+                "Cancel transfer",
+                Box::<SerializedMouseData>::default(),
+            );
+            let expected = if publishing {
+                "Finishing transfer…"
+            } else {
+                "Cancelling transfer…"
+            };
+            let text = vnode_text(&dom, dom.base_scope().root_node());
+            assert!(text.contains(expected));
+            assert!(!text.contains("Cancel transfer"));
+            assert_eq!(control.check_cancelled().is_ok(), publishing);
+        }
+    }
 
     #[test]
     fn transfer_requests_preserve_output_names() {

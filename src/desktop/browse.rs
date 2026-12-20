@@ -1,3 +1,4 @@
+use super::dialogs::{DialogKind, DialogRequest};
 use super::{Notice, ShellAction, Workspace, background, byte_size, dropped_paths, file_name};
 use crate::{ArchiveInfo, EntryKind};
 use anyhow::Result;
@@ -5,7 +6,6 @@ use dioxus::core::Task;
 use dioxus::prelude::*;
 use futures_channel::mpsc;
 use futures_util::StreamExt;
-use rfd::AsyncFileDialog;
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
@@ -278,17 +278,12 @@ pub(super) fn drop_archive(
 
 pub(super) async fn pick_archive(mut workspace: Workspace) {
     workspace.busy.set(Some("Choosing an archive…"));
-    if let Some(files) = AsyncFileDialog::new()
-        .set_title("Open an archive or select parts of one archive")
-        .pick_files()
-        .await
-    {
-        match crate::split::one_archive_selection(
-            files
-                .into_iter()
-                .map(|file| file.path().to_owned())
-                .collect(),
-        ) {
+    let request = DialogRequest::new(
+        DialogKind::Files,
+        "Open an archive or select parts of one archive",
+    );
+    if let Some(files) = request.choose().await {
+        match crate::split::one_archive_selection(files) {
             Ok(path) => workspace.enqueue(ShellAction::Open(path)),
             Err(error) => workspace.error(error),
         }
@@ -298,12 +293,9 @@ pub(super) async fn pick_archive(mut workspace: Workspace) {
 
 pub(super) async fn pick_sparse_bundle(mut workspace: Workspace) {
     workspace.busy.set(Some("Choosing a sparse bundle…"));
-    if let Some(folder) = AsyncFileDialog::new()
-        .set_title("Choose an Apple .sparsebundle folder")
-        .pick_folder()
-        .await
-    {
-        workspace.enqueue(ShellAction::Open(folder.path().to_owned()));
+    let request = DialogRequest::new(DialogKind::Folder, "Choose an Apple .sparsebundle folder");
+    if let Some(folder) = request.choose_one().await {
+        workspace.enqueue(ShellAction::Open(folder));
     }
     workspace.busy.set(None);
 }
@@ -620,17 +612,14 @@ mod tests {
 }
 
 async fn pick_extraction_destination(path: &Path) -> Option<PathBuf> {
-    let mut dialog = AsyncFileDialog::new().set_title("Extract to a new folder");
-    if let Ok(default) = crate::suggested_destination(path) {
-        dialog = dialog.set_file_name(file_name(&default));
-    }
-    if let Some(parent) = path.parent() {
-        dialog = dialog.set_directory(parent);
-    }
-    dialog
-        .save_file()
+    let name = crate::suggested_destination(path)
+        .ok()
+        .map(|default| file_name(&default));
+    DialogRequest::new(DialogKind::Save, "Extract to a new folder")
+        .name(name)
+        .directory(path.parent())
+        .choose_one()
         .await
-        .map(|folder| folder.path().to_owned())
 }
 
 async fn open_archive(path: PathBuf) -> Result<Opened> {
