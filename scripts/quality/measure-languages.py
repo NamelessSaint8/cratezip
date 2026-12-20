@@ -93,6 +93,21 @@ def target_failures(profiles, objectives):
         yield from (f"{language}: {reason} target unmet" for passed, reason in checks if not passed)
 
 
+def regression_failures(profiles, references):
+    if profiles.keys() != references.keys():
+        raise ValueError("Production language reference scope differs from measurement")
+    for language, profile in profiles.items():
+        reference = references[language]
+        checks = (
+            (profile["analyzer"] == reference["analyzer"], "analyzer changed"),
+            (profile["decisionPoints"] * reference["functions"] <= reference["decisionPoints"] * profile["functions"], "exact mean complexity increased"),
+            (reference["meanMI"] is None or profile["meanMI"] >= reference["meanMI"], "maintainability regressed"),
+            *((profile[key] <= reference[key], f"{key} increased")
+              for key in ("decisionPoints", "maxCC", "above15", "ploc", "lloc") if key in reference),
+        )
+        yield from (f"{language}: {reason}" for passed, reason in checks if not passed)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--targets", action="store_true")
@@ -104,7 +119,8 @@ if __name__ == "__main__":
     for language, profile in profiles.items():
         print(language, {key: profile[key] for key in ("meanCC", "maxCC", "decisionPoints", "meanMI")})
     if args.targets:
-        objectives = json.loads((ROOT / "scripts/quality/policy.json").read_text())["objectives"]
-        failures = list(target_failures(profiles, objectives))
+        policy = json.loads((ROOT / "scripts/quality/policy.json").read_text())
+        failures = [*target_failures(profiles, policy["objectives"]),
+                    *regression_failures(profiles, policy["languageRatchet"]["profiles"])]
         if failures:
             parser.exit(1, "\n".join(failures) + "\n")

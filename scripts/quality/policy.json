@@ -30,15 +30,15 @@
       "ploc": 15007,
       "lloc": 4666,
       "functions": 940,
-      "decisionPoints": 3082,
+      "decisionPoints": 3044,
       "meanCC": 4.32,
       "maxCC": 15,
       "above15": 0,
       "meanMI": 13.7,
       "meanReference": {
-        "functions": 1340,
-        "decisionPoints": 3082,
-        "sourceRevision": "ddb50fa20910b350b986d9c38d63a078248e87b7"
+        "functions": 1355,
+        "decisionPoints": 3044,
+        "sourceRevision": "2a084c28b9cc2687990ca33401c45a98c8c50b19"
       }
     },
     "duplicateLines": 0,
@@ -313,7 +313,61 @@
     "above15": 0,
     "meanMI": 13.7,
     "duplicateLines": 0,
-    "absoluteDecisionsRevision": "ddb50fa20910b350b986d9c38d63a078248e87b7",
-    "decisionPoints": 3082
+    "absoluteDecisionsRevision": "2a084c28b9cc2687990ca33401c45a98c8c50b19",
+    "decisionPoints": 3044
+  },
+  "languageRatchet": {
+    "measurementParentRevision": "2a084c28b9cc2687990ca33401c45a98c8c50b19",
+    "measurementScriptSha256": "23fde0f9bdc11f783c85776624a61baec6df861c93bb60a713680a442cff871e",
+    "profiles": {
+      "Java": {
+        "analyzer": "rust-code-analysis-cli 0.0.25",
+        "functions": 50,
+        "decisionPoints": 101.0,
+        "maxCC": 8.0,
+        "above15": 0,
+        "meanMI": 21.34,
+        "ploc": 612.0,
+        "lloc": 348.0
+      },
+      "Python": {
+        "analyzer": "rust-code-analysis-cli 0.0.25",
+        "functions": 67,
+        "decisionPoints": 151.0,
+        "maxCC": 8.0,
+        "above15": 0,
+        "meanMI": 27.14,
+        "ploc": 793.0,
+        "lloc": 602.0
+      },
+      "JavaScript": {
+        "analyzer": "rust-code-analysis-cli 0.0.25",
+        "functions": 90,
+        "decisionPoints": 75.0,
+        "maxCC": 8.0,
+        "above15": 0,
+        "meanMI": 23.06,
+        "ploc": 399.0,
+        "lloc": 285.0
+      },
+      "FAR Rust": {
+        "analyzer": "rust-code-analysis-cli 0.0.25 (production AST mask)",
+        "functions": 59,
+        "decisionPoints": 55,
+        "maxCC": 9,
+        "above15": 0,
+        "meanMI": 23.79,
+        "ploc": 551,
+        "lloc": 111
+      },
+      "Swift": {
+        "analyzer": "lizard 1.26.2",
+        "functions": 30,
+        "decisionPoints": 78,
+        "maxCC": 12,
+        "above15": 0,
+        "meanMI": null
+      }
+    }
   }
 }

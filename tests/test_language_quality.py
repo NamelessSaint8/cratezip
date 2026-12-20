@@ -1,0 +1,40 @@
+"""Verify language ratchets reject real regressions independently of absolute targets."""
+import runpy
+import unittest
+from pathlib import Path
+
+CHECKS = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/quality/measure-languages.py"))
+REGRESSIONS = CHECKS["regression_failures"]
+REFERENCE = {"analyzer": "pinned", "functions": 20, "decisionPoints": 19, "maxCC": 9,
+             "above15": 0, "meanMI": 22.0, "ploc": 100, "lloc": 60}
+
+
+class LanguageQualityTests(unittest.TestCase):
+    def test_independent_ratchets(self):
+        self.assertEqual(list(REGRESSIONS({"Rust": REFERENCE}, {"Rust": REFERENCE})), [])
+        regressions = {"analyzer": "other", "functions": 19, "decisionPoints": 20,
+                       "maxCC": 10, "above15": 1, "meanMI": 21.0, "ploc": 101, "lloc": 61}
+        self.assertCountEqual(list(REGRESSIONS({"Rust": regressions}, {"Rust": REFERENCE})), [
+            "Rust: analyzer changed", "Rust: exact mean complexity increased", "Rust: maintainability regressed",
+            "Rust: decisionPoints increased", "Rust: maxCC increased", "Rust: above15 increased",
+            "Rust: ploc increased", "Rust: lloc increased",
+        ])
+
+    def test_ratio_and_decisions_are_independent(self):
+        increased_ratio = {**REFERENCE, "functions": 19}
+        self.assertEqual(list(REGRESSIONS({"Java": increased_ratio}, {"Java": REFERENCE})),
+                         ["Java: exact mean complexity increased"])
+        increased_decisions = {**REFERENCE, "functions": 22, "decisionPoints": 20}
+        self.assertEqual(list(REGRESSIONS({"Java": increased_decisions}, {"Java": REFERENCE})),
+                         ["Java: decisionPoints increased"])
+
+    def test_unsupported_metrics_and_missing_scope(self):
+        swift = {key: value for key, value in REFERENCE.items() if key not in ("ploc", "lloc")}
+        swift["meanMI"] = None
+        self.assertEqual(list(REGRESSIONS({"Swift": swift}, {"Swift": swift})), [])
+        with self.assertRaisesRegex(ValueError, "reference scope"):
+            list(REGRESSIONS({}, {"Swift": swift}))
+
+
+if __name__ == "__main__":
+    unittest.main()
