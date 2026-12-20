@@ -26,7 +26,7 @@ final class ArchiveJob {
     }
 
     volatile boolean cancelled;
-    volatile boolean publishing;
+    private boolean publishing;
     private volatile InputStream input;
     private volatile Process process;
 
@@ -76,12 +76,14 @@ final class ArchiveJob {
                 staged.add(file.getAbsolutePath());
             }
             if (op == Operation.BROWSE) return run(Arrays.asList("list", staged.get(0)));
-            File output = new File(work, op == Operation.COMPRESS ? "Archive.zip" : "Extracted");
+            File output;
             if (op == Operation.COMPRESS) {
+                output = new File(work, "Archive.zip");
                 staged.add(0, output.getAbsolutePath());
                 staged.add(0, "create");
                 run(staged);
             } else {
+                output = new File(work, "Extracted");
                 run(Arrays.asList("mobile-extract", staged.get(0), output.getAbsolutePath()));
             }
             return "Saved " + documents.export(this, destination, output) + ".";
@@ -113,11 +115,11 @@ final class ArchiveJob {
             }
             return output.toString();
         } finally {
-            if (worker.isAlive()) {
-                worker.destroyForcibly();
-                worker.waitFor();
+            try {
+                worker.destroyForcibly().waitFor();
+            } finally {
+                process = null;
             }
-            process = null;
         }
     }
 

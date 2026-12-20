@@ -27,17 +27,23 @@ final class DocumentStore {
 
     DocumentStore(ContentResolver resolver) { this.resolver = resolver; }
 
-    InputStream open(Uri uri) throws IOException { return requireOpen(resolver.openInputStream(uri)); }
+    InputStream open(Uri uri) throws IOException {
+        return requireResult(resolver.openInputStream(uri), "Cannot open document.");
+    }
 
-    private static <T> T requireOpen(T stream) throws IOException {
-        if (stream == null) throw new IOException("Cannot open document.");
-        return stream;
+    private static <T> T requireResult(T result, String message) throws IOException {
+        if (result == null) throw new IOException(message);
+        return result;
     }
 
     static void validateInputs(List<InputDocument> inputs, ArchiveJob.Operation op) throws IOException {
-        if (inputs.isEmpty() || inputs.size() > MAX_DOCUMENTS) throw new IOException("Too many files.");
+        requireInputCount(inputs.size(), "Too many files.");
         validateFilenames(inputs);
         if (op != ArchiveJob.Operation.COMPRESS && inputs.size() > 1) validateVolumeGroup(inputs);
+    }
+
+    static void requireInputCount(int count, String message) throws IOException {
+        if (count < 1 || count > MAX_DOCUMENTS) throw new IOException(message);
     }
 
     private static void validateFilenames(List<InputDocument> inputs) throws IOException {
@@ -64,16 +70,17 @@ final class DocumentStore {
 
     String export(ArchiveJob job, Uri directory, File output) throws Exception {
         job.check();
-        Uri staged = createDocument(directory, output.isDirectory()
-            ? Document.MIME_TYPE_DIR : "application/zip",
-            "CrateZip staging " + UUID.randomUUID() + (output.isDirectory() ? "" : ".zip"));
+        String stagingName = "CrateZip staging " + UUID.randomUUID();
+        Uri staged = output.isDirectory()
+            ? createDocument(directory, Document.MIME_TYPE_DIR, stagingName)
+            : createDocument(directory, "application/zip", stagingName + ".zip");
         try {
             requireStagedSave(staged);
             copyOutput(job, output, staged);
             String label = availableName(directory, output);
             job.beginPublication();
-            Uri published = DocumentsContract.renameDocument(resolver, staged, label);
-            if (published == null) throw new IOException("The chosen folder could not save the result.");
+            requireResult(DocumentsContract.renameDocument(resolver, staged, label),
+                "The chosen folder could not save the result.");
             return label;
         } catch (Exception failure) {
             removeStaged(staged, failure);
@@ -111,7 +118,7 @@ final class DocumentStore {
         job.check();
         if (!source.isDirectory()) {
             try (InputStream in = Files.newInputStream(source.toPath());
-                 OutputStream out = requireOpen(resolver.openOutputStream(target, "w"))) {
+                 OutputStream out = requireResult(resolver.openOutputStream(target, "w"), "Cannot open document.")) {
                 MobileStreams.copy(in, out, Long.MAX_VALUE, () -> job.cancelled);
             }
             return;
@@ -140,14 +147,12 @@ final class DocumentStore {
     }
 
     private Uri createDocument(Uri directory, String mime, String name) throws IOException {
-        Uri document = DocumentsContract.createDocument(resolver, directory, mime, name);
-        if (document == null) throw new IOException("The chosen folder cannot create " + name + ".");
-        return document;
+        return requireResult(DocumentsContract.createDocument(resolver, directory, mime, name),
+            "The chosen folder cannot create " + name + ".");
     }
 
     private Cursor queryRow(Uri uri, String column, String error) throws IOException {
-        Cursor cursor = resolver.query(uri, new String[]{column}, null, null, null);
-        if (cursor == null) throw new IOException(error);
+        Cursor cursor = requireResult(resolver.query(uri, new String[]{column}, null, null, null), error);
         try {
             if (cursor.moveToFirst()) return cursor;
             throw new IOException(error);
@@ -170,12 +175,12 @@ final class DocumentStore {
     List<InputDocument> children(Uri parent, boolean includeFolders) throws IOException {
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(parent, DocumentsContract.getDocumentId(parent));
         List<InputDocument> result = new ArrayList<>();
-        try (Cursor cursor = resolver.query(children, COLUMNS, null, null, null)) {
-            if (cursor == null) throw new IOException("Cannot read the selected folder.");
+        try (Cursor cursor = requireResult(resolver.query(children, COLUMNS, null, null, null),
+                "Cannot read the selected folder.")) {
             int count = 0;
             while (cursor.moveToNext()) {
                 if (++count > MAX_DOCUMENTS) throw new IOException("The selected folder has too many entries.");
-                    InputDocument child = childDocument(parent, cursor, includeFolders);
+                InputDocument child = childDocument(parent, cursor, includeFolders);
                 if (child != null) result.add(child);
             }
         }

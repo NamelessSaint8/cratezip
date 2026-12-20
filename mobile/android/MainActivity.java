@@ -21,6 +21,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import dev.seven.prototype.ArchiveJob.Operation;
 import dev.seven.prototype.DocumentStore.InputDocument;
@@ -154,7 +156,7 @@ public class MainActivity extends Activity {
         selection = null;
         if (input != null && destination != null) {
             Operation op = operation;
-            start(job -> job.process(input, op, DocumentStore.treeDocument(destination)));
+            start(job -> job.process(input, op, DocumentStore.treeDocument(destination)), status::setText);
         }
     }
 
@@ -165,17 +167,16 @@ public class MainActivity extends Activity {
             List<InputDocument> files = documents.children(DocumentStore.treeDocument(folder), false);
             job.check();
             files.sort(Comparator.comparing(file -> file.name));
-            ui.post(() -> showSourceChoices(job, op, files));
-            return "Choose an archive or numbered part.";
-        });
+            return files;
+        }, files -> showSourceChoices(op, files));
     }
 
-    private void showSourceChoices(ArchiveJob job, Operation op, List<InputDocument> files) {
-        if (!finish(job, "Choose an archive or numbered part.")) return;
+    private void showSourceChoices(Operation op, List<InputDocument> files) {
         if (files.isEmpty()) {
             status.setText("No files in the selected folder.");
             return;
         }
+        status.setText("Choose an archive or numbered part.");
         String[] labels = files.stream().map(file -> file.name).toArray(String[]::new);
         new AlertDialog.Builder(this)
             .setTitle("Choose an archive or numbered part")
@@ -200,17 +201,16 @@ public class MainActivity extends Activity {
         List<Uri> uris = selectedUris(data);
         Operation op = operation;
         start(job -> {
-            if (uris.isEmpty() || uris.size() > DocumentStore.MAX_DOCUMENTS)
-                throw new IOException("Choose between 1 and " + DocumentStore.MAX_DOCUMENTS + " files.");
+            DocumentStore.requireInputCount(uris.size(), "Choose between 1 and " + DocumentStore.MAX_DOCUMENTS + " files.");
             List<InputDocument> inputs = new ArrayList<>();
             for (Uri uri : uris) {
                 job.check();
                 inputs.add(documents.document(uri));
             }
-            ui.post(() -> {
-                if (finish(job, "Reading selected files…")) accept(op, inputs);
-            });
-            return "Reading selected files…";
+            return inputs;
+        }, inputs -> {
+            status.setText("Reading selected files…");
+            accept(op, inputs);
         });
     }
 
@@ -230,7 +230,7 @@ public class MainActivity extends Activity {
         try {
             DocumentStore.validateInputs(inputs, op);
             if (op == Operation.BROWSE) {
-                start(job -> job.process(inputs, op, null));
+                start(job -> job.process(inputs, op, null), status::setText);
             } else {
                 selection = inputs;
                 operation = op;
@@ -241,7 +241,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void start(Work work) {
+    private <T> void start(Work<T> work, Consumer<T> completed) {
         if (active != null) return;
         ArchiveJob job = new ArchiveJob(getCacheDir(), getApplicationInfo().nativeLibraryDir + "/libcratezip_cli.so", documents);
         active = job;
@@ -249,25 +249,30 @@ public class MainActivity extends Activity {
         cancel.setEnabled(true);
         status.setText("Working…");
         new Thread(() -> {
-            String message;
+            Runnable done;
             try {
-                message = work.run(job);
+                T value = work.run(job);
+                done = () -> {
+                    if (job.cancelled) status.setText("Cancelled.");
+                    else completed.accept(value);
+                };
             } catch (Exception error) {
-                message = job.cancelled && !job.publishing && !(error instanceof CleanupFailure)
-                    ? "Cancelled." : error.getMessage();
+                done = () -> status.setText(job.cancelled && !(error instanceof CleanupFailure)
+                    ? "Cancelled." : Objects.toString(error.getMessage(), "Archive operation failed."));
             }
-            String complete = message;
-            ui.post(() -> finish(job, complete));
+            Runnable complete = done;
+            ui.post(() -> {
+                if (finish(job)) complete.run();
+            });
         }, "cratezip-archive").start();
     }
 
-    private boolean finish(ArchiveJob job, String message) {
+    private boolean finish(ArchiveJob job) {
         if (active != job || isFinishing()) return false;
         active = null;
         for (Button action : actions) action.setEnabled(true);
         cancel.setEnabled(false);
-        status.setText(message == null ? "Archive operation failed." : message);
-        return !job.cancelled;
+        return true;
     }
 
     @Override protected void onDestroy() {
@@ -277,5 +282,5 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    private interface Work { String run(ArchiveJob job) throws Exception; }
+    private interface Work<T> { T run(ArchiveJob job) throws Exception; }
 }
