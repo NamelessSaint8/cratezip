@@ -143,6 +143,5 @@ pub fn create_numbered_beside(
         encryption,
         options,
     )?;
-    publish_new_entries(&volumes, &parent)?;
-    Ok(result)
+    publish_new_entries(&volumes, &parent).map(|()| result)
 }

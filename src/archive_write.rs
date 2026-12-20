@@ -138,8 +138,7 @@ pub fn create_empty_archive(
     settings: ArchiveWriteOptions,
 ) -> Result<()> {
     require_new_path(destination)?;
-    write_archive_entries(&[], destination, encryption, settings)?;
-    Ok(())
+    write_archive_entries(&[], destination, encryption, settings).map(|_| ())
 }
 
 pub(crate) fn create_archive(
@@ -194,8 +193,8 @@ fn write_archive_entries(
     staged.as_file().sync_all()?;
     staged
         .persist_noclobber(destination)
-        .with_context(|| format!("Save archive to {}", destination.display()))?;
-    Ok(entries.len())
+        .with_context(|| format!("Save archive to {}", destination.display()))
+        .map(|_| entries.len())
 }
 
 pub(crate) fn stage_archive_entries(
@@ -239,13 +238,13 @@ pub(crate) fn stage_archive_entries(
         .prefix(".seven-create-")
         .tempfile_in(parent_dir(destination))?;
     match format {
-        Format::SevenZip => seven::create(entries, staged.as_file_mut(), password, settings)?,
+        Format::SevenZip => seven::create(entries, staged.as_file_mut(), password, settings),
         Format::Zip => create_zip(
             entries,
             staged.as_file_mut(),
             password.map(|(password, _)| password),
             settings.level,
-        )?,
+        ),
         Format::Wim => {
             wim_write::create(
                 entries,
@@ -253,11 +252,13 @@ pub(crate) fn stage_archive_entries(
                 settings.wim.unwrap_or_default(),
                 settings.wim_capture,
             )?;
-            test(staged.path()).context("Verify the WIM before publication")?;
+            test(staged.path())
+                .context("Verify the WIM before publication")
+                .map(|_| ())
         }
-        other => streams::create(other, entries, staged.as_file_mut(), settings.level)?,
+        other => streams::create(other, entries, staged.as_file_mut(), settings.level),
     }
-    Ok(staged)
+    .map(|()| staged)
 }
 
 fn create_zip(
@@ -280,14 +281,11 @@ fn create_zip(
         if item.directory {
             zip.add_directory(&item.name, options)?;
         } else {
-            if let Some(password) = password {
-                zip.start_file(
-                    &item.name,
-                    options.with_aes_encryption_bytes(zip::AesMode::Aes256, password),
-                )?;
-            } else {
-                zip.start_file(&item.name, options)?;
-            }
+            let options = match password {
+                Some(password) => options.with_aes_encryption_bytes(zip::AesMode::Aes256, password),
+                None => options,
+            };
+            zip.start_file(&item.name, options)?;
             let mut source = File::open(&item.path)?;
             let bytes = io::copy(&mut source, &mut zip)?;
             ensure!(
@@ -299,6 +297,6 @@ fn create_zip(
     }
     zip.finish()?
         .into_inner()
-        .map_err(|error| error.into_error())?;
-    Ok(())
+        .map(|_| ())
+        .map_err(|error| error.into_error().into())
 }

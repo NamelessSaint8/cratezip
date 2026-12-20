@@ -88,19 +88,14 @@ impl Archive {
     }
 
     fn open_inner(request: OpenRequest<'_>) -> Result<(Self, usize, u64)> {
-        let path = request.path;
-        let password = request.options.password;
-        if let Some(archive) = Self::open_apple_sparse(path)? {
+        if let Some(archive) = Self::open_special_path(request.path)? {
             return Ok(archive);
         }
-        if let Some(archive) = Self::open_spanned_zip(path)? {
-            return Ok(archive);
-        }
-        let mut source = ArchiveSource::open(path)?;
+        let mut source = ArchiveSource::open(request.path)?;
         if dmg_encrypted::detects(&mut source)? {
             let count = source.volume_count();
             let length = source.length();
-            return Self::open_encrypted_dmg(source, password, count, length);
+            return Self::open_encrypted_dmg(source, request.options.password, count, length);
         }
         Self::open_detected(source, request)
     }
@@ -117,11 +112,8 @@ impl Archive {
             .context("Archive is empty or incomplete")?;
         source.seek(SeekFrom::Start(0))?;
         if let Some(payload) = Self::executable_payload(&mut source, &magic)? {
-            return Ok((
-                Self::open_executable(source, payload, request.options.password)?,
-                count,
-                length,
-            ));
+            return Self::open_executable(source, payload, request.options.password)
+                .map(|archive| (archive, count, length));
         }
         if let Some(container) = Self::container_payload(&mut source, &magic, request.path)? {
             let archive = match container {
@@ -132,7 +124,7 @@ impl Archive {
             };
             return Ok((archive, count, length));
         }
-        Self::open_by_magic(source, magic, request)
+        Self::open_by_magic(source, magic, request, (count, length))
     }
 
     fn open_executable(
@@ -141,35 +133,27 @@ impl Archive {
         password: Option<&[u8]>,
     ) -> Result<Self> {
         match payload {
-            ExecutablePayload::SevenZip(offset) => Ok(Self::Seven(SevenArchive::open(
-                source.skip_prefix(offset)?,
-                password,
-            )?)),
+            ExecutablePayload::SevenZip(offset) => {
+                SevenArchive::open(source.skip_prefix(offset)?, password).map(Self::Seven)
+            }
             ExecutablePayload::Nsis(archive) => Ok(Self::Nsis(archive)),
         }
     }
 
-    fn open_apple_sparse(path: &Path) -> Result<Option<(Self, usize, u64)>> {
-        let Some((disk, banded, packed_size)) = apple_sparse::open(path)? else {
-            return Ok(None);
-        };
-        let format = if banded {
-            Format::SparseBundle
-        } else {
-            Format::SparseImage
-        };
-        Ok(Some((
-            Self::Dmg(dmg_image::DmgArchive::from_disk(disk, format)?),
-            1,
-            packed_size,
-        )))
-    }
-
-    fn open_spanned_zip(path: &Path) -> Result<Option<(Self, usize, u64)>> {
-        let Some((span, count, length)) = zip_span::Span::open(path)? else {
-            return Ok(None);
-        };
-        Ok(Some((Self::open_zip(Box::new(span))?, count, length)))
+    fn open_special_path(path: &Path) -> Result<Option<(Self, usize, u64)>> {
+        if let Some((disk, banded, packed_size)) = apple_sparse::open(path)? {
+            let format = if banded {
+                Format::SparseBundle
+            } else {
+                Format::SparseImage
+            };
+            return dmg_image::DmgArchive::from_disk(disk, format)
+                .map(|archive| Some((Self::Dmg(archive), 1, packed_size)));
+        }
+        if let Some((span, count, length)) = zip_span::Span::open(path)? {
+            return Self::open_zip(Box::new(span)).map(|archive| Some((archive, count, length)));
+        }
+        Ok(None)
     }
 
     fn open_encrypted_dmg(
@@ -227,9 +211,8 @@ impl Archive {
         source: ArchiveSource,
         magic: [u8; 6],
         request: OpenRequest<'_>,
+        (count, length): (usize, u64),
     ) -> Result<(Self, usize, u64)> {
-        let count = source.volume_count();
-        let length = source.length();
         if magic == *b"MSWIM\0" {
             let (archive, count, length) = wim_image::WimArchive::open(
                 source,
@@ -243,7 +226,7 @@ impl Archive {
             let (archive, count, length) = cabinet::CabinetArchive::open(source, request.path)?;
             return Ok((Self::Cabinet(archive), count, length));
         }
-        Ok((Self::open_standard(source, magic, request)?, count, length))
+        Self::open_standard(source, magic, request).map(|archive| (archive, count, length))
     }
 
     fn open_standard(
@@ -251,12 +234,15 @@ impl Archive {
         magic: [u8; 6],
         request: OpenRequest<'_>,
     ) -> Result<Self> {
-        Ok(match &magic {
-            seven::MAGIC => Self::Seven(SevenArchive::open(source, request.options.password)?),
-            [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] => Self::open_zip(Box::new(source))?,
-            b"Rar!\x1a\x07" => Self::Rar(rar::RarArchive::new(request.path, source.volume_count())),
-            _ => Self::open_package_or_stream(source, magic, request.path)?,
-        })
+        match &magic {
+            seven::MAGIC => SevenArchive::open(source, request.options.password).map(Self::Seven),
+            [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] => Self::open_zip(Box::new(source)),
+            b"Rar!\x1a\x07" => Ok(Self::Rar(rar::RarArchive::new(
+                request.path,
+                source.volume_count(),
+            ))),
+            _ => Self::open_package_or_stream(source, magic, request.path),
+        }
     }
 
     fn open_package_or_stream(
@@ -264,34 +250,31 @@ impl Archive {
         magic: [u8; 6],
         path: &Path,
     ) -> Result<Self> {
-        Ok(match &magic {
-            [0xed, 0xab, 0xee, 0xdb, ..] => Self::Rpm(rpm_archive::RpmArchive::open(source)?),
+        match &magic {
+            [0xed, 0xab, 0xee, 0xdb, ..] => rpm_archive::RpmArchive::open(source).map(Self::Rpm),
             b"!<arch" if debian::is_debian(&mut source)? => {
-                Self::Debian(debian::DebianArchive::open(source))
+                Ok(Self::Debian(debian::DebianArchive::open(source)))
             }
-            b"!<arch" => Self::Basic(ar_cpio::Archive::open(source, Format::Ar)),
+            b"!<arch" => Ok(Self::Basic(ar_cpio::Archive::open(source, Format::Ar))),
             _ if ar_cpio::is_cpio(&magic) => {
-                Self::Basic(ar_cpio::Archive::open(source, Format::Cpio))
+                Ok(Self::Basic(ar_cpio::Archive::open(source, Format::Cpio)))
             }
-            _ => Self::open_disk_or_stream(source, magic, path)?,
-        })
+            _ => Self::open_disk_or_stream(source, magic, path),
+        }
     }
 
     fn open_disk_or_stream(mut source: ArchiveSource, magic: [u8; 6], path: &Path) -> Result<Self> {
         if magic.starts_with(&android_sparse::MAGIC) {
-            return Ok(Self::AndroidSparse(
-                android_sparse::AndroidSparseArchive::open(source, path)?,
-            ));
+            return android_sparse::AndroidSparseArchive::open(source, path)
+                .map(Self::AndroidSparse);
         }
         if dmg_image::detects(&mut source)? {
-            return Ok(Self::Dmg(dmg_image::DmgArchive::open(source)?));
+            return dmg_image::DmgArchive::open(source).map(Self::Dmg);
         }
         if iso_image::is_iso(&mut source)? {
-            return Ok(Self::Iso(iso_image::IsoArchive::open(source)?));
+            return iso_image::IsoArchive::open(source).map(Self::Iso);
         }
-        Ok(Self::Stream(streams::StreamArchive::open(
-            source, path, &magic,
-        )?))
+        streams::StreamArchive::open(source, path, &magic).map(Self::Stream)
     }
 
     fn open_zip(source: Box<dyn ReadSeek>) -> Result<Self> {
@@ -350,37 +333,45 @@ impl Archive {
         password: Option<&[u8]>,
         visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
-        if password.is_some() {
-            bail!("{}", self.no_password_message());
-        }
+        let read = PlainRead { password, visit };
         match self {
-            Self::Stream(stream) => stream.process(visit),
-            Self::Basic(archive) => archive.process(visit),
-            Self::Cabinet(archive) => archive.process(visit),
-            Self::Iso(archive) => archive.process(visit),
-            Self::AndroidSparse(archive) => archive.process(visit),
-            Self::Rpm(archive) => archive.process(visit),
-            Self::Nsis(archive) => archive.process(visit),
-            Self::Wim(archive) => archive.process(visit),
-            Self::Initramfs(archive) => archive.process(visit),
-            Self::Debian(archive) => archive.process(visit),
-            Self::Squash(archive) => archive.process(visit),
-            _ => unreachable!(),
-        }
-    }
-
-    fn no_password_message(&self) -> &'static str {
-        match self {
-            Self::Stream(_) | Self::Basic(_) => "This archive format does not use passwords",
-            Self::Cabinet(_) => "CAB does not use passwords",
-            Self::Iso(_) => "ISO9660 does not use passwords",
-            Self::AndroidSparse(_) => "Android sparse images do not use passwords",
-            Self::Rpm(_) => "RPM does not use passwords",
-            Self::Nsis(_) => "NSIS installers do not use passwords",
-            Self::Wim(_) => "WIM images do not use passwords",
-            Self::Initramfs(_) => "Initramfs does not use passwords",
-            Self::Debian(_) => "Debian packages do not use passwords",
-            Self::Squash(_) => "SquashFS and AppImage do not use passwords",
+            Self::Stream(stream) => read
+                .run("This archive format does not use passwords", |visit| {
+                    stream.process(visit)
+                }),
+            Self::Basic(archive) => read
+                .run("This archive format does not use passwords", |visit| {
+                    archive.process(visit)
+                }),
+            Self::Cabinet(archive) => {
+                read.run("CAB does not use passwords", |visit| archive.process(visit))
+            }
+            Self::Iso(image) => read.run("ISO9660 does not use passwords", |visit| {
+                image.process(visit)
+            }),
+            Self::AndroidSparse(image) => read
+                .run("Android sparse images do not use passwords", |visit| {
+                    image.process(visit)
+                }),
+            Self::Rpm(package) => {
+                read.run("RPM does not use passwords", |visit| package.process(visit))
+            }
+            Self::Nsis(installer) => read.run("NSIS installers do not use passwords", |visit| {
+                installer.process(visit)
+            }),
+            Self::Wim(image) => read.run("WIM images do not use passwords", |visit| {
+                image.process(visit)
+            }),
+            Self::Initramfs(archive) => read.run("Initramfs does not use passwords", |visit| {
+                archive.process(visit)
+            }),
+            Self::Debian(package) => read.run("Debian packages do not use passwords", |visit| {
+                package.process(visit)
+            }),
+            Self::Squash(archive) => read
+                .run("SquashFS and AppImage do not use passwords", |visit| {
+                    archive.process(visit)
+                }),
             _ => unreachable!(),
         }
     }
@@ -405,5 +396,18 @@ impl Archive {
             );
         }
         Ok(entries.len())
+    }
+}
+
+// Validate the password before any unencrypted reader starts processing data.
+struct PlainRead<'a, V> {
+    password: Option<&'a [u8]>,
+    visit: V,
+}
+
+impl<V> PlainRead<'_, V> {
+    fn run(self, message: &str, process: impl FnOnce(V) -> Result<usize>) -> Result<usize> {
+        ensure!(self.password.is_none(), "{message}");
+        process(self.visit)
     }
 }

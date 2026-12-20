@@ -72,7 +72,7 @@ impl Listing {
             Archive::Iso(archive) => Self::new(Format::Iso, archive.entries),
             Archive::AndroidSparse(archive) => Self::new(Format::AndroidSparse, archive.entries),
             Archive::Wim(archive) => Self::new(Format::Wim, archive.entries),
-            other => Self::read_streamed(other)?,
+            other => return Self::read_streamed(other),
         })
     }
 

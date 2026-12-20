@@ -22,9 +22,10 @@ impl fmt::Display for ExtractionReport {
                 f,
                 " ({} links or special files skipped)",
                 self.skipped_special
-            )?;
+            )
+        } else {
+            Ok(())
         }
-        Ok(())
     }
 }
 
@@ -38,7 +39,7 @@ pub fn extract_with_password(
     destination: &Path,
     password: Option<&[u8]>,
 ) -> Result<usize> {
-    Ok(extract_with_report(path, destination, password)?.entries)
+    extract_with_report(path, destination, password).map(|report| report.entries)
 }
 
 pub fn extract_with_report(
@@ -102,8 +103,8 @@ pub fn extract_here_with_password(
     path: &Path,
     password: Option<&[u8]>,
 ) -> Result<(PathBuf, usize)> {
-    let (destination, report) = extract_here_with_report(path, password)?;
-    Ok((destination, report.entries))
+    extract_here_with_report(path, password)
+        .map(|(destination, report)| (destination, report.entries))
 }
 
 pub fn extract_here_with_report(
@@ -220,6 +221,5 @@ pub fn extract_selected_to_writer(
         let path = extracted.path().join(safe_path(&entry.name)?);
         io::copy(&mut File::open(path)?, output)?;
     }
-    output.flush()?;
-    Ok(())
+    output.flush().map_err(Into::into)
 }
