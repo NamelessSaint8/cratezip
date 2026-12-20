@@ -1,0 +1,28 @@
+{
+  "sourceRevision": "04b82c47a9133d9fcf083d33dbcf7e7b974dc5a1",
+  "run": 50691830924,
+  "ipad": {
+    "pickerTestsPassed": 5,
+    "workflowTestsPassed": 3,
+    "failed": 0,
+    "productionCoverage": {
+      "covered": 337,
+      "count": 358,
+      "percent": 94.13
+    }
+  },
+  "android": {
+    "productionCoverage": {
+      "covered": 379,
+      "count": 383,
+      "percent": 98.96
+    }
+  },
+  "python": {
+    "fixtureEvidenceCoverage": {
+      "covered": 12,
+      "count": 12,
+      "percent": 100.0
+    }
+  }
+}

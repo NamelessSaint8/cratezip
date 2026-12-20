@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Phase 9 remediation PR #2 passes native CodeScene and platform coverage/test checks at 66a99de; b79a0e6 additional update and CLI consolidation passes combined local verification.
-last_updated: "2026-12-20T22:56:00Z"
+stopped_at: Phase 9 remediation PR #2 passes native CodeScene and platform coverage/test checks at 04b82c4; Windows Python quality setup correction f296199 awaits hosted verification.
+last_updated: "2026-12-20T23:16:00Z"
 last_activity: 2026-12-20
-last_activity_desc: All hosted behavioral and production coverage jobs and both CodeScene gates pass at 66a99de. Absolute Rust decision and logical LOC limits pass. Structural objectives and remaining native smoke acceptance are open.
+last_activity_desc: All hosted behavioral and production coverage jobs and both native CodeScene gates pass at 04b82c4. Absolute Rust decisions and logical LOC limits pass; Windows Python runtime correction and structural objectives remain open.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -34,9 +34,9 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [dra
 
 ## Blockers and Concerns
 
-- At published `66a99de`, all six native CodeScene health quality gates pass, and the CodeScene overall and changed coverage gates pass at 96.3% and 96.8%. The native PR analysis includes the 15 owner-approved legacy ABI/wrapper and Android framework findings. The exact direct inventory scores 199 of 224, average 9.96553, with 179 optimal, 20 green, zero yellow/red and the approved Android framework score of 9.38. The incremental review passes 27 eligible files with two improvements. The raw actual-base review retains findings in 46 of 207 files. The project dashboard's 52.2% yellow analysis is scoped to the earlier `883b081` main revision.
-- Pinned Rust `66a99de` measures 2,951 decisions, 1,359 functions, mean CC 3.17, max 15, zero above 15, MI 14.06, PLOC/LLOC 17,407/4,627, no duplicate lines or architecture violations and 98 detected module edges. The additional local update-member and modern command catalogue commits `a106146` and `b79a0e6` reduce this to 2,924 decisions, 1,358 functions, mean CC 3.15 and PLOC/LLOC 17,375/4,608. Absolute decision, logical LOC and exact mean ceilings pass and are tightened. Python drops to 147 decisions, mean CC 3.23 and MI 30.23. Rust physical LOC and edge ceilings, standing Rust mean/MI and Java/Python/Swift mean targets remain open. The exact Java supervisor growth review remains open.
-- Exact hosted run 50689321653 passes 13/14 checks, including all four native test jobs, three production coverage jobs, Python, Android, eight iPad tests and the native CodeScene checks. Local Rust full/headless 231/213 pass with 14 intentional ignores. Windows x64 96.35% and macOS 97.34% production coverage pass every critical floor. Both Windows architectures pass the new sparse component and WIM image-root stream tests. Hosted Android reaches 98.96% and iPad Swift 94.13%. Actual physical Android cancellation recovery previously passed on the prescribed microSD volumes. The sole failing hosted check is independent structural quality. Windows/Linux native drag delivery remains unverified and physical Apple smoke is owner-deferred.
+- At published `04b82c4`, all six native CodeScene health quality gates pass, and the CodeScene overall and changed coverage gates pass at 96.4% and 96.8%. The native PR analysis includes the 15 owner-approved legacy ABI/wrapper and Android framework findings. The exact direct inventory scores 200 of 225, average 9.96570, with 180 optimal, 20 green, zero yellow/red and the approved Android framework score of 9.38. The incremental review passes four eligible files with zero findings. The raw actual-base review retains findings in 46 of 208 files. The project dashboard's 52.2% yellow analysis is scoped to the earlier `883b081` main revision.
+- Pinned Rust `04b82c4` measures 2,924 decisions, 1,358 functions, mean CC 3.15, max 15, zero above 15, MI 14.06, PLOC/LLOC 17,375/4,608, no duplicate lines or architecture violations and 98 detected module edges. Absolute decision, logical LOC and exact mean ceilings pass and are tightened. Python drops to 147 decisions, mean CC 3.23 and MI 30.23. Rust physical LOC and edge ceilings, standing Rust mean/MI and Java/Python/Swift mean targets remain open. The Java supervisor growth review remains open.
+- Exact hosted run 50691830924 passes 13/14 checks, including all four native test jobs, three production coverage jobs, Python, Android, eight iPad tests and native CodeScene checks. Local Rust full/headless 237/219 pass with 14 intentional ignores. Windows x64 96.44% and macOS 97.44% production coverage pass every critical floor. Both Windows architectures previously passed new sparse-component and WIM image-root stream tests at `66a99de`. Hosted Android reaches 98.96% and iPad Swift 94.13%. Actual physical Android cancellation recovery previously passed on the prescribed microSD volumes. The failing structural quality job also exposes the unavailable Python 3.12.12 Windows build, locally corrected at `f296199` to the verified 3.14.11 binary with exact matching analyzer output. Windows/Linux native drag delivery remains unverified and physical Apple smoke is owner-deferred.
 
 - The 664-case Phase 5 matrix includes 30 verified, 135 partial, 498 unverified and one unsupported case. The latest receipts cover separate ZIP and 7z update outputs, interruption before extraction publication and native Windows keyboard workflows.
 - Phase 5 archive parser and lockfile security verification passed. Seven transitive dependency warnings are still tracked.
@@ -50,7 +50,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [dra
 
 ## Next Action
 
-Publish the combined locally verified archive-update and modern CLI candidate for exact hosted checks. The bounded WIM decoder requires a reviewed dependency-maintenance decision. The mobile review found no substantial net reduction under current native transports. Continue the measured 09-06 work packages and close the Java safety-fix limit review, native drag delivery and deferred physical Apple smoke. Required-check activation remains conditional on passing evidence. Store packaging retains its prior separate authorization boundary.
+Verify the corrected Windows Python runtime in hosted CI. The bounded WIM decoder requires a reviewed dependency-maintenance decision. The mobile review found no substantial net reduction under current native transports. Continue the measured 09-06 work packages and close the Java safety-fix limit review, native drag delivery and deferred physical Apple smoke. Required-check activation remains conditional on passing evidence. Store packaging retains its prior separate authorization boundary.
 
 ## Accumulated Context
 
