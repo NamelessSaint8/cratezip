@@ -6,7 +6,7 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-pub(super) struct RarArchive {
+pub(crate) struct RarArchive {
     path: PathBuf,
     split_volumes: usize,
 }
@@ -30,7 +30,7 @@ fn options(password: Option<&[u8]>) -> ArchiveReadOptions<'_> {
 }
 
 impl RarArchive {
-    pub(super) fn new(path: &Path, split_volumes: usize) -> Self {
+    pub(crate) fn new(path: &Path, split_volumes: usize) -> Self {
         Self {
             path: path.to_owned(),
             split_volumes,
@@ -41,7 +41,7 @@ impl RarArchive {
         let policy = options(password);
         let first_path = first_volume_path(&self.path)?;
         let source = ArchiveSource::open(&first_path)?;
-        let mut packed_size = source.length();
+        let packed_size = source.length();
         let first = ArchiveReader::read_reader_with_options(source, policy)
             .context("Read RAR archive headers")?;
         validate_volume(&first)?;
@@ -49,77 +49,24 @@ impl RarArchive {
             first.is_first_volume() != Some(false),
             "Start with the first RAR volume"
         );
-
         let native = first.is_volume();
         ensure!(
             !native || self.split_volumes == 1,
             "RAR volume sets cannot also be wrapped in numbered byte splits"
         );
-        let mut volumes = vec![first];
-        if native {
-            let max_volumes = 4096;
-            for index in 1..max_volumes {
-                if volumes.last().and_then(Archive::has_next_volume) == Some(false) {
-                    break;
-                }
-                let Some(next) = volumes[0].volume_path(&first_path, index) else {
-                    ensure!(
-                        volumes.last().and_then(Archive::has_next_volume) != Some(true),
-                        "Missing RAR volume {}",
-                        index + 1
-                    );
-                    break;
-                };
-                let file = match File::open(&next) {
-                    Ok(file) => file,
-                    Err(error)
-                        if error.kind() == io::ErrorKind::NotFound
-                            && volumes.last().and_then(Archive::has_next_volume) != Some(true) =>
-                    {
-                        break;
-                    }
-                    Err(error) => {
-                        return Err(error)
-                            .with_context(|| format!("Open RAR volume {}", next.display()));
-                    }
-                };
-                let metadata = file.metadata()?;
-                ensure!(metadata.is_file(), "RAR volume is not a regular file");
-                packed_size = packed_size
-                    .checked_add(metadata.len())
-                    .context("RAR volume size overflow")?;
-                let volume = ArchiveReader::read_reader_with_options(file, policy)
-                    .with_context(|| format!("Read RAR volume {}", next.display()))?;
-                validate_volume(&volume)?;
-                ensure!(
-                    volume.family() == volumes[0].family()
-                        && volume.is_volume()
-                        && volume
-                            .volume_index()
-                            .is_none_or(|actual| actual == index as u64),
-                    "Mismatch in RAR volume {}",
-                    index + 1
-                );
-                volumes.push(volume);
-            }
-            ensure!(
-                volumes.len() < max_volumes,
-                "RAR volume set exceeds the supported count"
-            );
-        }
-        let volume_count = if native {
-            volumes.len()
-        } else {
-            self.split_volumes
-        };
-        Ok(RarSet {
-            volumes,
-            volume_count,
+        let mut set = RarSet {
+            volumes: vec![first],
+            volume_count: self.split_volumes,
             packed_size,
-        })
+        };
+        if native {
+            set.read_volumes(&first_path, policy)?;
+            set.volume_count = set.volumes.len();
+        }
+        Ok(set)
     }
 
-    pub(super) fn inspect(&self, password: Option<&[u8]>) -> Result<ArchiveInfo> {
+    pub(crate) fn inspect(&self, password: Option<&[u8]>) -> Result<ArchiveInfo> {
         let set = match self.read(password) {
             Ok(set) => set,
             Err(err)
@@ -151,7 +98,7 @@ impl RarArchive {
         })
     }
 
-    pub(super) fn test(&self, password: Option<&[u8]>) -> Result<usize> {
+    pub(crate) fn test(&self, password: Option<&[u8]>) -> Result<usize> {
         let set = self.read(password)?;
         let mut count = 0;
         if set.volumes[0].is_volume() {
@@ -168,7 +115,7 @@ impl RarArchive {
         Ok(count)
     }
 
-    pub(super) fn extract(
+    pub(crate) fn extract(
         &self,
         password: Option<&[u8]>,
         mut open: impl FnMut(&Entry) -> Result<Box<dyn Write>>,
@@ -229,58 +176,110 @@ impl RarArchive {
 }
 
 impl RarSet {
+    fn read_volumes(&mut self, first_path: &Path, policy: ArchiveReadOptions<'_>) -> Result<()> {
+        const MAX_VOLUMES: usize = 4096;
+        for index in 1..MAX_VOLUMES {
+            let Some((file, next)) = self.next_file(first_path, index)? else {
+                return Ok(());
+            };
+            let metadata = file.metadata()?;
+            ensure!(metadata.is_file(), "RAR volume is not a regular file");
+            self.packed_size = self
+                .packed_size
+                .checked_add(metadata.len())
+                .context("RAR volume size overflow")?;
+            let volume = ArchiveReader::read_reader_with_options(file, policy)
+                .with_context(|| format!("Read RAR volume {}", next.display()))?;
+            validate_volume(&volume)?;
+            ensure!(
+                (volume.family(), volume.is_volume()) == (self.volumes[0].family(), true)
+                    && volume
+                        .volume_index()
+                        .is_none_or(|actual| actual == index as u64),
+                "Mismatch in RAR volume {}",
+                index + 1
+            );
+            self.volumes.push(volume);
+        }
+        bail!("RAR volume set exceeds the supported count")
+    }
+
+    fn next_file(&self, first_path: &Path, index: usize) -> Result<Option<(File, PathBuf)>> {
+        let next_volume = self.volumes.last().and_then(Archive::has_next_volume);
+        if next_volume == Some(false) {
+            return Ok(None);
+        }
+        let Some(next) = self.volumes[0].volume_path(first_path, index) else {
+            ensure!(
+                next_volume != Some(true),
+                "Missing RAR volume {}",
+                index + 1
+            );
+            return Ok(None);
+        };
+        match File::open(&next) {
+            Ok(file) => Ok(Some((file, next))),
+            Err(error) if error.kind() == io::ErrorKind::NotFound && next_volume != Some(true) => {
+                Ok(None)
+            }
+            Err(error) => Err(error).with_context(|| format!("Open RAR volume {}", next.display())),
+        }
+    }
+
     fn entries(&self) -> Result<(Vec<Entry>, bool)> {
         let mut entries: Vec<Entry> = Vec::new();
         let mut encrypted = false;
         let mut pending = false;
-        for volume in &self.volumes {
-            for member in volume.members() {
-                ensure!(entries.len() < 200_000, "RAR entry count limit exceeded");
-                let meta = member.meta;
-                encrypted |= meta.is_encrypted;
-                let name = std::str::from_utf8(meta.name_bytes())
-                    .context("RAR entry name is not UTF-8")?;
-                let unix_type = if meta.attr_source() == rars::AttrSource::Unix {
-                    meta.file_attr & 0o170000
-                } else {
-                    0
-                };
-                let kind = if meta.is_redirection || !matches!(unix_type, 0 | 0o040000 | 0o100000) {
-                    EntryKind::Special
-                } else if meta.is_directory {
-                    EntryKind::Directory
-                } else {
-                    EntryKind::File
-                };
+        for member in self.volumes.iter().flat_map(Archive::members) {
+            ensure!(entries.len() < 200_000, "RAR entry count limit exceeded");
+            let meta = member.meta;
+            encrypted |= meta.is_encrypted;
+            let name =
+                std::str::from_utf8(meta.name_bytes()).context("RAR entry name is not UTF-8")?;
+            let kind = member_kind(&meta);
+            ensure!(
+                pending == meta.is_split_before,
+                "Incomplete logical member in RAR volume set"
+            );
+            if pending {
+                let previous = entries
+                    .last_mut()
+                    .context("RAR member has no start volume")?;
                 ensure!(
-                    pending == meta.is_split_before,
-                    "Incomplete logical member in RAR volume set"
+                    (previous.name.as_str(), previous.kind) == (name, kind),
+                    "RAR split member metadata mismatch"
                 );
-                if meta.is_split_before {
-                    let previous = entries
-                        .last_mut()
-                        .context("RAR member has no start volume")?;
-                    ensure!(
-                        previous.name == name && previous.kind == kind,
-                        "RAR split member metadata mismatch"
-                    );
-                    if meta.unpacked_size != u64::MAX {
-                        previous.size = meta.unpacked_size;
-                    }
-                } else {
-                    entries.push(Entry {
-                        name: name.to_owned(),
-                        size: meta.unpacked_size,
-                        kind,
-                        has_stream: kind == EntryKind::File,
-                        metadata: Default::default(),
-                    });
+                if meta.unpacked_size != u64::MAX {
+                    previous.size = meta.unpacked_size;
                 }
-                pending = meta.is_split_after;
+            } else {
+                entries.push(Entry {
+                    name: name.to_owned(),
+                    size: meta.unpacked_size,
+                    kind,
+                    has_stream: kind == EntryKind::File,
+                    metadata: Default::default(),
+                });
             }
+            pending = meta.is_split_after;
         }
         ensure!(!pending, "Missing RAR volume for final member");
         Ok((entries, encrypted))
+    }
+}
+
+fn member_kind(meta: &rars::ArchiveMemberMeta) -> EntryKind {
+    let unix_type = if meta.attr_source() == rars::AttrSource::Unix {
+        meta.file_attr & 0o170000
+    } else {
+        0
+    };
+    if meta.is_redirection || !matches!(unix_type, 0 | 0o040000 | 0o100000) {
+        EntryKind::Special
+    } else if meta.is_directory {
+        EntryKind::Directory
+    } else {
+        EntryKind::File
     }
 }
 
@@ -320,21 +319,19 @@ fn first_volume_path(path: &Path) -> Result<PathBuf> {
             width = digits.len()
         )));
     }
-    if let Some(suffix) = path.extension().and_then(|ext| ext.to_str()) {
-        let bytes = suffix.as_bytes();
-        if bytes.len() == 3
-            && (b'r'..=b'z').contains(&bytes[0].to_ascii_lowercase())
-            && bytes[1..].iter().all(u8::is_ascii_digit)
-        {
-            let first = path.with_extension(if bytes[0].is_ascii_uppercase() {
+    let suffix = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
+    if let [letter, b'0'..=b'9', b'0'..=b'9'] = suffix.as_bytes() {
+        if (b'r'..=b'z').contains(&letter.to_ascii_lowercase()) {
+            let first = path.with_extension(if letter.is_ascii_uppercase() {
                 "RAR"
             } else {
                 "rar"
             });
-            if fs::metadata(&first)?.is_file() {
-                return Ok(first);
-            }
-            bail!("First RAR volume is not a regular file");
+            ensure!(
+                fs::metadata(&first)?.is_file(),
+                "First RAR volume is not a regular file"
+            );
+            return Ok(first);
         }
     }
     Ok(path.to_path_buf())

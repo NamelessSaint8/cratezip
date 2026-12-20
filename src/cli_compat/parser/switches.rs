@@ -2,7 +2,7 @@ use super::super::{cli_hash, member_filter};
 use super::Charset;
 use super::{ArgumentParser, MessageStream, Recursion};
 use anyhow::{Context, Result, bail, ensure};
-use std::{num::NonZeroUsize, path::PathBuf};
+use std::num::NonZeroUsize;
 
 impl ArgumentParser<'_> {
     pub(super) fn parse_switch(&mut self, text: &str) -> Result<()> {

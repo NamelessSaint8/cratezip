@@ -1,5 +1,6 @@
 use super::{ArchiveSource, Entry, EntryKind, Format};
 use anyhow::{Context, Result, bail, ensure};
+use std::borrow::Cow;
 use std::io::{self, Read, Seek, SeekFrom};
 
 const MAX_ENTRIES: usize = 200_000;
@@ -7,17 +8,17 @@ const MAX_NAME: usize = 64 * 1024;
 const MAX_TABLE: u64 = 16 * 1024 * 1024;
 const MAX_NAMES: usize = 64 * 1024 * 1024;
 
-pub(super) struct Archive {
+pub(crate) struct Archive {
     source: ArchiveSource,
     pub(super) format: Format,
 }
 
 impl Archive {
-    pub(super) fn open(source: ArchiveSource, format: Format) -> Self {
+    pub(crate) fn open(source: ArchiveSource, format: Format) -> Self {
         Self { source, format }
     }
 
-    pub(super) fn inspect(&mut self) -> Result<Vec<Entry>> {
+    pub(crate) fn inspect(&mut self) -> Result<Vec<Entry>> {
         let mut entries = Vec::new();
         self.process(|entry, _| {
             entries.push(Entry {
@@ -32,7 +33,7 @@ impl Archive {
         Ok(entries)
     }
 
-    pub(super) fn process(
+    pub(crate) fn process(
         &mut self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
@@ -54,36 +55,43 @@ fn number(bytes: &[u8], radix: u32) -> Result<u64> {
     u64::from_str_radix(value, radix).context("Invalid archive numeric field")
 }
 
+#[derive(Default)]
+struct EntryBudget {
+    entries: usize,
+    names: usize,
+}
+
+impl EntryBudget {
+    fn entry(&mut self, name: &[u8], kind: EntryKind, size: u64) -> Result<Entry> {
+        ensure!(
+            !name.is_empty() && name.len() <= MAX_NAME,
+            "Invalid archive member name length"
+        );
+        self.entries += 1;
+        self.names += name.len();
+        ensure!(
+            self.entries <= MAX_ENTRIES && self.names <= MAX_NAMES,
+            "Archive metadata limit exceeded"
+        );
+        Ok(Entry {
+            name: std::str::from_utf8(name)
+                .context("Archive member name is not UTF-8")?
+                .to_owned(),
+            kind,
+            size,
+            has_stream: kind == EntryKind::File,
+            metadata: Default::default(),
+        })
+    }
+}
+
 fn emit(
-    name: &[u8],
-    kind: EntryKind,
-    size: u64,
-    entries: &mut usize,
-    names: &mut usize,
+    entry: &Entry,
     input: &mut dyn Read,
     visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
 ) -> Result<()> {
-    ensure!(
-        !name.is_empty() && name.len() <= MAX_NAME,
-        "Invalid archive member name length"
-    );
-    *entries += 1;
-    *names += name.len();
-    ensure!(
-        *entries <= MAX_ENTRIES && *names <= MAX_NAMES,
-        "Archive metadata limit exceeded"
-    );
-    let entry = Entry {
-        name: std::str::from_utf8(name)
-            .context("Archive member name is not UTF-8")?
-            .to_owned(),
-        kind,
-        size,
-        has_stream: kind == EntryKind::File,
-        metadata: Default::default(),
-    };
-    let mut limited = input.take(size);
-    visit(&entry, &mut limited)?;
+    let mut limited = input.take(entry.size);
+    visit(entry, &mut limited)?;
     io::copy(&mut limited, &mut io::sink())?;
     ensure!(
         limited.limit() == 0,
@@ -93,6 +101,60 @@ fn emit(
     Ok(())
 }
 
+struct ArHeader<'a> {
+    tag: &'a str,
+    mode: &'a [u8],
+    size: u64,
+    end: u64,
+}
+
+impl<'a> ArHeader<'a> {
+    fn read(input: &mut ArchiveSource, header: &'a mut [u8; 60]) -> Result<Self> {
+        input.read_exact(header).context("Truncated AR header")?;
+        ensure!(&header[58..] == b"`\n", "Invalid AR header terminator");
+        let size = number(&header[48..58], 10)?;
+        let end = input
+            .stream_position()?
+            .checked_add(size)
+            .context("Invalid AR member size")?;
+        ensure!(
+            end.checked_add(size % 2)
+                .is_some_and(|padded| padded <= input.length()),
+            "Truncated AR member"
+        );
+        Ok(Self {
+            tag: std::str::from_utf8(&header[..16])?.trim_end_matches(' '),
+            mode: &header[40..48],
+            size,
+            end,
+        })
+    }
+
+    fn payload(
+        &self,
+        input: &mut ArchiveSource,
+        table: &[u8],
+        budget: &mut EntryBudget,
+    ) -> Result<Option<Entry>> {
+        let (name, size) = ar_name(input, self.tag, self.size, table)?;
+        if matches!(
+            name.as_ref(),
+            b"__.SYMDEF" | b"__.SYMDEF SORTED" | b"__.SYMDEF_64" | b"__.SYMDEF_64 SORTED"
+        ) {
+            input.seek(SeekFrom::Start(self.end))?;
+            return Ok(None);
+        }
+        ensure!(!name.contains(&0), "Invalid AR member name");
+        let mode = number(self.mode, 8)?;
+        let kind = if matches!(mode & 0o170000, 0 | 0o100000) {
+            EntryKind::File
+        } else {
+            EntryKind::Special
+        };
+        Ok(Some(budget.entry(&name, kind, size)?))
+    }
+}
+
 fn ar(
     input: &mut ArchiveSource,
     visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
@@ -100,10 +162,8 @@ fn ar(
     let mut signature = [0; 8];
     input.read_exact(&mut signature)?;
     ensure!(&signature == b"!<arch>\n", "Unsupported AR signature");
-    let mut table = Vec::new();
-    let mut table_seen = false;
-    let mut entries = 0;
-    let mut names = 0;
+    let mut table = None;
+    let mut budget = EntryBudget::default();
     let mut headers = 0;
     while input.stream_position()? < input.length() {
         headers += 1;
@@ -111,104 +171,82 @@ fn ar(
             headers <= MAX_ENTRIES + 32,
             "AR header count limit exceeded"
         );
-        let mut header = [0; 60];
-        input
-            .read_exact(&mut header)
-            .context("Truncated AR header")?;
-        ensure!(&header[58..] == b"`\n", "Invalid AR header terminator");
-        let size = number(&header[48..58], 10)?;
-        let data_start = input.stream_position()?;
-        let end = data_start
-            .checked_add(size)
-            .context("Invalid AR member size")?;
-        ensure!(
-            end <= input.length() && (size % 2) <= input.length() - end,
-            "Truncated AR member"
-        );
-        let tag = std::str::from_utf8(&header[..16])?.trim_end_matches(' ');
-        if tag == "//" {
-            ensure!(
-                !table_seen && size <= MAX_TABLE,
-                "Invalid AR long-name table"
-            );
-            table_seen = true;
-            table.resize(size as usize, 0);
-            input.read_exact(&mut table)?;
-        } else if matches!(
-            tag,
-            "/" | "/SYM64/" | "__.SYMDEF" | "__.SYMDEF SORTED" | "__.SYMDEF_64"
-        ) {
-            input.seek(SeekFrom::Start(end))?;
-        } else {
-            let mut extended = Vec::new();
-            let (name, data_size) = if let Some(length) = tag.strip_prefix("#1/") {
-                let n = number(length.as_bytes(), 10)?;
+        let mut bytes = [0; 60];
+        let header = ArHeader::read(input, &mut bytes)?;
+        match header.tag {
+            "//" => {
                 ensure!(
-                    n <= size && n <= MAX_NAME as u64,
-                    "Invalid BSD AR name length"
+                    table.is_none() && header.size <= MAX_TABLE,
+                    "Invalid AR long-name table"
                 );
-                extended.resize(n as usize, 0);
-                input.read_exact(&mut extended)?;
-                while extended.last() == Some(&0) {
-                    extended.pop();
+                let mut names = vec![0; header.size as usize];
+                input.read_exact(&mut names)?;
+                table = Some(names);
+            }
+            "/" | "/SYM64/" | "__.SYMDEF" | "__.SYMDEF SORTED" | "__.SYMDEF_64" => {
+                input.seek(SeekFrom::Start(header.end))?;
+            }
+            _ => {
+                if let Some(entry) =
+                    header.payload(input, table.as_deref().unwrap_or_default(), &mut budget)?
+                {
+                    emit(&entry, input, visit)?;
                 }
-                (extended.as_slice(), size - n)
-            } else if let Some(offset) = tag.strip_prefix('/') {
-                let n = usize::try_from(number(offset.as_bytes(), 10)?)?;
-                ensure!(
-                    n < table.len() && (n == 0 || table[n - 1] == b'\n'),
-                    "Invalid GNU AR name offset"
-                );
-                let start = &table[n..];
-                let marker = start
-                    .iter()
-                    .take(MAX_NAME + 2)
-                    .position(|b| *b == b'\n')
-                    .context("Unterminated GNU AR long name")?;
-                (
-                    start[..marker]
-                        .strip_suffix(b"/")
-                        .unwrap_or(&start[..marker]),
-                    size,
-                )
-            } else {
-                (tag.strip_suffix('/').unwrap_or(tag).as_bytes(), size)
-            };
-            if matches!(
-                name,
-                b"__.SYMDEF" | b"__.SYMDEF SORTED" | b"__.SYMDEF_64" | b"__.SYMDEF_64 SORTED"
-            ) {
-                input.seek(SeekFrom::Start(end))?;
-            } else {
-                ensure!(!name.contains(&0), "Invalid AR member name");
-                let mode = number(&header[40..48], 8)?;
-                let kind = if matches!(mode & 0o170000, 0 | 0o100000) {
-                    EntryKind::File
-                } else {
-                    EntryKind::Special
-                };
-                emit(
-                    name,
-                    kind,
-                    data_size,
-                    &mut entries,
-                    &mut names,
-                    input,
-                    visit,
-                )?;
             }
         }
         ensure!(
-            input.stream_position()? == end,
+            input.stream_position()? == header.end,
             "Invalid AR member boundary"
         );
-        if size % 2 != 0 {
+        if header.size % 2 != 0 {
             let mut pad = [0];
             input.read_exact(&mut pad)?;
             ensure!(pad == [b'\n'], "Invalid AR alignment padding");
         }
     }
-    Ok(entries)
+    Ok(budget.entries)
+}
+
+fn ar_name<'a>(
+    input: &mut dyn Read,
+    tag: &'a str,
+    size: u64,
+    table: &'a [u8],
+) -> Result<(Cow<'a, [u8]>, u64)> {
+    if let Some(length) = tag.strip_prefix("#1/") {
+        let n = number(length.as_bytes(), 10)?;
+        ensure!(
+            n <= size && n <= MAX_NAME as u64,
+            "Invalid BSD AR name length"
+        );
+        let mut name = vec![0; n as usize];
+        input.read_exact(&mut name)?;
+        while name.last() == Some(&0) {
+            name.pop();
+        }
+        return Ok((Cow::Owned(name), size - n));
+    }
+    if let Some(offset) = tag.strip_prefix('/') {
+        let n = usize::try_from(number(offset.as_bytes(), 10)?)?;
+        ensure!(
+            n < table.len() && (n == 0 || table[n - 1] == b'\n'),
+            "Invalid GNU AR name offset"
+        );
+        let start = &table[n..];
+        let marker = start
+            .iter()
+            .take(MAX_NAME + 2)
+            .position(|b| *b == b'\n')
+            .context("Unterminated GNU AR long name")?;
+        let name = start[..marker]
+            .strip_suffix(b"/")
+            .unwrap_or(&start[..marker]);
+        return Ok((Cow::Borrowed(name), size));
+    }
+    Ok((
+        Cow::Borrowed(tag.strip_suffix('/').unwrap_or(tag).as_bytes()),
+        size,
+    ))
 }
 
 struct Checksum<'a> {
@@ -315,7 +353,7 @@ struct CpioFields {
     checksum: u32,
 }
 
-pub(super) fn is_cpio(magic: &[u8; 6]) -> bool {
+pub(crate) fn is_cpio(magic: &[u8; 6]) -> bool {
     CpioLayout::detect(magic).is_some()
 }
 
@@ -349,46 +387,19 @@ fn read_cpio(
     visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     mut expected_layout: Option<CpioLayout>,
 ) -> Result<usize> {
-    let mut entries = 0;
-    let mut names = 0;
+    let mut budget = EntryBudget::default();
     loop {
-        let mut header = [0; 110];
-        input
-            .read_exact(&mut header[..6])
-            .context("Incomplete CPIO header or missing TRAILER!!!")?;
-        let layout = CpioLayout::detect(header[..6].try_into().unwrap())
-            .context("Unsupported CPIO header")?;
-        ensure!(
-            *expected_layout.get_or_insert(layout) == layout,
-            "Unexpected CPIO header layout"
-        );
-        let header_length = layout.header_length();
-        input
-            .read_exact(&mut header[6..header_length])
-            .context("Incomplete CPIO header")?;
-        let crc = &header[..6] == b"070702";
+        let (fields, name, boundary, crc) = cpio_header(input, &mut expected_layout)?;
         let CpioFields {
             mode,
             links,
             size,
-            name_length: length,
             checksum: expected_sum,
-        } = layout.fields(&header)?;
-        ensure!(
-            (2..=MAX_NAME as u64 + 1).contains(&length),
-            "Invalid CPIO name length"
-        );
-        let mut name = vec![0; length as usize];
-        input.read_exact(&mut name)?;
-        ensure!(
-            name.pop() == Some(0) && !name.contains(&0),
-            "Invalid CPIO name terminator"
-        );
-        let boundary = layout.alignment();
-        align(input, header_length as u64 + length, boundary)?;
+            ..
+        } = fields;
         if name == b"TRAILER!!!" {
             ensure!(size == 0 && expected_sum == 0, "Invalid CPIO trailer");
-            return Ok(entries);
+            return Ok(budget.entries);
         }
         // Hard-link groups can omit bytes from aliases. Do not extract empty aliases.
         let kind = match mode & 0o170000 {
@@ -401,19 +412,47 @@ fn read_cpio(
             sum: 0,
             enabled: crc,
         };
-        emit(
-            &name,
-            kind,
-            size,
-            &mut entries,
-            &mut names,
-            &mut reader,
-            visit,
-        )?;
+        emit(&budget.entry(&name, kind, size)?, &mut reader, visit)?;
         ensure!(
             !crc || reader.sum == expected_sum,
             "CPIO checksum did not match"
         );
         align(reader.input, size, boundary)?;
     }
+}
+
+fn cpio_header(
+    input: &mut dyn Read,
+    expected_layout: &mut Option<CpioLayout>,
+) -> Result<(CpioFields, Vec<u8>, u64, bool)> {
+    let mut header = [0; 110];
+    input
+        .read_exact(&mut header[..6])
+        .context("Incomplete CPIO header or missing TRAILER!!!")?;
+    let layout =
+        CpioLayout::detect(header[..6].try_into().unwrap()).context("Unsupported CPIO header")?;
+    ensure!(
+        *expected_layout.get_or_insert(layout) == layout,
+        "Unexpected CPIO header layout"
+    );
+    let header_length = layout.header_length();
+    input
+        .read_exact(&mut header[6..header_length])
+        .context("Incomplete CPIO header")?;
+    let crc = &header[..6] == b"070702";
+    let fields = layout.fields(&header)?;
+    let length = fields.name_length;
+    ensure!(
+        (2..=MAX_NAME as u64 + 1).contains(&length),
+        "Invalid CPIO name length"
+    );
+    let mut name = vec![0; length as usize];
+    input.read_exact(&mut name)?;
+    ensure!(
+        name.pop() == Some(0) && !name.contains(&0),
+        "Invalid CPIO name terminator"
+    );
+    let boundary = layout.alignment();
+    align(input, header_length as u64 + length, boundary)?;
+    Ok((fields, name, boundary, crc))
 }

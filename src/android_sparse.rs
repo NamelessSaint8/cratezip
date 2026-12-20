@@ -5,7 +5,7 @@ use anyhow::{Context, Result, ensure};
 
 use crate::{ArchiveSource, Entry, EntryKind, split::archive_stem};
 
-pub(super) const MAGIC: [u8; 4] = 0xed26_ff3a_u32.to_le_bytes();
+pub(crate) const MAGIC: [u8; 4] = 0xed26_ff3a_u32.to_le_bytes();
 const HEADER_SIZE: usize = 28;
 const CHUNK_HEADER_SIZE: usize = 12;
 
@@ -18,14 +18,14 @@ struct Header {
     checksum: u32,
 }
 
-pub(super) struct AndroidSparseArchive {
+pub(crate) struct AndroidSparseArchive {
     source: ArchiveSource,
     header: Header,
-    pub(super) entries: Vec<Entry>,
+    pub(crate) entries: Vec<Entry>,
 }
 
 impl AndroidSparseArchive {
-    pub(super) fn open(mut source: ArchiveSource, path: &Path) -> Result<Self> {
+    pub(crate) fn open(mut source: ArchiveSource, path: &Path) -> Result<Self> {
         let mut bytes = [0; HEADER_SIZE];
         source
             .read_exact(&mut bytes)
@@ -69,7 +69,7 @@ impl AndroidSparseArchive {
         })
     }
 
-    pub(super) fn process(
+    pub(crate) fn process(
         &mut self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
@@ -100,30 +100,38 @@ struct SparseReader<'a> {
 }
 
 impl SparseReader<'_> {
-    fn next_chunk(&mut self) -> io::Result<()> {
+    fn chunk_header(&mut self) -> io::Result<(u16, u64, u64)> {
         let mut bytes = [0; CHUNK_HEADER_SIZE];
         self.source.read_exact(&mut bytes)?;
         let output_size = u64::from(u32_at(&bytes, 4)) * self.header.block_size;
         let chunk_size = u64::from(u32_at(&bytes, 8));
         let offset = self.source.stream_position()? - CHUNK_HEADER_SIZE as u64;
         if output_size > self.bytes_left
-            || chunk_size < self.header.chunk_header_size
-            || chunk_size > self.source.length() - offset
+            || !(self.header.chunk_header_size..=self.source.length() - offset)
+                .contains(&chunk_size)
         {
             return Err(invalid("Android sparse chunk exceeds input or image size"));
         }
         self.source
             .seek(SeekFrom::Start(offset + self.header.chunk_header_size))?;
-        let payload_size = chunk_size - self.header.chunk_header_size;
-        self.pattern = match u16_at(&bytes, 0) {
-            0xcac1 if payload_size == output_size => None,
-            0xcac2 if payload_size == 4 => {
+        Ok((
+            u16_at(&bytes, 0),
+            output_size,
+            chunk_size - self.header.chunk_header_size,
+        ))
+    }
+
+    fn next_chunk(&mut self) -> io::Result<()> {
+        let (kind, output_size, payload_size) = self.chunk_header()?;
+        self.pattern = match (kind, payload_size, output_size) {
+            (0xcac1, payload, output) if payload == output => None,
+            (0xcac2, 4, _) => {
                 let mut pattern = [0; 4];
                 self.source.read_exact(&mut pattern)?;
                 Some(pattern)
             }
-            0xcac3 if payload_size == 0 => Some([0; 4]),
-            0xcac4 if payload_size == 4 && output_size == 0 => {
+            (0xcac3, 0, _) => Some([0; 4]),
+            (0xcac4, 4, 0) => {
                 let mut checksum = [0; 4];
                 self.source.read_exact(&mut checksum)?;
                 if u32::from_le_bytes(checksum) != self.crc.clone().finalize() {
@@ -137,6 +145,16 @@ impl SparseReader<'_> {
         self.chunk_bytes_left = output_size;
         Ok(())
     }
+
+    fn finish(&mut self) -> io::Result<usize> {
+        if self.bytes_left != 0 || self.source.stream_position()? != self.source.length() {
+            return Err(invalid("Android sparse image size mismatch"));
+        }
+        if self.header.checksum != 0 && self.header.checksum != self.crc.clone().finalize() {
+            return Err(invalid("Android sparse image CRC-32 mismatch"));
+        }
+        Ok(0)
+    }
 }
 
 impl Read for SparseReader<'_> {
@@ -144,18 +162,11 @@ impl Read for SparseReader<'_> {
         if buffer.is_empty() {
             return Ok(0);
         }
-        while self.chunk_bytes_left == 0 {
-            if self.chunks_left == 0 {
-                if self.bytes_left != 0 || self.source.stream_position()? != self.source.length() {
-                    return Err(invalid("Android sparse image size mismatch"));
-                }
-                if self.header.checksum != 0 && self.header.checksum != self.crc.clone().finalize()
-                {
-                    return Err(invalid("Android sparse image CRC-32 mismatch"));
-                }
-                return Ok(0);
-            }
+        while self.chunk_bytes_left == 0 && self.chunks_left != 0 {
             self.next_chunk()?;
+        }
+        if self.chunk_bytes_left == 0 {
+            return self.finish();
         }
         let len = self.chunk_bytes_left.min(buffer.len() as u64) as usize;
         let buffer = &mut buffer[..len];

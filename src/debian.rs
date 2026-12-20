@@ -10,7 +10,7 @@ const DATA_LIMIT: u64 = 64 << 30;
 
 // Debian packages have a version member first, inside a common-format AR
 // envelope. Don't treat arbitrary AR payloads with a .deb name as packages.
-pub(super) fn is_debian(source: &mut ArchiveSource) -> Result<bool> {
+pub(crate) fn is_debian(source: &mut ArchiveSource) -> Result<bool> {
     let pos = source.stream_position()?;
     let result = (|| -> Result<bool> {
         if source.length() < 72 {
@@ -29,12 +29,12 @@ pub(super) fn is_debian(source: &mut ArchiveSource) -> Result<bool> {
     result
 }
 
-pub(super) struct DebianArchive {
+pub(crate) struct DebianArchive {
     source: ArchiveSource,
 }
 
 impl DebianArchive {
-    pub(super) fn open(source: ArchiveSource) -> Self {
+    pub(crate) fn open(source: ArchiveSource) -> Self {
         Self { source }
     }
 
@@ -53,7 +53,7 @@ impl DebianArchive {
         Ok(entries)
     }
 
-    pub(super) fn process(
+    pub(crate) fn process(
         &mut self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
@@ -66,10 +66,13 @@ impl DebianArchive {
             "Invalid Debian package signature"
         );
 
-        let mut count = 0;
-        let mut names = 0usize;
-        let mut stage = 0;
-        let mut control_found = false;
+        let mut package = Package {
+            count: 0,
+            names: 0,
+            control_found: false,
+            stage: Stage::Version,
+            visit: &mut visit,
+        };
         let mut members = 0;
         while input.stream_position()? < input.length() {
             members += 1;
@@ -94,91 +97,7 @@ impl DebianArchive {
                 "Truncated Debian package member"
             );
             let mut member = (&mut *input).take(len);
-            if stage == 0 {
-                ensure!(
-                    name == "debian-binary" && len == 4,
-                    "Missing Debian format version"
-                );
-                let mut version = [0; 4];
-                member.read_exact(&mut version)?;
-                ensure!(
-                    &version == b"2.0\n",
-                    "Unsupported Debian package format version"
-                );
-                let entry = Entry {
-                    name: name.into(),
-                    kind: EntryKind::File,
-                    size: len,
-                    has_stream: true,
-                    metadata: Default::default(),
-                };
-                visit(&entry, &mut version.as_slice())?;
-                count += 1;
-                stage = 1;
-            } else if name.starts_with('_')
-                || stage == 3
-                    && !name.starts_with("control.tar")
-                    && !name.starts_with("data.tar")
-                    && name != "debian-binary"
-            {
-                io::copy(&mut member, &mut io::sink())?;
-            } else {
-                let (prefix, limit) = match stage {
-                    1 => ("control", CONTROL_LIMIT),
-                    2 => ("data", DATA_LIMIT),
-                    _ => bail!("Duplicate Debian package member: {name}"),
-                };
-                let expected = format!("{prefix}.tar");
-                let suffix = name
-                    .strip_prefix(&expected)
-                    .with_context(|| format!("Expected {expected}, found {name}"))?;
-                let format = match suffix {
-                    "" => Format::Tar,
-                    ".gz" => Format::TarGzip,
-                    ".xz" => Format::TarXz,
-                    ".zst" => Format::TarZstd,
-                    ".bz2" if stage == 2 => Format::TarBzip2,
-                    ".lzma" if stage == 2 => Format::Lzma,
-                    _ => bail!("Unsupported Debian package member compression: {name}"),
-                };
-                let mut decoded = streams::reader(format, &mut member)?.take(limit + 1);
-                streams::process_tar(&mut decoded, |entry, data| {
-                    let path = safe_path(&entry.name)?;
-                    if entry.kind == EntryKind::Directory && path.as_os_str().is_empty() {
-                        return Ok(());
-                    }
-                    ensure!(!path.as_os_str().is_empty(), "Empty Debian package path");
-                    let relative = entry.name.replace('\\', "/");
-                    if prefix == "control"
-                        && entry.kind == EntryKind::File
-                        && path == std::path::Path::new("control")
-                    {
-                        ensure!(!control_found, "Duplicate Debian control file");
-                        control_found = true;
-                    }
-                    let name = format!("{prefix}/{relative}");
-                    count += 1;
-                    names += name.len();
-                    ensure!(
-                        count <= MAX_ENTRIES && names <= MAX_NAME_BYTES,
-                        "Debian package metadata limit exceeded"
-                    );
-                    let prefixed = Entry {
-                        name,
-                        kind: entry.kind,
-                        size: entry.size,
-                        has_stream: entry.has_stream,
-                        metadata: Default::default(),
-                    };
-                    visit(&prefixed, data)
-                })?;
-                ensure!(
-                    decoded.limit() > 0,
-                    "Debian package member exceeds decoded size limit"
-                );
-                drop(decoded);
-                stage += 1;
-            }
+            package.member(name, len, &mut member)?;
             ensure!(
                 member.limit() == 0,
                 "Unread data in Debian package member: {name}"
@@ -190,9 +109,150 @@ impl DebianArchive {
             }
         }
         ensure!(
-            stage == 3 && control_found,
+            package.stage == Stage::Complete && package.control_found,
             "Debian package needs control metadata and data archives"
         );
-        Ok(count)
+        Ok(package.count)
     }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Stage {
+    Version,
+    Control,
+    Data,
+    Complete,
+}
+
+struct Package<'a, V> {
+    count: usize,
+    names: usize,
+    control_found: bool,
+    stage: Stage,
+    visit: &'a mut V,
+}
+
+impl<V: FnMut(&Entry, &mut dyn Read) -> Result<()>> Package<'_, V> {
+    fn member(&mut self, name: &str, len: u64, input: &mut dyn Read) -> Result<()> {
+        match self.stage {
+            Stage::Version => {
+                read_version(name, len, input, self.visit)?;
+                self.count += 1;
+                self.stage = Stage::Control;
+            }
+            _ if name.starts_with('_') => {
+                io::copy(input, &mut io::sink())?;
+            }
+            Stage::Complete => {
+                ensure!(
+                    !["control.tar", "data.tar"]
+                        .iter()
+                        .any(|prefix| name.starts_with(prefix))
+                        && name != "debian-binary",
+                    "Duplicate Debian package member: {name}"
+                );
+                io::copy(input, &mut io::sink())?;
+            }
+            Stage::Control | Stage::Data => self.read_tar(name, input)?,
+        }
+        Ok(())
+    }
+
+    fn read_tar(&mut self, name: &str, input: &mut dyn Read) -> Result<()> {
+        let (prefix, limit, next) = if self.stage == Stage::Control {
+            ("control", CONTROL_LIMIT, Stage::Data)
+        } else {
+            ("data", DATA_LIMIT, Stage::Complete)
+        };
+        let expected = format!("{prefix}.tar");
+        let suffix = name
+            .strip_prefix(&expected)
+            .with_context(|| format!("Expected {expected}, found {name}"))?;
+        let format = match (suffix, self.stage) {
+            ("", _) => Format::Tar,
+            (".gz", _) => Format::TarGzip,
+            (".xz", _) => Format::TarXz,
+            (".zst", _) => Format::TarZstd,
+            (".bz2", Stage::Data) => Format::TarBzip2,
+            (".lzma", Stage::Data) => Format::Lzma,
+            _ => bail!("Unsupported Debian package member compression: {name}"),
+        };
+        let mut decoded = streams::reader(format, input)?.take(limit + 1);
+        streams::process_tar(&mut decoded, |entry, data| {
+            self.visit_tar_entry(prefix, entry, data)
+        })?;
+        ensure!(
+            decoded.limit() > 0,
+            "Debian package member exceeds decoded size limit"
+        );
+        self.stage = next;
+        Ok(())
+    }
+
+    fn visit_tar_entry(&mut self, prefix: &str, entry: &Entry, data: &mut dyn Read) -> Result<()> {
+        let path = safe_path(&entry.name)?;
+        if path.as_os_str().is_empty() {
+            ensure!(
+                entry.kind == EntryKind::Directory,
+                "Empty Debian package path"
+            );
+            return Ok(());
+        }
+        if (self.stage, entry.kind, path.as_path())
+            == (
+                Stage::Control,
+                EntryKind::File,
+                std::path::Path::new("control"),
+            )
+        {
+            ensure!(!self.control_found, "Duplicate Debian control file");
+            self.control_found = true;
+        }
+        let relative = entry.name.replace('\\', "/");
+        let name = format!("{prefix}/{relative}");
+        self.count += 1;
+        self.names += name.len();
+        ensure!(
+            self.count <= MAX_ENTRIES && self.names <= MAX_NAME_BYTES,
+            "Debian package metadata limit exceeded"
+        );
+        (self.visit)(
+            &Entry {
+                name,
+                kind: entry.kind,
+                size: entry.size,
+                has_stream: entry.has_stream,
+                metadata: Default::default(),
+            },
+            data,
+        )
+    }
+}
+
+fn read_version(
+    name: &str,
+    len: u64,
+    input: &mut dyn Read,
+    visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
+) -> Result<()> {
+    ensure!(
+        (name, len) == ("debian-binary", 4),
+        "Missing Debian format version"
+    );
+    let mut version = [0; 4];
+    input.read_exact(&mut version)?;
+    ensure!(
+        &version == b"2.0\n",
+        "Unsupported Debian package format version"
+    );
+    visit(
+        &Entry {
+            name: name.into(),
+            kind: EntryKind::File,
+            size: len,
+            has_stream: true,
+            metadata: Default::default(),
+        },
+        &mut version.as_slice(),
+    )
 }
