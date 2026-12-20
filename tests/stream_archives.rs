@@ -1,4 +1,7 @@
-use cratezip::{Format, create, extract, extract_here, inspect, test};
+use cratezip::{
+    ArchiveWriteOptions, CreateEncryption, Format, create, create_with_options, extract,
+    extract_here, inspect, test,
+};
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -82,6 +85,69 @@ fn tar_roundtrips_folders_unicode_long_paths_and_empty_payloads() {
             fs::read(out.join("source").join(&long).join("payload")).unwrap(),
             b"tar member"
         );
+    }
+}
+
+#[test]
+fn stream_aliases_and_tar_codec_levels_roundtrip() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let input = root.join("payload.txt");
+    let data = b"archive settings".repeat(32);
+    fs::write(&input, &data).unwrap();
+    for (suffix, format, level) in [
+        ("TGZ", Format::TarGzip, Some(0)),
+        ("tbz2", Format::TarBzip2, Some(1)),
+        ("tbz", Format::TarBzip2, Some(9)),
+        ("txz", Format::TarXz, Some(0)),
+        ("tzst", Format::TarZstd, None),
+        ("tlz", Format::TarLzip, None),
+        ("gzip", Format::Gzip, Some(9)),
+        ("bzip2", Format::Bzip2, Some(1)),
+    ] {
+        let archive = root.join(format!("archive.{suffix}"));
+        let settings = ArchiveWriteOptions {
+            level,
+            ..Default::default()
+        };
+        assert_eq!(
+            create_with_options(
+                std::slice::from_ref(&input),
+                &archive,
+                CreateEncryption::None,
+                settings
+            )
+            .unwrap(),
+            1
+        );
+        let info = inspect(&archive).unwrap();
+        assert_eq!(info.format, format);
+        let out = root.join(format!("output-{suffix}"));
+        assert_eq!(extract(&archive, &out).unwrap(), 1);
+        assert_eq!(fs::read(out.join(&info.entries[0].name)).unwrap(), data);
+    }
+    for (suffix, level) in [
+        ("tar.gz", 10),
+        ("tar.bz2", 0),
+        ("tar.xz", 10),
+        ("tar.zst", 0),
+        ("tar.lz", 0),
+    ] {
+        let archive = root.join(format!("invalid.{suffix}"));
+        let settings = ArchiveWriteOptions {
+            level: Some(level),
+            ..Default::default()
+        };
+        assert!(
+            create_with_options(
+                std::slice::from_ref(&input),
+                &archive,
+                CreateEncryption::None,
+                settings
+            )
+            .is_err()
+        );
+        assert!(!archive.exists());
     }
 }
 

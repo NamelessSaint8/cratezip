@@ -128,56 +128,53 @@ pub enum Format {
     Lzma,
 }
 
-// Display names and canonical extensions describe the same format catalogue.
+// Display names and canonical filename suffixes, in Format discriminant order.
 const FORMAT_METADATA: &[(Format, &str, &str)] = &[
-    (Format::SevenZip, "7z", "7z"),
-    (Format::Zip, "ZIP", "zip"),
-    (Format::Tar, "TAR", "tar"),
-    (Format::Rar, "RAR", "rar"),
-    (Format::Ar, "AR", "ar"),
-    (Format::Cpio, "CPIO", "cpio"),
-    (Format::Cabinet, "CAB", "cab"),
-    (Format::Iso, "ISO9660", "iso"),
-    (Format::Dmg, "Apple DMG", "dmg"),
-    (Format::SparseImage, "Apple sparse image", "sparseimage"),
-    (Format::SparseBundle, "Apple sparse bundle", "sparsebundle"),
-    (Format::AndroidSparse, "Android sparse image", "simg"),
-    (Format::Nsis, "NSIS installer", "exe"),
-    (Format::Wim, "Windows Imaging Format", "wim"),
-    (Format::Rpm, "RPM", "rpm"),
-    (Format::Initramfs, "CPIO / initramfs", "img"),
-    (Format::Debian, "Debian package", "deb"),
-    (Format::Squashfs, "SquashFS", "squashfs"),
-    (Format::AppImage, "Type 2 AppImage", "AppImage"),
-    (Format::Gzip, "GZIP", "gz"),
-    (Format::TarGzip, "TAR.GZ", "tar.gz"),
-    (Format::Bzip2, "BZIP2", "bz2"),
-    (Format::TarBzip2, "TAR.BZ2", "tar.bz2"),
-    (Format::Xz, "XZ", "xz"),
-    (Format::TarXz, "TAR.XZ", "tar.xz"),
-    (Format::Lzip, "LZIP", "lz"),
-    (Format::TarLzip, "TAR.LZ", "tar.lz"),
-    (Format::Zstd, "Zstandard", "zst"),
-    (Format::TarZstd, "TAR.ZST", "tar.zst"),
-    (Format::Lzma, "LZMA", "lzma"),
+    (Format::SevenZip, "7z", ".7z"),
+    (Format::Zip, "ZIP", ".zip"),
+    (Format::Tar, "TAR", ".tar"),
+    (Format::Rar, "RAR", ".rar"),
+    (Format::Ar, "AR", ".ar"),
+    (Format::Cpio, "CPIO", ".cpio"),
+    (Format::Cabinet, "CAB", ".cab"),
+    (Format::Iso, "ISO9660", ".iso"),
+    (Format::Dmg, "Apple DMG", ".dmg"),
+    (Format::SparseImage, "Apple sparse image", ".sparseimage"),
+    (Format::SparseBundle, "Apple sparse bundle", ".sparsebundle"),
+    (Format::AndroidSparse, "Android sparse image", ".simg"),
+    (Format::Nsis, "NSIS installer", ".exe"),
+    (Format::Wim, "Windows Imaging Format", ".wim"),
+    (Format::Rpm, "RPM", ".rpm"),
+    (Format::Initramfs, "CPIO / initramfs", ".img"),
+    (Format::Debian, "Debian package", ".deb"),
+    (Format::Squashfs, "SquashFS", ".squashfs"),
+    (Format::AppImage, "Type 2 AppImage", ".AppImage"),
+    (Format::Gzip, "GZIP", ".gz"),
+    (Format::TarGzip, "TAR.GZ", ".tar.gz"),
+    (Format::Bzip2, "BZIP2", ".bz2"),
+    (Format::TarBzip2, "TAR.BZ2", ".tar.bz2"),
+    (Format::Xz, "XZ", ".xz"),
+    (Format::TarXz, "TAR.XZ", ".tar.xz"),
+    (Format::Lzip, "LZIP", ".lz"),
+    (Format::TarLzip, "TAR.LZ", ".tar.lz"),
+    (Format::Zstd, "Zstandard", ".zst"),
+    (Format::TarZstd, "TAR.ZST", ".tar.zst"),
+    (Format::Lzma, "LZMA", ".lzma"),
 ];
 
 impl Format {
-    fn metadata(self) -> (&'static str, &'static str) {
-        FORMAT_METADATA
-            .iter()
-            .find_map(|&(format, name, extension)| (format == self).then_some((name, extension)))
-            .expect("Every format has a display name and canonical extension")
+    fn metadata(self) -> (Format, &'static str, &'static str) {
+        FORMAT_METADATA[self as usize]
     }
 
     pub fn extension(self) -> &'static str {
-        self.metadata().1
+        &self.metadata().2[1..]
     }
 }
 
 impl fmt::Display for Format {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.metadata().0)
+        f.write_str(self.metadata().1)
     }
 }
 
@@ -269,13 +266,45 @@ mod format_tests {
     fn metadata_covers_every_format_discriminant() {
         assert_eq!(FORMAT_METADATA.len(), 30);
         assert_eq!(FORMAT_METADATA.len(), Format::Lzma as usize + 1);
-        for (index, &(format, name, extension)) in FORMAT_METADATA.iter().enumerate() {
+        for (index, &(format, name, suffix)) in FORMAT_METADATA.iter().enumerate() {
             assert_eq!(format as usize, index);
             assert_eq!(format.to_string(), name);
-            assert_eq!(format.extension(), extension);
+            assert_eq!(format.extension(), suffix.strip_prefix('.').unwrap());
             assert!(!name.is_empty());
-            assert!(!extension.is_empty());
+            assert!(!format.extension().is_empty());
         }
+    }
+
+    #[test]
+    fn writable_order_and_canonical_suffixes() {
+        use std::path::Path;
+        assert_eq!(
+            Format::WRITABLE,
+            &[
+                Format::SevenZip,
+                Format::Zip,
+                Format::Wim,
+                Format::Tar,
+                Format::TarGzip,
+                Format::Gzip,
+                Format::TarBzip2,
+                Format::Bzip2,
+                Format::TarXz,
+                Format::Xz,
+                Format::TarLzip,
+                Format::Lzip,
+                Format::TarZstd,
+                Format::Zstd,
+            ]
+        );
+        for &(format, _, suffix) in FORMAT_METADATA {
+            let name = format!("archive{}", suffix.to_ascii_uppercase());
+            assert_eq!(
+                Format::from_output_path(Path::new(&name)),
+                Format::WRITABLE.contains(&format).then_some(format)
+            );
+        }
+        assert_eq!(Format::from_output_path(Path::new("gzip")), None);
     }
 }
 

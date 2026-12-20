@@ -70,34 +70,25 @@ impl Format {
     pub fn from_output_path(path: &Path) -> Option<Self> {
         let name = path.file_name()?.to_str()?.to_ascii_lowercase();
         [
-            (".tar.gz", Self::TarGzip),
             (".tgz", Self::TarGzip),
-            (".tar.bz2", Self::TarBzip2),
             (".tbz2", Self::TarBzip2),
             (".tbz", Self::TarBzip2),
-            (".tar.xz", Self::TarXz),
             (".txz", Self::TarXz),
-            (".tar.zst", Self::TarZstd),
             (".tzst", Self::TarZstd),
-            (".zst", Self::Zstd),
-            (".tar.lz", Self::TarLzip),
             (".tlz", Self::TarLzip),
-            (".7z", Self::SevenZip),
-            (".zip", Self::Zip),
-            (".wim", Self::Wim),
-            (".tar", Self::Tar),
-            (".gz", Self::Gzip),
             (".gzip", Self::Gzip),
-            (".bz2", Self::Bzip2),
             (".bzip2", Self::Bzip2),
-            (".xz", Self::Xz),
-            (".lz", Self::Lzip),
         ]
         .into_iter()
+        .chain(
+            Self::WRITABLE
+                .iter()
+                .map(|&format| (format.metadata().2, format)),
+        )
         .find_map(|(suffix, format)| name.ends_with(suffix).then_some(format))
     }
 
-    fn tar_codec(self) -> Option<Self> {
+    pub(super) fn tar_codec(self) -> Option<Self> {
         TAR_CODECS
             .iter()
             .find_map(|&(tar, codec)| (tar == self).then_some(codec))

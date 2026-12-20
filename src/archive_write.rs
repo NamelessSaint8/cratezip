@@ -72,14 +72,9 @@ impl ArchiveWriteOptions {
             "Image selection requires a WIM archive"
         );
         if let Some(level) = self.level {
-            let supported = match format {
-                Format::Bzip2 | Format::TarBzip2 => (1..=9).contains(&level),
-                Format::Zip
-                | Format::SevenZip
-                | Format::Gzip
-                | Format::TarGzip
-                | Format::Xz
-                | Format::TarXz => level <= 9,
+            let supported = match format.tar_codec().unwrap_or(format) {
+                Format::Bzip2 => (1..=9).contains(&level),
+                Format::Zip | Format::SevenZip | Format::Gzip | Format::Xz => level <= 9,
                 Format::Wim => level == 0,
                 _ => false,
             };
