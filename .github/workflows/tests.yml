@@ -93,10 +93,43 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  ios-coverage:
+    name: iPad simulator production coverage
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal --target aarch64-apple-ios-sim
+      - name: Install pinned XcodeGen and run picker tests
+        shell: bash
+        run: |
+          brew install xcodegen
+          test "$(xcodegen --version)" = "Version: 2.49.1"
+          runtime=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; runtimes=[r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and ".iOS-" in r["identifier"]]; print(max(runtimes,key=lambda r:tuple(map(int,r["version"].split("."))))["identifier"])')
+          device_type=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; types=[d for d in json.load(sys.stdin)["devicetypes"] if "iPad" in d["name"] and "13-inch" in d["name"]]; print(types[-1]["identifier"])')
+          device=$(xcrun simctl create "CrateZip CI iPad" "$device_type" "$runtime")
+          trap 'xcrun simctl delete "$device" || true' EXIT
+          xcrun simctl boot "$device"
+          lab="$RUNNER_TEMP/cratezip-ios-picker"
+          bash mobile/ios/test/run-picker-tests.sh "$device" "$lab"
+          mkdir -p target/quality
+          python3 scripts/quality/xccov-to-lcov.py "$lab" > target/quality/ios.info
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: codescene-ios
+          path: target/quality/ios.info
+          if-no-files-found: error
+          retention-days: 7
+
   codescene-coverage:
     name: CodeScene coverage integration
     if: ${{ always() && !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
-    needs: [quality, native-coverage]
+    needs: [quality, native-coverage, ios-coverage]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -138,6 +171,7 @@ jobs:
         run: |
           test -s coverage/codescene-headless/headless.info
           test -s coverage/codescene-headless/quality-checker.info
+          test -s coverage/codescene-ios/ios.info
           for os in macos-15 windows-2025 ubuntu-24.04; do
             test -s "coverage/codescene-native-$os/native.info"
             test -s "coverage/codescene-native-$os/vendor.info"

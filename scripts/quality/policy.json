@@ -30,15 +30,15 @@
       "ploc": 15007,
       "lloc": 4666,
       "functions": 940,
-      "decisionPoints": 3121,
+      "decisionPoints": 3082,
       "meanCC": 4.32,
       "maxCC": 15,
       "above15": 0,
       "meanMI": 13.7,
       "meanReference": {
-        "functions": 1312,
-        "decisionPoints": 3152,
-        "sourceRevision": "52e75ad"
+        "functions": 1340,
+        "decisionPoints": 3082,
+        "sourceRevision": "ddb50fa20910b350b986d9c38d63a078248e87b7"
       }
     },
     "duplicateLines": 0,
@@ -255,7 +255,7 @@
         "src/wim_write/image.rs": 48.4,
         "src/wim_write/xml.rs": 100
       },
-      "measurementRevision": "872ef1b"
+      "measurementRevision": "872ef1ba59d82a6017f30e86f067705f566ffbad"
     }
   },
   "historicalReference": "reference-883b081.json",
@@ -264,54 +264,56 @@
       "profile": "headless-default-disabled-all-tests",
       "host": "aarch64-apple-darwin",
       "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-      "production": 90.74,
+      "production": 94.19,
       "critical": {
         "src/lib.rs": 93.55,
-        "src/split.rs": 95.7,
+        "src/split.rs": 96.09,
         "src/zip_span.rs": 96.25,
         "src/pq.rs": 100,
         "src/rar.rs": 90.94,
         "src/dmg_image.rs": 95.47,
         "src/dmg_encrypted.rs": 100,
-        "archive-core": 93.9,
+        "archive-core": 95.96,
         "src/archive_extract.rs": 95.21,
         "src/archive_inputs.rs": 93.67,
         "src/archive_paths.rs": 100,
-        "src/archive_publish.rs": 71.43,
+        "src/archive_publish.rs": 98.94,
         "src/archive_query.rs": 95.58,
-        "src/archive_read.rs": 91.72,
-        "src/archive_staging.rs": 98.92,
+        "src/archive_read.rs": 92.07,
+        "src/archive_staging.rs": 100,
         "src/archive_write.rs": 96.52,
-        "src/edit.rs": 96.36,
+        "src/edit.rs": 97.63,
         "src/edit_members.rs": 97.51,
         "src/edit_seven.rs": 100,
-        "src/edit_time.rs": 69.14,
+        "src/edit_time.rs": 96.3,
         "src/edit_zip.rs": 96.03,
-        "src/extract_overwrite.rs": 84.81,
+        "src/extract_overwrite.rs": 98.53,
         "src/extraction_control.rs": 96.88,
         "src/numbered_write.rs": 98.2,
-        "src/seven/mod.rs": 75.81,
-        "src/wim_image.rs": 96.43,
+        "src/seven/mod.rs": 99.6,
+        "src/wim_image.rs": 97.45,
         "src/wim_image/catalogue.rs": 91.5,
-        "src/wim_image/part.rs": 66.67,
+        "src/wim_image/part.rs": 98.15,
         "src/wim_image/tree.rs": 100,
         "src/wim_integrity.rs": 98.67,
-        "src/wim_links.rs": 95.35,
-        "src/wim_restore.rs": 79.86,
-        "src/wim_write.rs": 94.48,
-        "src/wim_write/capture.rs": 86.83,
+        "src/wim_links.rs": 97.67,
+        "src/wim_restore.rs": 90.46,
+        "src/wim_write.rs": 97.93,
+        "src/wim_write/capture.rs": 98.2,
         "src/wim_write/directory.rs": 100,
-        "src/wim_write/image.rs": 63.3,
+        "src/wim_write/image.rs": 99.47,
         "src/wim_write/xml.rs": 100
       },
-      "measurementRevision": "e0af68f"
+      "measurementRevision": "cabf506e6ad57fb5278ef0219f7d8c5c9e3ced02"
     }
   },
   "improvementReference": {
-    "sourceRevision": "52e75ad",
+    "sourceRevision": "52e75ad90ef092c8318e16b378227453788cf269",
     "maxCC": 15,
     "above15": 0,
     "meanMI": 13.7,
-    "duplicateLines": 0
+    "duplicateLines": 0,
+    "absoluteDecisionsRevision": "ddb50fa20910b350b986d9c38d63a078248e87b7",
+    "decisionPoints": 3082
   }
 }

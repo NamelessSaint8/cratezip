@@ -1,0 +1,43 @@
+import Foundation
+import XCTest
+
+final class WorkflowTests: XCTestCase {
+    func testCancelledJobRejectsWork() throws {
+        let job = ArchiveJob()
+        XCTAssertTrue(job.cancel())
+        XCTAssertThrowsError(try job.run(.browse, input: .documents([]), destination: nil, password: "")) {
+            XCTAssertTrue($0 is CancellationError)
+        }
+    }
+
+    func testInputValidation() throws {
+        let file = URL(fileURLWithPath: "/one.zip")
+        let other = URL(fileURLWithPath: "/two.zip")
+        for (input, password, expected) in [
+            (ArchiveInput.documents([]), "", "Choose between 1 and 4096 files."),
+            (.documents([file]), "\0", "The password contains an unsupported character."),
+            (.documents([file, file]), "", "Invalid or duplicate input filename."),
+            (.documents([file, other]), "", "Select one archive or the numbered parts of one archive.")
+        ] {
+            XCTAssertThrowsError(try ArchiveJob().run(.browse, input: input, destination: nil, password: password)) {
+                XCTAssertEqual($0.localizedDescription, expected)
+            }
+        }
+    }
+
+    func testPublicationRejectsLateCancellation() throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try manager.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? manager.removeItem(at: root) }
+        let file = root.appendingPathComponent("payload.txt")
+        let payload = Data("CrateZip phase 9 cancellation fixture".utf8)
+        try payload.write(to: file)
+        let job = ArchiveJob()
+        XCTAssertEqual(try job.run(.compress, input: .documents([file]), destination: root, password: ""), "Saved Archive.zip.")
+        XCTAssertFalse(job.cancel())
+        let output = root.appendingPathComponent("Archive.zip")
+        XCTAssertTrue(manager.fileExists(atPath: output.path))
+        XCTAssertEqual(try Data(contentsOf: file), payload)
+    }
+}

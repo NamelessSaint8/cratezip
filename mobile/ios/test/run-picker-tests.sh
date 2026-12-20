@@ -12,7 +12,7 @@ cargo rustc --locked --release --no-default-features --lib --target aarch64-appl
 
 mkdir "$lab/App" "$lab/Tests"
 cp mobile/ios/{CrateZipApp.swift,ArchiveWorkflow.swift,Info.plist} "$lab/App/"
-cp mobile/ios/test/PickerTests.swift "$lab/Tests/"
+cp mobile/ios/test/{PickerTests.swift,WorkflowTests.swift} "$lab/Tests/"
 cp mobile/ios/test/project.yml "$lab/"
 cp "$CARGO_TARGET_DIR/aarch64-apple-ios-sim/release/libcratezip.a" "$lab/"
 python3 scripts/generate-mobile-fixture.py "$lab/fixture"
