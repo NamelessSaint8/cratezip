@@ -34,6 +34,11 @@ jobs:
           node --test --experimental-test-coverage --test-coverage-include=scripts/quality/check.mjs --test-coverage-include=scripts/quality/normalize-coverage.mjs --test-coverage-lines=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=target/quality/quality-checker.info scripts/quality/check.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/quality/normalize-coverage.mjs target/quality/quality-checker.info target/quality/quality-checker.info
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # CodeScene includes this executed test source in its native denominator.
+          node --test --experimental-test-coverage --test-coverage-exclude="**/node_modules/**" --test-coverage-include=scripts/quality/check.test.mjs --test-reporter=lcov --test-reporter-destination=target/quality/quality-test.info scripts/quality/check.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/quality/normalize-coverage.mjs target/quality/quality-test.info target/quality/quality-test.info
       - run: node scripts/quality/check.mjs --coverage --targets
         if: ${{ !cancelled() }}
       - uses: actions/setup-python@v5
@@ -55,6 +60,7 @@ jobs:
           path: |
             target/quality/headless.info
             target/quality/quality-checker.info
+            target/quality/quality-test.info
             target/quality/report.json
             target/quality/languages.json
           if-no-files-found: error
@@ -206,6 +212,7 @@ jobs:
         run: |
           test -s coverage/codescene-headless/headless.info
           test -s coverage/codescene-headless/quality-checker.info
+          test -s coverage/codescene-headless/quality-test.info
           test -s coverage/codescene-ios/ios.info
           for os in macos-15 windows-2025 ubuntu-24.04; do
             test -s "coverage/codescene-native-$os/native.info"
