@@ -9,6 +9,7 @@ final class MobileStreams {
     private MobileStreams() {}
 
     static String volumeStem(String name) {
+        if (name == null) return null;
         int dot = name.lastIndexOf('.');
         if (dot <= 0 || name.length() - dot < 4) return null;
         boolean positive = false;

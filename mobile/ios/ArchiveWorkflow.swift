@@ -79,27 +79,41 @@ final class ArchiveJob: @unchecked Sendable {
         defer { try? manager.removeItem(at: work) }
         let sources = work.appendingPathComponent("input", isDirectory: true)
         try manager.createDirectory(at: sources, withIntermediateDirectories: false)
-        let first: String
+        let first = try stageInput(input, into: sources, operation: operation)
+        let source = operation == .compress ? sources : sources.appendingPathComponent(first)
+        let label = operation == .compress ? "Archive.zip" : "Extracted"
+        let result = work.appendingPathComponent(label)
+        let message = execute(operation, source: source, result: result, password: password)
+        try check()
+        if message.hasPrefix("Error:") { throw WorkflowError.message(message) }
+        if operation == .browse { return message }
+        guard manager.fileExists(atPath: result.path) else { throw WorkflowError.message(message) }
+        guard let destination else { throw WorkflowError.message("Choose a destination folder.") }
+
+        return try publish(result, destination: destination, operation: operation)
+    }
+
+    private func stageInput(_ input: ArchiveInput, into sources: URL, operation: ArchiveOperation) throws -> String {
         switch input {
         case .documents(let documents):
-            first = try stage(documents, into: sources, operation: operation)
+            return try stage(documents, into: sources, operation: operation)
         case .folder(let folder, let name):
-            first = try withAccess(to: folder) {
+            return try withAccess(to: folder) {
                 let files = try listFolder(folder)
                 guard let selected = files.first(where: { $0.lastPathComponent == name }) else {
                     throw WorkflowError.message("The selected archive is no longer in the folder.")
                 }
                 let stem = volumeStem(name)
-                let related = files.filter {
-                    $0 != selected && stem != nil && volumeStem($0.lastPathComponent) == stem
-                }
+                let related = stem.map { shared in
+                    files.filter { $0 != selected && volumeStem($0.lastPathComponent) == shared }
+                } ?? []
                 return try stage([selected] + related, into: sources, operation: operation)
             }
         }
-        let source = operation == .compress ? sources : sources.appendingPathComponent(first)
-        let label = operation == .compress ? "Archive.zip" : "Extracted"
-        let result = work.appendingPathComponent(label)
-        let message = source.path.withCString { a in
+    }
+
+    private func execute(_ operation: ArchiveOperation, source: URL, result: URL, password: String) -> String {
+        source.path.withCString { a in
             result.path.withCString { b in
                 password.withCString { p in
                     let text = archiveRun(operation.rawValue, a, b, p, control)
@@ -108,25 +122,17 @@ final class ArchiveJob: @unchecked Sendable {
                 }
             }
         }
-        try check()
-        if message.hasPrefix("Error:") || !FileManager.default.fileExists(atPath: result.path) && operation != .browse {
-            throw WorkflowError.message(message)
-        }
-        if operation == .browse { return message }
-        guard let destination else { throw WorkflowError.message("Choose a destination folder.") }
+    }
 
+    private func publish(_ result: URL, destination: URL, operation: ArchiveOperation) throws -> String {
+        let manager = FileManager.default
+        let label = result.lastPathComponent
         return try withAccess(to: destination) {
             try coordinated(destination, writing: true) { parent in
                 let staging = parent.appendingPathComponent(".CrateZip-staging-\(UUID())")
                 do {
                     try manager.copyItem(at: result, to: staging)
-                    let existing = try manager.contentsOfDirectory(atPath: parent.path)
-                    let names = Set(existing.map { $0.lowercased() })
-                    var output = label
-                    for number in 2...(names.count + 2) {
-                        if !names.contains(output.lowercased()) { break }
-                        output = operation == .compress ? "Archive \(number).zip" : "Extracted \(number)"
-                    }
+                    let output = try availableName(label, in: parent, operation: operation)
                     try beginPublication()
                     try manager.moveItem(at: staging, to: parent.appendingPathComponent(output))
                     return "Saved \(output)."
@@ -144,52 +150,82 @@ final class ArchiveJob: @unchecked Sendable {
         }
     }
 
+    private func availableName(_ label: String, in parent: URL, operation: ArchiveOperation) throws -> String {
+        let names = Set(try FileManager.default.contentsOfDirectory(atPath: parent.path).map { $0.lowercased() })
+        var output = label
+        for number in 2...(names.count + 2) {
+            if !names.contains(output.lowercased()) { break }
+            output = operation == .compress ? "Archive \(number).zip" : "Extracted \(number)"
+        }
+        return output
+    }
+
     private func stage(_ files: [URL], into folder: URL, operation: ArchiveOperation) throws -> String {
         guard let first = files.first, files.count <= 4096 else {
             throw WorkflowError.message("Choose between 1 and 4096 files.")
         }
-        var names = Set<String>()
-        let stem = volumeStem(first.lastPathComponent)
+        try check()
+        try validateInputs(files, operation: operation)
         var remaining = 256 * 1024 * 1024
         for item in files {
             try check()
-            let name = item.lastPathComponent
-            guard !name.isEmpty, name != ".", name != "..", !name.contains("/"), !name.contains("\\"),
-                  !name.contains("\0"), names.insert(name).inserted else {
-                throw WorkflowError.message("Invalid or duplicate input filename.")
-            }
-            if operation != .compress && files.count > 1 && (stem == nil || volumeStem(name) != stem) {
-                throw WorkflowError.message("Select one archive or the numbered parts of one archive.")
-            }
-            try withAccess(to: item) {
-                try coordinated(item) { input in
-                    let values = try input.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-                    guard values.isRegularFile == true, values.isSymbolicLink != true else {
-                        throw WorkflowError.message("Choose regular files.")
-                    }
-                    let output = folder.appendingPathComponent(name)
-                    guard !FileManager.default.fileExists(atPath: output.path),
-                          FileManager.default.createFile(atPath: output.path, contents: nil) else {
-                        throw WorkflowError.message("Cannot prepare an input file.")
-                    }
-                    let reader = try FileHandle(forReadingFrom: input)
-                    defer { try? reader.close() }
-                    let writer = try FileHandle(forWritingTo: output)
-                    defer { try? writer.close() }
-                    repeat {
-                        try check()
-                        guard let bytes = try reader.read(upToCount: 64 * 1024), !bytes.isEmpty else { break }
-                        guard bytes.count <= remaining else {
-                            throw WorkflowError.message("The selected files exceed the storage limit.")
-                        }
-                        try writer.write(contentsOf: bytes)
-                        remaining -= bytes.count
-                    } while true
-                }
-            }
+            remaining = try copyInput(item, to: folder.appendingPathComponent(item.lastPathComponent), remaining: remaining)
         }
         return first.lastPathComponent
     }
+
+    private func validateInputs(_ files: [URL], operation: ArchiveOperation) throws {
+        var names = Set<String>()
+        for item in files {
+            let name = item.lastPathComponent
+            guard validInputName(name), names.insert(name).inserted else {
+                throw WorkflowError.message("Invalid or duplicate input filename.")
+            }
+        }
+        guard operation != .compress, files.count > 1 else { return }
+        guard let first = files.first, let stem = volumeStem(first.lastPathComponent),
+              files.allSatisfy({ volumeStem($0.lastPathComponent) == stem }) else {
+            throw WorkflowError.message("Select one archive or the numbered parts of one archive.")
+        }
+    }
+
+    private func copyInput(_ item: URL, to output: URL, remaining: Int) throws -> Int {
+        try withAccess(to: item) {
+            try coordinated(item) { input in
+                let values = try input.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+                guard values.isRegularFile == true, values.isSymbolicLink != true else {
+                    throw WorkflowError.message("Choose regular files.")
+                }
+                guard !FileManager.default.fileExists(atPath: output.path),
+                      FileManager.default.createFile(atPath: output.path, contents: nil) else {
+                    throw WorkflowError.message("Cannot prepare an input file.")
+                }
+                let reader = try FileHandle(forReadingFrom: input)
+                defer { try? reader.close() }
+                let writer = try FileHandle(forWritingTo: output)
+                defer { try? writer.close() }
+                return try copyBytes(reader, to: writer, remaining: remaining)
+            }
+        }
+    }
+
+    private func copyBytes(_ reader: FileHandle, to writer: FileHandle, remaining: Int) throws -> Int {
+        var budget = remaining
+        while true {
+            try check()
+            guard let bytes = try reader.read(upToCount: 64 * 1024), !bytes.isEmpty else { return budget }
+            guard bytes.count <= budget else {
+                throw WorkflowError.message("The selected files exceed the storage limit.")
+            }
+            try writer.write(contentsOf: bytes)
+            budget -= bytes.count
+        }
+    }
+
+}
+
+private func validInputName(_ name: String) -> Bool {
+    !["", ".", ".."].contains(name) && name.rangeOfCharacter(from: CharacterSet(charactersIn: "/\\\0")) == nil
 }
 
 func browseInputFolder(_ folder: URL) throws -> [String] {

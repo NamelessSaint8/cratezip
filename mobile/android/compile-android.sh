@@ -25,5 +25,5 @@ export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
 export AR_aarch64_linux_android="$toolchain/llvm-ar"
 cargo build --locked --release --no-default-features --target aarch64-linux-android --bin cratezip
 install -m 755 "$targetdir/aarch64-linux-android/release/cratezip" "$payload/lib/arm64-v8a/libcratezip_cli.so"
-javac --release 8 -cp "$platform" -d "$stage/classes" mobile/android/MainActivity.java mobile/android/MobileStreams.java
+javac --release 8 -cp "$platform" -d "$stage/classes" mobile/android/MainActivity.java mobile/android/ArchiveJob.java mobile/android/DocumentStore.java mobile/android/MobileStreams.java
 "$tools/d8" --min-api 26 --lib "$platform" --output "$payload/dex" "$stage"/classes/dev/seven/prototype/*.class

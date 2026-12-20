@@ -21,7 +21,7 @@ cd "$lab"
 xcodegen generate
 xcrun simctl bootstatus "$device" -b
 options=(-project Phase6Mobile.xcodeproj -scheme Phase6Mobile -destination "platform=iOS Simulator,id=$device"
-         -derivedDataPath "$lab/DerivedData" -parallel-testing-enabled NO)
+         -derivedDataPath "$lab/DerivedData" -parallel-testing-enabled NO -enableCodeCoverage YES)
 xcodebuild "${options[@]}" build-for-testing
 
 app="$lab/DerivedData/Build/Products/Debug-iphonesimulator/Phase6Mobile.app"
