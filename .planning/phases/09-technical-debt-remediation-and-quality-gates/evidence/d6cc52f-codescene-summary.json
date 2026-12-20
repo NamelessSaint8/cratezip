@@ -1,0 +1,12 @@
+{
+  "revision": "d6cc52ffbcba7c11c2e19c3f5ad4c3447463f340",
+  "attempted": 224,
+  "scored": 199,
+  "mean": 9.965527638190954,
+  "minimum": 9.38,
+  "red": 0,
+  "yellow": 0,
+  "green": 20,
+  "optimal": 179,
+  "below9_5": 1
+}

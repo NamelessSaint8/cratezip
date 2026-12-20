@@ -333,13 +333,14 @@
       },
       "Python": {
         "analyzer": "rust-code-analysis-cli 0.0.25",
-        "functions": 67,
-        "decisionPoints": 151.0,
+        "functions": 66,
+        "decisionPoints": 147.0,
         "maxCC": 8.0,
         "above15": 0,
-        "meanMI": 27.14,
-        "ploc": 793.0,
-        "lloc": 602.0
+        "meanMI": 30.23,
+        "ploc": 791.0,
+        "lloc": 600.0,
+        "measurementRevision": "d6cc52ffbcba7c11c2e19c3f5ad4c3447463f340"
       },
       "JavaScript": {
         "analyzer": "rust-code-analysis-cli 0.0.25",
