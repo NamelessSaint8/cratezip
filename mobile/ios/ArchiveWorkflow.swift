@@ -29,13 +29,19 @@ enum ArchiveOperation: Int32, CaseIterable, Identifiable, Sendable {
 enum ArchiveInput: Sendable {
     case documents([URL])
     case folder(URL, String)
+
+    var displayedNames: [String] {
+        switch self {
+        case .documents(let urls): urls.map(\.lastPathComponent)
+        case .folder(_, let name): [name]
+        }
+    }
 }
 
-enum WorkflowError: LocalizedError {
-    case message(String)
-    var errorDescription: String? {
-        switch self { case .message(let text): text }
-    }
+struct WorkflowError: LocalizedError {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var errorDescription: String? { text }
 }
 
 final class ArchiveJob: @unchecked Sendable {
@@ -47,31 +53,31 @@ final class ArchiveJob: @unchecked Sendable {
     deinit { archiveControlFree(control) }
 
     func cancel() -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        if publishing { return false }
-        cancelled = true
-        archiveControlCancel(control)
-        return true
+        lock.withLock {
+            if publishing { return false }
+            cancelled = true
+            archiveControlCancel(control)
+            return true
+        }
     }
 
     func check() throws {
-        lock.lock()
-        defer { lock.unlock() }
-        if cancelled { throw CancellationError() }
+        try lock.withLock {
+            if cancelled { throw CancellationError() }
+        }
     }
 
     private func beginPublication() throws {
-        lock.lock()
-        defer { lock.unlock() }
-        if cancelled { throw CancellationError() }
-        publishing = true
+        try lock.withLock {
+            if cancelled { throw CancellationError() }
+            publishing = true
+        }
     }
 
     func run(_ operation: ArchiveOperation, input: ArchiveInput, destination: URL?, password: String) throws -> String {
         try check()
         guard !password.contains("\0") else {
-            throw WorkflowError.message("The password contains an unsupported character.")
+            throw WorkflowError("The password contains an unsupported character.")
         }
         let manager = FileManager.default
         let work = manager.temporaryDirectory.appendingPathComponent("CrateZip-\(UUID())", isDirectory: true)
@@ -85,10 +91,10 @@ final class ArchiveJob: @unchecked Sendable {
         let result = work.appendingPathComponent(label)
         let message = execute(operation, source: source, result: result, password: password)
         try check()
-        if message.hasPrefix("Error:") { throw WorkflowError.message(message) }
+        if message.hasPrefix("Error:") { throw WorkflowError(message) }
         if operation == .browse { return message }
-        guard manager.fileExists(atPath: result.path) else { throw WorkflowError.message(message) }
-        guard let destination else { throw WorkflowError.message("Choose a destination folder.") }
+        guard manager.fileExists(atPath: result.path) else { throw WorkflowError(message) }
+        guard let destination else { throw WorkflowError("Choose a destination folder.") }
 
         return try publish(result, destination: destination, operation: operation)
     }
@@ -101,7 +107,7 @@ final class ArchiveJob: @unchecked Sendable {
             return try withAccess(to: folder) {
                 let files = try listFolder(folder)
                 guard let selected = files.first(where: { $0.lastPathComponent == name }) else {
-                    throw WorkflowError.message("The selected archive is no longer in the folder.")
+                    throw WorkflowError("The selected archive is no longer in the folder.")
                 }
                 let stem = volumeStem(name)
                 let related = stem.map { shared in
@@ -141,7 +147,7 @@ final class ArchiveJob: @unchecked Sendable {
                         do {
                             try manager.removeItem(at: staging)
                         } catch {
-                            throw WorkflowError.message("The provider could not remove staging item \(staging.lastPathComponent).")
+                            throw WorkflowError("The provider could not remove staging item \(staging.lastPathComponent).")
                         }
                     }
                     throw error
@@ -162,7 +168,7 @@ final class ArchiveJob: @unchecked Sendable {
 
     private func stage(_ files: [URL], into folder: URL, operation: ArchiveOperation) throws -> String {
         guard let first = files.first, files.count <= 4096 else {
-            throw WorkflowError.message("Choose between 1 and 4096 files.")
+            throw WorkflowError("Choose between 1 and 4096 files.")
         }
         try check()
         try validateInputs(files, operation: operation)
@@ -175,17 +181,14 @@ final class ArchiveJob: @unchecked Sendable {
     }
 
     private func validateInputs(_ files: [URL], operation: ArchiveOperation) throws {
-        var names = Set<String>()
-        for item in files {
-            let name = item.lastPathComponent
-            guard validInputName(name), names.insert(name).inserted else {
-                throw WorkflowError.message("Invalid or duplicate input filename.")
-            }
+        let names = files.map(\.lastPathComponent)
+        guard names.allSatisfy(validInputName), Set(names).count == names.count else {
+            throw WorkflowError("Invalid or duplicate input filename.")
         }
-        guard operation != .compress, files.count > 1 else { return }
-        guard let first = files.first, let stem = volumeStem(first.lastPathComponent),
-              files.allSatisfy({ volumeStem($0.lastPathComponent) == stem }) else {
-            throw WorkflowError.message("Select one archive or the numbered parts of one archive.")
+        guard operation != .compress, names.count > 1 else { return }
+        guard let stem = names.first.flatMap(volumeStem),
+              names.allSatisfy({ volumeStem($0) == stem }) else {
+            throw WorkflowError("Select one archive or the numbered parts of one archive.")
         }
     }
 
@@ -194,11 +197,11 @@ final class ArchiveJob: @unchecked Sendable {
             try coordinated(item) { input in
                 let values = try input.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
                 guard values.isRegularFile == true, values.isSymbolicLink != true else {
-                    throw WorkflowError.message("Choose regular files.")
+                    throw WorkflowError("Choose regular files.")
                 }
                 guard !FileManager.default.fileExists(atPath: output.path),
                       FileManager.default.createFile(atPath: output.path, contents: nil) else {
-                    throw WorkflowError.message("Cannot prepare an input file.")
+                    throw WorkflowError("Cannot prepare an input file.")
                 }
                 let reader = try FileHandle(forReadingFrom: input)
                 defer { try? reader.close() }
@@ -215,7 +218,7 @@ final class ArchiveJob: @unchecked Sendable {
             try check()
             guard let bytes = try reader.read(upToCount: 64 * 1024), !bytes.isEmpty else { return budget }
             guard bytes.count <= budget else {
-                throw WorkflowError.message("The selected files exceed the storage limit.")
+                throw WorkflowError("The selected files exceed the storage limit.")
             }
             try writer.write(contentsOf: bytes)
             budget -= bytes.count
@@ -236,7 +239,7 @@ private func listFolder(_ folder: URL) throws -> [URL] {
     try coordinated(folder) { parent in
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey]
         let children = try FileManager.default.contentsOfDirectory(at: parent, includingPropertiesForKeys: Array(keys))
-        guard children.count <= 4096 else { throw WorkflowError.message("The folder has too many entries.") }
+        guard children.count <= 4096 else { throw WorkflowError("The folder has too many entries.") }
         return try children.filter {
             let values = try $0.resourceValues(forKeys: keys)
             return values.isRegularFile == true && values.isSymbolicLink != true
@@ -271,6 +274,6 @@ private func coordinated<T>(_ url: URL, writing: Bool = false, _ use: (URL) thro
         }
     }
     if let accessError { throw accessError }
-    guard let result else { throw WorkflowError.message("The file provider did not grant access.") }
+    guard let result else { throw WorkflowError("The file provider did not grant access.") }
     return try result.get()
 }

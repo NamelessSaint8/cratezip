@@ -9,15 +9,18 @@ private enum PickerPurpose {
     case files, sourceFolder, destination
 }
 
+private struct FolderSelection: Identifiable {
+    let folder: URL
+    let names: [String]
+    var id: URL { folder }
+}
+
 struct ArchiveView: View {
     @State private var operation: ArchiveOperation = .extract
     @State private var pickerPurpose: PickerPurpose = .files
     @State private var presentingPicker = false
     @State private var input: ArchiveInput?
-    @State private var displayedNames: [String] = []
-    @State private var folder: URL?
-    @State private var folderNames: [String] = []
-    @State private var presentingFolder = false
+    @State private var folderSelection: FolderSelection?
     @State private var scanning = false
     @State private var password = ""
     @State private var job: ArchiveJob?
@@ -35,15 +38,14 @@ struct ArchiveView: View {
                 .disabled(busy)
                 .onChange(of: operation) { _, _ in
                     input = nil
-                    displayedNames = []
                 }
                 Button("Choose files…") { pick(.files) }.disabled(busy)
                 if operation != .compress {
                     Button("Choose source folder…") { pick(.sourceFolder) }.disabled(busy)
                     SecureField("Archive password (optional)", text: $password).disabled(job != nil)
                 }
-                if !displayedNames.isEmpty {
-                    Text(displayedNames.joined(separator: "\n"))
+                if let names = input?.displayedNames, !names.isEmpty {
+                    Text(names.joined(separator: "\n"))
                 }
                 if operation == .browse {
                     Button("Browse archive") { run(destination: nil) }.disabled(input == nil || busy)
@@ -70,22 +72,19 @@ struct ArchiveView: View {
             } onCancellation: {
                 status = "Cancelled."
             }
-            .sheet(isPresented: $presentingFolder) {
+            .sheet(item: $folderSelection) { selected in
                 NavigationStack {
-                    List(folderNames, id: \.self) { name in
+                    List(selected.names, id: \.self) { name in
                         Button(name) {
-                            if let folder {
-                                input = .folder(folder, name)
-                                displayedNames = [name]
-                                status = "Archive selected."
-                            }
-                            presentingFolder = false
+                            input = .folder(selected.folder, name)
+                            status = "Archive selected."
+                            folderSelection = nil
                         }
                     }
                     .navigationTitle("Choose an archive or numbered part")
                     .toolbar {
                         Button("Cancel") {
-                            presentingFolder = false
+                            folderSelection = nil
                             status = "Cancelled."
                         }
                     }
@@ -104,7 +103,6 @@ struct ArchiveView: View {
         switch pickerPurpose {
         case .files:
             input = .documents(urls)
-            displayedNames = urls.map(\.lastPathComponent)
             status = "Files selected."
         case .sourceFolder:
             scanning = true
@@ -119,9 +117,7 @@ struct ArchiveView: View {
                     if names.isEmpty {
                         status = "No files in the selected folder."
                     } else {
-                        folder = first
-                        folderNames = names
-                        presentingFolder = true
+                        folderSelection = FolderSelection(folder: first, names: names)
                     }
                 case .failure(let error): status = error.localizedDescription
                 }
