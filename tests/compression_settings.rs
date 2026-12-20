@@ -4,7 +4,8 @@ mod support;
 use std::{fs, path::Path};
 use support::*;
 
-fn check(root: &Path, tool: &Path, archive: &str, id: &str, method: &str, files: &[&str]) {
+fn check(root: &Path, tool: &Path, case: (&str, &str, &str), files: &[&str]) {
+    let (archive, id, method) = case;
     let listing = run(tool, root, &["l", "-slt", archive], None);
     pass(&listing, id);
     assert!(has_text(&listing, method), "{id} archive properties");
@@ -36,6 +37,13 @@ fn phase3_compression_settings_acceptance() {
     fs::write(root.join("second"), &content[300..]).unwrap();
     fs::write(root.join("empty"), []).unwrap();
     fs::create_dir(root.join("directory")).unwrap();
+    verify_container_settings(root, &tool);
+    verify_stream_settings(root, &tool, &content);
+    verify_numbered_settings(root, &tool);
+    verify_invalid_settings(root);
+}
+
+fn verify_container_settings(root: &Path, tool: &Path) {
     for (level, name, id, method) in [
         ("0", "store.zip", "ZIP-STORE", "Method = Store"),
         ("6", "deflate.zip", "ZIP-DEFLATE", "Method = Deflate"),
@@ -44,7 +52,7 @@ fn phase3_compression_settings_acceptance() {
             &cli(root, &["create", "--level", level, name, "payload"], None),
             id,
         );
-        check(root, &tool, name, id, method, &["payload"]);
+        check(root, tool, (name, id, method), &["payload"]);
     }
     for (solid, name, id, method) in [
         ("on", "solid.7z", "7Z-SOLID", "Solid = +"),
@@ -71,10 +79,8 @@ fn phase3_compression_settings_acceptance() {
         );
         check(
             root,
-            &tool,
-            name,
-            id,
-            method,
+            tool,
+            (name, id, method),
             &["payload", "second", "empty"],
         );
         assert!(root.join(format!("{id}-out/directory")).is_dir());
@@ -89,15 +95,15 @@ fn phase3_compression_settings_acceptance() {
     );
     check(
         root,
-        &tool,
-        "copy.7z",
-        "7Z-STORE",
-        "Method = Copy",
+        tool,
+        ("copy.7z", "7Z-STORE", "Method = Copy"),
         &["payload"],
     );
+}
 
+fn verify_stream_settings(root: &Path, tool: &Path, content: &[u8]) {
     let plain = "stream";
-    fs::write(root.join(plain), &content).unwrap();
+    fs::write(root.join(plain), content).unwrap();
     for (ext, id, low) in [
         ("gz", "GZIP-LEVEL", "0"),
         ("bz2", "BZIP2-LEVEL", "1"),
@@ -111,7 +117,7 @@ fn phase3_compression_settings_acceptance() {
         let low_bytes = fs::read(root.join(&name)).unwrap();
         let high_dir = root.join(format!("{id}-high"));
         fs::create_dir(&high_dir).unwrap();
-        fs::write(high_dir.join(plain), &content).unwrap();
+        fs::write(high_dir.join(plain), content).unwrap();
         pass(
             &cli(&high_dir, &["create", "--level", "6", &name, plain], None),
             id,
@@ -128,12 +134,15 @@ fn phase3_compression_settings_acceptance() {
             );
         }
         for (dir, file) in [(root, &name), (high_dir.as_path(), &name)] {
-            let data = run(&tool, dir, &["x", "-so", file], None);
+            let data = run(tool, dir, &["x", "-so", file], None);
             pass(&data, id);
             assert_eq!(data.stdout, content);
         }
         println!("case_id=SET-P3-{id} status=pass");
     }
+}
+
+fn verify_numbered_settings(root: &Path, tool: &Path) {
     fs::write(root.join("payload"), payload(4096)).unwrap();
     pass(
         &cli(
@@ -153,13 +162,16 @@ fn phase3_compression_settings_acceptance() {
     );
     assert!(root.join("parts/split.zip.002").exists());
     pass(
-        &run(&tool, root, &["t", "parts/split.zip.001"], None),
+        &run(tool, root, &["t", "parts/split.zip.001"], None),
         "numbered reference",
     );
-    let decoded = run(&tool, root, &["x", "-so", "parts/split.zip.001"], None);
+    let decoded = run(tool, root, &["x", "-so", "parts/split.zip.001"], None);
     pass(&decoded, "numbered reference bytes");
     assert_eq!(decoded.stdout, fs::read(root.join("payload")).unwrap());
     println!("case_id=SET-P3-NUMBERED status=pass");
+}
+
+fn verify_invalid_settings(root: &Path) {
     for (option, value, name) in [
         ("--level", "12", "invalid.zip"),
         ("--level", "0", "invalid.bz2"),

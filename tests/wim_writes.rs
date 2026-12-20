@@ -3,6 +3,18 @@ use std::{fs, path::Path, process::Command};
 const TWO_IMAGES: &[u8] = include_bytes!("fixtures/wim/two-images.wim");
 const EXTENDED: &[u8] = include_bytes!("fixtures/wim/extended.wim");
 
+fn assert_contents(root: &Path, files: &[(&str, &[u8])]) {
+    for (name, expected) in files {
+        assert_eq!(fs::read(root.join(name)).unwrap(), *expected, "{name}");
+    }
+}
+
+fn assert_absent(root: &Path, files: &[&str]) {
+    for name in files {
+        assert!(!root.join(name).exists(), "{name}");
+    }
+}
+
 fn run_cli(arguments: &[&str], directory: &Path) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_cratezip"))
         .args(arguments)
@@ -45,17 +57,13 @@ fn wim_create_and_edit_preserve_the_expected_tree() {
     cli(&["test", "image.wim"], root);
     cli(&["extract", "image.wim", "extracted"], root);
 
-    assert_eq!(
-        fs::read(root.join("extracted/new.txt")).unwrap(),
-        b"new file"
-    );
-    assert_eq!(
-        fs::read(root.join("extracted/tree/日本語.txt")).unwrap(),
-        b"shared payload"
-    );
-    assert_eq!(
-        fs::read(root.join("extracted/tree/copy.txt")).unwrap(),
-        b"replacement"
+    assert_contents(
+        root,
+        &[
+            ("extracted/new.txt", b"new file"),
+            ("extracted/tree/日本語.txt", b"shared payload"),
+            ("extracted/tree/copy.txt", b"replacement"),
+        ],
     );
     assert!(root.join("extracted/tree/empty").is_dir());
     assert!(!root.join("extracted/tree/zero.txt").exists());
@@ -100,21 +108,19 @@ fn multi_image_wim_edits_preserve_both_trees_and_boot_index() {
     cli(&["extract", "multi.wim", "extracted"], root);
 
     let output = root.join("extracted");
-    assert_eq!(fs::read(output.join("1/same.txt")).unwrap(), b"first\n");
-    assert!(output.join("1/empty").is_dir());
-    assert_eq!(
-        fs::read(output.join("2/renamed.txt")).unwrap(),
-        b"replacement"
-    );
-    assert_eq!(
-        fs::read(output.join("2/nested/added.txt")).unwrap(),
-        b"added"
-    );
-    assert!(!output.join("2/remove.txt").exists());
-    assert!(!output.join("2/same.txt").exists());
     let shared = b"shared compressed payload\n".repeat(4096);
-    assert_eq!(fs::read(output.join("1/shared.txt")).unwrap(), shared);
-    assert_eq!(fs::read(output.join("2/shared.txt")).unwrap(), shared);
+    assert_contents(
+        &output,
+        &[
+            ("1/same.txt", b"first\n"),
+            ("2/renamed.txt", b"replacement"),
+            ("2/nested/added.txt", b"added"),
+            ("1/shared.txt", &shared),
+            ("2/shared.txt", &shared),
+        ],
+    );
+    assert!(output.join("1/empty").is_dir());
+    assert_absent(&output, &["2/remove.txt", "2/same.txt"]);
 
     let bytes = fs::read(archive).unwrap();
     assert_eq!(&bytes[0x18..0x30], &TWO_IMAGES[0x18..0x30]);
@@ -167,8 +173,7 @@ fn numbered_wim_rename_moves_members_between_images() {
         fs::read(root.join("output/1/moved.txt")).unwrap(),
         b"second\n"
     );
-    assert!(!root.join("output/2/same.txt").exists());
-    assert!(!root.join("output/1/empty").exists());
+    assert_absent(root, &["output/2/same.txt", "output/1/empty"]);
     assert!(root.join("output/3/tree/empty").is_dir());
     let bytes = fs::read(root.join("multi.wim")).unwrap();
     assert_eq!(&bytes[0x78..0x7c], &2u32.to_le_bytes());
@@ -276,15 +281,14 @@ fn wim_can_create_append_clear_and_remove_images_and_extract_xml() {
     fs::write(&reference, TWO_IMAGES).unwrap();
     cli(&["a", "new.wim", "-mis", "1", "3/added.txt"], root);
     cli(&["x", "new.wim", "-ocreated"], root);
-    assert_eq!(
-        fs::read(root.join("created/1/added.txt")).unwrap(),
-        b"image 1"
+    assert_contents(
+        root,
+        &[
+            ("created/1/added.txt", b"image 1"),
+            ("created/3/added.txt", b"image 3"),
+        ],
     );
     assert!(root.join("created/2").is_dir());
-    assert_eq!(
-        fs::read(root.join("created/3/added.txt")).unwrap(),
-        b"image 3"
-    );
     assert!(
         fs::read(root.join("created/[1].xml"))
             .unwrap()

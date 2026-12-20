@@ -68,6 +68,16 @@ fn phase3_selection_and_collision_acceptance() {
             (&long, b"long unicode"),
         ],
     );
+    verify_filtered_and_flat(root, &long);
+    verify_selection_collisions(root);
+    verify_corrupt_selection(root);
+    verify_encrypted_selection(root);
+    verify_rar_and_tar_selection(root);
+    println!("case_id=MGR-P3-SELECTION status=pass");
+    println!("case_id=MGR-P3-COLLISION status=pass");
+}
+
+fn verify_filtered_and_flat(root: &Path, long: &str) {
     pass(
         &cli(
             root,
@@ -87,7 +97,7 @@ fn phase3_selection_and_collision_acceptance() {
         "include and exclude",
     );
     assert_eq!(
-        fs::read(root.join("matches").join(&long)).unwrap(),
+        fs::read(root.join("matches").join(long)).unwrap(),
         b"long unicode"
     );
     assert_eq!(
@@ -99,7 +109,7 @@ fn phase3_selection_and_collision_acceptance() {
     pass(
         &cli(
             root,
-            &["extract", "--member", &long, "--flat", "input.zip", "flat"],
+            &["extract", "--member", long, "--flat", "input.zip", "flat"],
             None,
         ),
         "flat extract",
@@ -108,6 +118,9 @@ fn phase3_selection_and_collision_acceptance() {
         fs::read(root.join("flat/résumé.txt")).unwrap(),
         b"long unicode"
     );
+}
+
+fn verify_selection_collisions(root: &Path) {
     let conflict = cli(root, &["extract", "--flat", "input.zip", "conflict"], None);
     assert!(!conflict.status.success());
     assert!(has_text(&conflict, "filename collision"));
@@ -153,7 +166,9 @@ fn phase3_selection_and_collision_acceptance() {
         fs::read(root.join("input 2/one/Report.txt")).unwrap(),
         b"one"
     );
+}
 
+fn verify_corrupt_selection(root: &Path) {
     let corrupted = root.join("broken.zip");
     make_zip(
         &corrupted,
@@ -180,7 +195,9 @@ fn phase3_selection_and_collision_acceptance() {
     );
     assert!(!root.join("reject").exists());
     no_staging(root);
+}
 
+fn verify_encrypted_selection(root: &Path) {
     for name in ["visible.txt", "hidden.txt"] {
         fs::write(root.join(name), name.as_bytes()).unwrap();
     }
@@ -220,7 +237,9 @@ fn phase3_selection_and_collision_acceptance() {
         b"visible.txt"
     );
     assert!(!root.join("one-seven/hidden.txt").exists());
+}
 
+fn verify_rar_and_tar_selection(root: &Path) {
     fs::write(
         root.join("solid.rar"),
         include_bytes!("fixtures/rar/solid.rar"),
@@ -252,6 +271,4 @@ fn phase3_selection_and_collision_acceptance() {
     let report = cli(root, &["manifest", "portable.tar.gz"], None);
     pass(&report, "TAR manifest");
     assert!(has_text(&report, "\tunix:0\t644\tvisible.txt"));
-    println!("case_id=MGR-P3-SELECTION status=pass");
-    println!("case_id=MGR-P3-COLLISION status=pass");
 }

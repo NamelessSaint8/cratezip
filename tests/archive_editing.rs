@@ -59,17 +59,26 @@ fn phase3_zip_update_transaction() {
     verify(root, &tool, "source.zip", "out");
     assert_eq!(fs::read(root.join("out/change")).unwrap(), b"edited");
     assert_eq!(manifest(), before);
-    let mut edited = zip::ZipArchive::new(fs::File::open(root.join("source.zip")).unwrap()).unwrap();
+    let mut edited =
+        zip::ZipArchive::new(fs::File::open(root.join("source.zip")).unwrap()).unwrap();
     assert_eq!(
-        edited.by_name("unchanged").unwrap().unix_mode().map(|mode| mode & 0o777),
+        edited
+            .by_name("unchanged")
+            .unwrap()
+            .unix_mode()
+            .map(|mode| mode & 0o777),
         Some(0o640),
         "retained ZIP members keep their Unix permissions"
     );
 
+    verify_reference_zip_extra_field(root, &tool);
+}
+
+fn verify_reference_zip_extra_field(root: &Path, tool: &Path) {
     // 7-Zip writes an NTFS mtime extra field in ordinary ZIPs.
     fs::write(root.join("known.txt"), b"reference payload").unwrap();
     pass(
-        &run(&tool, root, &["a", "reference.zip", "known.txt"], None),
+        &run(tool, root, &["a", "reference.zip", "known.txt"], None),
         "reference ZIP",
     );
     let read_extra = || {
@@ -88,7 +97,7 @@ fn phase3_zip_update_transaction() {
         "edit reference ZIP",
     );
     assert_eq!(read_extra(), before);
-    verify(root, &tool, "reference.zip", "reference-out");
+    verify(root, tool, "reference.zip", "reference-out");
 }
 
 #[test]
@@ -104,63 +113,7 @@ fn phase3_editing_acceptance() {
     fs::create_dir(root.join("folder")).unwrap();
     fs::write(root.join("folder/child"), b"child").unwrap();
     for (id, ext) in [("ZIP", "zip"), ("7Z", "7z")] {
-        let archive = format!("mutable.{ext}");
-        let archive_path = root.join(&archive);
-        pass(
-            &cli(root, &["create", &archive, "keep", "alter"], None),
-            "make original",
-        );
-        let untouched = || cli(root, &["manifest", "--member", "keep", &archive], None).stdout;
-        let before = untouched();
-        for (operation, tail, reason) in [
-            ("add", vec!["folder"], "ADD"),
-            ("update", vec!["alter", "new"], "UPDATE"),
-            ("rename", vec!["folder", "renamed"], "RENAME"),
-            ("delete", vec!["alter"], "DELETE"),
-        ] {
-            let mut args = vec![operation, archive.as_str()];
-            args.extend(tail);
-            let result = cli(root, &args, None);
-            if !result.status.success() {
-                panic!(
-                    "{id} {operation}: {}",
-                    String::from_utf8_lossy(&result.stderr)
-                );
-            }
-            let out = format!("{id}-{reason}-out");
-            verify(root, &tool, &archive, &out);
-            assert_eq!(untouched(), before);
-            let out_dir = root.join(&out);
-            match operation {
-                "add" => assert_eq!(fs::read(out_dir.join("folder/child")).unwrap(), b"child"),
-                "update" => assert_eq!(fs::read(out_dir.join("alter")).unwrap(), b"replacement"),
-                "rename" => assert_eq!(fs::read(out_dir.join("renamed/child")).unwrap(), b"child"),
-                "delete" => assert!(!out_dir.join("alter").exists()),
-                _ => unreachable!(),
-            }
-            println!(
-                "case_id=EDIT-P3-{id}-{reason} status=pass archive_sha256={}",
-                file_hash(&archive_path)
-            );
-        }
-        let before = file_hash(&archive_path);
-        for (verb, tail) in [
-            ("add", vec!["keep"]),
-            ("rename", vec!["renamed", "keep"]),
-            ("delete", vec!["renamed"]),
-        ] {
-            let mut args = vec![verb, &archive];
-            args.extend(tail);
-            assert!(!cli(root, &args, None).status.success(), "{verb} collision");
-            assert_eq!(file_hash(&archive_path), before);
-        }
-        pass(
-            &cli(root, &["delete", "--recursive", &archive, "renamed"], None),
-            "recursive deletion",
-        );
-        let listing = cli(root, &["list", &archive], None);
-        pass(&listing, "remaining archive");
-        assert!(!has_text(&listing, "renamed"));
+        verify_mutable_archive(root, &tool, id, ext);
     }
 
     pass(
@@ -191,4 +144,69 @@ fn phase3_editing_acceptance() {
             .to_string_lossy()
             .starts_with(".seven-edit-")
     }));
+}
+
+fn verify_mutable_archive(root: &Path, tool: &Path, id: &str, ext: &str) {
+    let archive = format!("mutable.{ext}");
+    let archive_path = root.join(&archive);
+    pass(
+        &cli(root, &["create", &archive, "keep", "alter"], None),
+        "make original",
+    );
+    let untouched = || cli(root, &["manifest", "--member", "keep", &archive], None).stdout;
+    let before = untouched();
+    for (operation, tail, reason) in [
+        ("add", vec!["folder"], "ADD"),
+        ("update", vec!["alter", "new"], "UPDATE"),
+        ("rename", vec!["folder", "renamed"], "RENAME"),
+        ("delete", vec!["alter"], "DELETE"),
+    ] {
+        let mut args = vec![operation, archive.as_str()];
+        args.extend(tail);
+        let result = cli(root, &args, None);
+        if !result.status.success() {
+            panic!(
+                "{id} {operation}: {}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+        }
+        let out = format!("{id}-{reason}-out");
+        verify(root, tool, &archive, &out);
+        assert_eq!(untouched(), before);
+        let out_dir = root.join(&out);
+        match operation {
+            "add" => assert_eq!(fs::read(out_dir.join("folder/child")).unwrap(), b"child"),
+            "update" => assert_eq!(fs::read(out_dir.join("alter")).unwrap(), b"replacement"),
+            "rename" => assert_eq!(fs::read(out_dir.join("renamed/child")).unwrap(), b"child"),
+            "delete" => assert!(!out_dir.join("alter").exists()),
+            _ => unreachable!(),
+        }
+        println!(
+            "case_id=EDIT-P3-{id}-{reason} status=pass archive_sha256={}",
+            file_hash(&archive_path)
+        );
+    }
+    verify_rejected_edits(root, &archive);
+}
+
+fn verify_rejected_edits(root: &Path, archive: &str) {
+    let archive_path = root.join(archive);
+    let before = file_hash(&archive_path);
+    for (verb, tail) in [
+        ("add", vec!["keep"]),
+        ("rename", vec!["renamed", "keep"]),
+        ("delete", vec!["renamed"]),
+    ] {
+        let mut args = vec![verb, archive];
+        args.extend(tail);
+        assert!(!cli(root, &args, None).status.success(), "{verb} collision");
+        assert_eq!(file_hash(&archive_path), before);
+    }
+    pass(
+        &cli(root, &["delete", "--recursive", archive, "renamed"], None),
+        "recursive deletion",
+    );
+    let listing = cli(root, &["list", archive], None);
+    pass(&listing, "remaining archive");
+    assert!(!has_text(&listing, "renamed"));
 }

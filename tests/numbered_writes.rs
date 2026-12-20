@@ -1,17 +1,11 @@
 use cratezip::{CreateEncryption, create_numbered, extract_with_password, inspect};
-use std::{fs, process::Command};
+use std::{fs, path::Path, process::Command};
 
 #[test]
 fn creates_complete_numbered_sets_and_can_open_later_volumes() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
-    let mut state = 28571u32;
-    let bytes: Vec<_> = (0..8192)
-        .map(|_| {
-            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
-            (state >> 24) as u8
-        })
-        .collect();
+    let bytes = payload(8192);
     let source = root.join("source");
     fs::write(&source, &bytes).unwrap();
     for (name, hide_names) in [("input.7z", true), ("input.zip", false)] {
@@ -99,11 +93,11 @@ fn cli_accepts_a_private_password_for_numbered_writes() {
 #[path = "support/phase2.rs"]
 mod phase2;
 
+use phase2::*;
+
 #[test]
 #[ignore = "Requires pinned 7-Zip 26.06"]
 fn phase2_numbered_oracle_acceptance() {
-    use phase2::*;
-
     let tool = reference_tool();
     cli_identity();
     let temp = tempfile::tempdir().unwrap();
@@ -113,21 +107,49 @@ fn phase2_numbered_oracle_acceptance() {
     let mut receipt = String::new();
 
     for (format, password) in [("7z", UNICODE_PASSWORD), ("zip", ASCII_PASSWORD)] {
-        let archive = format!("numbered.{format}");
-        let password_arg = format!("-p{password}");
+        let case = NumberedOracle {
+            root,
+            tool: &tool,
+            format,
+            password,
+            archive: format!("numbered.{format}"),
+            content: &content,
+        };
+        let (local_dir, reference_dir) = case.create_sets();
+        for (local, folder) in [(true, &local_dir), (false, &reference_dir)] {
+            case.verify_set(local, folder, &mut receipt);
+        }
+        assert_eq!(fs::read(root.join("payload.bin")).unwrap(), content);
+    }
+    record(&receipt);
+}
+
+struct NumberedOracle<'a> {
+    root: &'a Path,
+    tool: &'a Path,
+    format: &'a str,
+    password: &'a str,
+    archive: String,
+    content: &'a [u8],
+}
+
+impl NumberedOracle<'_> {
+    fn create_sets(&self) -> (String, String) {
+        let format = self.format;
         let format_arg = format!("-t{format}");
+        let password_arg = format!("-p{}", self.password);
         let encryption_arg = if format == "7z" {
             "-mhe=on"
         } else {
             "-mem=AES256"
         };
         let reference_dir = format!("upstream-{format}");
-        fs::create_dir(root.join(&reference_dir)).unwrap();
-        let reference_archive = format!("{reference_dir}/{archive}");
+        fs::create_dir(self.root.join(&reference_dir)).unwrap();
+        let reference_archive = format!("{reference_dir}/{}", self.archive);
         pass(
             &run(
-                &tool,
-                root,
+                self.tool,
+                self.root,
                 &[
                     "a",
                     &format_arg,
@@ -147,122 +169,176 @@ fn phase2_numbered_oracle_acceptance() {
         if format == "7z" {
             args.push("--encrypt-names");
         }
-        args.extend([local_dir.as_str(), &archive, "1500", "payload.bin"]);
+        args.extend([local_dir.as_str(), &self.archive, "1500", "payload.bin"]);
         pass(
-            &cli(root, &args, Some(password)),
+            &cli(self.root, &args, Some(self.password)),
             "CrateZip numbered creation",
         );
-
-        for (producer, folder) in [("cratezip", &local_dir), ("7zip", &reference_dir)] {
-            let count = fs::read_dir(root.join(folder)).unwrap().count();
-            assert!(count >= 3);
-            let parts: Vec<_> = (1..=count)
-                .map(|n| format!("{folder}/{archive}.{n:03}"))
-                .collect();
-            let before: Vec<_> = parts
-                .iter()
-                .map(|part| file_hash(&root.join(part)))
-                .collect();
-            let id = format!("VOL-NUMBERED-{format}-{producer}");
-            if producer == "cratezip" {
-                let destination = format!("-o{id}-out");
-                pass(
-                    &run(&tool, root, &["t", &password_arg, &parts[0]], None),
-                    &id,
-                );
-                pass(
-                    &run(
-                        &tool,
-                        root,
-                        &["x", &password_arg, &destination, &parts[0]],
-                        None,
-                    ),
-                    &id,
-                );
-                assert_eq!(
-                    fs::read(root.join(format!("{id}-out/payload.bin"))).unwrap(),
-                    content
-                );
-                receipt.push_str(&format!(
-                    "case_id={id} status=pass selected_part=001 parts={count} exit_status=0 payload_sha256={}\n", digest(&content)
-                ));
-            } else {
-                for (index, part) in parts.iter().enumerate() {
-                    let n = index + 1;
-                    let listed = cli(root, &["list", "--password-stdin", part], Some(password));
-                    pass(&listed, &id);
-                    assert!(has_text(&listed, &format!("{count} volume(s)")));
-                    pass(
-                        &cli(root, &["test", "--password-stdin", part], Some(password)),
-                        &id,
-                    );
-                    let output = format!("{id}-{n}-out");
-                    pass(
-                        &cli(
-                            root,
-                            &["extract", "--password-stdin", part, &output],
-                            Some(password),
-                        ),
-                        &id,
-                    );
-                    assert_eq!(
-                        fs::read(root.join(output).join("payload.bin")).unwrap(),
-                        content
-                    );
-                    receipt.push_str(&format!(
-                        "case_id={id} status=pass selected_part={n:03} parts={count} exit_status=0 payload_sha256={}\n", digest(&content)
-                    ));
-                }
-            }
-
-            for failure in ["missing", "truncated", "occupied"] {
-                let folder = format!("{id}-{failure}");
-                fs::create_dir(root.join(&folder)).unwrap();
-                for (i, original) in parts.iter().enumerate() {
-                    if failure == "missing" && i == 1 {
-                        continue;
-                    }
-                    let mut data = fs::read(root.join(original)).unwrap();
-                    if failure == "truncated" && i == count - 1 {
-                        data.pop().unwrap();
-                    }
-                    fs::write(root.join(format!("{folder}/{archive}.{:03}", i + 1)), data).unwrap();
-                }
-                let destination = format!("{id}-{failure}-out");
-                let sentinel = root.join(&destination).join("sentinel");
-                if failure == "occupied" {
-                    fs::create_dir(root.join(&destination)).unwrap();
-                    fs::write(&sentinel, b"keep this destination").unwrap();
-                }
-                let selected = format!("{folder}/{archive}.001");
-                let result = cli(
-                    root,
-                    &["extract", "--password-stdin", &selected, &destination],
-                    Some(password),
-                );
-                assert!(!result.status.success(), "{id} {failure}");
-                assert!(!has_text(&result, "Extracted "));
-                if failure == "occupied" {
-                    assert_eq!(fs::read(sentinel).unwrap(), b"keep this destination");
-                    assert_eq!(fs::read_dir(root.join(&destination)).unwrap().count(), 1);
-                } else {
-                    assert!(!root.join(&destination).exists());
-                }
-                no_staging(root);
-                receipt.push_str(&format!(
-                    "case_id={id}-{failure} status=pass exit_status={} no_output_published=true\n",
-                    result.status.code().unwrap()
-                ));
-            }
-            assert_eq!(
-                parts
-                    .iter()
-                    .map(|part| file_hash(&root.join(part)))
-                    .collect::<Vec<_>>(),
-                before
-            );
-        }
-        assert_eq!(fs::read(root.join("payload.bin")).unwrap(), content);
+        (local_dir, reference_dir)
     }
-    record(&receipt);
+
+    fn verify_set(&self, local: bool, folder: &str, receipt: &mut String) {
+        let producer = if local { "cratezip" } else { "7zip" };
+        let count = fs::read_dir(self.root.join(folder)).unwrap().count();
+        assert!(count >= 3);
+        let parts: Vec<_> = (1..=count)
+            .map(|n| format!("{folder}/{}.{n:03}", self.archive))
+            .collect();
+        let before = self.part_hashes(&parts);
+        let id = format!("VOL-NUMBERED-{}-{producer}", self.format);
+        if local {
+            self.verify_local_set(&id, &parts, receipt);
+        } else {
+            self.verify_reference_set(&id, &parts, receipt);
+        }
+        for failure in [Damage::Missing, Damage::Truncated, Damage::Occupied] {
+            let failure_id = format!("{id}-{}", failure.name());
+            self.verify_failure((&failure_id, failure), &parts, receipt);
+        }
+        assert_eq!(self.part_hashes(&parts), before);
+    }
+
+    fn part_hashes(&self, parts: &[String]) -> Vec<String> {
+        parts
+            .iter()
+            .map(|part| file_hash(&self.root.join(part)))
+            .collect()
+    }
+
+    fn verify_local_set(&self, id: &str, parts: &[String], receipt: &mut String) {
+        let count = parts.len();
+        let password_arg = format!("-p{}", self.password);
+        let destination = format!("-o{id}-out");
+        pass(
+            &run(self.tool, self.root, &["t", &password_arg, &parts[0]], None),
+            id,
+        );
+        pass(
+            &run(
+                self.tool,
+                self.root,
+                &["x", &password_arg, &destination, &parts[0]],
+                None,
+            ),
+            id,
+        );
+        assert_eq!(
+            fs::read(self.root.join(format!("{id}-out/payload.bin"))).unwrap(),
+            self.content
+        );
+        self.record_part(id, (1, count), receipt);
+    }
+
+    fn verify_reference_set(&self, id: &str, parts: &[String], receipt: &mut String) {
+        let count = parts.len();
+        for (index, part) in parts.iter().enumerate() {
+            let n = index + 1;
+            let listed = cli(
+                self.root,
+                &["list", "--password-stdin", part],
+                Some(self.password),
+            );
+            pass(&listed, id);
+            assert!(has_text(&listed, &format!("{count} volume(s)")));
+            pass(
+                &cli(
+                    self.root,
+                    &["test", "--password-stdin", part],
+                    Some(self.password),
+                ),
+                id,
+            );
+            let output = format!("{id}-{n}-out");
+            pass(
+                &cli(
+                    self.root,
+                    &["extract", "--password-stdin", part, &output],
+                    Some(self.password),
+                ),
+                id,
+            );
+            assert_eq!(
+                fs::read(self.root.join(output).join("payload.bin")).unwrap(),
+                self.content
+            );
+            self.record_part(id, (n, count), receipt);
+        }
+    }
+
+    fn record_part(&self, id: &str, part: (usize, usize), receipt: &mut String) {
+        let (number, count) = part;
+        receipt.push_str(&format!(
+            "case_id={id} status=pass selected_part={number:03} parts={count} exit_status=0 payload_sha256={}\n",
+            digest(self.content),
+        ));
+    }
+
+    fn verify_failure(&self, case: (&str, Damage), parts: &[String], receipt: &mut String) {
+        let (id, failure) = case;
+        self.create_damaged_set(id, failure, parts);
+        let destination = format!("{id}-out");
+        let sentinel = self.root.join(&destination).join("sentinel");
+        if failure == Damage::Occupied {
+            fs::create_dir(self.root.join(&destination)).unwrap();
+            fs::write(&sentinel, b"keep this destination").unwrap();
+        }
+        let selected = format!("{id}/{}.001", self.archive);
+        let result = cli(
+            self.root,
+            &["extract", "--password-stdin", &selected, &destination],
+            Some(self.password),
+        );
+        assert!(!result.status.success(), "{id}");
+        assert!(!has_text(&result, "Extracted "));
+        if failure == Damage::Occupied {
+            assert_eq!(fs::read(sentinel).unwrap(), b"keep this destination");
+            assert_eq!(
+                fs::read_dir(self.root.join(&destination)).unwrap().count(),
+                1
+            );
+        } else {
+            assert!(!self.root.join(&destination).exists());
+        }
+        no_staging(self.root);
+        receipt.push_str(&format!(
+            "case_id={id} status=pass exit_status={} no_output_published=true\n",
+            result.status.code().unwrap()
+        ));
+    }
+
+    fn create_damaged_set(&self, folder: &str, failure: Damage, parts: &[String]) {
+        fs::create_dir(self.root.join(folder)).unwrap();
+        for (i, original) in parts.iter().enumerate() {
+            if failure == Damage::Missing && i == 1 {
+                continue;
+            }
+            let mut data = fs::read(self.root.join(original)).unwrap();
+            if failure == Damage::Truncated && i == parts.len() - 1 {
+                data.pop().unwrap();
+            }
+            fs::write(
+                self.root
+                    .join(format!("{folder}/{}.{:03}", self.archive, i + 1)),
+                data,
+            )
+            .unwrap();
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Damage {
+    Missing,
+    Truncated,
+    Occupied,
+}
+
+impl Damage {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Missing => "missing",
+            Self::Truncated => "truncated",
+            Self::Occupied => "occupied",
+        }
+    }
 }
