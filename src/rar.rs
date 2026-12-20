@@ -341,11 +341,11 @@ mod tests {
     #[test]
     fn legacy_volume_names_require_a_regular_first_part() {
         let dir = tempfile::tempdir().unwrap();
-        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/rar/solid.rar");
+        let fixture = include_bytes!("../tests/fixtures/rar/solid.rar");
         for (later, first) in [("lower.r00", "lower.rar"), ("upper.R00", "upper.RAR")] {
             let later = dir.path().join(later);
             let first = dir.path().join(first);
-            fs::copy(&fixture, &first).unwrap();
+            fs::write(&first, fixture).unwrap();
             assert_eq!(first_volume_path(&later).unwrap(), first);
             fs::remove_file(&first).unwrap();
             fs::create_dir(&first).unwrap();
