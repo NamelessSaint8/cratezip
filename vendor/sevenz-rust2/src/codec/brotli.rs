@@ -73,10 +73,7 @@ impl<R: Read> Read for BrotliDecoder<R> {
                 if inner.get_mut().inner.read_next_frame_header()? {
                     // The decompressor of the finished frame is dropped before the next one
                     // allocates its window.
-                    let Some(finished) = self.inner.take() else {
-                        return Ok(0);
-                    };
-                    let finished = finished.into_inner();
+                    let finished = self.inner.take().unwrap().into_inner();
                     let reader = WindowCheck::new(finished.inner, finished.max_window_kb);
                     let mut decompressor = brotli::Decompressor::new(reader, self.buffer_size);
                     let result = decompressor.read(buf);
@@ -143,33 +140,19 @@ impl<R: Read> Read for WindowCheck<R> {
 /// Returns the window bits of a Brotli stream that starts with `bytes`, or `None` when the
 /// bytes end before the window bits. The bits are read from the least significant bit.
 fn window_bits(bytes: &[u8]) -> Option<u32> {
-    let available = 8 * bytes.len();
-    let bits = bytes
-        .iter()
-        .rev()
-        .fold(0u32, |bits, &byte| bits << 8 | u32::from(byte));
-    if available < 1 {
-        return None;
-    }
-    if bits & 1 == 0 {
+    let first = *bytes.first()?;
+    if first & 1 == 0 {
         return Some(16);
     }
-    if available < 4 {
-        return None;
-    }
-    let n = (bits >> 1) & 0x07;
+    let n = (first >> 1) & 0x07;
     if n != 0 {
-        return Some(17 + n);
+        return Some(17 + u32::from(n));
     }
-    if available < 7 {
-        return None;
-    }
-    match (bits >> 4) & 0x07 {
+    match (first >> 4) & 0x07 {
         0 => Some(17),
         // The large window format declares the window bits in 6 bits after a zero bit.
-        1 if available < 14 => None,
-        1 => Some((bits >> 8) & 0x3F),
-        m => Some(8 + m),
+        1 => bytes.get(1).map(|byte| u32::from(byte & 0x3F)),
+        m => Some(8 + u32::from(m)),
     }
 }
 
@@ -215,34 +198,22 @@ impl<R: Read> InnerReader<R> {
                     return Ok(false);
                 }
 
-                match reader.read_u32() {
-                    Ok(magic) => {
-                        if magic != SKIPPABLE_FRAME_MAGIC {
-                            return Ok(false);
-                        }
-
-                        let skippable_size = reader.read_u32()?;
-                        if skippable_size != 8 {
-                            return Ok(false);
-                        }
-
-                        let compressed_size = reader.read_u32()?;
-
-                        let brotli_magic = reader.read_u16()?;
-                        if brotli_magic != BROTLI_MAGIC {
-                            return Ok(false);
-                        }
-
-                        let _uncompressed_hint = reader.read_u16()?;
-
-                        *remaining_in_frame = compressed_size;
-                        *frame_finished = false;
-
-                        Ok(true)
-                    }
-                    Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => Ok(false),
-                    Err(e) => Err(e),
+                let magic = match reader.read_u32() {
+                    Ok(magic) => magic,
+                    Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(false),
+                    Err(e) => return Err(e),
+                };
+                if magic != SKIPPABLE_FRAME_MAGIC || reader.read_u32()? != 8 {
+                    return Ok(false);
                 }
+                let compressed_size = reader.read_u32()?;
+                if reader.read_u16()? != BROTLI_MAGIC {
+                    return Ok(false);
+                }
+                let _uncompressed_hint = reader.read_u16()?;
+                *remaining_in_frame = compressed_size;
+                *frame_finished = false;
+                Ok(true)
             }
         }
     }
@@ -298,20 +269,69 @@ impl<R: Read> Read for InnerReader<R> {
 #[cfg(feature = "compress")]
 pub(crate) struct BrotliEncoder<W: Write> {
     inner: InnerWriter<W>,
+}
+
+#[cfg(feature = "compress")]
+enum InnerWriter<W: Write> {
+    Standard(brotli::CompressorWriter<W>),
+    Framed(FrameWriter<W>),
+}
+
+#[cfg(feature = "compress")]
+struct FrameWriter<W: Write> {
+    writer: W,
+    compressor: Option<brotli::CompressorWriter<Vec<u8>>>,
+    frame_size: usize,
+    uncompressed_bytes_in_frame: usize,
     quality: u32,
     window: u32,
     buffer_size: usize,
 }
 
 #[cfg(feature = "compress")]
-enum InnerWriter<W: Write> {
-    Standard(brotli::CompressorWriter<W>),
-    Framed {
-        writer: W,
-        compressor: Option<brotli::CompressorWriter<Vec<u8>>>,
-        frame_size: usize,
-        uncompressed_bytes_in_frame: usize,
-    },
+impl<W: Write> FrameWriter<W> {
+    fn finish_frame(&mut self) -> io::Result<()> {
+        let mut comp = self.compressor.take().expect("no compressor set");
+        comp.flush()?;
+        let mut data = comp.into_inner();
+        if !data.is_empty() {
+            BrotliEncoder::write_frame(&mut self.writer, &data, self.uncompressed_bytes_in_frame)?;
+            data.clear();
+            self.uncompressed_bytes_in_frame = 0;
+        }
+        self.compressor = Some(brotli::CompressorWriter::new(
+            data,
+            self.buffer_size,
+            self.quality,
+            self.window,
+        ));
+        Ok(())
+    }
+
+    fn write(&mut self, mut buf: &[u8]) -> io::Result<usize> {
+        let total_bytes = buf.len();
+        while !buf.is_empty() {
+            let comp = self.compressor.as_mut().expect("no compressor set");
+            let len = buf
+                .len()
+                .min(self.frame_size - self.uncompressed_bytes_in_frame);
+            let chunk = &buf[..len];
+            let written = comp.write(chunk)?;
+            if written == 0 && !chunk.is_empty() {
+                return Err(io::Error::new(
+                    io::ErrorKind::WriteZero,
+                    "failed to write any bytes",
+                ));
+            }
+            buf = &buf[written..];
+            self.uncompressed_bytes_in_frame += written;
+            if self.uncompressed_bytes_in_frame >= self.frame_size {
+                self.finish_frame()?;
+                self.uncompressed_bytes_in_frame = 0;
+            }
+        }
+        Ok(total_bytes)
+    }
 }
 
 #[cfg(feature = "compress")]
@@ -334,20 +354,18 @@ impl<W: Write> BrotliEncoder<W> {
                 quality,
                 window,
             ));
-            InnerWriter::Framed {
+            InnerWriter::Framed(FrameWriter {
                 writer,
                 compressor,
                 frame_size,
                 uncompressed_bytes_in_frame: 0,
-            }
+                quality,
+                window,
+                buffer_size,
+            })
         };
 
-        Ok(Self {
-            inner,
-            quality,
-            window,
-            buffer_size,
-        })
+        Ok(Self { inner })
     }
 
     #[cfg(feature = "compress")]
@@ -368,11 +386,7 @@ impl<W: Write> BrotliEncoder<W> {
         writer.write_u16(BROTLI_MAGIC)?;
 
         let hint_value = uncompressed_bytes.div_ceil(HINT_UNIT_SIZE);
-        let hint_value = if hint_value > usize::from(u16::MAX) {
-            u16::MAX
-        } else {
-            hint_value as u16
-        };
+        let hint_value = u16::try_from(hint_value).unwrap_or(u16::MAX);
         writer.write_u16(hint_value)?;
 
         writer.write_all(compressed_data)?;
@@ -386,86 +400,16 @@ impl<W: Write> Write for BrotliEncoder<W> {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         match &mut self.inner {
             InnerWriter::Standard(compressor) => compressor.write(buf),
-            InnerWriter::Framed {
-                writer,
-                compressor,
-                frame_size,
-                uncompressed_bytes_in_frame,
-            } => {
-                let mut bytes_consumed = 0;
-                let total_bytes = buf.len();
-
-                while bytes_consumed < total_bytes {
-                    let comp = compressor.as_mut().expect("no compressor set");
-
-                    let end = std::cmp::min(
-                        total_bytes,
-                        bytes_consumed + (*frame_size - *uncompressed_bytes_in_frame),
-                    );
-                    let chunk = &buf[bytes_consumed..end];
-                    let bytes_written = comp.write(chunk)?;
-
-                    if bytes_written == 0 && !chunk.is_empty() {
-                        return Err(io::Error::new(
-                            io::ErrorKind::WriteZero,
-                            "failed to write any bytes",
-                        ));
-                    }
-
-                    bytes_consumed += bytes_written;
-                    *uncompressed_bytes_in_frame += bytes_written;
-
-                    if *uncompressed_bytes_in_frame >= *frame_size {
-                        let mut comp = compressor.take().expect("no compressor set");
-                        comp.flush()?;
-                        let mut data = comp.into_inner();
-
-                        Self::write_frame(writer, &data, *uncompressed_bytes_in_frame)?;
-                        data.clear();
-
-                        *compressor = Some(brotli::CompressorWriter::new(
-                            data,
-                            self.buffer_size,
-                            self.quality,
-                            self.window,
-                        ));
-
-                        *uncompressed_bytes_in_frame = 0;
-                    }
-                }
-
-                Ok(total_bytes)
-            }
+            InnerWriter::Framed(framed) => framed.write(buf),
         }
     }
 
     fn flush(&mut self) -> io::Result<()> {
         match &mut self.inner {
             InnerWriter::Standard(compressor) => compressor.flush(),
-            InnerWriter::Framed {
-                writer,
-                compressor,
-                uncompressed_bytes_in_frame,
-                ..
-            } => {
-                let mut comp = compressor.take().expect("no compressor set");
-                comp.flush()?;
-                let mut data = comp.into_inner();
-
-                if !data.is_empty() {
-                    Self::write_frame(writer, &data, *uncompressed_bytes_in_frame)?;
-                    data.clear();
-                    *uncompressed_bytes_in_frame = 0;
-                }
-
-                *compressor = Some(brotli::CompressorWriter::new(
-                    data,
-                    self.buffer_size,
-                    self.quality,
-                    self.window,
-                ));
-
-                writer.flush()
+            InnerWriter::Framed(framed) => {
+                framed.finish_frame()?;
+                framed.writer.flush()
             }
         }
     }

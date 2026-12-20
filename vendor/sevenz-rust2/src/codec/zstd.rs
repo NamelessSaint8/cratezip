@@ -119,17 +119,20 @@ impl<R: Read> Read for ZstdReader<R> {
             let hint = self.decoder.run(&mut input, &mut output)?;
             self.start += input.pos();
             let written = output.pos();
-            if hint == 0 {
-                self.frame_start = true;
-            }
-            if written > 0 {
-                return Ok(written);
-            }
-            if hint != 0 && self.start == self.end && self.eof {
-                return Err(io::Error::new(
-                    io::ErrorKind::UnexpectedEof,
-                    "incomplete zstd frame",
-                ));
+            self.frame_start = hint == 0;
+            match (
+                written,
+                self.frame_start,
+                self.eof && self.start == self.end,
+            ) {
+                (0, false, true) => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::UnexpectedEof,
+                        "incomplete zstd frame",
+                    ));
+                }
+                (0, _, _) => {}
+                (written, _, _) => return Ok(written),
             }
         }
     }
@@ -155,35 +158,19 @@ fn frame_window(header: &[u8]) -> u64 {
     if u32::from_le_bytes([m0, m1, m2, m3]) != FRAME_MAGIC {
         return 0;
     }
-    let single_segment = descriptor & 0x20 != 0;
-    let mut pos = 5;
-    let mut window = 0;
-    if !single_segment {
-        let Some(&window_descriptor) = header.get(pos) else {
+    if descriptor & 0x20 == 0 {
+        let Some(&window_descriptor) = header.get(5) else {
             return 0;
         };
         let base = 1u64 << (10 + (window_descriptor >> 3));
-        window = base + (base / 8) * u64::from(window_descriptor & 0x07);
-        pos += 1;
+        return base + (base / 8) * u64::from(window_descriptor & 0x07);
     }
-    pos += [0, 1, 2, 4][usize::from(descriptor & 0x03)];
-    let content_size_len = match descriptor >> 6 {
-        0 if single_segment => 1,
-        0 => 0,
-        1 => 2,
-        2 => 4,
-        _ => 8,
+    let pos = 5 + [0, 1, 2, 4][usize::from(descriptor & 0x03)];
+    let content_size_len = [1, 2, 4, 8][usize::from(descriptor >> 6)];
+    let Some(bytes) = header.get(pos..pos + content_size_len) else {
+        return 0;
     };
-    if single_segment {
-        let Some(bytes) = header.get(pos..pos + content_size_len) else {
-            return 0;
-        };
-        let mut value = [0u8; 8];
-        value[..content_size_len].copy_from_slice(bytes);
-        window = u64::from_le_bytes(value);
-        if content_size_len == 2 {
-            window += 256;
-        }
-    }
-    window
+    let mut value = [0u8; 8];
+    value[..content_size_len].copy_from_slice(bytes);
+    u64::from_le_bytes(value) + 256 * u64::from(content_size_len == 2)
 }

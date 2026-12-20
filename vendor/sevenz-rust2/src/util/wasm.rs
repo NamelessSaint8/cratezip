@@ -140,33 +140,14 @@ struct Uint8ArrayStream {
 
 impl Seek for Uint8ArrayStream {
     fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
-        match pos {
-            SeekFrom::Start(n) => {
-                self.pos = n.min(self.data.length() as u64) as usize;
-            }
-            SeekFrom::End(i) => {
-                let posi = self.data.length() as i64 + i;
-                if posi < 0 {
-                    self.pos = 0;
-                } else if posi >= self.data.length() as i64 {
-                    self.pos = self.data.length() as usize;
-                } else {
-                    self.pos = posi as usize;
-                }
-            }
-            SeekFrom::Current(i) => {
-                if i != 0 {
-                    let posi = self.pos as i64 + i;
-                    if posi < 0 {
-                        self.pos = 0;
-                    } else if posi >= self.data.length() as i64 {
-                        self.pos = self.data.length() as usize;
-                    } else {
-                        self.pos = posi as usize;
-                    }
-                }
-            }
-        }
+        let len = i128::from(self.data.length());
+        let pos = match pos {
+            SeekFrom::Start(n) => i128::from(n),
+            SeekFrom::End(i) => len + i128::from(i),
+            SeekFrom::Current(0) => return Ok(self.pos as u64),
+            SeekFrom::Current(i) => self.pos as i128 + i128::from(i),
+        };
+        self.pos = pos.clamp(0, len) as usize;
         Ok(self.pos as u64)
     }
 }
@@ -175,35 +156,27 @@ impl Uint8ArrayStream {
     fn new(data: Uint8Array) -> Self {
         Self { data, pos: 0 }
     }
+
+    fn with_chunk(&mut self, requested: usize, copy: impl FnOnce(Uint8Array, usize)) -> usize {
+        let len = requested.min(self.data.length() as usize - self.pos);
+        if len != 0 {
+            let end = self.pos + len;
+            copy(self.data.slice(self.pos as u32, end as u32), len);
+            self.pos = end;
+        }
+        len
+    }
 }
 
 impl Read for Uint8ArrayStream {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        let len = buf.len().min(self.data.length() as usize - self.pos);
-        if len == 0 {
-            return Ok(0);
-        }
-        let end = self.pos + len;
-        self.data
-            .slice(self.pos as u32, end as u32)
-            .copy_to(&mut buf[..len]);
-        self.pos = end;
-        Ok(len)
+        Ok(self.with_chunk(buf.len(), |slice, len| slice.copy_to(&mut buf[..len])))
     }
 }
 
 impl Write for Uint8ArrayStream {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        let len = buf.len().min(self.data.length() as usize - self.pos);
-        if len == 0 {
-            return Ok(0);
-        }
-        let end = self.pos + len;
-        self.data
-            .slice(self.pos as u32, end as u32)
-            .copy_from(&buf[..len]);
-        self.pos = end;
-        Ok(len)
+        Ok(self.with_chunk(buf.len(), |slice, len| slice.copy_from(&buf[..len])))
     }
 
     fn flush(&mut self) -> std::io::Result<()> {

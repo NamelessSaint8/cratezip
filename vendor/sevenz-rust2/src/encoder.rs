@@ -77,114 +77,36 @@ impl<W: Write> Write for Encoder<W> {
         match self {
             Encoder::Copy(w) => w.write(buf),
             Encoder::Delta(w) => w.write(buf),
-            Encoder::Bcj(w) => match buf.is_empty() {
-                true => {
-                    let writer = w.take().unwrap();
-                    let mut inner = writer.finish()?;
-                    inner.write(buf)?;
-                    Ok(0)
-                }
-                false => w.as_mut().unwrap().write(buf),
-            },
-            Encoder::Lzma(w) => match buf.is_empty() {
-                true => {
-                    let writer = w.take().unwrap();
-                    let mut inner = writer.finish()?;
-                    let _ = inner.write(buf);
-                    Ok(0)
-                }
-                false => w.as_mut().unwrap().write(buf),
-            },
+            Encoder::Bcj(w) => write_or_finish(w, buf, |writer| {
+                writer.finish()?.write(&[])?;
+                Ok(0)
+            }),
+            Encoder::Lzma(w) => write_or_finish(w, buf, |writer| finish_inner(writer.finish()?)),
             Encoder::Lzma2 {
-                writer: w,
+                writer,
                 #[cfg(target_has_atomic = "64")]
                 progress,
                 cancellation,
-            } => {
-                if cancellation
-                    .as_ref()
-                    .is_some_and(|flag| flag.load(Ordering::Relaxed))
-                {
-                    return Err(std::io::Error::other(EncoderCancelled));
-                }
-                match buf.is_empty() {
-                    true => {
-                        let writer = w.take().unwrap();
-                        let mut inner = writer.finish()?;
-                        let _ = inner.write(buf);
-                        Ok(0)
-                    }
-                    false => {
-                        let written = w.as_mut().unwrap().write(buf)?;
-                        #[cfg(target_has_atomic = "64")]
-                        if let Some(progress) = progress {
-                            progress.fetch_add(written as u64, Ordering::Relaxed);
-                        }
-                        Ok(written)
-                    }
-                }
-            }
-            Encoder::Lzma2Mt(w) => match buf.is_empty() {
-                true => {
-                    let writer = w.take().unwrap();
-                    let mut inner = writer.finish()?;
-                    let _ = inner.write(buf);
-                    Ok(0)
-                }
-                false => w.as_mut().unwrap().write(buf),
-            },
+            } => write_lzma2(
+                writer,
+                buf,
+                #[cfg(target_has_atomic = "64")]
+                progress,
+                cancellation,
+            ),
+            Encoder::Lzma2Mt(w) => write_or_finish(w, buf, |writer| finish_inner(writer.finish()?)),
             #[cfg(feature = "ppmd")]
-            Encoder::Ppmd(w) => match buf.is_empty() {
-                true => {
-                    let writer = w.take().unwrap();
-                    let mut inner = writer.finish(false)?;
-                    inner.write(buf)
-                }
-                false => w.as_mut().unwrap().write(buf),
-            },
-            // TODO: Also add a proper "finish" method here.
+            Encoder::Ppmd(w) => write_or_finish(w, buf, |writer| writer.finish(false)?.write(&[])),
             #[cfg(feature = "brotli")]
             Encoder::Brotli(w) => w.write(buf),
             #[cfg(feature = "bzip2")]
-            Encoder::Bzip2(w) => match buf.is_empty() {
-                true => {
-                    let writer = w.take().unwrap();
-                    let mut inner = writer.finish()?;
-                    let _ = inner.write(buf);
-                    Ok(0)
-                }
-                false => w.as_mut().unwrap().write(buf),
-            },
+            Encoder::Bzip2(w) => write_or_finish(w, buf, |writer| finish_inner(writer.finish()?)),
             #[cfg(feature = "deflate")]
-            Encoder::Deflate(w) => match buf.is_empty() {
-                true => {
-                    let writer = w.take().unwrap();
-                    let mut inner = writer.finish()?;
-                    let _ = inner.write(buf);
-                    Ok(0)
-                }
-                false => w.as_mut().unwrap().write(buf),
-            },
+            Encoder::Deflate(w) => write_or_finish(w, buf, |writer| finish_inner(writer.finish()?)),
             #[cfg(feature = "lz4")]
-            Encoder::Lz4(w) => match buf.is_empty() {
-                true => {
-                    let writer = w.take().unwrap();
-                    let mut inner = writer.finish()?;
-                    let _ = inner.write(buf);
-                    Ok(0)
-                }
-                false => w.as_mut().unwrap().write(buf),
-            },
+            Encoder::Lz4(w) => write_or_finish(w, buf, |writer| finish_inner(writer.finish()?)),
             #[cfg(feature = "zstd")]
-            Encoder::Zstd(w) => match buf.is_empty() {
-                true => {
-                    let writer = w.take().unwrap();
-                    let mut inner = writer.finish()?;
-                    let _ = inner.write(buf);
-                    Ok(0)
-                }
-                false => w.as_mut().unwrap().write(buf),
-            },
+            Encoder::Zstd(w) => write_or_finish(w, buf, |writer| finish_inner(writer.finish()?)),
             #[cfg(feature = "aes256")]
             Encoder::Aes(w) => w.write(buf),
         }
@@ -216,6 +138,47 @@ impl<W: Write> Write for Encoder<W> {
     }
 }
 
+fn write_or_finish<T: Write>(
+    writer: &mut Option<T>,
+    buf: &[u8],
+    finish: impl FnOnce(T) -> std::io::Result<usize>,
+) -> std::io::Result<usize> {
+    if buf.is_empty() {
+        finish(writer.take().unwrap())
+    } else {
+        writer.as_mut().unwrap().write(buf)
+    }
+}
+
+// Preserve the empty-write termination contract of these encoders, including
+// the ignored result of propagating the empty write to the inner stream.
+fn finish_inner(mut inner: impl Write) -> std::io::Result<usize> {
+    let _ = inner.write(&[]);
+    Ok(0)
+}
+
+fn write_lzma2<W: Write>(
+    writer: &mut Option<Lzma2Writer<CountingWriter<W>>>,
+    buf: &[u8],
+    #[cfg(target_has_atomic = "64")] progress: &Option<Arc<AtomicU64>>,
+    cancellation: &Option<Arc<AtomicBool>>,
+) -> std::io::Result<usize> {
+    if cancellation
+        .as_ref()
+        .is_some_and(|flag| flag.load(Ordering::Relaxed))
+    {
+        return Err(std::io::Error::other(EncoderCancelled));
+    }
+    let written = write_or_finish(writer, buf, |writer| finish_inner(writer.finish()?))?;
+    #[cfg(target_has_atomic = "64")]
+    if !buf.is_empty()
+        && let Some(progress) = progress
+    {
+        progress.fetch_add(written as u64, Ordering::Relaxed);
+    }
+    Ok(written)
+}
+
 fn validate_lzma_dictionary_size(dict_size: u32) -> Result<(), Error> {
     // Keep the binary tree's two indices per dictionary position within i32,
     // and its Vec<i32> allocation within the platform's isize::MAX bytes.
@@ -235,15 +198,212 @@ pub(crate) fn add_encoder<W: Write>(
     input: CountingWriter<W>,
     method_config: &EncoderConfiguration,
 ) -> Result<Encoder<W>, Error> {
-    let method = method_config.method;
+    let options = method_config.options.as_ref();
+    match method_config.method.id() {
+        EncoderMethod::ID_LZMA => encode_lzma(input, options),
+        EncoderMethod::ID_LZMA2 => encode_lzma2(input, options),
+        #[cfg(feature = "ppmd")]
+        EncoderMethod::ID_PPMD => encode_ppmd(input, options),
+        #[cfg(feature = "aes256")]
+        EncoderMethod::ID_AES256_SHA256 => {
+            let options = match options {
+                Some(EncoderOptions::Aes(p)) => p,
+                _ => return Err(Error::PasswordRequired),
+            };
+            Ok(Encoder::Aes(Aes256Sha256Encoder::new(input, options)?))
+        }
+        _ => encode_external(input, method_config.method, options),
+    }
+}
 
+fn lzma_options(options: Option<&EncoderOptions>) -> LzmaOptions {
+    match options {
+        Some(EncoderOptions::Lzma(options)) => options.clone(),
+        _ => LzmaOptions::default(),
+    }
+}
+
+fn lzma2_options(options: Option<&EncoderOptions>) -> Lzma2Options {
+    match options {
+        Some(EncoderOptions::Lzma2(options)) => options.clone(),
+        _ => Lzma2Options::default(),
+    }
+}
+
+#[cfg(feature = "ppmd")]
+fn ppmd_options(options: Option<&EncoderOptions>) -> PpmdOptions {
+    match options {
+        Some(EncoderOptions::Ppmd(options)) => *options,
+        _ => PpmdOptions::default(),
+    }
+}
+
+#[cfg(feature = "brotli")]
+fn brotli_options(options: Option<&EncoderOptions>) -> BrotliOptions {
+    match options {
+        Some(EncoderOptions::Brotli(options)) => *options,
+        _ => BrotliOptions::default(),
+    }
+}
+
+#[cfg(feature = "bzip2")]
+fn bzip2_options(options: Option<&EncoderOptions>) -> Bzip2Options {
+    match options {
+        Some(EncoderOptions::Bzip2(options)) => *options,
+        _ => Bzip2Options::default(),
+    }
+}
+
+#[cfg(feature = "deflate")]
+fn deflate_options(options: Option<&EncoderOptions>) -> DeflateOptions {
+    match options {
+        Some(EncoderOptions::Deflate(options)) => *options,
+        _ => DeflateOptions::default(),
+    }
+}
+
+#[cfg(feature = "lz4")]
+fn lz4_options(options: Option<&EncoderOptions>) -> Lz4Options {
+    match options {
+        Some(EncoderOptions::Lz4(options)) => *options,
+        _ => Lz4Options::default(),
+    }
+}
+
+#[cfg(feature = "zstd")]
+fn zstd_options(options: Option<&EncoderOptions>) -> ZstandardOptions {
+    match options {
+        Some(EncoderOptions::Zstd(options)) => *options,
+        _ => ZstandardOptions::default(),
+    }
+}
+
+fn delta_options(options: Option<&EncoderOptions>) -> DeltaOptions {
+    match options {
+        Some(EncoderOptions::Delta(options)) => *options,
+        _ => DeltaOptions::default(),
+    }
+}
+
+fn encode_lzma<W: Write>(
+    input: CountingWriter<W>,
+    options: Option<&EncoderOptions>,
+) -> Result<Encoder<W>, Error> {
+    let options = lzma_options(options);
+    validate_lzma_dictionary_size(options.0.dict_size)?;
+    let lz = LzmaWriter::new_no_header(input, &options.0, false)?;
+    Ok(Encoder::Lzma(Some(lz)))
+}
+
+fn encode_lzma2<W: Write>(
+    input: CountingWriter<W>,
+    options: Option<&EncoderOptions>,
+) -> Result<Encoder<W>, Error> {
+    let lzma2_options = lzma2_options(options);
+
+    validate_lzma_dictionary_size(lzma2_options.options.lzma_options.dict_size)?;
+    let encoder = match lzma2_options.threads {
+        0 | 1 => Encoder::Lzma2 {
+            writer: Some(Lzma2Writer::new(input, lzma2_options.options)),
+            #[cfg(target_has_atomic = "64")]
+            progress: lzma2_options.progress,
+            cancellation: lzma2_options.cancellation,
+        },
+        _ => {
+            let threads = lzma2_options.threads;
+            let mut writer = Lzma2WriterMt::new(input, lzma2_options.options, threads)?;
+            #[cfg(target_has_atomic = "64")]
+            if let Some(progress) = lzma2_options.progress {
+                writer.set_progress(progress)?;
+            }
+            if let Some(cancellation) = lzma2_options.cancellation {
+                writer.set_cancellation(cancellation)?;
+            }
+            Encoder::Lzma2Mt(Some(writer))
+        }
+    };
+
+    Ok(encoder)
+}
+
+#[cfg(feature = "ppmd")]
+fn encode_ppmd<W: Write>(
+    input: CountingWriter<W>,
+    options: Option<&EncoderOptions>,
+) -> Result<Encoder<W>, Error> {
+    let options = ppmd_options(options);
+
+    let ppmd_encoder = ppmd_rust::Ppmd7Encoder::new(input, options.order, options.memory_size)
+        .map_err(|err| Error::other(err.to_string()))?;
+
+    Ok(Encoder::Ppmd(Some(Box::new(ppmd_encoder))))
+}
+
+fn encode_external<W: Write>(
+    input: CountingWriter<W>,
+    method: EncoderMethod,
+    options: Option<&EncoderOptions>,
+) -> Result<Encoder<W>, Error> {
+    match method.id() {
+        #[cfg(feature = "brotli")]
+        EncoderMethod::ID_BROTLI => {
+            let options = brotli_options(options);
+
+            let brotli_encoder = BrotliEncoder::new(
+                input,
+                options.quality,
+                options.window,
+                options.skippable_frame_size as usize,
+            )?;
+
+            Ok(Encoder::Brotli(brotli_encoder))
+        }
+        #[cfg(feature = "bzip2")]
+        EncoderMethod::ID_BZIP2 => {
+            let options = bzip2_options(options);
+
+            let bzip2_encoder =
+                bzip2::write::BzEncoder::new(input, bzip2::Compression::new(options.0));
+
+            Ok(Encoder::Bzip2(Some(bzip2_encoder)))
+        }
+        #[cfg(feature = "deflate")]
+        EncoderMethod::ID_DEFLATE => {
+            let options = deflate_options(options);
+
+            let deflate_encoder =
+                flate2::write::DeflateEncoder::new(input, flate2::Compression::new(options.0));
+            Ok(Encoder::Deflate(Some(deflate_encoder)))
+        }
+        #[cfg(feature = "lz4")]
+        EncoderMethod::ID_LZ4 => {
+            let options = lz4_options(options);
+
+            let lz4_encoder = Lz4Encoder::new(input, options.skippable_frame_size as usize)?;
+
+            Ok(Encoder::Lz4(Some(lz4_encoder)))
+        }
+        #[cfg(feature = "zstd")]
+        EncoderMethod::ID_ZSTD => {
+            let options = zstd_options(options);
+
+            let zstd_encoder = zstd::Encoder::new(input, options.0 as i32)?;
+
+            Ok(Encoder::Zstd(Some(zstd_encoder)))
+        }
+        _ => encode_filter(input, method, options),
+    }
+}
+
+fn encode_filter<W: Write>(
+    input: CountingWriter<W>,
+    method: EncoderMethod,
+    options: Option<&EncoderOptions>,
+) -> Result<Encoder<W>, Error> {
     match method.id() {
         EncoderMethod::ID_COPY => Ok(Encoder::Copy(input)),
         EncoderMethod::ID_DELTA => {
-            let options = match method_config.options {
-                Some(EncoderOptions::Delta(options)) => options,
-                _ => DeltaOptions::default(),
-            };
+            let options = delta_options(options);
             let dw = DeltaWriter::new(input, options.0 as usize);
             Ok(Encoder::Delta(dw))
         }
@@ -257,127 +417,6 @@ pub(crate) fn add_encoder<W: Write>(
         EncoderMethod::ID_BCJ_SPARC => Ok(Encoder::Bcj(Some(BcjWriter::new_sparc(input, 0)))),
         EncoderMethod::ID_BCJ_PPC => Ok(Encoder::Bcj(Some(BcjWriter::new_ppc(input, 0)))),
         EncoderMethod::ID_BCJ_RISCV => Ok(Encoder::Bcj(Some(BcjWriter::new_riscv(input, 0)))),
-        EncoderMethod::ID_LZMA => {
-            let options = match &method_config.options {
-                Some(EncoderOptions::Lzma(options)) => options.clone(),
-                _ => LzmaOptions::default(),
-            };
-            validate_lzma_dictionary_size(options.0.dict_size)?;
-            let lz = LzmaWriter::new_no_header(input, &options.0, false)?;
-            Ok(Encoder::Lzma(Some(lz)))
-        }
-        EncoderMethod::ID_LZMA2 => {
-            let lzma2_options = match &method_config.options {
-                Some(EncoderOptions::Lzma2(options)) => options.clone(),
-                _ => Lzma2Options::default(),
-            };
-
-            validate_lzma_dictionary_size(lzma2_options.options.lzma_options.dict_size)?;
-            let encoder = match lzma2_options.threads {
-                0 | 1 => Encoder::Lzma2 {
-                    writer: Some(Lzma2Writer::new(input, lzma2_options.options)),
-                    #[cfg(target_has_atomic = "64")]
-                    progress: lzma2_options.progress,
-                    cancellation: lzma2_options.cancellation,
-                },
-                _ => {
-                    let threads = lzma2_options.threads;
-                    let mut writer = Lzma2WriterMt::new(input, lzma2_options.options, threads)?;
-                    #[cfg(target_has_atomic = "64")]
-                    if let Some(progress) = lzma2_options.progress {
-                        writer.set_progress(progress)?;
-                    }
-                    if let Some(cancellation) = lzma2_options.cancellation {
-                        writer.set_cancellation(cancellation)?;
-                    }
-                    Encoder::Lzma2Mt(Some(writer))
-                }
-            };
-
-            Ok(encoder)
-        }
-        #[cfg(feature = "ppmd")]
-        EncoderMethod::ID_PPMD => {
-            let options = match method_config.options {
-                Some(EncoderOptions::Ppmd(options)) => options,
-                _ => PpmdOptions::default(),
-            };
-
-            let ppmd_encoder =
-                ppmd_rust::Ppmd7Encoder::new(input, options.order, options.memory_size)
-                    .map_err(|err| Error::other(err.to_string()))?;
-
-            Ok(Encoder::Ppmd(Some(Box::new(ppmd_encoder))))
-        }
-        #[cfg(feature = "brotli")]
-        EncoderMethod::ID_BROTLI => {
-            let options = match method_config.options {
-                Some(EncoderOptions::Brotli(options)) => options,
-                _ => BrotliOptions::default(),
-            };
-
-            let brotli_encoder = BrotliEncoder::new(
-                input,
-                options.quality,
-                options.window,
-                options.skippable_frame_size as usize,
-            )?;
-
-            Ok(Encoder::Brotli(brotli_encoder))
-        }
-        #[cfg(feature = "bzip2")]
-        EncoderMethod::ID_BZIP2 => {
-            let options = match method_config.options {
-                Some(EncoderOptions::Bzip2(options)) => options,
-                _ => Bzip2Options::default(),
-            };
-
-            let bzip2_encoder =
-                bzip2::write::BzEncoder::new(input, bzip2::Compression::new(options.0));
-
-            Ok(Encoder::Bzip2(Some(bzip2_encoder)))
-        }
-        #[cfg(feature = "deflate")]
-        EncoderMethod::ID_DEFLATE => {
-            let options = match method_config.options {
-                Some(EncoderOptions::Deflate(options)) => options,
-                _ => DeflateOptions::default(),
-            };
-
-            let deflate_encoder =
-                flate2::write::DeflateEncoder::new(input, flate2::Compression::new(options.0));
-            Ok(Encoder::Deflate(Some(deflate_encoder)))
-        }
-        #[cfg(feature = "lz4")]
-        EncoderMethod::ID_LZ4 => {
-            let options = match method_config.options.as_ref() {
-                Some(EncoderOptions::Lz4(options)) => *options,
-                _ => Lz4Options::default(),
-            };
-
-            let lz4_encoder = Lz4Encoder::new(input, options.skippable_frame_size as usize)?;
-
-            Ok(Encoder::Lz4(Some(lz4_encoder)))
-        }
-        #[cfg(feature = "zstd")]
-        EncoderMethod::ID_ZSTD => {
-            let options = match method_config.options.as_ref() {
-                Some(EncoderOptions::Zstd(options)) => *options,
-                _ => ZstandardOptions::default(),
-            };
-
-            let zstd_encoder = zstd::Encoder::new(input, options.0 as i32)?;
-
-            Ok(Encoder::Zstd(Some(zstd_encoder)))
-        }
-        #[cfg(feature = "aes256")]
-        EncoderMethod::ID_AES256_SHA256 => {
-            let options = match method_config.options.as_ref() {
-                Some(EncoderOptions::Aes(p)) => p,
-                _ => return Err(Error::PasswordRequired),
-            };
-            Ok(Encoder::Aes(Aes256Sha256Encoder::new(input, options)?))
-        }
         _ => Err(Error::UnsupportedCompressionMethod(
             method.name().to_string(),
         )),
@@ -391,19 +430,13 @@ pub(crate) fn get_options_as_properties<'a>(
 ) -> &'a [u8] {
     match method.id() {
         EncoderMethod::ID_DELTA => {
-            let options = match options {
-                Some(EncoderOptions::Delta(options)) => *options,
-                _ => DeltaOptions::default(),
-            };
+            let options = delta_options(options);
 
             out[0] = options.0.saturating_sub(1) as u8;
             &out[0..1]
         }
         EncoderMethod::ID_LZMA2 => {
-            let options = match options {
-                Some(EncoderOptions::Lzma2(options)) => options,
-                _ => &Lzma2Options::default(),
-            };
+            let options = lzma2_options(options);
             let dict_size = options.options.lzma_options.dict_size;
             let lead = dict_size.leading_zeros();
             let second_bit = (dict_size >> (30u32.wrapping_sub(lead))).wrapping_sub(2);
@@ -412,10 +445,7 @@ pub(crate) fn get_options_as_properties<'a>(
             &out[0..1]
         }
         EncoderMethod::ID_LZMA => {
-            let options = match options {
-                Some(EncoderOptions::Lzma(options)) => options,
-                _ => &LzmaOptions::default(),
-            };
+            let options = lzma_options(options);
             let dict_size = options.0.dict_size;
             out[0] = options.0.get_props();
             out[1..5].copy_from_slice(dict_size.to_le_bytes().as_ref());
@@ -423,23 +453,27 @@ pub(crate) fn get_options_as_properties<'a>(
         }
         #[cfg(feature = "ppmd")]
         EncoderMethod::ID_PPMD => {
-            let options = match options {
-                Some(EncoderOptions::Ppmd(options)) => *options,
-                _ => PpmdOptions::default(),
-            };
+            let options = ppmd_options(options);
 
             out[0] = options.order as u8;
             out[1..5].copy_from_slice(&options.memory_size.to_le_bytes());
             &out[0..5]
         }
+        _ => external_properties(method, options, out),
+    }
+}
+
+fn external_properties<'a>(
+    method: EncoderMethod,
+    options: Option<&EncoderOptions>,
+    out: &'a mut [u8],
+) -> &'a [u8] {
+    match method.id() {
         #[cfg(feature = "brotli")]
         EncoderMethod::ID_BROTLI => {
             let version_major = brotli::VERSION;
             let version_minor = 0;
-            let options = match options {
-                Some(EncoderOptions::Brotli(options)) => *options,
-                _ => BrotliOptions::default(),
-            };
+            let options = brotli_options(options);
 
             out[0] = version_major;
             out[1] = version_minor;
@@ -459,10 +493,7 @@ pub(crate) fn get_options_as_properties<'a>(
         EncoderMethod::ID_ZSTD => {
             let version_major = zstd::zstd_safe::VERSION_MAJOR;
             let version_minor = zstd::zstd_safe::VERSION_MINOR;
-            let options = match options {
-                Some(EncoderOptions::Zstd(options)) => *options,
-                _ => ZstandardOptions::default(),
-            };
+            let options = zstd_options(options);
 
             out[0] = version_major as u8;
             out[1] = version_minor as u8;
@@ -479,5 +510,39 @@ pub(crate) fn get_options_as_properties<'a>(
             &out[..34]
         }
         _ => &[],
+    }
+}
+
+#[cfg(all(test, any(feature = "brotli", feature = "lz4")))]
+mod tests {
+    use super::*;
+    use crate::{ArchiveEntry, ArchiveReader, ArchiveWriter, Password};
+    use std::io::Cursor;
+
+    #[test]
+    fn optional_codecs_round_trip_native_and_multiple_framed_blocks() {
+        let payload = (0..180_000).map(|i| (i % 251) as u8).collect::<Vec<_>>();
+        for frame_size in [0, 65536] {
+            let methods: Vec<EncoderConfiguration> = vec![
+                #[cfg(feature = "brotli")]
+                BrotliOptions::from_quality_window(5, 20)
+                    .with_skippable_frame_size(frame_size)
+                    .into(),
+                #[cfg(feature = "lz4")]
+                Lz4Options::default()
+                    .with_skippable_frame_size(frame_size)
+                    .into(),
+            ];
+            for method in methods {
+                let mut writer = ArchiveWriter::new(Cursor::new(Vec::new())).unwrap();
+                writer.set_content_methods(vec![method]);
+                writer
+                    .push_archive_entry(ArchiveEntry::new_file("payload"), Some(payload.as_slice()))
+                    .unwrap();
+                let archive = writer.finish().unwrap();
+                let mut reader = ArchiveReader::new(archive, Password::empty()).unwrap();
+                assert_eq!(reader.read_file("payload").unwrap(), payload);
+            }
+        }
     }
 }

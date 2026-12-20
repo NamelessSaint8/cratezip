@@ -10,6 +10,10 @@ use std::{
 
 use crate::{Error, Password, *};
 
+fn open_archive_file(path: &Path) -> Result<std::fs::File, Error> {
+    std::fs::File::open(path).map_err(|e| Error::file_open(e, path.to_string_lossy().to_string()))
+}
+
 /// Decompresses an archive file to a destination directory.
 ///
 /// This is a convenience function for decompressing archive files directly from the filesystem.
@@ -21,8 +25,7 @@ use crate::{Error, Password, *};
 /// * `src_path` - Path to the source archive file
 /// * `dest` - Path to the destination directory where files will be extracted
 pub fn decompress_file(src_path: impl AsRef<Path>, dest: impl AsRef<Path>) -> Result<(), Error> {
-    let file = std::fs::File::open(src_path.as_ref())
-        .map_err(|e| Error::file_open(e, src_path.as_ref().to_string_lossy().to_string()))?;
+    let file = open_archive_file(src_path.as_ref())?;
     decompress(file, dest)
 }
 
@@ -40,8 +43,7 @@ pub fn decompress_file_with_extract_fn(
     dest: impl AsRef<Path>,
     extract_fn: impl FnMut(&ArchiveEntry, &mut dyn Read, &PathBuf) -> Result<bool, Error>,
 ) -> Result<(), Error> {
-    let file = std::fs::File::open(src_path.as_ref())
-        .map_err(|e| Error::file_open(e, src_path.as_ref().to_string_lossy().to_string()))?;
+    let file = open_archive_file(src_path.as_ref())?;
     decompress_with_extract_fn(file, dest, extract_fn)
 }
 
@@ -71,13 +73,7 @@ pub fn decompress_with_extract_fn<R: Read + Seek>(
     dest: impl AsRef<Path>,
     extract_fn: impl FnMut(&ArchiveEntry, &mut dyn Read, &PathBuf) -> Result<bool, Error>,
 ) -> Result<(), Error> {
-    decompress_impl(
-        src_reader,
-        dest,
-        Password::empty(),
-        ExtractLimits::new(),
-        extract_fn,
-    )
+    decompress_with_extract_fn_and_limits(src_reader, dest, ExtractLimits::new(), extract_fn)
 }
 
 /// Decompresses an encrypted archive file with the given password.
@@ -92,8 +88,7 @@ pub fn decompress_file_with_password(
     dest: impl AsRef<Path>,
     password: Password,
 ) -> Result<(), Error> {
-    let file = std::fs::File::open(src_path.as_ref())
-        .map_err(|e| Error::file_open(e, src_path.as_ref().to_string_lossy().to_string()))?;
+    let file = open_archive_file(src_path.as_ref())?;
     decompress_with_password(file, dest, password)
 }
 
@@ -109,13 +104,7 @@ pub fn decompress_with_password<R: Read + Seek>(
     dest: impl AsRef<Path>,
     password: Password,
 ) -> Result<(), Error> {
-    decompress_impl(
-        src_reader,
-        dest,
-        password,
-        ExtractLimits::new(),
-        default_entry_extract_fn,
-    )
+    decompress_with_extract_fn_and_password(src_reader, dest, password, default_entry_extract_fn)
 }
 
 /// Decompresses an encrypted archive from a reader with a custom extraction function and password.
@@ -135,7 +124,13 @@ pub fn decompress_with_extract_fn_and_password<R: Read + Seek>(
     password: Password,
     extract_fn: impl FnMut(&ArchiveEntry, &mut dyn Read, &PathBuf) -> Result<bool, Error>,
 ) -> Result<(), Error> {
-    decompress_impl(src_reader, dest, password, ExtractLimits::new(), extract_fn)
+    decompress_with_extract_fn_password_and_limits(
+        src_reader,
+        dest,
+        password,
+        ExtractLimits::new(),
+        extract_fn,
+    )
 }
 
 /// Decompresses an archive file to a destination directory, enforcing the given limits.
@@ -151,8 +146,7 @@ pub fn decompress_file_with_limits(
     dest: impl AsRef<Path>,
     limits: ExtractLimits,
 ) -> Result<(), Error> {
-    let file = std::fs::File::open(src_path.as_ref())
-        .map_err(|e| Error::file_open(e, src_path.as_ref().to_string_lossy().to_string()))?;
+    let file = open_archive_file(src_path.as_ref())?;
     decompress_with_limits(file, dest, limits)
 }
 
@@ -169,13 +163,7 @@ pub fn decompress_with_limits<R: Read + Seek>(
     dest: impl AsRef<Path>,
     limits: ExtractLimits,
 ) -> Result<(), Error> {
-    decompress_impl(
-        src_reader,
-        dest,
-        Password::empty(),
-        limits,
-        default_entry_extract_fn,
-    )
+    decompress_with_extract_fn_and_limits(src_reader, dest, limits, default_entry_extract_fn)
 }
 
 /// Decompresses an archive from a reader to a destination directory with a custom extraction
@@ -195,7 +183,7 @@ pub fn decompress_with_extract_fn_and_limits<R: Read + Seek>(
     limits: ExtractLimits,
     extract_fn: impl FnMut(&ArchiveEntry, &mut dyn Read, &PathBuf) -> Result<bool, Error>,
 ) -> Result<(), Error> {
-    decompress_impl(src_reader, dest, Password::empty(), limits, extract_fn)
+    decompress_impl(src_reader, dest, (Password::empty(), limits), extract_fn)
 }
 
 /// Decompresses an encrypted archive from a reader with a custom extraction function and
@@ -218,21 +206,21 @@ pub fn decompress_with_extract_fn_password_and_limits<R: Read + Seek>(
     limits: ExtractLimits,
     extract_fn: impl FnMut(&ArchiveEntry, &mut dyn Read, &PathBuf) -> Result<bool, Error>,
 ) -> Result<(), Error> {
-    decompress_impl(src_reader, dest, password, limits, extract_fn)
+    decompress_impl(src_reader, dest, (password, limits), extract_fn)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn decompress_impl<R: Read + Seek>(
     mut src_reader: R,
     dest: impl AsRef<Path>,
-    password: Password,
-    limits: ExtractLimits,
+    open_options: (Password, ExtractLimits),
     mut extract_fn: impl FnMut(&ArchiveEntry, &mut dyn Read, &PathBuf) -> Result<bool, Error>,
 ) -> Result<(), Error> {
     use std::io::SeekFrom;
 
     let pos = src_reader.stream_position()?;
     src_reader.seek(SeekFrom::Start(pos))?;
+    let (password, limits) = open_options;
     let mut seven = limits.open(src_reader, password)?;
     let dest = PathBuf::from(dest.as_ref());
     if !dest.exists() {
@@ -335,7 +323,7 @@ pub fn default_entry_extract_fn(
     reader: &mut dyn Read,
     dest: &PathBuf,
 ) -> Result<bool, Error> {
-    use std::{fs::OpenOptions, io::BufWriter, path::Component};
+    use std::{io::BufWriter, path::Component};
 
     // Reject any `..` component so a relative-traversal path can never reach a write.
     // (An absolute escape cannot be detected here, as the destination root is unknown.)
@@ -347,60 +335,63 @@ pub fn default_entry_extract_fn(
     }
 
     if entry.is_directory() {
-        let dir = dest;
-        if !dir.exists() {
-            std::fs::create_dir_all(dir)?;
+        if !dest.exists() {
+            std::fs::create_dir_all(dest)?;
         }
-    } else {
-        let path = dest;
-        path.parent().and_then(|p| {
-            if !p.exists() {
-                std::fs::create_dir_all(p).ok()
-            } else {
-                None
-            }
-        });
-        if std::fs::symlink_metadata(path).is_ok_and(|metadata| !metadata.is_dir()) {
-            std::fs::remove_file(path)
-                .map_err(|e| Error::file_open(e, path.to_string_lossy().to_string()))?;
-        }
-        let mut options = OpenOptions::new();
-        options.write(true).create_new(true);
-        // 7-Zip on Unix stores st_mode in the high 16 bits, flagged by 0x8000.
-        #[cfg(unix)]
-        if entry.has_windows_attributes && entry.windows_attributes & 0x8000 != 0 {
-            use std::os::unix::fs::OpenOptionsExt;
-            let st_mode = entry.windows_attributes >> 16;
-            // Regular files only; the umask applies and setuid, setgid and sticky bits are dropped.
-            if st_mode & 0o170000 == 0o100000 {
-                options.mode(st_mode & 0o777);
-            }
-        }
-        let file = options
-            .open(path)
+        return Ok(true);
+    }
+    let file = open_entry_file(entry, dest)?;
+    if entry.size() > 0 {
+        let mut writer = BufWriter::new(file);
+        std::io::copy(reader, &mut writer)?;
+        let _ = writer.get_mut().set_times(entry_times(entry));
+    }
+    Ok(true)
+}
+
+fn open_entry_file(
+    #[allow(unused_variables)] entry: &ArchiveEntry,
+    path: &Path,
+) -> Result<std::fs::File, Error> {
+    if let Some(parent) = path.parent()
+        && !parent.exists()
+    {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if std::fs::symlink_metadata(path).is_ok_and(|metadata| !metadata.is_dir()) {
+        std::fs::remove_file(path)
             .map_err(|e| Error::file_open(e, path.to_string_lossy().to_string()))?;
-        if entry.size() > 0 {
-            let mut writer = BufWriter::new(file);
-            std::io::copy(reader, &mut writer)?;
-
-            let file = writer.get_mut();
-            // The platform's `SystemTime` cannot hold every file time. A time it cannot hold
-            // stays unset.
-            let mut file_times = FileTimes::new();
-            if let Some(time) = entry.access_date().checked_system_time() {
-                file_times = file_times.set_accessed(time);
-            }
-            if let Some(time) = entry.last_modified_date().checked_system_time() {
-                file_times = file_times.set_modified(time);
-            }
-            #[cfg(any(windows, target_os = "macos"))]
-            if let Some(time) = entry.creation_date().checked_system_time() {
-                file_times = file_times.set_created(time);
-            }
-
-            let _ = file.set_times(file_times);
+    }
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    // 7-Zip on Unix stores st_mode in the high 16 bits, flagged by 0x8000.
+    #[cfg(unix)]
+    if entry.has_windows_attributes && entry.windows_attributes & 0x8000 != 0 {
+        use std::os::unix::fs::OpenOptionsExt;
+        let st_mode = entry.windows_attributes >> 16;
+        // Regular files only; the umask applies and setuid, setgid and sticky bits are dropped.
+        if st_mode & 0o170000 == 0o100000 {
+            options.mode(st_mode & 0o777);
         }
     }
+    options
+        .open(path)
+        .map_err(|e| Error::file_open(e, path.to_string_lossy().to_string()))
+}
 
-    Ok(true)
+fn entry_times(entry: &ArchiveEntry) -> FileTimes {
+    // The platform's `SystemTime` cannot hold every file time. A time it cannot hold
+    // stays unset.
+    let mut file_times = FileTimes::new();
+    if let Some(time) = entry.access_date().checked_system_time() {
+        file_times = file_times.set_accessed(time);
+    }
+    if let Some(time) = entry.last_modified_date().checked_system_time() {
+        file_times = file_times.set_modified(time);
+    }
+    #[cfg(any(windows, target_os = "macos"))]
+    if let Some(time) = entry.creation_date().checked_system_time() {
+        file_times = file_times.set_created(time);
+    }
+    file_times
 }

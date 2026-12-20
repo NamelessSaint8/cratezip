@@ -202,13 +202,45 @@ pub(crate) struct Lz4Encoder<W: Write> {
 #[cfg(feature = "compress")]
 enum InnerWriter<W: Write> {
     Standard(FrameEncoder<W>),
-    Framed {
-        writer: W,
-        frame_size: usize,
-        compressed_data: Vec<u8>,
-        uncompressed_data: Vec<u8>,
-        uncompressed_data_size: usize,
-    },
+    Framed(FrameWriter<W>),
+}
+
+#[cfg(feature = "compress")]
+struct FrameWriter<W: Write> {
+    writer: W,
+    compressed_data: Vec<u8>,
+    uncompressed_data: Vec<u8>,
+    uncompressed_data_size: usize,
+}
+
+#[cfg(feature = "compress")]
+impl<W: Write> FrameWriter<W> {
+    fn flush_frame(&mut self) -> std::io::Result<()> {
+        Lz4Encoder::write_frame(
+            &mut self.writer,
+            &mut self.compressed_data,
+            &self.uncompressed_data[..self.uncompressed_data_size],
+        )?;
+        self.uncompressed_data_size = 0;
+        Ok(())
+    }
+
+    fn write(&mut self, mut buf: &[u8]) -> std::io::Result<usize> {
+        let total_bytes = buf.len();
+        while !buf.is_empty() {
+            let len = buf
+                .len()
+                .min(self.uncompressed_data.len() - self.uncompressed_data_size);
+            let end = self.uncompressed_data_size + len;
+            self.uncompressed_data[self.uncompressed_data_size..end].copy_from_slice(&buf[..len]);
+            self.uncompressed_data_size = end;
+            buf = &buf[len..];
+            if self.uncompressed_data_size == self.uncompressed_data.len() {
+                self.flush_frame()?;
+            }
+        }
+        Ok(total_bytes)
+    }
 }
 
 #[cfg(feature = "compress")]
@@ -218,13 +250,12 @@ impl<W: Write> Lz4Encoder<W> {
             let encoder = FrameEncoder::new(writer);
             InnerWriter::Standard(encoder)
         } else {
-            InnerWriter::Framed {
+            InnerWriter::Framed(FrameWriter {
                 writer,
-                frame_size,
                 compressed_data: Vec::with_capacity(frame_size),
                 uncompressed_data: vec![0; frame_size],
                 uncompressed_data_size: 0,
-            }
+            })
         };
 
         Ok(Self { inner })
@@ -261,19 +292,9 @@ impl<W: Write> Lz4Encoder<W> {
     pub fn finish(self) -> std::io::Result<W> {
         match self.inner {
             InnerWriter::Standard(encoder) => Ok(encoder.finish()?),
-            InnerWriter::Framed {
-                mut writer,
-                mut compressed_data,
-                uncompressed_data,
-                uncompressed_data_size,
-                ..
-            } => {
-                Self::write_frame(
-                    &mut writer,
-                    &mut compressed_data,
-                    &uncompressed_data[..uncompressed_data_size],
-                )?;
-                Ok(writer)
+            InnerWriter::Framed(mut framed) => {
+                framed.flush_frame()?;
+                Ok(framed.writer)
             }
         }
     }
@@ -284,60 +305,16 @@ impl<W: Write> Write for Lz4Encoder<W> {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
         match &mut self.inner {
             InnerWriter::Standard(encoder) => encoder.write(buf),
-            InnerWriter::Framed {
-                writer,
-                frame_size,
-                compressed_data,
-                uncompressed_data,
-                uncompressed_data_size,
-            } => {
-                let mut bytes_consumed = 0;
-                let total_bytes = buf.len();
-
-                while bytes_consumed < total_bytes {
-                    let available_space = *frame_size - *uncompressed_data_size;
-                    let bytes_to_copy =
-                        std::cmp::min(total_bytes - bytes_consumed, available_space);
-
-                    uncompressed_data
-                        [*uncompressed_data_size..*uncompressed_data_size + bytes_to_copy]
-                        .copy_from_slice(&buf[bytes_consumed..bytes_consumed + bytes_to_copy]);
-
-                    *uncompressed_data_size += bytes_to_copy;
-                    bytes_consumed += bytes_to_copy;
-
-                    if *uncompressed_data_size >= *frame_size {
-                        Self::write_frame(
-                            writer,
-                            compressed_data,
-                            &uncompressed_data[..*uncompressed_data_size],
-                        )?;
-                        *uncompressed_data_size = 0;
-                    }
-                }
-
-                Ok(total_bytes)
-            }
+            InnerWriter::Framed(framed) => framed.write(buf),
         }
     }
 
     fn flush(&mut self) -> std::io::Result<()> {
         match &mut self.inner {
             InnerWriter::Standard(encoder) => encoder.flush(),
-            InnerWriter::Framed {
-                writer,
-                compressed_data,
-                uncompressed_data,
-                uncompressed_data_size,
-                ..
-            } => {
-                Self::write_frame(
-                    writer,
-                    compressed_data,
-                    &uncompressed_data[..*uncompressed_data_size],
-                )?;
-                *uncompressed_data_size = 0;
-                writer.flush()
+            InnerWriter::Framed(framed) => {
+                framed.flush_frame()?;
+                framed.writer.flush()
             }
         }
     }

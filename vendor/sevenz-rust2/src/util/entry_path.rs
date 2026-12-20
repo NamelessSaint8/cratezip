@@ -25,7 +25,10 @@ pub(crate) fn entry_relative_path(entry_name: &str, windows: bool) -> Result<Pat
                     (Some(Component::Normal(_)), None)
                 );
                 let part_str = part.to_str().ok_or_else(unsafe_path)?;
-                if !plain || (windows && !is_portable_windows_component(part_str)) {
+                if !plain {
+                    return Err(unsafe_path());
+                }
+                if windows && !is_portable_windows_component(part_str) {
                     return Err(unsafe_path());
                 }
                 result.push(part);
@@ -56,7 +59,7 @@ pub(crate) fn names_destination(entry_name: &str) -> bool {
 
 /// Returns whether Windows resolves the path component to a file of the same name.
 fn is_portable_windows_component(part: &str) -> bool {
-    if part.contains(':') || part.ends_with('.') || part.ends_with(' ') {
+    if part.contains(':') || part.ends_with(['.', ' ']) {
         return false;
     }
     // Windows maps a device name to the device, even with an extension or trailing

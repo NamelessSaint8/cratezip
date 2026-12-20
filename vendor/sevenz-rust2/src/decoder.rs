@@ -246,172 +246,216 @@ pub fn add_decoder<I: Read>(
     memory: &DecoderMemory,
     threads: u32,
 ) -> Result<Decoder<I>, Error> {
-    let method = EncoderMethod::by_id(coder.encoder_method_id());
-    let method = if let Some(m) = method {
-        m
-    } else {
-        let id = coder.encoder_method_id();
+    let id = coder.encoder_method_id();
+    let method = EncoderMethod::by_id(id).ok_or_else(|| {
         // The `Debug` text of a byte slice holds at most 5 bytes for each byte and 2 brackets.
-        return Err(unsupported_method(5 * id.len() + 2, format_args!("{id:?}")));
+        unsupported_method(5 * id.len() + 2, format_args!("{id:?}"))
+    })?;
+    let config = DecoderConfig {
+        coder,
+        uncompressed_len,
+        password,
+        memory,
+        threads,
     };
-    match method.id() {
-        EncoderMethod::ID_COPY => Ok(Decoder::Copy(input)),
-        EncoderMethod::ID_LZMA => {
-            // Validate the length before touching the properties: `get_lzma_dic_size`
-            // slices `[1..5]`, which would panic on an attacker-supplied short field.
-            if coder.properties.len() < 5 {
-                return Err(Error::Other("LZMA properties too short".into()));
-            }
-            let dict_size = get_lzma_dic_size(coder)?;
-            let props = coder.properties[0];
-            // The reader sizes its dictionary to the data it decodes.
-            let mem_size =
-                lzma_get_memory_usage_by_props(used_dict_size(dict_size, uncompressed_len), props)
-                    .map_err(|e| Error::bad_password(e, !password.is_empty()))?
-                    as usize;
-            memory.charge_dictionary(mem_size)?;
-            let mut lz =
-                LzmaReader::new_with_props(input, uncompressed_len, props, dict_size, None)
-                    .map_err(|e| Error::bad_password(e, !password.is_empty()))?;
-            // Raw 7z LZMA commonly omits an end marker, so its declared size is
-            // required for termination. Do not merely trust it: require the
-            // range coder to be in a valid terminal state at that boundary.
-            lz.set_relaxed_end_condition(false);
-            // Expose recovered output to entry callbacks. Consumers must read
-            // through block completion to observe deferred decode errors.
-            lz.set_defer_errors(true);
-            Ok(Decoder::Lzma(Box::new(lz)))
-        }
-        EncoderMethod::ID_LZMA2 => {
-            let dic_size = used_dict_size(get_lzma2_dic_size(coder)?, uncompressed_len);
-            let mem_size = lzma2_get_memory_usage(dic_size) as usize;
-            memory.charge_dictionary(mem_size)?;
+    config.decode(input, method)
+}
 
-            // The multi-threaded reader decodes each work unit into one buffer, and the
-            // archive picks the size of a work unit. Only one thread decodes under a limit.
-            let lz = if threads < 2 || memory.is_limited() {
-                Decoder::Lzma2(Box::new(Lzma2Reader::new(input, dic_size, None)))
-            } else {
-                Decoder::Lzma2Mt(Box::new(Lzma2ReaderMt::new(input, dic_size, None, threads)))
-            };
+struct DecoderConfig<'a> {
+    coder: &'a Coder,
+    uncompressed_len: u64,
+    password: &'a Password,
+    memory: &'a DecoderMemory,
+    threads: u32,
+}
 
-            Ok(lz)
-        }
-        #[cfg(feature = "ppmd")]
-        EncoderMethod::ID_PPMD => {
-            let (order, memory_size) = get_ppmd_order_memory_size(coder, memory)?;
-            let ppmd = Ppmd7Decoder::new(input, order, memory_size).map_err(ppmd_error)?;
-            // PPMd7 streams may omit an end marker and therefore intrinsically
-            // require the folder size for framing. CRC and block validation
-            // still verify that boundary; policy limits never use this value.
-            Ok(Decoder::Ppmd(Box::new(OutputBoundReader::new(
-                ppmd,
-                uncompressed_len,
-            ))))
-        }
-        #[cfg(feature = "brotli")]
-        EncoderMethod::ID_BROTLI => {
-            // The window of a stream is its dictionary. The decoder checks the window of each
-            // stream against the dictionary memory it may use.
-            let max_window_kb = memory.charge_window()?;
-            let de = BrotliDecoder::new(input, 4096, max_window_kb)?;
-            Ok(Decoder::Brotli(Box::new(de)))
-        }
-        #[cfg(feature = "bzip2")]
-        EncoderMethod::ID_BZIP2 => {
-            memory.charge_buffers(BZIP2_MEMORY_KB)?;
-            let de = BzDecoder::new(input);
-            Ok(Decoder::Bzip2(de))
-        }
-        #[cfg(feature = "deflate")]
-        EncoderMethod::ID_DEFLATE => {
-            memory.charge_buffers(DEFLATE_MEMORY_KB)?;
-            let buf_read = std::io::BufReader::new(input);
-            let de = DeflateDecoder::new(buf_read);
-            Ok(Decoder::Deflate(de))
-        }
-        #[cfg(feature = "deflate64")]
-        EncoderMethod::ID_DEFLATE64 => {
-            if !coder.properties.is_empty() {
-                return Err(Error::other("Deflate64 does not use coder properties"));
+impl DecoderConfig<'_> {
+    fn decode<I: Read>(&self, input: I, method: EncoderMethod) -> Result<Decoder<I>, Error> {
+        match method.id() {
+            EncoderMethod::ID_LZMA => self.lzma(input),
+            EncoderMethod::ID_LZMA2 => self.lzma2(input),
+            #[cfg(feature = "ppmd")]
+            EncoderMethod::ID_PPMD => self.ppmd(input),
+            #[cfg(feature = "brotli")]
+            EncoderMethod::ID_BROTLI => {
+                let max_window_kb = self.memory.charge_window()?;
+                Ok(Decoder::Brotli(Box::new(BrotliDecoder::new(
+                    input,
+                    4096,
+                    max_window_kb,
+                )?)))
             }
-            memory.charge_buffers(deflate64::MEMORY_KIB)?;
-            Ok(Decoder::Deflate64(deflate64::Deflate64Reader::new(
+            #[cfg(feature = "zstd")]
+            EncoderMethod::ID_ZSTD => {
+                let max_window_kb = self.memory.charge_window()?;
+                Ok(Decoder::Zstd(Box::new(ZstdReader::new(
+                    input,
+                    max_window_kb,
+                )?)))
+            }
+            #[cfg(feature = "aes256")]
+            EncoderMethod::ID_AES256_SHA256 => self.aes(input),
+            _ => self.decode_fixed(input, method),
+        }
+    }
+
+    fn lzma<I: Read>(&self, input: I) -> Result<Decoder<I>, Error> {
+        // Validate the length before touching the properties: `get_lzma_dic_size`
+        // slices `[1..5]`, which would panic on an attacker-supplied short field.
+        if self.coder.properties.len() < 5 {
+            return Err(Error::Other("LZMA properties too short".into()));
+        }
+        let dict_size = get_lzma_dic_size(self.coder)?;
+        let props = self.coder.properties[0];
+        // The reader sizes its dictionary to the data it decodes.
+        let mem_size =
+            lzma_get_memory_usage_by_props(used_dict_size(dict_size, self.uncompressed_len), props)
+                .map_err(|e| Error::bad_password(e, !self.password.is_empty()))?
+                as usize;
+        self.memory.charge_dictionary(mem_size)?;
+        let mut lz =
+            LzmaReader::new_with_props(input, self.uncompressed_len, props, dict_size, None)
+                .map_err(|e| Error::bad_password(e, !self.password.is_empty()))?;
+        // Raw 7z LZMA commonly omits an end marker, so its declared size is
+        // required for termination. Do not merely trust it: require the
+        // range coder to be in a valid terminal state at that boundary.
+        lz.set_relaxed_end_condition(false);
+        // Expose recovered output to entry callbacks. Consumers must read
+        // through block completion to observe deferred decode errors.
+        lz.set_defer_errors(true);
+        Ok(Decoder::Lzma(Box::new(lz)))
+    }
+
+    fn lzma2<I: Read>(&self, input: I) -> Result<Decoder<I>, Error> {
+        let dic_size = used_dict_size(get_lzma2_dic_size(self.coder)?, self.uncompressed_len);
+        let mem_size = lzma2_get_memory_usage(dic_size) as usize;
+        self.memory.charge_dictionary(mem_size)?;
+
+        // The multi-threaded reader decodes each work unit into one buffer, and the
+        // archive picks the size of a work unit. Only one thread decodes under a limit.
+        let lz = if self.threads < 2 || self.memory.is_limited() {
+            Decoder::Lzma2(Box::new(Lzma2Reader::new(input, dic_size, None)))
+        } else {
+            Decoder::Lzma2Mt(Box::new(Lzma2ReaderMt::new(
                 input,
-                uncompressed_len,
+                dic_size,
+                None,
+                self.threads,
             )))
+        };
+
+        Ok(lz)
+    }
+
+    #[cfg(feature = "ppmd")]
+    fn ppmd<I: Read>(&self, input: I) -> Result<Decoder<I>, Error> {
+        let (order, memory_size) = get_ppmd_order_memory_size(self.coder, self.memory)?;
+        let ppmd = Ppmd7Decoder::new(input, order, memory_size).map_err(ppmd_error)?;
+        // PPMd7 streams may omit an end marker and therefore intrinsically
+        // require the folder size for framing. CRC and block validation
+        // still verify that boundary; policy limits never use this value.
+        Ok(Decoder::Ppmd(Box::new(OutputBoundReader::new(
+            ppmd,
+            self.uncompressed_len,
+        ))))
+    }
+
+    #[cfg(feature = "aes256")]
+    fn aes<I: Read>(&self, input: I) -> Result<Decoder<I>, Error> {
+        if self.password.is_empty() {
+            return Err(Error::PasswordRequired);
         }
-        #[cfg(feature = "lz4")]
-        EncoderMethod::ID_LZ4 => {
-            memory.charge_buffers(LZ4_MEMORY_KB)?;
-            let de = Lz4Decoder::new(input)?;
-            Ok(Decoder::Lz4(de))
-        }
-        #[cfg(feature = "zstd")]
-        EncoderMethod::ID_ZSTD => {
-            // The window of a frame is its dictionary. The reader checks the window of each
-            // frame against the dictionary memory this decoder may use.
-            let max_window_kb = memory.charge_window()?;
-            Ok(Decoder::Zstd(Box::new(ZstdReader::new(
-                input,
-                max_window_kb,
-            )?)))
-        }
-        EncoderMethod::ID_BCJ_X86 => {
-            let de = BcjReader::new_x86(input, 0);
-            Ok(Decoder::Bcj(de))
-        }
-        EncoderMethod::ID_BCJ_ARM => {
-            let de = BcjReader::new_arm(input, 0);
-            Ok(Decoder::Bcj(de))
-        }
-        EncoderMethod::ID_BCJ_ARM64 => {
-            let de = BcjReader::new_arm64(input, 0);
-            Ok(Decoder::Bcj(de))
-        }
-        EncoderMethod::ID_BCJ_ARM_THUMB => {
-            let de = BcjReader::new_arm_thumb(input, 0);
-            Ok(Decoder::Bcj(de))
-        }
-        EncoderMethod::ID_BCJ_PPC => {
-            let de = BcjReader::new_ppc(input, 0);
-            Ok(Decoder::Bcj(de))
-        }
-        EncoderMethod::ID_BCJ_IA64 => {
-            let de = BcjReader::new_ia64(input, 0);
-            Ok(Decoder::Bcj(de))
-        }
-        EncoderMethod::ID_BCJ_SPARC => {
-            let de = BcjReader::new_sparc(input, 0);
-            Ok(Decoder::Bcj(de))
-        }
-        EncoderMethod::ID_BCJ_RISCV => {
-            let de = BcjReader::new_riscv(input, 0);
-            Ok(Decoder::Bcj(de))
-        }
-        EncoderMethod::ID_DELTA => {
-            // The distance is `properties[0] + 1` in the range 1..=256. Widen to `usize`
-            // before the `+1` so a property byte of `0xFF` yields 256, not 0 (a `u8`
-            // `wrapping_add` would wrap to a zero distance and mis-decode / divide by zero).
-            let d = coder.properties.first().map_or(1, |b| *b as usize + 1);
-            let de = DeltaReader::new(input, d);
-            Ok(Decoder::Delta(de))
-        }
-        #[cfg(feature = "aes256")]
-        EncoderMethod::ID_AES256_SHA256 => {
-            if password.is_empty() {
-                return Err(Error::PasswordRequired);
+        let de = Aes256Sha256Decoder::new(input, &self.coder.properties, self.password)?;
+        Ok(Decoder::Aes256Sha256(Box::new(OutputBoundReader::new(
+            de,
+            self.uncompressed_len,
+        ))))
+    }
+
+    fn decode_fixed<I: Read>(&self, input: I, method: EncoderMethod) -> Result<Decoder<I>, Error> {
+        match method.id() {
+            #[cfg(feature = "bzip2")]
+            EncoderMethod::ID_BZIP2 => {
+                self.memory.charge_buffers(BZIP2_MEMORY_KB)?;
+                let de = BzDecoder::new(input);
+                Ok(Decoder::Bzip2(de))
             }
-            let de = Aes256Sha256Decoder::new(input, &coder.properties, password)?;
-            Ok(Decoder::Aes256Sha256(Box::new(OutputBoundReader::new(
-                de,
-                uncompressed_len,
-            ))))
+            #[cfg(feature = "deflate")]
+            EncoderMethod::ID_DEFLATE => {
+                self.memory.charge_buffers(DEFLATE_MEMORY_KB)?;
+                let buf_read = std::io::BufReader::new(input);
+                let de = DeflateDecoder::new(buf_read);
+                Ok(Decoder::Deflate(de))
+            }
+            #[cfg(feature = "deflate64")]
+            EncoderMethod::ID_DEFLATE64 => {
+                if !self.coder.properties.is_empty() {
+                    return Err(Error::other("Deflate64 does not use coder properties"));
+                }
+                self.memory.charge_buffers(deflate64::MEMORY_KIB)?;
+                Ok(Decoder::Deflate64(deflate64::Deflate64Reader::new(
+                    input,
+                    self.uncompressed_len,
+                )))
+            }
+            #[cfg(feature = "lz4")]
+            EncoderMethod::ID_LZ4 => {
+                self.memory.charge_buffers(LZ4_MEMORY_KB)?;
+                let de = Lz4Decoder::new(input)?;
+                Ok(Decoder::Lz4(de))
+            }
+            _ => self.decode_filter(input, method),
         }
-        _ => Err(unsupported_method(
-            method.name().len(),
-            format_args!("{}", method.name()),
-        )),
+    }
+
+    fn decode_filter<I: Read>(&self, input: I, method: EncoderMethod) -> Result<Decoder<I>, Error> {
+        match method.id() {
+            EncoderMethod::ID_COPY => Ok(Decoder::Copy(input)),
+            EncoderMethod::ID_BCJ_X86 => {
+                let de = BcjReader::new_x86(input, 0);
+                Ok(Decoder::Bcj(de))
+            }
+            EncoderMethod::ID_BCJ_ARM => {
+                let de = BcjReader::new_arm(input, 0);
+                Ok(Decoder::Bcj(de))
+            }
+            EncoderMethod::ID_BCJ_ARM64 => {
+                let de = BcjReader::new_arm64(input, 0);
+                Ok(Decoder::Bcj(de))
+            }
+            EncoderMethod::ID_BCJ_ARM_THUMB => {
+                let de = BcjReader::new_arm_thumb(input, 0);
+                Ok(Decoder::Bcj(de))
+            }
+            EncoderMethod::ID_BCJ_PPC => {
+                let de = BcjReader::new_ppc(input, 0);
+                Ok(Decoder::Bcj(de))
+            }
+            EncoderMethod::ID_BCJ_IA64 => {
+                let de = BcjReader::new_ia64(input, 0);
+                Ok(Decoder::Bcj(de))
+            }
+            EncoderMethod::ID_BCJ_SPARC => {
+                let de = BcjReader::new_sparc(input, 0);
+                Ok(Decoder::Bcj(de))
+            }
+            EncoderMethod::ID_BCJ_RISCV => {
+                let de = BcjReader::new_riscv(input, 0);
+                Ok(Decoder::Bcj(de))
+            }
+            EncoderMethod::ID_DELTA => {
+                // The distance is `properties[0] + 1` in the range 1..=256. Widen to `usize`
+                // before the `+1` so a property byte of `0xFF` yields 256, not 0 (a `u8`
+                // `wrapping_add` would wrap to a zero distance and mis-decode / divide by zero).
+                let d = self.coder.properties.first().map_or(1, |b| *b as usize + 1);
+                let de = DeltaReader::new(input, d);
+                Ok(Decoder::Delta(de))
+            }
+            _ => Err(unsupported_method(
+                method.name().len(),
+                format_args!("{}", method.name()),
+            )),
+        }
     }
 }
 
@@ -515,9 +559,7 @@ mod tests {
         coder
     }
 
-    #[test]
-    fn lzma_dictionary_is_checked_before_decoder_allocation() {
-        let coder = coder(EncoderMethod::ID_LZMA, vec![93, 0, 0, 0, 0x10]);
+    fn assert_dictionary_limit(coder: Coder) {
         let result = add_decoder(
             Cursor::new(Vec::<u8>::new()),
             1 << 40,
@@ -527,6 +569,16 @@ mod tests {
             1,
         );
         assert!(matches!(result, Err(Error::MaxMemLimited { .. })));
+    }
+
+    #[test]
+    fn lzma_dictionary_is_checked_before_decoder_allocation() {
+        assert_dictionary_limit(coder(EncoderMethod::ID_LZMA, vec![93, 0, 0, 0, 0x10]));
+    }
+
+    #[test]
+    fn lzma2_dictionary_is_checked_before_decoder_allocation() {
+        assert_dictionary_limit(coder(EncoderMethod::ID_LZMA2, vec![40]));
     }
 
     /// An LZMA2 coder that declares no output decodes an uncompressed chunk of 5 bytes with the
@@ -550,20 +602,6 @@ mod tests {
         decoder.read_to_end(&mut output).unwrap();
 
         assert_eq!(output, [1, 2, 3, 4, 5]);
-    }
-
-    #[test]
-    fn lzma2_dictionary_is_checked_before_decoder_allocation() {
-        let coder = coder(EncoderMethod::ID_LZMA2, vec![40]);
-        let result = add_decoder(
-            Cursor::new(Vec::<u8>::new()),
-            1 << 40,
-            &coder,
-            &Password::empty(),
-            &DecoderMemory::new(1024),
-            1,
-        );
-        assert!(matches!(result, Err(Error::MaxMemLimited { .. })));
     }
 
     #[test]
@@ -617,18 +655,26 @@ mod tests {
         encoder.finish().unwrap()
     }
 
-    /// Decodes `frames` under a memory limit of `limit_kb`.
-    #[cfg(feature = "zstd")]
-    fn decode_zstd(frames: &[u8], limit_kb: usize) -> (Vec<u8>, Result<usize, Error>) {
-        let mut decoder = add_decoder(
-            Cursor::new(frames.to_vec()),
+    #[cfg(any(feature = "zstd", feature = "brotli"))]
+    fn window_decoder(
+        method: &[u8],
+        bytes: &[u8],
+        limit_kb: usize,
+    ) -> Result<Decoder<Cursor<Vec<u8>>>, Error> {
+        add_decoder(
+            Cursor::new(bytes.to_vec()),
             0,
-            &coder(EncoderMethod::ID_ZSTD, Vec::new()),
+            &coder(method, Vec::new()),
             &Password::empty(),
             &DecoderMemory::new(limit_kb),
             1,
         )
-        .unwrap();
+    }
+
+    /// Decodes `frames` under a memory limit of `limit_kb`.
+    #[cfg(feature = "zstd")]
+    fn decode_zstd(frames: &[u8], limit_kb: usize) -> (Vec<u8>, Result<usize, Error>) {
+        let mut decoder = window_decoder(EncoderMethod::ID_ZSTD, frames, limit_kb).unwrap();
         let mut output = Vec::new();
         let result = decoder.read_to_end(&mut output).map_err(Error::from);
         (output, result)
@@ -749,14 +795,7 @@ mod tests {
     /// Decodes a Brotli `stream` under a memory limit of `limit_kb`.
     #[cfg(feature = "brotli")]
     fn decode_brotli(stream: &[u8], limit_kb: usize) -> Result<Vec<u8>, Error> {
-        let mut decoder = add_decoder(
-            Cursor::new(stream.to_vec()),
-            0,
-            &coder(EncoderMethod::ID_BROTLI, Vec::new()),
-            &Password::empty(),
-            &DecoderMemory::new(limit_kb),
-            1,
-        )?;
+        let mut decoder = window_decoder(EncoderMethod::ID_BROTLI, stream, limit_kb)?;
         let mut output = Vec::new();
         decoder.read_to_end(&mut output)?;
         Ok(output)

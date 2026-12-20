@@ -19,14 +19,7 @@ use crate::{EncoderMethod, Password, encoder_options::AesEncoderOptions};
 /// * `src` - Path to the source file or directory to compress
 /// * `dest` - Writer that implements `Write + Seek` to write the compressed archive to
 pub fn compress<W: Write + Seek>(src: impl AsRef<Path>, dest: W) -> Result<W, Error> {
-    let mut archive_writer = ArchiveWriter::new(dest)?;
-    let parent = if src.as_ref().is_dir() {
-        src.as_ref()
-    } else {
-        src.as_ref().parent().unwrap_or(src.as_ref())
-    };
-    compress_path(src.as_ref(), parent, &mut archive_writer)?;
-    Ok(archive_writer.finish()?)
+    compress_archive(src.as_ref(), ArchiveWriter::new(dest)?)
 }
 
 /// Compresses a source file or directory to a destination writer with password encryption.
@@ -51,13 +44,7 @@ pub fn compress_encrypted<W: Write + Seek>(
             EncoderMethod::LZMA2.into(),
         ]);
     }
-    let parent = if src.as_ref().is_dir() {
-        src.as_ref()
-    } else {
-        src.as_ref().parent().unwrap_or(src.as_ref())
-    };
-    compress_path(src.as_ref(), parent, &mut archive_writer)?;
-    Ok(archive_writer.finish()?)
+    compress_archive(src.as_ref(), archive_writer)
 }
 
 /// Compresses a source file or directory to a destination file path.
@@ -71,17 +58,7 @@ pub fn compress_encrypted<W: Write + Seek>(
 /// * `src` - Path to the source file or directory to compress
 /// * `dest` - Path where the compressed archive will be created
 pub fn compress_to_path(src: impl AsRef<Path>, dest: impl AsRef<Path>) -> Result<(), Error> {
-    if let Some(path) = dest.as_ref().parent()
-        && !path.exists()
-    {
-        std::fs::create_dir_all(path)
-            .map_err(|e| Error::io_msg(e, format!("Create dir failed:{:?}", dest.as_ref())))?;
-    }
-    compress(
-        src,
-        File::create(dest.as_ref())
-            .map_err(|e| Error::file_open(e, dest.as_ref().to_string_lossy().to_string()))?,
-    )?;
+    compress(src, create_archive_file(dest.as_ref())?)?;
     Ok(())
 }
 
@@ -102,19 +79,31 @@ pub fn compress_to_path_encrypted(
     dest: impl AsRef<Path>,
     password: Password,
 ) -> Result<(), Error> {
-    if let Some(path) = dest.as_ref().parent()
+    compress_encrypted(src, create_archive_file(dest.as_ref())?, password)?;
+    Ok(())
+}
+
+fn create_archive_file(dest: &Path) -> Result<File, Error> {
+    if let Some(path) = dest.parent()
         && !path.exists()
     {
         std::fs::create_dir_all(path)
-            .map_err(|e| Error::io_msg(e, format!("Create dir failed:{:?}", dest.as_ref())))?;
+            .map_err(|e| Error::io_msg(e, format!("Create dir failed:{dest:?}")))?;
     }
-    compress_encrypted(
-        src,
-        File::create(dest.as_ref())
-            .map_err(|e| Error::file_open(e, dest.as_ref().to_string_lossy().to_string()))?,
-        password,
-    )?;
-    Ok(())
+    File::create(dest).map_err(|e| Error::file_open(e, dest.to_string_lossy().to_string()))
+}
+
+fn compress_archive<W: Write + Seek>(
+    src: &Path,
+    mut archive_writer: ArchiveWriter<W>,
+) -> Result<W, Error> {
+    let root = if src.is_dir() {
+        src
+    } else {
+        src.parent().unwrap_or(src)
+    };
+    compress_path(src, root, &mut archive_writer)?;
+    Ok(archive_writer.finish()?)
 }
 
 fn compress_path<W: Write + Seek>(
@@ -125,40 +114,56 @@ fn compress_path<W: Write + Seek>(
     if src.is_dir() {
         let canonical_src = std::fs::canonicalize(src)
             .map_err(|e| Error::file_open(e, src.to_string_lossy().to_string()))?;
-        compress_dir(src, &canonical_src, root, &mut Vec::new(), archive_writer)
+        let mut traversal = DirectoryWalk {
+            ancestors: Vec::new(),
+            filter: &|_| true,
+            read_dir_error: |e| Error::io_msg(e, "error read dir"),
+            visit: |path: &Path, directory: bool| {
+                if directory {
+                    let entry = ArchiveEntry::from_path(path, entry_name(path, root)?);
+                    archive_writer.push_archive_entry::<&[u8]>(entry, None)?;
+                    Ok(())
+                } else {
+                    compress_file(path, root, archive_writer)
+                }
+            },
+        };
+        traversal.walk(src, &canonical_src)
     } else {
         compress_file(src, root, archive_writer)
     }
 }
 
-/// Adds the content of the directory `dir` with the canonical path `canonical_dir` to the
-/// archive. `ancestors` holds the canonical paths of the directories above `dir`.
-fn compress_dir<W: Write + Seek>(
-    dir: &Path,
-    canonical_dir: &Path,
-    root: &Path,
-    ancestors: &mut Vec<PathBuf>,
-    archive_writer: &mut ArchiveWriter<W>,
-) -> Result<(), Error> {
-    for entry in dir
-        .read_dir()
-        .map_err(|e| Error::io_msg(e, "error read dir"))?
-    {
-        let entry = entry?;
-        let path = entry.path();
-        match resolve_entry(&entry, canonical_dir, ancestors)? {
-            EntryKind::Directory(canonical_path) => {
-                let entry = ArchiveEntry::from_path(&path, entry_name(&path, root)?);
-                archive_writer.push_archive_entry::<&[u8]>(entry, None)?;
-                ancestors.push(canonical_dir.to_path_buf());
-                compress_dir(&path, &canonical_path, root, ancestors, archive_writer)?;
-                ancestors.pop();
+/// Follows directory entries without following a link back into the directory tree
+/// already on the traversal stack.
+struct DirectoryWalk<'a, E, F> {
+    ancestors: Vec<PathBuf>,
+    filter: &'a dyn Fn(&Path) -> bool,
+    read_dir_error: fn(std::io::Error) -> E,
+    visit: F,
+}
+
+impl<E: From<std::io::Error>, F: FnMut(&Path, bool) -> Result<(), E>> DirectoryWalk<'_, E, F> {
+    fn walk(&mut self, dir: &Path, canonical_dir: &Path) -> Result<(), E> {
+        for entry in dir.read_dir().map_err(self.read_dir_error)? {
+            let entry = entry?;
+            let path = entry.path();
+            if !(self.filter)(&path) {
+                continue;
             }
-            EntryKind::File => compress_file(&path, root, archive_writer)?,
-            EntryKind::Skip => {}
+            match resolve_entry(&entry, canonical_dir, &self.ancestors)? {
+                EntryKind::Directory(canonical_path) => {
+                    (self.visit)(&path, true)?;
+                    self.ancestors.push(canonical_dir.to_path_buf());
+                    self.walk(&path, &canonical_path)?;
+                    self.ancestors.pop();
+                }
+                EntryKind::File => (self.visit)(&path, false)?,
+                EntryKind::Skip => {}
+            }
         }
+        Ok(())
     }
-    Ok(())
 }
 
 fn compress_file<W: Write + Seek>(
@@ -202,13 +207,9 @@ fn resolve_entry(
 ) -> std::io::Result<EntryKind> {
     let file_type = entry.file_type()?;
     if !file_type.is_symlink() {
-        return Ok(if file_type.is_dir() {
-            EntryKind::Directory(canonical_dir.join(entry.file_name()))
-        } else if file_type.is_file() {
-            EntryKind::File
-        } else {
-            EntryKind::Skip
-        });
+        return Ok(entry_kind(file_type, || {
+            canonical_dir.join(entry.file_name())
+        }));
     }
 
     let path = entry.path();
@@ -222,23 +223,30 @@ fn resolve_entry(
             ));
         }
     };
-    let metadata = std::fs::metadata(&target)?;
-    if metadata.is_dir() {
-        let cycle = canonical_dir.starts_with(&target)
-            || ancestors
-                .iter()
-                .any(|ancestor| ancestor.starts_with(&target));
-        if cycle {
-            return Err(std::io::Error::new(
-                ErrorKind::InvalidInput,
-                format!("symbolic link {path:?} creates a cycle"),
-            ));
-        }
-        Ok(EntryKind::Directory(target))
-    } else if metadata.is_file() {
-        Ok(EntryKind::File)
+    let file_type = std::fs::metadata(&target)?.file_type();
+    if file_type.is_dir() && creates_cycle(&target, canonical_dir, ancestors) {
+        return Err(std::io::Error::new(
+            ErrorKind::InvalidInput,
+            format!("symbolic link {path:?} creates a cycle"),
+        ));
+    }
+    Ok(entry_kind(file_type, || target))
+}
+
+fn creates_cycle(target: &Path, directory: &Path, ancestors: &[PathBuf]) -> bool {
+    directory.starts_with(target)
+        || ancestors
+            .iter()
+            .any(|ancestor| ancestor.starts_with(target))
+}
+
+fn entry_kind(file_type: std::fs::FileType, target: impl FnOnce() -> PathBuf) -> EntryKind {
+    if file_type.is_dir() {
+        EntryKind::Directory(target())
+    } else if file_type.is_file() {
+        EntryKind::File
     } else {
-        Ok(EntryKind::Skip)
+        EntryKind::Skip
     }
 }
 
@@ -295,39 +303,22 @@ fn collect_file_paths(
     }
     if path.is_dir() {
         let canonical_path = std::fs::canonicalize(path)?;
-        collect_dir_file_paths(path, &canonical_path, &mut Vec::new(), paths, filter)
+        let mut traversal = DirectoryWalk {
+            ancestors: Vec::new(),
+            filter,
+            read_dir_error: |e| e,
+            visit: |path: &Path, directory: bool| {
+                if !directory {
+                    paths.push(path.to_path_buf());
+                }
+                Ok(())
+            },
+        };
+        traversal.walk(path, &canonical_path)
     } else {
         paths.push(path.to_path_buf());
         Ok(())
     }
-}
-
-/// Collects the files inside the directory `dir` with the canonical path `canonical_dir`.
-/// `ancestors` holds the canonical paths of the directories above `dir`.
-fn collect_dir_file_paths(
-    dir: &Path,
-    canonical_dir: &Path,
-    ancestors: &mut Vec<PathBuf>,
-    paths: &mut Vec<PathBuf>,
-    filter: &dyn Fn(&Path) -> bool,
-) -> std::io::Result<()> {
-    for entry in dir.read_dir()? {
-        let entry = entry?;
-        let path = entry.path();
-        if !filter(&path) {
-            continue;
-        }
-        match resolve_entry(&entry, canonical_dir, ancestors)? {
-            EntryKind::Directory(canonical_path) => {
-                ancestors.push(canonical_dir.to_path_buf());
-                collect_dir_file_paths(&path, &canonical_path, ancestors, paths, filter)?;
-                ancestors.pop();
-            }
-            EntryKind::File => paths.push(path),
-            EntryKind::Skip => {}
-        }
-    }
-    Ok(())
 }
 
 const MAX_BLOCK_SIZE: u64 = 4 * 1024 * 1024 * 1024; // 4 GiB
@@ -338,7 +329,6 @@ fn encode_path<W: Write + Seek>(
     zip: &mut ArchiveWriter<W>,
     filter: impl Fn(&Path) -> bool,
 ) -> Result<(), Error> {
-    let mut entries = Vec::new();
     let mut paths = Vec::new();
     collect_file_paths(&src, &mut paths, &filter).map_err(|e| {
         Error::io_msg(
@@ -347,34 +337,42 @@ fn encode_path<W: Write + Seek>(
         )
     })?;
 
-    if !solid {
-        for ele in paths.into_iter() {
-            let name = extract_file_name(&src, &ele)?;
-
-            zip.push_archive_entry(
-                ArchiveEntry::from_path(ele.as_path(), name),
-                Some(File::open(ele.as_path())?),
-            )?;
-        }
-        return Ok(());
+    if solid {
+        return encode_solid(&src, zip, paths);
     }
+    for path in paths {
+        push_file(zip, &path, extract_file_name(&src, &path)?)?;
+    }
+    Ok(())
+}
+
+fn push_file<W: Write + Seek>(
+    zip: &mut ArchiveWriter<W>,
+    path: &Path,
+    name: String,
+) -> Result<(), Error> {
+    zip.push_archive_entry(ArchiveEntry::from_path(path, name), Some(File::open(path)?))?;
+    Ok(())
+}
+
+fn encode_solid<W: Write + Seek>(
+    src: &impl AsRef<Path>,
+    zip: &mut ArchiveWriter<W>,
+    paths: Vec<PathBuf>,
+) -> Result<(), Error> {
+    let mut entries = Vec::new();
     let mut files = Vec::new();
     let mut file_size = 0;
     for ele in paths.into_iter() {
         let size = ele.metadata()?.len();
-        let name = extract_file_name(&src, &ele)?;
+        let name = extract_file_name(src, &ele)?;
 
         if size >= MAX_BLOCK_SIZE {
-            zip.push_archive_entry(
-                ArchiveEntry::from_path(ele.as_path(), name),
-                Some(File::open(ele.as_path())?),
-            )?;
+            push_file(zip, &ele, name)?;
             continue;
         }
         if file_size + size >= MAX_BLOCK_SIZE {
-            zip.push_archive_entries(entries, files)?;
-            entries = Vec::new();
-            files = Vec::new();
+            zip.push_archive_entries(std::mem::take(&mut entries), std::mem::take(&mut files))?;
             file_size = 0;
         }
         file_size += size;
@@ -404,5 +402,38 @@ fn extract_file_name(src: &impl AsRef<Path>, ele: &PathBuf) -> Result<String, Er
     } else {
         // Directory case: remove path.
         Ok(ele.strip_prefix(src).unwrap().to_string_lossy().to_string())
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use crate::{ArchiveReader, Password};
+    use std::io::Cursor;
+    use std::os::unix::fs::symlink;
+
+    #[test]
+    fn both_source_traversals_follow_links_and_reject_directory_cycles() {
+        let fixture = tempfile::tempdir().unwrap();
+        let root = fixture.path();
+        std::fs::write(root.join("target"), b"payload").unwrap();
+        symlink("target", root.join("alias")).unwrap();
+        symlink("missing", root.join("broken")).unwrap();
+
+        let archive = compress(root, Cursor::new(Vec::new())).unwrap();
+        let mut reader = ArchiveReader::new(archive, Password::empty()).unwrap();
+        assert_eq!(reader.read_file("alias").unwrap(), b"payload");
+        assert!(reader.read_file("broken").is_err());
+
+        let mut writer = ArchiveWriter::new(Cursor::new(Vec::new())).unwrap();
+        writer.push_source_path(root, |_| true).unwrap();
+        let mut reader = ArchiveReader::new(writer.finish().unwrap(), Password::empty()).unwrap();
+        assert_eq!(reader.read_file("alias").unwrap(), b"payload");
+        assert!(reader.read_file("broken").is_err());
+
+        symlink(".", root.join("cycle")).unwrap();
+        assert!(compress(root, Cursor::new(Vec::new())).is_err());
+        let mut writer = ArchiveWriter::new(Cursor::new(Vec::new())).unwrap();
+        assert!(writer.push_source_path(root, |_| true).is_err());
     }
 }
