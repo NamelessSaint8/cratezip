@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::io::{Read, Seek, SeekFrom};
 
 use anyhow::{Context, Result, ensure};
+use nsis::decompress::CompressionMethod;
 use nsis::header::{FirstHeader, scan_for_first_header};
 use nsis::installer::SolidStatus;
 use nsis::{NsisInstaller, NsisVersion};
@@ -106,6 +107,10 @@ impl NsisArchive {
             );
             let decoded;
             let bytes = if compressed {
+                ensure!(
+                    installer.compression() != CompressionMethod::None,
+                    "NSIS compressed member has no detected compression method: {name:?}"
+                );
                 decoded = file.decompress().context("Decode NSIS embedded file")?;
                 &decoded
             } else {
