@@ -343,7 +343,10 @@ pub extern "system" fn SetDirectoryW(pointer: *mut SetDirectoryInfo) -> isize {
 pub extern "system" fn GetFilesW(pointer: *mut GetFilesInfo) -> isize {
     ffi(0, || {
         let input = unsafe { info(pointer)? };
-        if input.move_files != 0 || !(1..=128).contains(&input.count) || input.rows.is_null() {
+        if input.move_files != 0 {
+            return None;
+        }
+        if !(1..=128).contains(&input.count) || input.rows.is_null() {
             return None;
         }
         let destination = PathBuf::from(unsafe { text(input.dest_path)? });
@@ -382,3 +385,6 @@ fn selected_members(panel: &Panel, rows: &[PanelItem]) -> Option<Selection> {
     }
     Some(selection)
 }
+
+#[cfg(test)]
+mod tests;

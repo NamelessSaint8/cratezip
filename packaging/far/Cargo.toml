@@ -13,3 +13,6 @@ crate-type = ["cdylib"]
 cratezip = { path = "../..", default-features = false }
 anyhow = "1.0.105"
 windows-sys = "0.61.2"
+
+[target.'cfg(windows)'.dev-dependencies]
+tempfile = "=3.27.0"

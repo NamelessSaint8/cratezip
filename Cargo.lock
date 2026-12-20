@@ -989,6 +989,7 @@ version = "1.0.0"
 dependencies = [
  "anyhow",
  "cratezip",
+ "tempfile",
  "windows-sys 0.61.2",
 ]
 
