@@ -115,20 +115,45 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - run: rustup toolchain install 1.99.1 --profile minimal --target aarch64-apple-ios-sim
-      - name: Install pinned XcodeGen and run picker tests
+      - name: Install verified XcodeGen
+        timeout-minutes: 3
         shell: bash
         run: |
-          brew install xcodegen
-          test "$(xcodegen --version)" = "Version: 2.49.1"
+          zip="$RUNNER_TEMP/xcodegen.zip"
+          curl --fail --silent --show-error --location https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$zip"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $zip" | shasum -a 256 -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          test "$("$RUNNER_TEMP/xcodegen/bin/xcodegen" --version)" = "Version: 2.49.1"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Create and boot dedicated iPad simulator
+        id: ipad
+        timeout-minutes: 5
+        shell: bash
+        run: |
           runtime=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; runtimes=[r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and ".iOS-" in r["identifier"]]; print(max(runtimes,key=lambda r:tuple(map(int,r["version"].split("."))))["identifier"])')
           device_type=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; types=[d for d in json.load(sys.stdin)["devicetypes"] if "iPad" in d["name"] and "13-inch" in d["name"]]; print(types[-1]["identifier"])')
           device=$(xcrun simctl create "CrateZip CI iPad" "$device_type" "$runtime")
-          trap 'xcrun simctl delete "$device" || true' EXIT
+          echo "device=$device" >> "$GITHUB_OUTPUT"
           xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Run iPad picker and workflow tests
+        timeout-minutes: 20
+        shell: bash
+        env:
+          DEVICE: ${{ steps.ipad.outputs.device }}
+        run: |
           lab="$RUNNER_TEMP/cratezip-ios-picker"
-          bash mobile/ios/test/run-picker-tests.sh "$device" "$lab"
+          bash mobile/ios/test/run-picker-tests.sh "$DEVICE" "$lab"
           mkdir -p target/quality
           python3 scripts/quality/xccov-to-lcov.py "$lab" > target/quality/ios.info
+      - name: Delete dedicated simulator
+        if: ${{ always() && steps.ipad.outputs.device != '' }}
+        shell: bash
+        env:
+          DEVICE: ${{ steps.ipad.outputs.device }}
+        run: |
+          xcrun simctl shutdown "$DEVICE" || true
+          xcrun simctl delete "$DEVICE"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: codescene-ios
