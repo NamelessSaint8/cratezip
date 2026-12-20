@@ -1,0 +1,286 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const directory = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(directory, '../..');
+const reportDir = path.join(root, 'target/quality');
+const require = createRequire(import.meta.url);
+const ast = require('@ast-grep/napi');
+ast.registerDynamicLanguage({ rust: require('@ast-grep/lang-rust') });
+const flags = new Set(process.argv.slice(2));
+const versions = { rca: '0.0.25', astGrep: '0.51.4', rustGrammar: '0.0.8', jscpd: '5.4.4', llvmCov: '0.9.4' };
+const rel = (file) => path.relative(root, file).split(path.sep).join('/');
+const round = (value) => Math.round(value * 100) / 100;
+const percent = (covered, count) => count ? round(100 * covered / count) : null;
+const testAttribute = /^#\[\s*(?:cfg\(\s*test\s*\)|(?:tokio::)?test)\s*\]$/;
+const critical = ['src/lib.rs', 'src/split.rs', 'src/zip_span.rs', 'src/pq.rs', 'src/rar.rs', 'src/dmg_image.rs', 'src/dmg_encrypted.rs'];
+
+function run(executable, args) {
+  return execFileSync(executable, args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+}
+
+function walk(folder) {
+  return fs.readdirSync(folder, { withFileTypes: true }).flatMap((item) => {
+    const file = path.join(folder, item.name);
+    return item.isDirectory() ? walk(file) : item.isFile() && file.endsWith('.rs') ? [file] : [];
+  }).sort();
+}
+
+function visit(node, callback) {
+  callback(node);
+  for (const child of node.children()) visit(child, callback);
+}
+
+function testModule(file, child, attributes, excluded) {
+  if (child.kind() !== 'mod_item' || !child.text().trim().endsWith(';')) return;
+  const custom = attributes.map((attribute) => attribute.text().match(/^#\[\s*path\s*=\s*"([^"]+)"\s*\]$/)).find(Boolean);
+  const name = child.text().match(/\bmod\s+(\w+)/)?.[1];
+  if (!name) return;
+  const directory = ['mod.rs', 'lib.rs', 'main.rs'].includes(path.basename(file)) ? path.dirname(file) : file.slice(0, -3);
+  const candidates = custom ? [path.resolve(path.dirname(file), custom[1])] : [path.join(directory, name + '.rs'), path.join(directory, name, 'mod.rs')];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) excluded.add(candidate);
+  }
+}
+
+function testRanges(file, syntax, excluded) {
+  const ranges = [];
+  visit(syntax, (parent) => {
+    let attributes = [];
+    for (const child of parent.children()) {
+      if (child.kind() === 'attribute_item') {
+        attributes.push(child);
+        continue;
+      }
+      if (['line_comment', 'block_comment'].includes(child.kind())) continue;
+      if (attributes.some((attribute) => testAttribute.test(attribute.text()))) {
+        ranges.push({ start: attributes[0].range().start, end: child.range().end });
+        testModule(file, child, attributes, excluded);
+      }
+      attributes = [];
+    }
+  });
+  return ranges;
+}
+
+function productionFiles() {
+  const excluded = new Set();
+  const files = walk(path.join(root, 'src')).map((file) => {
+    const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    const syntax = ast.parse('rust', source).root();
+    assert.equal(syntax.findAll({ rule: { kind: 'ERROR' } }).length, 0, `Rust AST parse failed: ${rel(file)}`);
+    const ranges = testRanges(file, syntax, excluded);
+    const masked = source.split('');
+    for (const range of ranges) {
+      for (let index = range.start.index; index < range.end.index; index++) {
+        if (masked[index] !== '\n') masked[index] = ' ';
+      }
+    }
+    return { file, name: rel(file), text: masked.join(''), testLines: ranges.map(({ start, end }) => [start.line + 1, end.line + (end.column ? 1 : 0)]), sha256: crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') };
+  });
+  return files.filter(({ file }) => !excluded.has(file));
+}
+
+function functions(space, file, output) {
+  if (space.kind === 'function') {
+    const nested = space.spaces.reduce((sum, child) => sum + child.metrics.cyclomatic.sum, 0);
+    output.push({ file, name: space.name, line: space.start_line, cc: Math.max(1, space.metrics.cyclomatic.sum - nested) });
+  }
+  for (const child of space.spaces) functions(child, file, output);
+}
+
+function moduleName(file) {
+  return file.slice(4).split('/')[0].replace(/\.rs$/, '');
+}
+
+function relativeTarget(text, file) {
+  const parts = file.name.slice(4).split('/');
+  const depth = parts.length - (parts.at(-1) === 'mod.rs' ? 1 : 0);
+  const parent = text.match(/^((?:super\s*::\s*)+)(\w+)/);
+  if (parent && (parent[1].match(/super/g) ?? []).length >= depth) return parent[2];
+  if (moduleName(file.name) === 'lib') return text.match(/^(\w+)\s*::/)?.[1];
+}
+
+function moduleTargets(node, file) {
+  const text = node.text();
+  const explicit = text.match(/^(?:crate|seven_rust)\s*::\s*(\w+)/);
+  if (explicit) return [explicit[1]];
+  if (node.kind() === 'scoped_use_list' && /^(?:crate|seven_rust)\s*::\s*\{/.test(text)) {
+    const members = node.children().find((child) => child.kind() === 'use_list')?.children() ?? [];
+    return members.map((member) => member.text().match(/^\s*(\w+)/)?.[1]);
+  }
+  return [relativeTarget(text, file)];
+}
+
+function dependencyEdges(files) {
+  const modules = new Set(files.map(({ name }) => moduleName(name)));
+  const edges = new Set();
+  for (const file of files) {
+    const from = moduleName(file.name);
+    const syntax = ast.parse('rust', file.text).root();
+    const nodes = syntax.findAll({ rule: { any: ['scoped_identifier', 'scoped_type_identifier', 'scoped_use_list'].map((kind) => ({ kind })) } });
+    const targets = nodes.flatMap((node) => moduleTargets(node, file)).filter((target) => modules.has(target) && from !== target);
+    for (const target of targets) edges.add(`${from} -> ${target}`);
+  }
+  return [...edges].sort();
+}
+
+function staticMetrics(files) {
+  const stage = fs.mkdtempSync(path.join(reportDir, 'source-'));
+  const units = [];
+  const rows = [];
+  try {
+    for (const file of files) {
+      const staged = path.join(stage, file.name);
+      fs.mkdirSync(path.dirname(staged), { recursive: true });
+      fs.writeFileSync(staged, file.text);
+      const metric = JSON.parse(run('rust-code-analysis-cli', ['-m', '-p', staged, '-O', 'json']));
+      const { loc, mi } = metric.metrics;
+      assert.ok(Number.isFinite(loc.ploc) && Number.isFinite(mi.mi_visual_studio), `Missing metrics: ${file.name}`);
+      rows.push({ file: file.name, ploc: loc.ploc, lloc: loc.lloc, maintainability: round(mi.mi_visual_studio) });
+      functions(metric, file.name, units);
+    }
+    const detector = path.join(directory, 'node_modules/jscpd/run-jscpd.js');
+    run(process.execPath, [detector, stage, '--format', 'rust', '--mode', 'weak', '--min-tokens', '70', '--min-lines', '5', '--max-lines', '100000', '--max-size', '10mb', '--no-gitignore', '--fail-on-empty', '--reporters', 'json', '--output', reportDir, '--no-tips']);
+  } finally {
+    assert.equal(path.dirname(stage), reportDir);
+    assert.ok(path.basename(stage).startsWith('source-'));
+    fs.rmSync(stage, { recursive: true, force: true });
+  }
+  return { units, rows };
+}
+
+function stats(items) {
+  const covered = items.filter(Boolean).length;
+  return { count: items.length, covered, percent: percent(covered, items.length) };
+}
+
+function readCoverageLines(lcov, files) {
+  const sources = new Map(files.map((file) => [file.name, file]));
+  const lines = new Map();
+  let source;
+  for (const line of fs.readFileSync(lcov, 'utf8').split(/\r?\n/)) {
+    if (line.startsWith('SF:')) source = sources.get(rel(path.resolve(line.slice(3))));
+    if (line === 'end_of_record') source = undefined;
+    if (!source || !line.startsWith('DA:')) continue;
+    const [number, hits] = line.slice(3).split(',').map(Number);
+    if (source.testLines.some(([start, end]) => number >= start && number <= end)) continue;
+    const fileLines = lines.get(source.name) ?? new Map();
+    fileLines.set(number, Boolean(fileLines.get(number) || hits > 0));
+    lines.set(source.name, fileLines);
+  }
+  return lines;
+}
+
+function measureCoverage(files) {
+  const tool = process.env.CRATEZIP_COVERAGE_TOOL ?? 'cargo';
+  assert.equal(run(tool, ['llvm-cov', '--version']).trim(), `cargo-llvm-cov ${versions.llvmCov}`);
+  const lcov = path.join(reportDir, 'coverage.lcov');
+  execFileSync(tool, ['llvm-cov', '--locked', '--no-default-features', '--lcov', '--output-path', lcov], { cwd: root, stdio: 'inherit', windowsHide: true });
+  const lines = readCoverageLines(lcov, files);
+  const byFile = Object.fromEntries([...lines].map(([name, values]) => [name, stats([...values.values()])]));
+  const production = stats([...lines.values()].flatMap((values) => [...values.values()]));
+  assert.ok(production.count > 0, 'No production coverage lines');
+  return { profile: 'headless-default-disabled-all-tests', rustc: run('rustc', ['--version']).trim(), host: run('rustc', ['-vV']).match(/^host: (.+)$/m)[1].trim(), production, critical: Object.fromEntries(critical.map((file) => [file, byFile[file] ?? null])), uninstrumented: files.filter(({ name }) => !byFile[name]).map(({ name }) => name), byFile };
+}
+
+function makeReport(files, metrics) {
+  const { units, rows } = metrics;
+  const totalCC = units.reduce((sum, unit) => sum + unit.cc, 0);
+  const duplicate = JSON.parse(fs.readFileSync(path.join(reportDir, 'jscpd-report.json'), 'utf8')).statistics.total;
+  const edges = dependencyEdges(files);
+  const ui = new Set(['desktop', 'desktop_pq', 'mac_services', 'bin', 'main']);
+  const violations = edges.filter((edge) => {
+    const [from, to] = edge.split(' -> ');
+    return !ui.has(from) && ui.has(to);
+  });
+  const fileComplexity = Object.fromEntries(rows.map(({ file }) => {
+    const own = units.filter((unit) => unit.file === file);
+    return [file, { max: Math.max(0, ...own.map((unit) => unit.cc)), above15: own.filter((unit) => unit.cc > 15).length }];
+  }));
+  return {
+    schema: 1,
+    versions,
+    sourceHashes: Object.fromEntries(files.map(({ name, sha256 }) => [name, sha256])),
+    rust: {
+      files: rows.length,
+      ploc: rows.reduce((sum, file) => sum + file.ploc, 0),
+      lloc: rows.reduce((sum, file) => sum + file.lloc, 0),
+      functions: units.length,
+      decisionPoints: totalCC - units.length,
+      meanCC: round(totalCC / units.length),
+      maxCC: Math.max(...units.map((unit) => unit.cc)),
+      above15: units.filter((unit) => unit.cc > 15).length,
+      meanMI: round(rows.reduce((sum, file) => sum + file.maintainability, 0) / rows.length),
+    },
+    duplicate: { lines: duplicate.duplicatedLines, percent: round(duplicate.percentage), clones: duplicate.clones },
+    architecture: { edges, violations },
+    files: rows,
+    fileComplexity,
+    hotspots: units.sort((a, b) => b.cc - a.cc).slice(0, 20),
+    coverage: flags.has('--coverage') ? measureCoverage(files) : null,
+  };
+}
+
+function checkStatic(report, ratchet, check) {
+  const limit = ratchet.rust;
+  const current = report.rust;
+  assert.ok(['functions', 'decisionPoints', 'maxCC', 'above15', 'meanMI', 'ploc'].every((metric) => Number.isFinite(limit[metric])), 'Invalid quality ratchet');
+  assert.ok(limit.functions > 0, 'Invalid quality function count');
+  assert.ok(Number.isFinite(ratchet.duplicateLines) && Number.isFinite(ratchet.edges), 'Invalid duplication or coupling threshold');
+  check(current.decisionPoints <= limit.decisionPoints, 'Total Rust decisions increased');
+  check(current.decisionPoints * limit.functions <= limit.decisionPoints * current.functions, 'Exact mean Rust complexity increased');
+  check(current.maxCC <= limit.maxCC && current.above15 <= limit.above15, 'Maximum complexity or count of functions above 15 increased');
+  check(current.meanMI >= round(limit.meanMI - 0.1), 'Mean maintainability regressed');
+  check(current.ploc <= limit.ploc, 'Production physical LOC increased');
+  check(report.duplicate.lines <= ratchet.duplicateLines, 'Measured duplicate lines increased');
+  check(report.architecture.violations.length === 0, 'Archive core depends on desktop or CLI');
+  check(report.architecture.edges.length <= ratchet.edges, 'Detected module coupling increased');
+  checkFileComplexity(report.fileComplexity, ratchet.fileComplexity, check);
+}
+
+function checkFileComplexity(current, limit, check) {
+  for (const [file, complexity] of Object.entries(current)) {
+    const previous = limit[file] ?? { max: 15, above15: 0 };
+    check(complexity.max <= Math.max(15, previous.max) && complexity.above15 <= previous.above15, `New high complexity in ${file}`);
+  }
+}
+
+function checkReport(report, policy) {
+  assert.equal(policy.schema, 1);
+  assert.deepEqual(report.versions, policy.versions, 'Quality analyzer versions changed');
+  const failures = [];
+  const check = (condition, message) => { if (!condition) failures.push(message); };
+  checkStatic(report, policy.ratchet, check);
+  if (report.coverage) checkCoverage(report.coverage, policy.ratchet.coverage, check);
+  if (failures.length) throw new Error(`Quality policy regressions:\n${failures.join('\n')}`);
+  console.log(report.coverage ? 'Quality policy passed.' : 'Static quality policy passed (coverage not measured).');
+}
+
+function checkCoverage(current, limit, check) {
+  assert.equal(current.profile, limit.profile, 'Coverage profile changed');
+  assert.equal(current.host, limit.host, 'Coverage host changed');
+  assert.equal(current.rustc, limit.rustc, 'Coverage compiler changed');
+  check(current.production.percent >= round(limit.production - 0.1), 'Production coverage regressed');
+  for (const [file, floor] of Object.entries(limit.critical)) {
+    assert.ok(Number.isFinite(floor) && Number.isFinite(current.critical[file]?.percent), `Missing coverage measure: ${file}`);
+    check(current.critical[file].percent >= round(floor - 0.1), `Critical coverage regressed: ${file}`);
+  }
+}
+
+fs.mkdirSync(reportDir, { recursive: true });
+assert.equal(run('rust-code-analysis-cli', ['--version']).trim(), `rust-code-analysis-cli ${versions.rca}`);
+for (const [name, version] of [['@ast-grep/napi', versions.astGrep], ['@ast-grep/lang-rust', versions.rustGrammar], ['jscpd', versions.jscpd]]) {
+  const installed = JSON.parse(fs.readFileSync(path.join(directory, 'node_modules', name, 'package.json'), 'utf8'));
+  assert.equal(installed.version, version, `Unexpected analyzer version: ${name}`);
+}
+const files = productionFiles();
+const report = makeReport(files, staticMetrics(files));
+fs.writeFileSync(path.join(reportDir, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+console.log(JSON.stringify({ rust: report.rust, duplicate: report.duplicate, architecture: report.architecture, coverage: report.coverage?.production ?? null, critical: report.coverage?.critical ?? null }, null, 2));
+if (!flags.has('--measure')) checkReport(report, JSON.parse(fs.readFileSync(path.join(directory, 'policy.json'), 'utf8')));

@@ -1,0 +1,10 @@
+{
+  "name": "cratezip-quality-tools",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@ast-grep/lang-rust": "0.0.8",
+    "@ast-grep/napi": "0.51.4",
+    "jscpd": "5.4.4"
+  }
+}
