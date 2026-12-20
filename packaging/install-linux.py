@@ -27,20 +27,25 @@ def put(path, contents, mode):
             staging_path.unlink(missing_ok=True)
 
 
+def regular_file(path):
+    return not path.is_symlink() and path.is_file()
+
+
+def script_contents(executable, action):
+    return f'#!/bin/sh\nexec {shlex.quote(str(executable))} {action} "$@"\n'.encode()
+
+
 def menu_scripts(nautilus, gui, legacy_gui):
     current_scripts = {}
     legacy_scripts = []
     for label, action in (("Open archive", "open"), ("Extract here", "extract-here")):
-        current_scripts[nautilus / f"CrateZip - {label}"] = (
-            f'#!/bin/sh\nexec {shlex.quote(str(gui))} {action} "$@"\n'.encode()
-        )
-        contents = f'#!/bin/sh\nexec {shlex.quote(str(legacy_gui))} {action} "$@"\n'.encode()
+        current_scripts[nautilus / f"CrateZip - {label}"] = (script_contents(gui, action), 0o755)
+        contents = script_contents(legacy_gui, action)
         path = nautilus / f"Seven - {label}"
-        if not path.is_symlink() and path.is_file():
+        if regular_file(path):
             with path.open("rb") as entry:
                 if entry.read(len(contents) + 1) == contents:
                     legacy_scripts.append(path)
-
     return current_scripts, legacy_scripts
 
 
@@ -52,45 +57,9 @@ def remove_installation(app, paths):
             path.rmdir()
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--uninstall", action="store_true", help="remove CrateZip and its menu actions")
-    args = parser.parse_args()
-    app_data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
-    if not app_data.is_absolute():
-        parser.error("XDG_DATA_HOME must be an absolute path")
-    bundle = Path(__file__).resolve().parent
-    app = app_data / "seven"
-    binaries = {app / "bin" / name: bundle / "bin" / name for name in ("cratezip-gui", "cratezip")}
-    gui = app / "bin/cratezip-gui"
-    legacy_gui = app / "bin/seven-gui"
-    uninstaller = app / "uninstall.py"
-    legacy_binaries = ()
-    if uninstaller.is_file() and not uninstaller.is_symlink():
-        legacy_binaries = (legacy_gui, app / "bin/seven-rust")
-    icon = app_data / "icons/hicolor/256x256/apps/cratezip.png"
-
-    launcher = app_data / "applications/local.seven.rust.desktop"
-    dolphin = app_data / "kio/servicemenus/local.seven.rust.desktop"
-    nautilus = app_data / "nautilus/scripts"
-    current_scripts, legacy_scripts = menu_scripts(nautilus, gui, legacy_gui)
-
-    if args.uninstall:
-        remove_installation(app, (launcher, dolphin, icon, *current_scripts, *legacy_scripts, *binaries, *legacy_binaries, uninstaller))
-        print("CrateZip and its file-manager actions were removed.")
-        return
-
-    source_icon = bundle / "CrateZip.png"
-    if not source_icon.is_file() or any(not source.is_file() for source in binaries.values()):
-        parser.error("Extract the CrateZip installer archive before running this script")
-
-    for target, source in binaries.items():
-        put(target, source.read_bytes(), 0o755)
-    put(icon, source_icon.read_bytes(), 0o644)
-    put(uninstaller, Path(__file__).read_bytes(), 0o755)
+def desktop_entries(launcher_path, dolphin_path, gui):
     command = desktop_argument(gui)
-
-    put(launcher, f"""[Desktop Entry]
+    launcher = f"""[Desktop Entry]
 Type=Application
 Name=CrateZip
 Icon=cratezip
@@ -98,9 +67,9 @@ Comment=Browse and extract archives
 Exec={command}
 Terminal=false
 Categories=Utility;Archiving;
-""".encode(), 0o644)
+""".encode()
 
-    put(dolphin, f"""[Desktop Entry]
+    dolphin = f"""[Desktop Entry]
 Type=Service
 MimeType=application/zip;application/x-zip;application/x-7z-compressed;application/x-tar;application/gzip;application/x-compressed-tar;application/vnd.rar;application/x-rar;application/octet-stream;
 Actions=CrateZipOpen;CrateZipExtract;
@@ -115,13 +84,56 @@ Exec={command} open %f
 [Desktop Action CrateZipExtract]
 Name=Extract here
 Exec={command} extract-here %f
-""".encode(), 0o755)
+""".encode()
 
-    for target, contents in current_scripts.items():
-        put(target, contents, 0o755)
-    for path in (*legacy_scripts, *legacy_binaries):
+    return {
+        launcher_path: (launcher, 0o644),
+        dolphin_path: (dolphin, 0o755),
+    }
+
+
+def install_files(sources, entries):
+    for path, (source, mode) in sources.items():
+        put(path, source.read_bytes(), mode)
+    for path, (contents, mode) in entries.items():
+        put(path, contents, mode)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--uninstall", action="store_true", help="remove CrateZip and its menu actions")
+    args = parser.parse_args()
+    app_data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    if not app_data.is_absolute():
+        parser.error("XDG_DATA_HOME must be an absolute path")
+    bundle = Path(__file__).resolve().parent
+    app = app_data / "seven"
+    gui = app / "bin/cratezip-gui"
+    legacy_gui = app / "bin/seven-gui"
+    uninstaller = app / "uninstall.py"
+    sources = {
+        gui: (bundle / "bin/cratezip-gui", 0o755),
+        app / "bin/cratezip": (bundle / "bin/cratezip", 0o755),
+        app_data / "icons/hicolor/256x256/apps/cratezip.png": (bundle / "CrateZip.png", 0o644),
+    }
+    scripts, legacy_scripts = menu_scripts(app_data / "nautilus/scripts", gui, legacy_gui)
+    launcher = app_data / "applications/local.seven.rust.desktop"
+    dolphin = app_data / "kio/servicemenus/local.seven.rust.desktop"
+    legacy = list(legacy_scripts)
+    if regular_file(uninstaller):
+        legacy.extend((legacy_gui, app / "bin/seven-rust"))
+
+    if args.uninstall:
+        remove_installation(app, (launcher, dolphin, *scripts, *sources, *legacy, uninstaller))
+        print("CrateZip and its file-manager actions were removed.")
+        return
+
+    if any(not source.is_file() for source, _ in sources.values()):
+        parser.error("Extract the CrateZip installer archive before running this script")
+    entries = desktop_entries(launcher, dolphin, gui) | scripts
+    install_files(sources | {uninstaller: (Path(__file__), 0o755)}, entries)
+    for path in legacy:
         path.unlink(missing_ok=True)
-
     print(f"Installed CrateZip under {app}")
     print(f"To uninstall, run {shlex.quote(str(uninstaller))} --uninstall")
 
