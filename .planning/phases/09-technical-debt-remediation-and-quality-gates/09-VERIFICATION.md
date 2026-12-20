@@ -1,6 +1,6 @@
 ---
 phase: 09-technical-debt-remediation-and-quality-gates
-verified: 2026-12-20T16:41:00Z
+verified: 2026-12-20T16:59:00Z
 status: gaps_found
 score: 4/7 must-haves verified
 behavior_unverified: 3
@@ -8,10 +8,10 @@ overrides_applied: 0
 gaps:
   - truth: "All scored files meet the floor and the native CodeScene health gate passes."
     status: failed
-    reason: "d93e2d4 direct inventory mean 9.96, one file at 9.38. The native PR check fails on eight new files below 10, with zero critical and nine advisory-rule files."
+    reason: "9c16c17 direct inventory mean 9.96, one file at 9.38. The native PR check fails on eight new files below 10, with zero critical and nine advisory-rule files."
     artifacts:
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/d93e2d4-codescene.tsv"
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/d93e2d4-codescene-pr-check.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/9c16c17-codescene.tsv"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/9c16c17-codescene-pr-check.json"
     missing: ["Owner review of the exact release and platform signature exceptions, then reverify the native check and full direct inventory."]
   - truth: "Comparable production metrics meet the standing complexity, MI, duplication, architecture, LOC and coupling objectives."
     status: failed
@@ -35,7 +35,7 @@ Phase goal remains open. The initial independent GSD verifier assessed 3/7 must-
 | Requirement | Status | Current evidence |
 |---|---|---|
 | QUAL-01 Versioned quality policy and inventory | Verified | `QUALITY.md`, original frozen reference, release-derived policy, direct file hashes, pinned analyzers, actual Git comparison. |
-| QUAL-02 Direct and native CodeScene | Open | 194 scored files mean 9.96, minimum 9.38 in the Android test provider. The actual-base safeguard at `d93e2d4` reports findings in 46 of 201 eligible files. [Native health result](evidence/d93e2d4-codescene-pr-check.json) fails for eight new files below 10 and nine advisory files, with zero critical findings and 26 improved files. |
+| QUAL-02 Direct and native CodeScene | Open | 194 scored files mean 9.96, minimum 9.38 in the Android test provider. The actual-base safeguard at `9c16c17` reports findings in 46 of 201 eligible files. [Native health result](evidence/9c16c17-codescene-pr-check.json) fails for eight new files below 10 and nine advisory files, with zero critical findings and 26 improved files. |
 | QUAL-03 Complexity and MI | Open | Rust 3,023 decisions, mean CC 3.23, max 15, MI 13.65. Java 3.02, Python 3.25 and Swift 3.60 remain above the mean target. JavaScript and FAR Rust meet all applicable absolute CC and MI targets. |
 | QUAL-04 Production and native coverage | Verified at `6e8162d` | Actual CodeScene coverage passed overall 95.2% and changed 95.9%. Windows x64 headless 95.83%, local macOS headless 96.89%, physical/emulated Android Java 97.64%, iPad simulator 93.93%. Every applicable critical floor passed. The later candidate is under verification with extra coverage. [Native coverage receipt](evidence/6e8162d-codescene-coverage-pr-check.json). |
 | QUAL-05 Duplication, architecture and growth | Open | Zero measured duplicate lines, zero violations of the explicit architecture rule. Rust PLOC/LLOC 17,445/4,676 and 98 detected edges exceed the active release-derived limits. |
@@ -65,4 +65,4 @@ The verified must-haves include the versioned policy and frozen reference, the d
 
 The latest local exact source `d93e2d4` preserves the frozen historical limits and all standing objectives. The JavaScript normalized workspace source selector required a measured reference adjustment for twelve additional production lines, two decisions and MI 23.06 to 22.38, with mean CC improving from 1.83 to 1.81. The new production scope retains actual test and zero-hit source records. The prior language evidence remains available and the change is visible for owner review in the draft PR. Windows and macOS overall floors were tightened to 95.83% and 96.89%, and the Windows WIM restore floor remains 98.90%.
 
-All four native test jobs, three native coverage jobs, Android, iPad, Python tooling and native CodeScene submission passed on the exact `6e8162d` revision. The structurally failing independent quality check and native CodeScene contract findings prevented overall quality acceptance. The exact required contract exceptions listed in the execution record are awaiting owner review. Native Windows and Linux drag-and-drop has not been verified by actual delivery. Physical Apple-device smoke is deferred. The original quality gates remain active and the protected-branch settings are unchanged. The owner authorized required-check activation conditional on passing actual checks. The actual final head CI run is [50650918909](https://github.com/NamelessSaint8/cratezip/actions/runs/50650918909).
+All four native test jobs, three native coverage jobs, Android, iPad, Python tooling and native CodeScene submission passed on the exact `6e8162d` revision. The structurally failing independent quality check and native CodeScene contract findings prevented overall quality acceptance. The exact required contract exceptions listed in the execution record are awaiting owner review. Native Windows and Linux drag-and-drop has not been verified by actual delivery. Physical Apple-device smoke is deferred. The original quality gates remain active and the protected-branch settings are unchanged. The owner authorized required-check activation conditional on passing actual checks. The actual final head CI run is [50652261136](https://github.com/NamelessSaint8/cratezip/actions/runs/50652261136). The Android synchronization change passed four consecutive actual local emulator invocations and the same-head hosted probe and converter. An additional real system-picker synchronization fix passed all eight local iPad simulator tests at `374a405`. The Linux hosted oracle suite passed all 24 tests at `d93e2d4`, and the Windows production coverage measured 95.85%.
