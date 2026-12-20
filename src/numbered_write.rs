@@ -64,13 +64,9 @@ impl NumberedDestination<'_> {
             "Each volume must be at least 1024 bytes"
         );
         require_new_path(volume_folder)?;
-        ensure!(
-            !archive_name.contains(['/', '\\']),
-            "Use only a file name for the split archive"
-        );
         let filename = safe_path(archive_name)?;
         ensure!(
-            filename.components().count() == 1,
+            filename.file_name() == Some(std::ffi::OsStr::new(archive_name)),
             "Use only a file name for the split archive"
         );
         ensure!(

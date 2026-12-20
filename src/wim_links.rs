@@ -13,15 +13,14 @@ pub(crate) fn encode(member: &Path, target: &Path) -> Result<Vec<u8>> {
         .context("WIM symbolic link targets must be Unicode")?;
     #[cfg(windows)]
     let target = target.replace('\\', "/");
-    #[cfg(not(windows))]
-    ensure!(
-        !target.contains('\\'),
-        "WIM symbolic link targets cannot contain a backslash"
-    );
     validate_target(member, target.as_ref())?;
 
-    let target: Vec<_> = target.replace('/', "\\").encode_utf16().collect();
-    let bytes = u16::try_from(target.len() * 2)?;
+    let mut target: Vec<_> = target
+        .replace('/', "\\")
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    let bytes = u16::try_from(target.len())?;
     ensure!(
         12 + 2 * (u64::from(bytes) + 2) <= MAX_REPARSE_DATA,
         "WIM symbolic link target is too long"
@@ -31,11 +30,9 @@ pub(crate) fn encode(member: &Path, target: &Path) -> Result<Vec<u8>> {
         payload.extend_from_slice(&field.to_le_bytes());
     }
     payload.extend_from_slice(&RELATIVE_LINK.to_le_bytes());
-    for _ in 0..2 {
-        for unit in target.iter().copied().chain([0]) {
-            payload.extend_from_slice(&unit.to_le_bytes());
-        }
-    }
+    target.extend([0; 2]);
+    payload.extend_from_slice(&target);
+    payload.extend(target);
     Ok(payload)
 }
 

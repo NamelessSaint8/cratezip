@@ -48,6 +48,36 @@ fn creates_complete_numbered_sets_and_can_open_later_volumes() {
 }
 
 #[test]
+fn rejects_numbered_outputs_with_nonleaf_archive_names() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source");
+    fs::write(&source, b"volume fixture").unwrap();
+    let output = temp.path().join("volumes");
+    for name in [
+        "nested/file.zip",
+        "nested\\file.zip",
+        "../file.zip",
+        "/file.zip",
+        "file.zip/",
+        ".",
+        "",
+    ] {
+        assert!(
+            create_numbered(
+                std::slice::from_ref(&source),
+                &output,
+                name,
+                1024,
+                CreateEncryption::None
+            )
+            .is_err(),
+            "{name:?}"
+        );
+        assert!(!output.exists());
+    }
+}
+
+#[test]
 fn cli_accepts_a_private_password_for_numbered_writes() {
     use std::io::Write;
     use std::process::Stdio;
