@@ -294,12 +294,8 @@ struct ExtractionTarget<'a> {
     archive: &'a Path,
     output: &'a Path,
     flat: bool,
-}
-
-#[derive(Default)]
-struct SourceScan {
-    present: Vec<PathBuf>,
-    missing: usize,
+    exists: bool,
+    read: ArchiveReadOptions<'a>,
 }
 
 impl Arguments {
@@ -404,15 +400,21 @@ impl Arguments {
             .destination
             .clone()
             .map_or_else(std::env::current_dir, Ok)?;
-        if self.empty_wim_output(path, read, &output)? {
-            writeln!(out, "Everything is Ok\nNothing to do")?;
-            return Ok(false);
+        let exists = output.try_exists()?;
+        if self.wim.is_some() && !exists {
+            let info = cratezip::inspect_selected(path, read, &self.selection)?;
+            if info.entries.is_empty() {
+                writeln!(out, "Everything is Ok\nNothing to do")?;
+                return Ok(false);
+            }
         }
         let count = self.extract_to_directory(
             ExtractionTarget {
                 archive: path,
                 output: &output,
                 flat,
+                exists,
+                read,
             },
             control,
         )?;
@@ -444,34 +446,40 @@ impl Arguments {
         Ok(())
     }
 
-    fn empty_wim_output(
-        &self,
-        path: &Path,
-        read: ArchiveReadOptions<'_>,
-        output: &Path,
-    ) -> Result<bool> {
-        if self.wim.is_none() || output.try_exists()? {
-            return Ok(false);
-        }
-        Ok(cratezip::inspect_selected(path, read, &self.selection)?
-            .entries
-            .is_empty())
-    }
-
     fn extract_to_directory(
         &self,
         target: ExtractionTarget<'_>,
         control: &ExtractionControl,
     ) -> Result<cratezip::ExtractionReport> {
-        if target.output.try_exists()? {
-            return self.extract_to_existing_directory(target, control);
-        }
         let ExtractionTarget {
             archive: path,
             output,
             flat,
+            exists,
+            read,
         } = target;
-        let read = self.read_options();
+        if exists {
+            return match self.overwrite {
+                Some(mode) => cratezip::extract_overwriting_controlled(
+                    path,
+                    output,
+                    read,
+                    &self.selection,
+                    flat,
+                    mode,
+                    control,
+                ),
+                None => cratezip::extract_into_directory_controlled(
+                    path,
+                    output,
+                    read,
+                    &self.selection,
+                    flat,
+                    None,
+                    control,
+                ),
+            };
+        }
         #[cfg(windows)]
         let _privileges = if read.wim_full_security {
             use windows_sys::Win32::Security::{SE_RESTORE_NAME, SE_SECURITY_NAME};
@@ -491,39 +499,6 @@ impl Arguments {
             control,
         )?
         .1)
-    }
-
-    fn extract_to_existing_directory(
-        &self,
-        target: ExtractionTarget<'_>,
-        control: &ExtractionControl,
-    ) -> Result<cratezip::ExtractionReport> {
-        let ExtractionTarget {
-            archive: path,
-            output,
-            flat,
-        } = target;
-        let read = self.read_options();
-        match self.overwrite {
-            Some(mode) => cratezip::extract_overwriting_controlled(
-                path,
-                output,
-                read,
-                &self.selection,
-                flat,
-                mode,
-                control,
-            ),
-            None => cratezip::extract_into_directory_controlled(
-                path,
-                output,
-                read,
-                &self.selection,
-                flat,
-                None,
-                control,
-            ),
-        }
     }
 
     fn delete(&self, path: &Path) -> Result<()> {
@@ -608,9 +583,8 @@ impl Arguments {
                     &mut paths,
                 )?;
             } else {
-                paths.push(source.clone());
+                source::append_path(&mut paths, source.clone())?;
             }
-            ensure!(paths.len() <= 32_768, "Too many matching source paths");
         }
         Ok(paths)
     }
@@ -652,49 +626,55 @@ impl Arguments {
     }
 
     fn add_sources(&self, path: &Path, sources: &[PathBuf], only_newer: bool) -> Result<bool> {
-        let mut scan = SourceScan::default();
+        let mut present = Vec::new();
+        let mut missing = 0;
         let mut diagnostics = self.messages.errors;
         for path in self.expand_sources(sources)? {
             match path.symlink_metadata() {
-                Ok(_) => scan.present.push(path),
+                Ok(_) => present.push(path),
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {
                     writeln!(
                         diagnostics,
                         "Warning: {}: {error}",
                         path.display().to_string().escape_debug()
                     )?;
-                    scan.missing += 1;
+                    missing += 1;
                 }
                 Err(error) => {
                     return Err(error).with_context(|| format!("Read {}", path.display()));
                 }
             }
         }
-        self.add(path, &scan, only_newer)?;
-        if scan.missing != 0 {
-            let mut output = self.messages.output;
-            writeln!(output, "Scan warnings: {}", scan.missing)?;
+        let detail = self.save_archive(path, &present, only_newer)?;
+        let mut output = self.messages.output;
+        if missing == 0 {
+            writeln!(output, "Everything is Ok\n{detail}")?;
+        } else {
+            writeln!(output, "{detail}")?;
+            writeln!(output, "Scan warnings: {missing}")?;
         }
-        Ok(scan.missing != 0)
+        Ok(missing != 0)
     }
 
-    fn add(&self, path: &Path, scan: &SourceScan, only_newer: bool) -> Result<()> {
-        let sources = scan.present.as_slice();
-        let warnings = scan.missing != 0;
-        let mut out = self.messages.output;
+    fn save_archive(&self, path: &Path, sources: &[PathBuf], only_newer: bool) -> Result<String> {
         self.validate_add_options()?;
-        let encryption = self.encryption();
-        if let Some(destination) = self.create_self_extractor(path, sources, encryption)? {
-            write_save_status(&mut out, warnings, destination.display())?;
-            return Ok(());
+        if let Some(stub) = self.sfx.as_deref() {
+            let destination = self.create_self_extractor(path, sources, stub)?;
+            return Ok(destination.display().to_string());
         }
         let path = self.archive_destination(path)?;
         self.validate_archive_destination(&path)?;
-        if let Some(output) = self.write_update_output(&path, sources)? {
-            write_save_status(&mut out, warnings, output.display())?;
-            return Ok(());
+        if let Some((policy, output)) = &self.update_output {
+            let destination = cratezip::write_update_archive(
+                &path,
+                output,
+                sources,
+                &self.update_scope,
+                *policy,
+            )?;
+            return Ok(destination.display().to_string());
         }
-        self.create_or_edit(&path, scan, only_newer)
+        self.create_or_edit(&path, sources, only_newer)
     }
 
     fn validate_add_options(&self) -> Result<()> {
@@ -721,11 +701,8 @@ impl Arguments {
         &self,
         path: &Path,
         sources: &[PathBuf],
-        encryption: CreateEncryption<'_>,
-    ) -> Result<Option<PathBuf>> {
-        let Some(stub) = self.sfx.as_deref() else {
-            return Ok(None);
-        };
+        stub: &Path,
+    ) -> Result<PathBuf> {
         ensure!(
             self.format.is_none_or(|format| format == Format::SevenZip),
             "Self-extractors require a 7z payload"
@@ -740,8 +717,14 @@ impl Arguments {
             name.push(".exe");
             name.into()
         };
-        cratezip::create_self_extractor(sources, &destination, stub, encryption, self.write)?;
-        Ok(Some(destination))
+        cratezip::create_self_extractor(
+            sources,
+            &destination,
+            stub,
+            self.encryption(),
+            self.write,
+        )?;
+        Ok(destination)
     }
 
     fn validate_archive_destination(&self, path: &Path) -> Result<()> {
@@ -755,23 +738,7 @@ impl Arguments {
         Ok(())
     }
 
-    fn write_update_output(&self, path: &Path, sources: &[PathBuf]) -> Result<Option<PathBuf>> {
-        let Some((policy, output)) = &self.update_output else {
-            return Ok(None);
-        };
-        Ok(Some(cratezip::write_update_archive(
-            path,
-            output,
-            sources,
-            &self.update_scope,
-            *policy,
-        )?))
-    }
-
-    fn create_or_edit(&self, path: &Path, scan: &SourceScan, only_newer: bool) -> Result<()> {
-        let sources = scan.present.as_slice();
-        let warnings = scan.missing != 0;
-        let mut out = self.messages.output;
+    fn create_or_edit(&self, path: &Path, sources: &[PathBuf], only_newer: bool) -> Result<String> {
         let encryption = self.encryption();
         let exists = path.try_exists()?;
         self.validate_creation_format(path)?;
@@ -784,12 +751,7 @@ impl Arguments {
         } else if let Some(bytes) = self.volumes {
             let (items, volumes) =
                 cratezip::create_numbered_beside(sources, &path, bytes, encryption, self.write)?;
-            write_save_status(
-                &mut out,
-                warnings,
-                format_args!("{items} entries in {volumes} volumes"),
-            )?;
-            return Ok(());
+            return Ok(format!("{items} entries in {volumes} volumes"));
         } else if exists {
             self.edit_sources(path, sources, only_newer)?;
         } else if sources.is_empty()
@@ -801,8 +763,7 @@ impl Arguments {
         } else {
             cratezip::create_with_relative_paths(sources, &path, encryption, write)?;
         }
-        write_save_status(&mut out, warnings, path.display())?;
-        Ok(())
+        Ok(path.display().to_string())
     }
     fn create_stdin(&self, path: &Path, name: &str, write: ArchiveWriteOptions) -> Result<()> {
         let name = if name.is_empty() {
@@ -820,7 +781,7 @@ impl Arguments {
         if self.update_policy.is_some() {
             ensure!(
                 matches!(
-                    Format::from_output_path(&path),
+                    Format::from_output_path(path),
                     Some(Format::Zip | Format::SevenZip)
                 ),
                 "Custom update actions require a ZIP or 7z archive"
@@ -828,7 +789,7 @@ impl Arguments {
         }
         if self.wim.is_some() {
             ensure!(
-                Format::from_output_path(&path) == Some(Format::Wim),
+                Format::from_output_path(path) == Some(Format::Wim),
                 "Image selection requires a WIM archive"
             );
         }
@@ -846,27 +807,14 @@ impl Arguments {
                 scope: &self.update_scope,
                 policy,
             }
+        } else if sources.is_empty() {
+            return Ok(());
         } else if only_newer {
             ArchiveEdit::AddNewer(sources)
         } else {
             ArchiveEdit::AddOrReplace(sources)
         };
-        if !sources.is_empty() || self.update_policy.is_some() {
-            self.edit(path, edit)?;
-        }
-        Ok(())
-    }
-}
-
-fn write_save_status(
-    out: &mut impl Write,
-    warnings: bool,
-    detail: impl std::fmt::Display,
-) -> io::Result<()> {
-    if warnings {
-        writeln!(out, "{detail}")
-    } else {
-        writeln!(out, "Everything is Ok\n{detail}")
+        self.edit(path, edit)
     }
 }
 

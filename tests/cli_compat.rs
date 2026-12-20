@@ -107,6 +107,16 @@ fn short_cli_reports_scan_warnings_and_leaves_unmatched_operations_as_noops() {
     succeed(path, &["x", "archive.zip", "missing.txt", "-oempty"]);
     assert_eq!(fs::read(path.join("archive.zip")).unwrap(), archive);
     assert!(!path.join("empty/present.txt").exists());
+    let split = cli(
+        path,
+        &["a", "split.zip", "-v1k", "present.txt", "missing.txt"],
+    );
+    assert_eq!(split.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8_lossy(&split.stdout),
+        "1 entries in 1 volumes\nScan warnings: 1\n"
+    );
+    assert_eq!(succeed(path, &["x", "split.zip.001", "-so"]), "keep");
     succeed(path, &["a", "empty.zip", "*.absent"]);
     assert_eq!(succeed(path, &["x", "empty.zip", "-so"]), "");
     succeed(path, &["d", "new.zip", "unused.txt"]);
@@ -298,6 +308,7 @@ fn short_cli_reports_closed_output_without_losing_published_archive_data() {
         &["l", "-slt", "-ba", "fixture.zip"],
         &["x", "fixture.zip", "-oout"],
         &["a", "split", "-tzip", "-v1m", "input.txt"],
+        &["h", "-scrc*", "input.txt"],
         &["i"],
         &["b", "1"],
     ];
@@ -370,6 +381,10 @@ fn short_cli_decodes_windows_code_page_listfiles() {
 fn hashes_match_7zip_26_06_for_all_advertised_algorithms() {
     let lab = tempfile::tempdir().unwrap();
     fs::write(lab.path().join("input"), b"New payload\n").unwrap();
+    assert_eq!(
+        succeed(lab.path(), &["h", "input"]).trim(),
+        "2F0A95C2  input"
+    );
     let digest = succeed(lab.path(), &["h", "-scrc*", "input"]);
     for value in [
         "2F0A95C2",
@@ -387,6 +402,43 @@ fn hashes_match_7zip_26_06_for_all_advertised_algorithms() {
             digest.lines().any(|line| line.starts_with(value)),
             "Missing {value}"
         );
+    }
+}
+
+#[test]
+fn shared_digest_states_match_7zip_across_multiple_read_buffers() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    let payload: Vec<u8> = (0..3 * 65_536 + 17u32)
+        .map(|n| (n ^ (n >> 3)) as u8)
+        .collect();
+    fs::write(path.join("multiblock"), payload).unwrap();
+    let all = succeed(path, &["h", "-scrc*", "multiblock"]);
+    for (method, digest) in [
+        (
+            "SHA256",
+            "1c1585f79126daa3061fec0f00471c7076b12a8c0c99fd7db2d94ada20d652c3",
+        ),
+        ("MD5", "9023b574d0b7c8d6a52d2725c1f217bd"),
+        (
+            "SHA384",
+            "f1ae6094b433da1e7d619f1e59273f31487b3e464c67f7540911a0aaf75d233e12340fdbdff32a053d45a7fa3f802c1a",
+        ),
+        (
+            "SHA512",
+            "47f0ec331024efd7d1e39cf52fca22a5b2113b0b97def56302e908135c9cf23cdfd376cc16247d5a09c3b00a5764dc73f80fbb0570fc7c4fdce2ab33d85c9f66",
+        ),
+        (
+            "SHA3-256",
+            "6ec0f06bd20f79658563b5f3c68dbf106e68a3002fb3cf009beb714198c7b310",
+        ),
+    ] {
+        assert!(
+            all.lines()
+                .any(|line| line == format!("{digest}  {method}  multiblock"))
+        );
+        let single = succeed(path, &["h", &format!("-scrc{method}"), "multiblock"]);
+        assert_eq!(single.trim(), format!("{digest}  multiblock"));
     }
 }
 
@@ -448,6 +500,7 @@ fn short_cli_rejects_invalid_source_search_and_incompatible_archive_types() {
     let lab = tempfile::tempdir().unwrap();
     let path = lab.path();
     fs::write(path.join("input.txt"), b"keep original input").unwrap();
+    fs::create_dir(path.join("module.sfx")).unwrap();
     let cases: &[(&[&str], &str, &str)] = &[
         (
             &["a", "wildcard.zip", "absent/*.txt"],
@@ -463,6 +516,11 @@ fn short_cli_rejects_invalid_source_search_and_incompatible_archive_types() {
             &["a", "reject.tar", "-up1", "input.txt"],
             "Custom update actions require a ZIP or 7z archive",
             "reject.tar",
+        ),
+        (
+            &["a", "invalid.exe", "-sfxmodule.sfx", "input.txt"],
+            "Choose a regular Windows 7-Zip SFX module",
+            "invalid.exe",
         ),
     ];
     for (args, diagnostic, destination) in cases {

@@ -58,7 +58,7 @@ impl ArgumentParser<'_> {
             (Links(enabled), _, true) => self.parsed.wim_links = enabled,
             (Streams(enabled), _, true) => self.parsed.wim_streams = enabled,
             (Security(enabled), _, true) => self.parsed.wim_security = enabled,
-            (ImageNumbers(visible), _, _) if self.mode.wim_options => {
+            (ImageNumbers(visible), _, _) if self.mode.archive => {
                 self.parsed
                     .wim
                     .get_or_insert_with(Default::default)

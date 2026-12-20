@@ -11,7 +11,7 @@ struct CommandMode<'a> {
     name: &'a str,
     extraction: bool,
     writes: bool,
-    wim_options: bool,
+    archive: bool,
     member_selection: bool,
     listfiles: bool,
     password: bool,
@@ -28,16 +28,12 @@ impl<'a> CommandMode<'a> {
             name,
             extraction,
             writes,
-            wim_options: reads || writes || matches!(name, "d" | "rn"),
+            archive: member_selection || writes || name == "rn",
             listfiles: member_selection || writes || name == "h",
             password: reads || writes,
             log: extraction || name == "t",
             member_selection,
         }
-    }
-
-    fn needs_archive(self) -> bool {
-        !matches!(self.name, "b" | "h" | "i")
     }
 }
 
@@ -107,7 +103,7 @@ impl<'a> ArgumentParser<'a> {
     }
 
     fn assign_operands(&mut self) -> Result<()> {
-        if self.mode.needs_archive() {
+        if self.mode.archive {
             let index = self
                 .operands
                 .iter()

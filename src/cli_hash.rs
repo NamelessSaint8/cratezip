@@ -46,14 +46,11 @@ impl Methods {
 enum Hasher {
     Crc32(crc32fast::Hasher),
     Crc64(crc::Digest<'static, u64>),
-    Sha256(sha2::Sha256),
+    Sha2(Box<dyn sha2::digest::DynDigest>),
     Sha1(burnout_wim::sha1::Sha1),
     Blake2sp(Box<blake2s_simd::blake2sp::State>),
-    Md5(md5::Md5),
+    DigestV11(Box<dyn sha3::digest::DynDigest>),
     Xxh64(xxhash_rust::xxh64::Xxh64),
-    Sha384(sha2::Sha384),
-    Sha512(sha2::Sha512),
-    Sha3(sha3::Sha3_256),
 }
 
 impl Hasher {
@@ -61,14 +58,14 @@ impl Hasher {
         match index {
             0 => Self::Crc32(crc32fast::Hasher::new()),
             1 => Self::Crc64(CRC64.digest()),
-            2 => Self::Sha256(sha2::Sha256::new()),
+            2 => Self::Sha2(Box::new(sha2::Sha256::new())),
             3 => Self::Sha1(burnout_wim::sha1::Sha1::new()),
             4 => Self::Blake2sp(Box::default()),
-            5 => Self::Md5(md5::Md5::new()),
+            5 => Self::DigestV11(Box::new(md5::Md5::new())),
             6 => Self::Xxh64(xxhash_rust::xxh64::Xxh64::new(0)),
-            7 => Self::Sha384(sha2::Sha384::new()),
-            8 => Self::Sha512(sha2::Sha512::new()),
-            9 => Self::Sha3(sha3::Sha3_256::new()),
+            7 => Self::Sha2(Box::new(sha2::Sha384::new())),
+            8 => Self::Sha2(Box::new(sha2::Sha512::new())),
+            9 => Self::DigestV11(Box::new(sha3::Sha3_256::new())),
             _ => unreachable!("hash indices come from the supported method list"),
         }
     }
@@ -77,16 +74,13 @@ impl Hasher {
         match self {
             Self::Crc32(state) => state.update(bytes),
             Self::Crc64(state) => state.update(bytes),
-            Self::Sha256(state) => state.update(bytes),
+            Self::Sha2(state) => state.update(bytes),
             Self::Sha1(state) => state.update(bytes),
             Self::Blake2sp(state) => {
                 state.update(bytes);
             }
-            Self::Md5(state) => state.update(bytes),
+            Self::DigestV11(state) => state.update(bytes),
             Self::Xxh64(state) => state.update(bytes),
-            Self::Sha384(state) => state.update(bytes),
-            Self::Sha512(state) => state.update(bytes),
-            Self::Sha3(state) => state.update(bytes),
         }
     }
 
@@ -94,14 +88,11 @@ impl Hasher {
         match self {
             Self::Crc32(state) => format!("{:08X}", state.finalize()),
             Self::Crc64(state) => format!("{:016X}", state.finalize()),
-            Self::Sha256(state) => hex(&state.finalize()),
+            Self::Sha2(state) => hex(&state.finalize()),
             Self::Sha1(state) => hex(&state.finish()),
             Self::Blake2sp(state) => hex(state.finalize().as_bytes()),
-            Self::Md5(state) => hex(&state.finalize()),
+            Self::DigestV11(state) => hex(&state.finalize()),
             Self::Xxh64(state) => format!("{:016X}", state.digest()),
-            Self::Sha384(state) => hex(&state.finalize()),
-            Self::Sha512(state) => hex(&state.finalize()),
-            Self::Sha3(state) => hex(&state.finalize()),
         }
     }
 }

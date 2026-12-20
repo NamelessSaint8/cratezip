@@ -2,6 +2,12 @@ use anyhow::{Context, Result, bail, ensure};
 use cratezip::Selection;
 use std::path::{Path, PathBuf};
 
+pub(super) fn append_path(paths: &mut Vec<PathBuf>, path: PathBuf) -> Result<()> {
+    ensure!(paths.len() < 32_768, "Too many matching source paths");
+    paths.push(path);
+    Ok(())
+}
+
 pub(super) fn append_matches(
     source: &Path,
     recursive: bool,
@@ -77,9 +83,7 @@ impl SourceSearch<'_> {
         let kind = child.file_type()?;
         let path = directory.join(&name);
         if self.matches(&name, &kind) {
-            self.paths.push(path);
-            ensure!(self.paths.len() <= 32_768, "Too many matching source paths");
-            return Ok(());
+            return append_path(self.paths, path);
         }
         if self.recursive && kind.is_dir() {
             ensure!(depth < 128, "Source directory depth limit exceeded");
