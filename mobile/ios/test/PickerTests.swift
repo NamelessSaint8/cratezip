@@ -39,11 +39,36 @@ final class PickerTests: XCTestCase {
         destination.tap()
     }
 
-    @MainActor private func confirmFilesAndDestination(in app: XCUIApplication) {
+    @MainActor private func selectFile(_ file: XCUIElement, in app: XCUIApplication) {
+        guard file.waitForExistence(timeout: 8) else {
+            XCTFail("Missing file in picker: \(app.debugDescription)")
+            return
+        }
+        file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.24)).tap()
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND selected == true"), object: file)
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 8), .completed, app.debugDescription)
+    }
+
+    @MainActor private func confirmFilesAndDestination(in app: XCUIApplication, selected files: [XCUIElement]) {
         let open = app.buttons["Open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 8), app.debugDescription)
-        XCTAssertTrue(open.isEnabled)
+        let status = app.staticTexts["Files selected."]
+        let selectionIsPresent = { files.allSatisfy { $0.exists && $0.isSelected } }
+        let ready = NSPredicate(format: "exists == true AND enabled == true AND hittable == true")
+        let openReady = XCTNSPredicateExpectation(predicate: ready, object: open)
+        guard selectionIsPresent(), XCTWaiter.wait(for: [openReady], timeout: 8) == .completed else {
+            XCTFail("Selected files or Open button unavailable: \(app.debugDescription)")
+            return
+        }
         open.tap()
+        // If the real picker remains open with the selection intact, the first tap did not dismiss it.
+        if !open.waitForNonExistence(timeout: 8), !status.exists,
+           ready.evaluate(with: open), selectionIsPresent() {
+            open.tap()
+        }
+        guard open.waitForNonExistence(timeout: 20) else {
+            XCTFail("The file picker did not dismiss: \(app.debugDescription)")
+            return
+        }
         chooseDestination(in: app, after: "Files selected.")
         openFolder(["destination"], in: app)
     }
@@ -83,12 +108,11 @@ final class PickerTests: XCTestCase {
         app.launch()
         app.buttons["Choose files…"].tap()
         navigate(["complete"], in: app)
-        for number in ["003", "001", "002"] {
-            let file = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "mobile.zip." + number)).firstMatch
-            XCTAssertTrue(file.waitForExistence(timeout: 8))
-            file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.24)).tap()
+        let files = ["003", "001", "002"].map { number in
+            app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "mobile.zip." + number)).firstMatch
         }
-        confirmFilesAndDestination(in: app)
+        for file in files { selectFile(file, in: app) }
+        confirmFilesAndDestination(in: app, selected: files)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format:"label BEGINSWITH %@", "Saved Extracted")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
     }
 
@@ -99,10 +123,8 @@ final class PickerTests: XCTestCase {
         app.buttons["Choose files…"].tap()
         navigate(["create"], in: app)
         let file = app.cells.matching(NSPredicate(format: "identifier BEGINSWITH %@ OR label BEGINSWITH %@", "hello", "hello")).firstMatch
-        XCTAssertTrue(file.waitForExistence(timeout: 8), app.debugDescription)
-        if !file.exists { return }
-        file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.24)).tap()
-        confirmFilesAndDestination(in: app)
+        selectFile(file, in: app)
+        confirmFilesAndDestination(in: app, selected: [file])
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format:"label BEGINSWITH %@", "Saved Archive")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
     }
     @MainActor func testCancelDestination() throws {
