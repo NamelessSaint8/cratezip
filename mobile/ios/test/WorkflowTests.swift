@@ -25,7 +25,7 @@ final class WorkflowTests: XCTestCase {
         }
     }
 
-    func testPublicationRejectsLateCancellation() throws {
+    func testPublicationNamesAndLateCancellation() throws {
         let manager = FileManager.default
         let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try manager.createDirectory(at: root, withIntermediateDirectories: false)
@@ -39,5 +39,12 @@ final class WorkflowTests: XCTestCase {
         let output = root.appendingPathComponent("Archive.zip")
         XCTAssertTrue(manager.fileExists(atPath: output.path))
         XCTAssertEqual(try Data(contentsOf: file), payload)
+        let originalArchive = try Data(contentsOf: output)
+        XCTAssertEqual(try ArchiveJob().run(.compress, input: .documents([file]), destination: root, password: ""), "Saved Archive 2.zip.")
+        XCTAssertEqual(try Data(contentsOf: output), originalArchive)
+        for folder in ["Extracted", "Extracted 2"] {
+            XCTAssertEqual(try ArchiveJob().run(.extract, input: .documents([output]), destination: root, password: ""), "Saved \(folder).")
+            XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("\(folder)/payload.txt")), payload)
+        }
     }
 }

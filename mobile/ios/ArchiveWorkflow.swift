@@ -96,7 +96,7 @@ final class ArchiveJob: @unchecked Sendable {
         guard manager.fileExists(atPath: result.path) else { throw WorkflowError(message) }
         guard let destination else { throw WorkflowError("Choose a destination folder.") }
 
-        return try publish(result, destination: destination, operation: operation)
+        return try publish(result, destination: destination)
     }
 
     private func stageInput(_ input: ArchiveInput, into sources: URL, operation: ArchiveOperation) throws -> String {
@@ -130,7 +130,7 @@ final class ArchiveJob: @unchecked Sendable {
         }
     }
 
-    private func publish(_ result: URL, destination: URL, operation: ArchiveOperation) throws -> String {
+    private func publish(_ result: URL, destination: URL) throws -> String {
         let manager = FileManager.default
         let label = result.lastPathComponent
         return try withAccess(to: destination) {
@@ -138,7 +138,7 @@ final class ArchiveJob: @unchecked Sendable {
                 let staging = parent.appendingPathComponent(".CrateZip-staging-\(UUID())")
                 do {
                     try manager.copyItem(at: result, to: staging)
-                    let output = try availableName(label, in: parent, operation: operation)
+                    let output = try availableName(label, in: parent)
                     try beginPublication()
                     try manager.moveItem(at: staging, to: parent.appendingPathComponent(output))
                     return "Saved \(output)."
@@ -156,12 +156,14 @@ final class ArchiveJob: @unchecked Sendable {
         }
     }
 
-    private func availableName(_ label: String, in parent: URL, operation: ArchiveOperation) throws -> String {
+    private func availableName(_ label: String, in parent: URL) throws -> String {
         let names = Set(try FileManager.default.contentsOfDirectory(atPath: parent.path).map { $0.lowercased() })
+        let stem = (label as NSString).deletingPathExtension
+        let suffix = label.dropFirst(stem.count)
         var output = label
         for number in 2...(names.count + 2) {
             if !names.contains(output.lowercased()) { break }
-            output = operation == .compress ? "Archive \(number).zip" : "Extracted \(number)"
+            output = "\(stem) \(number)\(suffix)"
         }
         return output
     }
@@ -186,7 +188,7 @@ final class ArchiveJob: @unchecked Sendable {
             throw WorkflowError("Invalid or duplicate input filename.")
         }
         guard operation != .compress, names.count > 1 else { return }
-        guard let stem = names.first.flatMap(volumeStem),
+        guard let stem = volumeStem(names[0]),
               names.allSatisfy({ volumeStem($0) == stem }) else {
             throw WorkflowError("Select one archive or the numbered parts of one archive.")
         }
@@ -195,8 +197,7 @@ final class ArchiveJob: @unchecked Sendable {
     private func copyInput(_ item: URL, to output: URL, remaining: Int) throws -> Int {
         try withAccess(to: item) {
             try coordinated(item) { input in
-                let values = try input.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-                guard values.isRegularFile == true, values.isSymbolicLink != true else {
+                guard try isRegularInputFile(input) else {
                     throw WorkflowError("Choose regular files.")
                 }
                 guard !FileManager.default.fileExists(atPath: output.path),
@@ -235,15 +236,18 @@ func browseInputFolder(_ folder: URL) throws -> [String] {
     try withAccess(to: folder) { try listFolder(folder).map(\.lastPathComponent).sorted() }
 }
 
+private let regularInputKeys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey]
+
+private func isRegularInputFile(_ url: URL) throws -> Bool {
+    let values = try url.resourceValues(forKeys: regularInputKeys)
+    return values.isRegularFile == true && values.isSymbolicLink != true
+}
+
 private func listFolder(_ folder: URL) throws -> [URL] {
     try coordinated(folder) { parent in
-        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey]
-        let children = try FileManager.default.contentsOfDirectory(at: parent, includingPropertiesForKeys: Array(keys))
+        let children = try FileManager.default.contentsOfDirectory(at: parent, includingPropertiesForKeys: Array(regularInputKeys))
         guard children.count <= 4096 else { throw WorkflowError("The folder has too many entries.") }
-        return try children.filter {
-            let values = try $0.resourceValues(forKeys: keys)
-            return values.isRegularFile == true && values.isSymbolicLink != true
-        }
+        return try children.filter(isRegularInputFile)
     }
 }
 

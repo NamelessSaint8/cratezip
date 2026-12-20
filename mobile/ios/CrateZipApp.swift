@@ -44,14 +44,16 @@ struct ArchiveView: View {
                     Button("Choose source folder…") { pick(.sourceFolder) }.disabled(busy)
                     SecureField("Archive password (optional)", text: $password).disabled(job != nil)
                 }
-                if let names = input?.displayedNames, !names.isEmpty {
+                if let names = input?.displayedNames {
                     Text(names.joined(separator: "\n"))
                 }
-                if operation == .browse {
-                    Button("Browse archive") { run(destination: nil) }.disabled(input == nil || busy)
-                } else {
-                    Button("Choose destination folder…") { pick(.destination) }.disabled(input == nil || busy)
-                }
+                Group {
+                    if operation == .browse {
+                        Button("Browse archive") { run(destination: nil) }
+                    } else {
+                        Button("Choose destination folder…") { pick(.destination) }
+                    }
+                }.disabled(input == nil || busy)
                 if let job {
                     Button("Cancel") {
                         if job.cancel() { status = "Cancelling…" }
