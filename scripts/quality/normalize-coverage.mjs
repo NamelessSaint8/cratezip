@@ -37,13 +37,27 @@ export function normalizeCoverage(root, contents) {
   return lines.join('\n');
 }
 
-// Path dependencies need the compiler's unfiltered report. Select only the vendor
-// component here, since first-party production is measured independently.
-export function normalizeVendorCoverage(root, contents) {
+// Unfiltered compiler reports also contain external dependencies. Select the
+// requested repository source trees before normalizing their real paths.
+function normalizeScopedCoverage(root, contents, folders) {
   root = fs.realpathSync(root);
-  const directory = path.join(root, 'vendor', 'sevenz-rust2');
-  const records = [...lcovRecords(contents)].filter(({ source }) => relativeInside(directory, path.resolve(root, source)));
+  const directories = folders.map(folder => path.join(root, folder));
+  const within = source => directories.some(directory => relativeInside(directory, source));
+  const records = [...lcovRecords(contents)].filter(({ source }) => {
+    const file = path.resolve(root, source);
+    const actual = fs.existsSync(file) ? fs.realpathSync(file) : file;
+    assert.ok(!within(file) || within(actual), 'Coverage source outside requested scope');
+    return within(actual);
+  });
   return normalizeCoverage(root, records.map(({ record }) => `${record.trim()}\nend_of_record\n`).join(''));
+}
+
+export function normalizeVendorCoverage(root, contents) {
+  return normalizeScopedCoverage(root, contents, ['vendor/sevenz-rust2']);
+}
+
+export function normalizeWorkspaceCoverage(root, contents) {
+  return normalizeScopedCoverage(root, contents, ['src', 'tests', 'packaging/far/src', 'packaging/far/tests']);
 }
 
 // CodeScene evaluates line coverage. Merge duplicate platform records by
@@ -78,6 +92,6 @@ if (import.meta.main) {
   }
   const [scope] = options;
   const report = fs.readFileSync(input, 'utf8');
-  const normalize = scope === '--vendor' ? normalizeVendorCoverage : normalizeCoverage;
+  const normalize = new Map([['--vendor', normalizeVendorCoverage], ['--workspace', normalizeWorkspaceCoverage]]).get(scope) ?? normalizeCoverage;
   fs.writeFileSync(output, normalize(process.cwd(), report));
 }

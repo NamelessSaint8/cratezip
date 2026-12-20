@@ -93,9 +93,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force target/quality
-          cargo llvm-cov --locked --no-fail-fast --workspace --all-features --lcov --output-path target/quality/native.lcov
+          cargo llvm-cov --locked --no-fail-fast --workspace --all-features --no-default-ignore-filename-regex --lcov --output-path target/quality/native.lcov
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/quality/normalize-coverage.mjs target/quality/native.lcov target/quality/native.info
+          node scripts/quality/normalize-coverage.mjs target/quality/native.lcov target/quality/native.info --workspace
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo llvm-cov --locked --no-fail-fast --all-features --dep-coverage sevenz-rust2 --no-default-ignore-filename-regex --lcov --output-path target/quality/vendor.lcov
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

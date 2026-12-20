@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { checkReport, criticalCoverage, measure, readCoverageLines } from './check.mjs';
-import { mergeCoverage, normalizeCoverage, normalizeVendorCoverage } from './normalize-coverage.mjs';
+import { mergeCoverage, normalizeCoverage, normalizeVendorCoverage, normalizeWorkspaceCoverage } from './normalize-coverage.mjs';
 
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cratezip-quality-'));
@@ -180,6 +180,31 @@ test('vendor report includes local patched dependency records only', (t) => {
   const report = `SF:${process.execPath}\nDA:1,0\nend_of_record\nSF:vendor/sevenz-rust2/src/lib.rs\nDA:1,1\nend_of_record\n`;
   assert.equal(normalizeVendorCoverage(root, report), 'SF:vendor/sevenz-rust2/src/lib.rs\nDA:1,1\nend_of_record\n');
   assert.throws(() => normalizeVendorCoverage(root, 'SF:unrelated.rs\nDA:1,1\nend_of_record\n'), /Missing instrumented source lines/);
+});
+
+test('unfiltered workspace report retains actual source and test records only', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cratezip-workspace-coverage-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const included = ['src/desktop/ui_tests.rs', 'tests/desktop_cutover.rs', 'packaging/far/src/tests.rs', 'packaging/far/tests/callbacks.rs'];
+  const excluded = ['vendor/sevenz-rust2/src/lib.rs', 'target/build.rs', 'src-neighbor/fixture.rs'];
+  for (const source of [...included, ...excluded]) {
+    const file = path.join(root, source);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'one\ntwo\n');
+  }
+  const record = source => `SF:${source}\nDA:1,3\nDA:2,0\nend_of_record\n`;
+  const expected = included.map(record).join('');
+  const report = [...included.map(source => path.join(root, source)), ...excluded, process.execPath].map(record).join('');
+  assert.equal(normalizeWorkspaceCoverage(root, report), expected);
+  assert.throws(() => normalizeWorkspaceCoverage(root, record('src/missing.rs')), /ENOENT/);
+  assert.throws(() => normalizeWorkspaceCoverage(root, record('target/build.rs')), /Missing instrumented source lines/);
+  fs.symlinkSync(path.join(root, 'src-neighbor'), path.join(root, 'src/linked'), 'junction');
+  assert.throws(() => normalizeWorkspaceCoverage(root, record('src/linked/fixture.rs')), /outside requested scope/);
+  const input = path.join(root, 'raw.info');
+  const output = path.join(root, 'normalized.info');
+  fs.writeFileSync(input, report);
+  execFileSync(process.execPath, [fileURLToPath(new URL('./normalize-coverage.mjs', import.meta.url)), input, output, '--workspace'], { cwd: root });
+  assert.equal(fs.readFileSync(output, 'utf8'), expected);
 });
 
 test('critical coverage retains relocated archive core and WIM production modules', () => {
