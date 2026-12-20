@@ -1,6 +1,6 @@
 use super::browse::{BrowseState, Opened, take_archive_password};
 use super::dialogs::{DialogKind, DialogRequest};
-use super::{Notice, View, Workspace, background, dropped_paths, file_name};
+use super::{View, Workspace, dropped_paths, file_name};
 use crate::Format;
 use anyhow::{Context, Result};
 use dioxus::prelude::*;
@@ -117,26 +117,24 @@ impl CreateState {
             path.clone()
         };
         let label = label.display().to_string();
-        workspace.busy.set(Some("Creating archive…"));
-        workspace.notice.set(None);
         let password = settings
             .protecting
             .then(|| take_archive_password(&mut self.new_password))
             .flatten();
         self.confirm_password.set(String::new());
-        match background(move || settings.write(items, path, password)).await {
-            Ok((count, archive)) => {
-                workspace.notice.set(Some(Notice::Success(format!(
-                    "Archived {count} entries in {label}"
-                ))));
-                browse.clear_password();
-                browse.show(archive);
-                workspace.view.set(View::Browse);
-                self.sources.set(Vec::new());
-            }
-            Err(error) => workspace.error(format!("{error:#}")),
-        }
-        workspace.busy.set(None);
+        workspace
+            .run(
+                "Creating archive…",
+                move || settings.write(items, path, password),
+                |(count, archive)| {
+                    workspace.success(format!("Archived {count} entries in {label}"));
+                    browse.clear_password();
+                    browse.show(archive);
+                    workspace.view.set(View::Browse);
+                    self.sources.set(Vec::new());
+                },
+            )
+            .await;
     }
 }
 

@@ -147,6 +147,34 @@ struct Workspace {
 }
 
 impl Workspace {
+    fn new() -> Self {
+        Self {
+            view: use_signal(|| View::Browse),
+            busy: use_signal(|| None::<&'static str>),
+            notice: use_signal(|| None::<Notice>),
+            shell_actions: use_signal(VecDeque::new),
+        }
+    }
+
+    async fn run<T: Send + 'static>(
+        mut self,
+        message: &'static str,
+        job: impl FnOnce() -> Result<T> + Send + 'static,
+        success: impl FnOnce(T),
+    ) {
+        self.busy.set(Some(message));
+        self.notice.set(None);
+        match background(job).await {
+            Ok(value) => success(value),
+            Err(error) => self.error(format!("{error:#}")),
+        }
+        self.busy.set(None);
+    }
+
+    fn success(mut self, message: String) {
+        self.notice.set(Some(Notice::Success(message)));
+    }
+
     fn working(self) -> bool {
         self.busy.read().is_some()
     }
@@ -161,12 +189,7 @@ impl Workspace {
 }
 
 fn app() -> Element {
-    let workspace = Workspace {
-        view: use_signal(|| View::Browse),
-        busy: use_signal(|| None::<&'static str>),
-        notice: use_signal(|| None::<Notice>),
-        shell_actions: use_signal(VecDeque::new),
-    };
+    let workspace = Workspace::new();
     let browse = BrowseState::new();
     let create = CreateState::new();
     use_shell_actions(workspace, browse, create);
@@ -183,7 +206,7 @@ fn app() -> Element {
                     View::Create => rsx! { Create { workspace, state: create, browse } },
                     View::PostQuantum => rsx! {},
                 }
-                PostQuantum { active: view() == View::PostQuantum, busy: workspace.busy, notice: workspace.notice }
+                PostQuantum { active: view() == View::PostQuantum, workspace }
                 Status { workspace, browse }
             }
         }

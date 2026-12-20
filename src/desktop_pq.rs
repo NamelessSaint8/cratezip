@@ -1,5 +1,5 @@
 use super::dialogs::{DialogKind, DialogRequest};
-use super::{Notice, background, file_name};
+use super::{Workspace, file_name};
 use crate::{ExtractionControl, pq};
 use dioxus::prelude::*;
 use std::path::{Path, PathBuf};
@@ -45,19 +45,11 @@ impl PqState {
         }
     }
 
-    async fn perform(
-        self,
-        operation: Operation,
-        busy: Signal<Option<&'static str>>,
-        notice: Signal<Option<Notice>>,
-    ) {
+    async fn perform(self, operation: Operation, workspace: Workspace) {
         match operation {
-            Operation::Seal => self.run_transfer(self.seal_request(), busy, notice).await,
-            Operation::Restore => {
-                self.run_transfer(self.restore_request(), busy, notice)
-                    .await
-            }
-            Operation::Generate => self.generate_identity(busy, notice).await,
+            Operation::Seal => self.run_transfer(self.seal_request(), workspace).await,
+            Operation::Restore => self.run_transfer(self.restore_request(), workspace).await,
+            Operation::Generate => self.generate_identity(workspace).await,
         }
     }
 
@@ -80,61 +72,58 @@ impl PqState {
         })
     }
 
-    async fn run_transfer(
-        mut self,
-        request: Option<TransferRequest>,
-        mut busy: Signal<Option<&'static str>>,
-        mut notice: Signal<Option<Notice>>,
-    ) {
-        if busy.read().is_some() {
+    async fn run_transfer(mut self, request: Option<TransferRequest>, mut workspace: Workspace) {
+        if workspace.working() {
             return;
         }
         let Some(request) = request else { return };
         let labels = request.labels();
-        notice.set(None);
-        busy.set(Some(labels.choosing));
+        workspace.notice.set(None);
+        workspace.busy.set(Some(labels.choosing));
         if let Some(output) =
             save_path(labels.title, &request.output_name(), request.input.parent()).await
         {
-            busy.set(Some(labels.working));
             let label = output.display().to_string();
             let control = ExtractionControl::default();
             self.transfer.set(Some(control.clone()));
-            match background(move || request.execute(&output, &control)).await {
-                Ok(()) => notice.set(Some(Notice::Success(format!("{}{label}", labels.success)))),
-                Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
-            }
+            workspace
+                .run(
+                    labels.working,
+                    move || request.execute(&output, &control),
+                    |()| {
+                        workspace.success(format!("{}{label}", labels.success));
+                    },
+                )
+                .await;
         }
         self.transfer.set(None);
-        busy.set(None);
+        workspace.busy.set(None);
     }
 
-    async fn generate_identity(
-        mut self,
-        mut busy: Signal<Option<&'static str>>,
-        mut notice: Signal<Option<Notice>>,
-    ) {
-        if busy.read().is_some() {
+    async fn generate_identity(mut self, mut workspace: Workspace) {
+        if workspace.working() {
             return;
         }
-        notice.set(None);
-        busy.set(Some("Choosing where to save the private identity…"));
+        workspace.notice.set(None);
+        workspace
+            .busy
+            .set(Some("Choosing where to save the private identity…"));
         if let Some(output) =
             save_path("Save new private identity", "cratezip-identity.txt", None).await
         {
-            busy.set(Some("Generating identity…"));
             let label = output.display().to_string();
-            match background(move || pq::keygen(&output)).await {
-                Ok(public) => {
-                    self.generated_recipient.set(Some(public));
-                    notice.set(Some(Notice::Success(format!(
-                        "Saved private identity to {label}"
-                    ))));
-                }
-                Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
-            }
+            workspace
+                .run(
+                    "Generating identity…",
+                    move || pq::keygen(&output),
+                    |public| {
+                        self.generated_recipient.set(Some(public));
+                        workspace.success(format!("Saved private identity to {label}"));
+                    },
+                )
+                .await;
         }
-        busy.set(None);
+        workspace.busy.set(None);
     }
 }
 
@@ -191,11 +180,7 @@ impl TransferRequest {
 }
 
 #[component]
-pub(super) fn PostQuantum(
-    active: bool,
-    busy: Signal<Option<&'static str>>,
-    notice: Signal<Option<Notice>>,
-) -> Element {
+pub(super) fn PostQuantum(active: bool, workspace: Workspace) -> Element {
     let state = PqState::new();
     if !active {
         return rsx! {};
@@ -208,19 +193,15 @@ pub(super) fn PostQuantum(
             }
         }
         section { class: "pane encryption", aria_label: "Post-quantum operations",
-            OperationTabs { operation: state.operation, busy, notice }
-            OperationFields { state, busy, notice }
-            TransferButtons { state, busy, notice }
+            OperationTabs { operation: state.operation, workspace }
+            OperationFields { state, workspace }
+            TransferButtons { state, workspace }
         }
     }
 }
 
 #[component]
-fn OperationTabs(
-    mut operation: Signal<Operation>,
-    busy: Signal<Option<&'static str>>,
-    mut notice: Signal<Option<Notice>>,
-) -> Element {
+fn OperationTabs(mut operation: Signal<Operation>, mut workspace: Workspace) -> Element {
     rsx! {
         div { class: "list-tools",
             div { class: "segmented", role: "group", aria_label: "Encryption operation",
@@ -230,10 +211,10 @@ fn OperationTabs(
                     (Operation::Generate, "Generate identity"),
                 ] {
                     button {
-                        disabled: busy().is_some(), aria_pressed: operation() == choice,
+                        disabled: workspace.working(), aria_pressed: operation() == choice,
                         onclick: move |_| {
                             operation.set(choice);
-                            notice.set(None);
+                            workspace.notice.set(None);
                         },
                         "{label}"
                     }
@@ -244,18 +225,14 @@ fn OperationTabs(
 }
 
 #[component]
-fn OperationFields(
-    mut state: PqState,
-    busy: Signal<Option<&'static str>>,
-    mut notice: Signal<Option<Notice>>,
-) -> Element {
+fn OperationFields(mut state: PqState, mut workspace: Workspace) -> Element {
     let recipient = state.recipient;
-    let working = busy().is_some();
+    let working = workspace.working();
     rsx! {
         div { class: "encryption-fields",
             match (state.operation)() {
                 Operation::Seal => rsx! {
-                    FilePicker { label: "Archive to seal", path: state.archive, busy }
+                    FilePicker { label: "Archive to seal", path: state.archive, workspace }
                     label { class: "encryption-field",
                         span { "Public recipient" }
                         input {
@@ -266,8 +243,8 @@ fn OperationFields(
                     }
                 },
                 Operation::Restore => rsx! {
-                    FilePicker { label: "Sealed archive", path: state.envelope, busy }
-                    FilePicker { label: "Private identity file", path: state.identity, busy }
+                    FilePicker { label: "Sealed archive", path: state.envelope, workspace }
+                    FilePicker { label: "Private identity file", path: state.identity, workspace }
                 },
                 Operation::Generate => rsx! {
                     p { class: "muted", "Keep the private identity file and its backup secure. Share the public recipient to receive sealed archives." }
@@ -282,7 +259,7 @@ fn OperationFields(
                                 onclick: move |_| {
                                     state.recipient.set(public.clone());
                                     state.operation.set(Operation::Seal);
-                                    notice.set(None);
+                                    workspace.notice.set(None);
                                 },
                                 "Use recipient to seal an archive"
                             }
@@ -295,12 +272,8 @@ fn OperationFields(
 }
 
 #[component]
-fn TransferButtons(
-    mut state: PqState,
-    mut busy: Signal<Option<&'static str>>,
-    notice: Signal<Option<Notice>>,
-) -> Element {
-    let working = busy().is_some();
+fn TransferButtons(mut state: PqState, mut workspace: Workspace) -> Element {
+    let working = workspace.working();
     let operation = (state.operation)();
     let label = match operation {
         Operation::Seal => "Seal and save…",
@@ -313,7 +286,7 @@ fn TransferButtons(
                 button {
                     onclick: move |_| {
                         if let Some(control) = state.transfer.write().take() {
-                            busy.set(Some(if control.cancel() { "Cancelling transfer…" } else { "Finishing transfer…" }));
+                            workspace.busy.set(Some(if control.cancel() { "Cancelling transfer…" } else { "Finishing transfer…" }));
                         }
                     },
                     "Cancel transfer"
@@ -321,7 +294,7 @@ fn TransferButtons(
             }
             button {
                 class: "primary", disabled: working || !state.ready(operation),
-                onclick: move |_| state.perform(operation, busy, notice),
+                onclick: move |_| state.perform(operation, workspace),
                 "{label}"
             }
         }
@@ -332,7 +305,7 @@ fn TransferButtons(
 fn FilePicker(
     label: &'static str,
     mut path: Signal<Option<PathBuf>>,
-    mut busy: Signal<Option<&'static str>>,
+    mut workspace: Workspace,
 ) -> Element {
     let selected = path();
     let name = selected
@@ -345,17 +318,17 @@ fn FilePicker(
             div { class: "file-picker",
                 span { title, class: if selected.is_some() { "chosen-file" } else { "chosen-file muted" }, "{name}" }
                 button {
-                    aria_label: "Choose {label}", disabled: busy().is_some(),
+                    aria_label: "Choose {label}", disabled: workspace.working(),
                     onclick: move |_| async move {
-                        if busy().is_some() {
+                        if workspace.working() {
                             return;
                         }
-                        busy.set(Some("Choosing a file…"));
+                        workspace.busy.set(Some("Choosing a file…"));
                         let directory = path.read().as_deref().and_then(Path::parent).map(Path::to_owned);
                         if let Some(file) = DialogRequest::new(DialogKind::File, label).directory(directory.as_deref()).choose_one().await {
                             path.set(Some(file));
                         }
-                        busy.set(None);
+                        workspace.busy.set(None);
                     },
                     "Choose file…"
                 }
@@ -389,12 +362,14 @@ mod tests {
 
     fn cancelling_transfer_fixture(control: ExtractionControl) -> Element {
         let mut state = PqState::new();
-        let busy = use_signal(|| Some("Sealing archive…"));
-        let notice = use_signal(|| None::<Notice>);
-        use_hook(move || state.transfer.set(Some(control)));
+        let mut workspace = Workspace::new();
+        use_hook(move || {
+            workspace.busy.set(Some("Sealing archive…"));
+            state.transfer.set(Some(control));
+        });
         rsx! {
-            TransferButtons { state, busy, notice }
-            p { "{busy().unwrap_or_default()}" }
+            TransferButtons { state, workspace }
+            p { "{(workspace.busy)().unwrap_or_default()}" }
         }
     }
 

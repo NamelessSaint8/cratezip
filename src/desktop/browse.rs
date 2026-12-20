@@ -1,5 +1,5 @@
 use super::dialogs::{DialogKind, DialogRequest};
-use super::{Notice, ShellAction, Workspace, background, byte_size, dropped_paths, file_name};
+use super::{ShellAction, Workspace, background, byte_size, dropped_paths, file_name};
 use crate::{ArchiveInfo, EntryKind};
 use anyhow::Result;
 use dioxus::core::Task;
@@ -74,7 +74,7 @@ impl BrowseState {
         }
     }
 
-    pub(super) async fn extract_shell(self, mut workspace: Workspace, path: PathBuf, choose: bool) {
+    pub(super) async fn extract_shell(self, workspace: Workspace, path: PathBuf, choose: bool) {
         let archive = match open_archive(path).await {
             Ok(archive) => archive,
             Err(error) => {
@@ -89,9 +89,7 @@ impl BrowseState {
             } else {
                 "Extract here"
             };
-            workspace.notice.set(Some(Notice::Success(format!(
-                "Enter the archive password, then choose {button}."
-            ))));
+            workspace.success(format!("Enter the archive password, then choose {button}."));
             return;
         }
         let Some(destination) = extraction_destination(workspace, &archive.path, choose).await
@@ -109,7 +107,7 @@ impl BrowseState {
         .await;
     }
 
-    async fn unlock(mut self, mut workspace: Workspace) {
+    async fn unlock(mut self, workspace: Workspace) {
         let Some(path) = self
             .opened
             .read()
@@ -122,30 +120,28 @@ impl BrowseState {
             workspace.error("Enter the archive password to list its contents.");
             return;
         };
-        workspace.busy.set(Some("Unlocking archive listing…"));
-        workspace.notice.set(None);
-        match background(move || {
-            let info = crate::inspect_with_password(&path, Some(&password))?;
-            Ok(Opened {
-                path,
-                info,
-                names_locked: false,
-                selected: BTreeSet::new(),
-            })
-        })
-        .await
-        {
-            Ok(archive) => {
-                self.opened.set(Some(archive));
-                self.apple_volume.set(None);
-                self.page.set(0);
-            }
-            Err(error) => workspace.error(format!("{error:#}")),
-        }
-        workspace.busy.set(None);
+        workspace
+            .run(
+                "Unlocking archive listing…",
+                move || {
+                    let info = crate::inspect_with_password(&path, Some(&password))?;
+                    Ok(Opened {
+                        path,
+                        info,
+                        names_locked: false,
+                        selected: BTreeSet::new(),
+                    })
+                },
+                |archive| {
+                    self.opened.set(Some(archive));
+                    self.apple_volume.set(None);
+                    self.page.set(0);
+                },
+            )
+            .await;
     }
 
-    async fn test(mut self, mut workspace: Workspace) {
+    async fn test(mut self, workspace: Workspace) {
         let Some(path) = self
             .opened
             .read()
@@ -154,28 +150,24 @@ impl BrowseState {
         else {
             return;
         };
-        workspace.busy.set(Some("Testing archive integrity…"));
-        workspace.notice.set(None);
         let password = take_archive_password(&mut self.archive_password);
         let selected = (self.apple_volume)();
-        match background(move || {
-            crate::test_with_options(
-                &path,
-                crate::ArchiveReadOptions {
-                    password: password.as_deref(),
-                    apple_volume: selected,
-                    ..Default::default()
+        workspace
+            .run(
+                "Testing archive integrity…",
+                move || {
+                    crate::test_with_options(
+                        &path,
+                        crate::ArchiveReadOptions {
+                            password: password.as_deref(),
+                            apple_volume: selected,
+                            ..Default::default()
+                        },
+                    )
                 },
+                |count| workspace.success(format!("Verified {count} entries")),
             )
-        })
-        .await
-        {
-            Ok(count) => workspace
-                .notice
-                .set(Some(Notice::Success(format!("Verified {count} entries")))),
-            Err(error) => workspace.error(format!("{error:#}")),
-        }
-        workspace.busy.set(None);
+            .await;
     }
 
     async fn extract(mut self, workspace: Workspace, choose: bool) {
@@ -212,7 +204,7 @@ impl BrowseState {
         .await;
     }
 
-    async fn extract_archive(mut self, mut workspace: Workspace, request: ExtractionRequest) {
+    async fn extract_archive(mut self, workspace: Workspace, request: ExtractionRequest) {
         let ExtractionRequest {
             path,
             destination,
@@ -220,35 +212,32 @@ impl BrowseState {
             password,
             apple_volume,
         } = request;
-        workspace.busy.set(Some("Extracting archive…"));
-        workspace.notice.set(None);
         let (control, updates) = extraction_progress(self.extraction_bytes);
         self.extraction.set(Some(control.clone()));
-        match background(move || {
-            crate::extract_selected_controlled(
-                &path,
-                destination.as_deref(),
-                crate::ArchiveReadOptions {
-                    password: password.as_deref(),
-                    apple_volume,
-                    ..Default::default()
+        workspace
+            .run(
+                "Extracting archive…",
+                move || {
+                    crate::extract_selected_controlled(
+                        &path,
+                        destination.as_deref(),
+                        crate::ArchiveReadOptions {
+                            password: password.as_deref(),
+                            apple_volume,
+                            ..Default::default()
+                        },
+                        &selection,
+                        false,
+                        &control,
+                    )
                 },
-                &selection,
-                false,
-                &control,
+                |(output, count)| {
+                    workspace.success(format!("Extracted {count} to {}", output.display()))
+                },
             )
-        })
-        .await
-        {
-            Ok((output, count)) => workspace.notice.set(Some(Notice::Success(format!(
-                "Extracted {count} to {}",
-                output.display()
-            )))),
-            Err(error) => workspace.error(format!("{error:#}")),
-        }
+            .await;
         updates.cancel();
         self.extraction.set(None);
-        workspace.busy.set(None);
     }
 }
 
