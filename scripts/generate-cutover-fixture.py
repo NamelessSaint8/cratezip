@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate the independent fixtures for the installed archive replay."""
 import argparse
+from functools import partial
 import gzip
 import hashlib
 from pathlib import Path
@@ -18,18 +19,45 @@ def manifest(root):
         details = (
             "directory"
             if path.is_dir()
-            else f"file\t{path.stat().st_size}\t{sha256(path)}"
+            else file_metadata(path)
         )
         rows.append(f"{name}\t{details}")
     return "\n".join(rows)
 
 
 def sha256(path):
-    digest = hashlib.sha256()
     with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def file_metadata(path):
+    return f"file\t{path.stat().st_size}\t{sha256(path)}"
+
+
+def zip_archive(sources, archive):
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
+        for item in sorted(sources.rglob("*")):
+            output.write(item, item.relative_to(sources))
+
+
+def tar_archive(tree, mode, archive):
+    with tarfile.open(archive, mode) as output:
+        output.add(tree, arcname=tree.name)
+
+
+def gzip_archive(source, archive):
+    with source.open("rb") as payload, gzip.open(archive, "wb") as output:
+        shutil.copyfileobj(payload, output)
+
+
+def seven_archive(seven, source, archive, *options):
+    subprocess.run(
+        [seven, "a", *options, str(archive), source.name],
+        cwd=source.parent,
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
 
 
 def record(case, archive, expected, volumes):
@@ -49,46 +77,26 @@ def everyday(corpus, seven, scratch):
     (tree / "first.txt").write_bytes(b"cutover fixture\n" * 43)
     (tree / "second.bin").write_bytes(bytes(range(256)) * 17)
     expected = manifest(sources)
-    for name, filename in [
-        ("ZIP", "fixture.zip"),
-        ("7Z", "fixture.7z"),
-        ("TAR", "fixture.tar"),
-        ("TARGZ", "fixture.tar.gz"),
-        ("GZIP", "first.txt.gz"),
-        ("RAR5-SOLID", "solid.rar"),
-    ]:
+    source = tree / "first.txt"
+    rar = Path(__file__).resolve().parent.parent / "tests/fixtures/rar/solid.rar"
+    # The Phase 3 UnRAR oracle verified the payloads from this fixture.
+    rar_manifest = (
+        "one.txt\tfile\t3500\t51e182dafd8e6167891ed8076b1a182a473d9b0082c5b28f83f33aeead63508b\n"
+        "two.txt\tfile\t3520\t1d1863a1aefdcb5feb3ff9da93e9b883857d25c63a6c5540e7004071316c512a"
+    )
+    fixtures = (
+        ("ZIP", "fixture.zip", expected, partial(zip_archive, sources)),
+        ("7Z", "fixture.7z", expected, partial(seven_archive, seven, tree)),
+        ("TAR", "fixture.tar", expected, partial(tar_archive, tree, "w")),
+        ("TARGZ", "fixture.tar.gz", expected, partial(tar_archive, tree, "w:gz")),
+        ("GZIP", "first.txt.gz", f"{source.name}\t{file_metadata(source)}", partial(gzip_archive, source)),
+        ("RAR5-SOLID", "solid.rar", rar_manifest, partial(shutil.copyfile, rar)),
+    )
+    for name, filename, members, create in fixtures:
         case = corpus / name
         case.mkdir()
         archive = case / filename
-        members = expected
-        if name == "ZIP":
-            with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
-                for item in sorted(sources.rglob("*")):
-                    output.write(item, item.relative_to(sources))
-        elif name == "7Z":
-            subprocess.run(
-                [seven, "a", str(archive), tree.name],
-                cwd=sources,
-                check=True,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-        elif name in ("TAR", "TARGZ"):
-            with tarfile.open(archive, "w:gz" if name == "TARGZ" else "w") as output:
-                output.add(tree, arcname=tree.name)
-        elif name == "GZIP":
-            source = tree / "first.txt"
-            with gzip.open(archive, "wb") as output:
-                output.write(source.read_bytes())
-            members = f"{source.name}\tfile\t{source.stat().st_size}\t{sha256(source)}"
-        else:
-            fixture = Path(__file__).resolve().parent.parent / "tests/fixtures/rar/solid.rar"
-            shutil.copyfile(fixture, archive)
-            # The Phase 3 UnRAR oracle verified the payloads from this fixture.
-            members = (
-                "one.txt\tfile\t3500\t51e182dafd8e6167891ed8076b1a182a473d9b0082c5b28f83f33aeead63508b\n"
-                "two.txt\tfile\t3520\t1d1863a1aefdcb5feb3ff9da93e9b883857d25c63a6c5540e7004071316c512a"
-            )
+        create(archive)
         record(case, filename, members, [archive])
 
 
@@ -99,20 +107,11 @@ def scale(case, seven, mib, scratch):
         for block in range(mib):
             seed = block.to_bytes(8, "little")
             output.write(hashlib.shake_256(seed).digest(1024 * 1024))
-    subprocess.run(
-        [
-            seven, "a", "-t7z", "-m0=Copy", "-mhe=on", "-v64m",
-            "-pPhaseFourSynthetic", str(case / "Cutover Scale.7z"), payload.name,
-        ],
-        cwd=scratch,
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    seven_archive(seven, payload, case / "Cutover Scale.7z", "-t7z", "-m0=Copy", "-mhe=on", "-v64m", "-pPhaseFourSynthetic")
     record(
         case,
         "Cutover Scale.7z.002",
-        f"payload.bin\tfile\t{payload.stat().st_size}\t{sha256(payload)}",
+        f"payload.bin\t{file_metadata(payload)}",
         sorted(case.glob("Cutover Scale.7z.*")),
     )
 
