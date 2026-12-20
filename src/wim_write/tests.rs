@@ -302,9 +302,8 @@ fn conflicting_archived_hard_link_data_is_not_published() {
     assert!(!output.exists());
 }
 
-#[cfg(not(windows))]
 #[test]
-fn windows_junction_is_rejected_before_publication_on_unix() {
+fn archived_junction_restoration_respects_platform_support() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let source = root.join("file.txt");
@@ -342,20 +341,35 @@ fn windows_junction_is_rejected_before_publication_on_unix() {
         },
     );
     let output = root.join("out");
-    let error = crate::extract_with_options(
+    let result = crate::extract_with_options(
         &archive,
         &output,
         crate::ArchiveReadOptions {
             wim_links: true,
             ..Default::default()
         },
-    )
-    .unwrap_err();
-    assert!(
-        format!("{error:#}").contains("WIM junction restoration requires Windows"),
-        "{error:#}"
     );
-    assert!(!output.exists());
+    #[cfg(windows)]
+    {
+        result.unwrap();
+        assert_eq!(
+            output.join("junction").canonicalize().unwrap(),
+            output.join("directory").canonicalize().unwrap()
+        );
+        assert_eq!(
+            fs::read(output.join("junction/file.txt")).unwrap(),
+            b"junction target"
+        );
+    }
+    #[cfg(not(windows))]
+    {
+        let error = result.unwrap_err();
+        assert!(
+            format!("{error:#}").contains("WIM junction restoration requires Windows"),
+            "{error:#}"
+        );
+        assert!(!output.exists());
+    }
 }
 
 #[test]
@@ -416,3 +430,45 @@ fn wim_member_drain_detects_a_decoder_error_consumed_by_a_visitor() {
         "{error:#}"
     );
 }
+
+#[test]
+fn capture_rejects_a_symlink_source_replaced_by_a_plain_file() {
+    let temp = tempfile::tempdir().unwrap();
+    let input = temp.path().join("changed");
+    fs::write(&input, b"replacement").unwrap();
+    let item = InputEntry {
+        path: input,
+        name: "changed".to_owned(),
+        directory: false,
+        symlink: true,
+        size: 0,
+        modified: None,
+    };
+    let archive = temp.path().join("changed.wim");
+    write_fixture(
+        &archive,
+        vec![empty_image()],
+        WimCaptureOptions {
+            symlinks: true,
+            ..Default::default()
+        },
+        |writer| {
+            let error = writer.add(0, &item, "changed", None).unwrap_err();
+            assert!(
+                format!("{error:#}").contains("WIM source type changed"),
+                "{error:#}"
+            );
+        },
+    );
+    assert!(
+        WimArchive::open_for_edit(ArchiveSource::open(&archive).unwrap(), &archive)
+            .unwrap()
+            .1
+            .images[0]
+            .items
+            .is_empty()
+    );
+}
+
+#[cfg(windows)]
+mod native;

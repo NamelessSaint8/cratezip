@@ -173,3 +173,6 @@ fn open_acl_file(path: &Path, access: u32) -> io::Result<File> {
         .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
         .open(path)
 }
+
+#[cfg(test)]
+mod tests;

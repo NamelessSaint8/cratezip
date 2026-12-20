@@ -128,3 +128,6 @@ fn validate_target(member: &Path, target: &str) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

@@ -497,20 +497,23 @@ mod tests {
             OsString::from("file.txt:détails:$DATA"),
         );
     }
-    #[cfg(unix)]
     #[test]
     fn prepared_link_creation_preserves_an_occupied_path() {
         let temp = tempfile::tempdir().unwrap();
         let destination = temp.path().join("occupied");
         fs::write(&destination, b"keep this data").unwrap();
-        let link = PreparedLink {
-            destination: destination.clone(),
-            target: PathBuf::from("existing-target"),
-            directory: false,
-            tag: wim_links::SYMLINK_TAG,
-        };
-        let error = link.create().unwrap_err();
-        assert!(format!("{error:#}").contains("Restore WIM symbolic link"));
-        assert_eq!(fs::read(destination).unwrap(), b"keep this data");
+        for directory in [false, true] {
+            let link = PreparedLink {
+                destination: destination.clone(),
+                target: PathBuf::from("existing-target"),
+                directory,
+                tag: wim_links::SYMLINK_TAG,
+                #[cfg(windows)]
+                descriptor: None,
+            };
+            let error = link.create().unwrap_err();
+            assert!(format!("{error:#}").contains("Restore WIM symbolic link"));
+            assert_eq!(fs::read(&destination).unwrap(), b"keep this data");
+        }
     }
 }

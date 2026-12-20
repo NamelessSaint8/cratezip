@@ -479,3 +479,21 @@ fn wim_captures_hard_links_and_restores_relative_symlinks() {
     assert!(!result.status.success());
     assert!(!root.join("incomplete").exists());
 }
+
+#[test]
+fn selecting_a_wim_relative_link_without_its_target_is_rejected() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::write(root.join("extended.wim"), EXTENDED).unwrap();
+    let result = run_cli(
+        &["x", "extended.wim", "-snl", "link.txt", "-oincomplete"],
+        root,
+    );
+    assert!(!result.status.success());
+    assert!(
+        String::from_utf8_lossy(&result.stderr).contains("WIM symbolic link target is absent"),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(!root.join("incomplete").exists());
+}
