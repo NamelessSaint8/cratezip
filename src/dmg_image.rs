@@ -258,16 +258,13 @@ impl DmgArchive {
             (1..=self.filesystems.len()).contains(&number),
             "Apple image volume {number} does not exist"
         );
-        let mut selected = Vec::new();
-        let mut nodes = Vec::new();
-        for (entry, node) in self.entries.drain(..).zip(self.nodes.drain(..)) {
-            if node.0 == number - 1 {
-                selected.push(entry);
-                nodes.push(node);
-            }
-        }
-        self.entries = selected;
-        self.nodes = nodes;
+        let selected = self
+            .entries
+            .drain(..)
+            .zip(self.nodes.drain(..))
+            .filter(|(_, node)| node.0 == number - 1)
+            .unzip();
+        (self.entries, self.nodes) = selected;
         Ok(())
     }
 

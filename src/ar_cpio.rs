@@ -3,6 +3,8 @@ use anyhow::{Context, Result, bail, ensure};
 use std::borrow::Cow;
 use std::io::{self, Read, Seek, SeekFrom};
 
+pub(super) const AR_SIGNATURE: &[u8; 8] = b"!<arch>\n";
+
 const MAX_ENTRIES: usize = 200_000;
 const MAX_NAME: usize = 64 * 1024;
 const MAX_TABLE: u64 = 16 * 1024 * 1024;
@@ -86,15 +88,15 @@ fn emit(
     Ok(())
 }
 
-struct ArHeader<'a> {
-    tag: &'a str,
+pub(super) struct ArHeader<'a> {
+    pub(super) tag: &'a str,
     mode: &'a [u8],
-    size: u64,
+    pub(super) size: u64,
     end: u64,
 }
 
 impl<'a> ArHeader<'a> {
-    fn read(input: &mut ArchiveSource, header: &'a mut [u8; 60]) -> Result<Self> {
+    pub(super) fn read(input: &mut ArchiveSource, header: &'a mut [u8; 60]) -> Result<Self> {
         input.read_exact(header).context("Truncated AR header")?;
         ensure!(&header[58..] == b"`\n", "Invalid AR header terminator");
         let size = number(&header[48..58], 10)?;
@@ -113,6 +115,19 @@ impl<'a> ArHeader<'a> {
             size,
             end,
         })
+    }
+
+    pub(super) fn finish(&self, input: &mut ArchiveSource) -> Result<()> {
+        ensure!(
+            input.stream_position()? == self.end,
+            "Invalid AR member boundary"
+        );
+        if self.size % 2 != 0 {
+            let mut pad = [0];
+            input.read_exact(&mut pad)?;
+            ensure!(pad == [b'\n'], "Invalid AR alignment padding");
+        }
+        Ok(())
     }
 
     fn payload(
@@ -146,7 +161,7 @@ fn ar(
 ) -> Result<usize> {
     let mut signature = [0; 8];
     input.read_exact(&mut signature)?;
-    ensure!(&signature == b"!<arch>\n", "Unsupported AR signature");
+    ensure!(&signature == AR_SIGNATURE, "Unsupported AR signature");
     let mut table = None;
     let mut budget = EntryBudget::default();
     let mut headers = 0;
@@ -179,15 +194,7 @@ fn ar(
                 }
             }
         }
-        ensure!(
-            input.stream_position()? == header.end,
-            "Invalid AR member boundary"
-        );
-        if header.size % 2 != 0 {
-            let mut pad = [0];
-            input.read_exact(&mut pad)?;
-            ensure!(pad == [b'\n'], "Invalid AR alignment padding");
-        }
+        header.finish(input)?;
     }
     Ok(budget.entries)
 }

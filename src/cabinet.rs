@@ -55,9 +55,15 @@ impl CabinetArchive {
             block.part = self.parts.len();
         }
         let left = self.folders.last_mut();
-        let continued = left.as_ref().is_some_and(|folder| to_next(folder));
+        let continued = left
+            .as_ref()
+            .is_some_and(|folder| folder.continues(TO_NEXT));
         ensure!(
-            continued == part.folders.first().is_some_and(from_previous),
+            continued
+                == part
+                    .folders
+                    .first()
+                    .is_some_and(|folder| folder.continues(FROM_PREVIOUS)),
             "CAB folder continuation does not match"
         );
         if continued {
@@ -207,20 +213,6 @@ fn verify_link(left: &(PathBuf, Part), right: &(PathBuf, Part)) -> Result<()> {
     Ok(())
 }
 
-fn from_previous(folder: &Folder) -> bool {
-    folder
-        .members
-        .iter()
-        .any(|member| matches!(member.continuation, FROM_PREVIOUS | BOTH))
-}
-
-fn to_next(folder: &Folder) -> bool {
-    folder
-        .members
-        .iter()
-        .any(|member| matches!(member.continuation, TO_NEXT | BOTH))
-}
-
 fn merge(left: &mut Folder, right: Folder) -> Result<()> {
     ensure!(
         left.method == right.method,
@@ -229,12 +221,12 @@ fn merge(left: &mut Folder, right: Folder) -> Result<()> {
     let mut pending: BTreeMap<_, _> = left
         .members
         .iter_mut()
-        .filter(|member| matches!(member.continuation, TO_NEXT | BOTH))
+        .filter(|member| member.continues(TO_NEXT))
         .map(|member| (member.name.clone(), member))
         .collect();
     let mut new_members = Vec::new();
     for mut member in right.members {
-        if matches!(member.continuation, FROM_PREVIOUS | BOTH) {
+        if member.continues(FROM_PREVIOUS) {
             let left = pending
                 .remove(&member.name)
                 .context("Missing continued CAB member")?;

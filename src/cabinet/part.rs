@@ -50,6 +50,10 @@ pub(super) struct Member {
 }
 
 impl Member {
+    pub(super) fn continues(&self, marker: u16) -> bool {
+        [marker, BOTH].contains(&self.continuation)
+    }
+
     pub(super) fn entry(&self) -> Entry {
         Entry {
             name: self.name.clone(),
@@ -156,7 +160,7 @@ impl Header {
         file_end: u64,
     ) -> Result<()> {
         ensure!(
-            self.table <= file_end && file_end <= source.length(),
+            (self.table..=source.length()).contains(&file_end),
             "Invalid CAB data offset"
         );
         source.seek(SeekFrom::Start(self.table))?;
@@ -184,12 +188,9 @@ impl Header {
         );
         let mut blocks = Vec::new();
         for index in 0..count {
-            ensure!(
-                offset + 8 + self.data_reserve as u64 <= limit,
-                "Truncated CAB block"
-            );
             source.seek(SeekFrom::Start(offset))?;
-            let header = read::<8>(source)?;
+            let header = read::<8>(&mut (&mut *source).take(limit - offset))
+                .context("Truncated CAB block")?;
             let packed = usize::from(u16_at(&header, 4));
             let plain = usize::from(u16_at(&header, 6));
             ensure!(
@@ -301,6 +302,10 @@ fn read_link(source: &mut ArchiveSource, table: u64, present: bool) -> Result<Op
 }
 
 impl Folder {
+    pub(super) fn continues(&self, marker: u16) -> bool {
+        self.members.iter().any(|member| member.continues(marker))
+    }
+
     pub(super) fn validate_frames(&self) -> Result<u64> {
         let mut packed = 0;
         let mut plain = 0;

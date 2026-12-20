@@ -67,8 +67,11 @@ impl RarArchive {
     }
 
     pub(crate) fn inspect(&self, password: Option<&[u8]>) -> Result<ArchiveInfo> {
-        let set = match self.read(password) {
-            Ok(set) => set,
+        let (entries, encrypted, volumes, packed_size) = match self.read(password) {
+            Ok(set) => {
+                let (entries, encrypted) = set.entries()?;
+                (entries, encrypted, set.volume_count, set.packed_size)
+            }
             Err(err)
                 if password.is_none()
                     && err
@@ -76,22 +79,14 @@ impl RarArchive {
                         .is_some_and(|cause| cause.kind() == rars::ErrorKind::PasswordRequired) =>
             {
                 let source = ArchiveSource::open(&self.path)?;
-                return Ok(ArchiveInfo {
-                    format: Format::Rar,
-                    volumes: self.split_volumes,
-                    packed_size: source.length(),
-                    entries: Vec::new(),
-                    password_protected: true,
-                    apple_volumes: Vec::new(),
-                });
+                (Vec::new(), true, self.split_volumes, source.length())
             }
             Err(err) => return Err(err),
         };
-        let (entries, encrypted) = set.entries()?;
         Ok(ArchiveInfo {
             format: Format::Rar,
-            volumes: set.volume_count,
-            packed_size: set.packed_size,
+            volumes,
+            packed_size,
             entries,
             password_protected: encrypted,
             apple_volumes: Vec::new(),
@@ -101,16 +96,18 @@ impl RarArchive {
     pub(crate) fn test(&self, password: Option<&[u8]>) -> Result<usize> {
         let set = self.read(password)?;
         let mut count = 0;
+        let count_entry = |_: &rars::ExtractedEntryMeta| {
+            count += 1;
+            Ok(())
+        };
         if set.volumes[0].is_volume() {
-            rars::test_volumes_with_options_and_callback(&set.volumes, options(password), |_| {
-                count += 1;
-                Ok(())
-            })?;
+            rars::test_volumes_with_options_and_callback(
+                &set.volumes,
+                options(password),
+                count_entry,
+            )?;
         } else {
-            set.volumes[0].test_with_options_and_callback(options(password), |_| {
-                count += 1;
-                Ok(())
-            })?;
+            set.volumes[0].test_with_options_and_callback(options(password), count_entry)?;
         }
         Ok(count)
     }

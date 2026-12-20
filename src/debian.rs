@@ -1,4 +1,8 @@
-use super::{ArchiveSource, Entry, EntryKind, Format, safe_path, streams};
+use super::{
+    ArchiveSource, Entry, EntryKind, Format,
+    ar_cpio::{AR_SIGNATURE, ArHeader},
+    safe_path, streams,
+};
 use anyhow::{Context, Result, bail, ensure};
 use std::io::{self, Read, Seek, SeekFrom};
 
@@ -19,7 +23,7 @@ pub(crate) fn is_debian(source: &mut ArchiveSource) -> Result<bool> {
         source.seek(SeekFrom::Start(0))?;
         let mut header = [0u8; 68];
         source.read_exact(&mut header)?;
-        if &header[..8] != b"!<arch>\n" || &header[66..] != b"`\n" {
+        if &header[..8] != AR_SIGNATURE || &header[66..] != b"`\n" {
             return Ok(false);
         }
         let name = header[8..24].trim_ascii_end();
@@ -47,7 +51,7 @@ impl DebianArchive {
         let mut signature = [0; 8];
         input.read_exact(&mut signature)?;
         ensure!(
-            &signature == b"!<arch>\n",
+            &signature == AR_SIGNATURE,
             "Invalid Debian package signature"
         );
 
@@ -65,33 +69,12 @@ impl DebianArchive {
                 members <= MAX_OUTER_MEMBERS,
                 "Debian package member limit exceeded"
             );
-            let mut header = [0; 60];
-            input
-                .read_exact(&mut header)
-                .context("Read Debian package member header")?;
-            ensure!(
-                &header[58..] == b"`\n",
-                "Invalid Debian package member header"
-            );
-            let name = header[..16].trim_ascii_end();
-            let name = std::str::from_utf8(name.strip_suffix(b"/").unwrap_or(name))?;
-            let len = std::str::from_utf8(header[48..58].trim_ascii())?.parse::<u64>()?;
-            let offset = input.stream_position()?;
-            ensure!(
-                len <= input.length().saturating_sub(offset),
-                "Truncated Debian package member"
-            );
-            let mut member = (&mut *input).take(len);
-            package.member(name, len, &mut member)?;
-            ensure!(
-                member.limit() == 0,
-                "Unread data in Debian package member: {name}"
-            );
-            if len % 2 != 0 {
-                let mut pad = [0];
-                input.read_exact(&mut pad)?;
-                ensure!(pad[0] == b'\n', "Invalid Debian package padding");
-            }
+            let mut bytes = [0; 60];
+            let header = ArHeader::read(input, &mut bytes)?;
+            let name = header.tag.trim_ascii_end();
+            let name = name.strip_suffix('/').unwrap_or(name);
+            package.member(name, header.size, &mut (&mut *input).take(header.size))?;
+            header.finish(input)?;
         }
         ensure!(
             package.stage == Stage::Complete && package.control_found,
@@ -119,28 +102,24 @@ struct Package<'a, V> {
 
 impl<V: FnMut(&Entry, &mut dyn Read) -> Result<()>> Package<'_, V> {
     fn member(&mut self, name: &str, len: u64, input: &mut dyn Read) -> Result<()> {
-        match self.stage {
-            Stage::Version => {
-                read_version(name, len, input, self.visit)?;
-                self.count += 1;
-                self.stage = Stage::Control;
-            }
-            _ if name.starts_with('_') => {
-                io::copy(input, &mut io::sink())?;
-            }
-            Stage::Complete => {
-                ensure!(
-                    !["control.tar", "data.tar"]
-                        .iter()
-                        .any(|prefix| name.starts_with(prefix))
-                        && name != "debian-binary",
-                    "Duplicate Debian package member: {name}"
-                );
-                io::copy(input, &mut io::sink())?;
-            }
-            Stage::Control | Stage::Data => self.read_tar(name, input)?,
+        if self.stage == Stage::Version {
+            read_version(name, len, input, self.visit)?;
+            self.count += 1;
+            self.stage = Stage::Control;
+            return Ok(());
         }
-        Ok(())
+        if name.starts_with('_') || self.stage == Stage::Complete {
+            ensure!(
+                !["control.tar", "data.tar"]
+                    .iter()
+                    .any(|prefix| name.starts_with(prefix))
+                    && name != "debian-binary",
+                "Duplicate Debian package member: {name}"
+            );
+            io::copy(input, &mut io::sink())?;
+            return Ok(());
+        }
+        self.read_tar(name, input)
     }
 
     fn read_tar(&mut self, name: &str, input: &mut dyn Read) -> Result<()> {
