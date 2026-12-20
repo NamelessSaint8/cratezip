@@ -213,7 +213,7 @@
       "profile": "headless-default-disabled-all-tests",
       "host": "x86_64-pc-windows-msvc",
       "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-      "production": 94.83,
+      "production": 95.83,
       "critical": {
         "src/lib.rs": 93.55,
         "src/split.rs": 96.43,
@@ -255,7 +255,7 @@
         "src/wim_write/image.rs": 100,
         "src/wim_write/xml.rs": 100
       },
-      "measurementRevision": "62d22a7baa7ef103134d9efbb4f64046f3f8560b"
+      "measurementRevision": "6e8162db209c4435451ace040d654071c514c7a1"
     }
   },
   "historicalReference": "reference-883b081.json",
@@ -264,7 +264,7 @@
       "profile": "headless-default-disabled-all-tests",
       "host": "aarch64-apple-darwin",
       "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-      "production": 95.63,
+      "production": 96.89,
       "critical": {
         "src/lib.rs": 93.55,
         "src/split.rs": 96.43,
@@ -304,7 +304,7 @@
         "src/wim_write/image.rs": 100,
         "src/wim_write/xml.rs": 100
       },
-      "measurementRevision": "89f8dd8554111e50a3bcccc9f1af5d4762efbbf0"
+      "measurementRevision": "6e8162db209c4435451ace040d654071c514c7a1"
     }
   },
   "improvementReference": {
