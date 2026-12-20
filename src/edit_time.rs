@@ -123,3 +123,111 @@ fn unix_seconds(time: SystemTime) -> Option<(i64, u32)> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{io::Cursor, time::Duration};
+
+    const TIME: u64 = 1_700_000_000;
+
+    fn file_time() -> SystemTime {
+        UNIX_EPOCH + Duration::from_secs(TIME)
+    }
+
+    fn read_written_time(options: FullFileOptions<'_, '_>) -> Option<UpdateTime> {
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        writer.start_file("file", options).unwrap();
+        let bytes = writer.finish().unwrap();
+        let mut archive = zip::ZipArchive::new(bytes).unwrap();
+        let member = archive.by_index(0).unwrap();
+        zip_update_time(member.last_modified(), member.extra_data_fields())
+    }
+
+    fn extended_time(seconds: u32) -> [u8; 5] {
+        let mut field = [1; 5];
+        field[1..].copy_from_slice(&seconds.to_le_bytes());
+        field
+    }
+
+    #[test]
+    fn timestamp_precedence_prefers_ntfs_over_unix_and_dos() {
+        let modified = file_time() + Duration::from_nanos(500);
+        let mut options = zip_write_options(SimpleFileOptions::default(), Some(modified)).unwrap();
+        options
+            .add_extra_field(0x5455, extended_time(TIME as u32 - 90), false)
+            .unwrap();
+        let time = read_written_time(options).unwrap();
+        assert!(matches!(time, UpdateTime::FileTime(_)));
+        assert_eq!(time.compare(modified), Some(Ordering::Equal));
+        assert_eq!(
+            time.compare(modified + Duration::from_nanos(100)),
+            Some(Ordering::Greater)
+        );
+        assert_eq!(
+            time.compare(modified - Duration::from_nanos(100)),
+            Some(Ordering::Less)
+        );
+    }
+
+    #[test]
+    fn unix_extra_fields_compare_seconds_and_pre_epoch_values() {
+        let mut options = zip_write_options(SimpleFileOptions::default(), None).unwrap();
+        options
+            .add_extra_field(0x5455, extended_time(TIME as u32), false)
+            .unwrap();
+        let time = read_written_time(options).unwrap();
+        assert!(matches!(time, UpdateTime::Unix(_)));
+        assert_eq!(
+            time.compare(file_time() + Duration::from_millis(999)),
+            Some(Ordering::Equal)
+        );
+        assert_eq!(
+            time.compare(UNIX_EPOCH - Duration::from_secs(1)),
+            Some(Ordering::Less)
+        );
+        assert_eq!(
+            time.compare(UNIX_EPOCH - Duration::from_millis(500)),
+            Some(Ordering::Less)
+        );
+        assert_eq!(
+            unix_seconds(UNIX_EPOCH - Duration::from_millis(500)),
+            Some((-1, 500_000_000))
+        );
+    }
+
+    #[test]
+    fn dos_only_timestamps_round_up_to_two_seconds() {
+        let odd = file_time() + Duration::from_secs(1);
+        let rounded = file_time() + Duration::from_secs(2);
+        assert_eq!(local_dos_time(odd), local_dos_time(rounded));
+        assert_eq!(
+            local_dos_time(odd + Duration::from_millis(500)),
+            local_dos_time(rounded)
+        );
+        let dos = zip_date(local_dos_time(rounded).unwrap()).unwrap();
+        let options =
+            zip_write_options(SimpleFileOptions::default().last_modified_time(dos), None).unwrap();
+        let time = read_written_time(options).unwrap();
+        assert!(matches!(time, UpdateTime::Dos(_)));
+        assert_eq!(time.compare(odd), Some(Ordering::Equal));
+        assert_eq!(time.compare(file_time()), Some(Ordering::Less));
+        assert_eq!(
+            time.compare(rounded + Duration::from_secs(1)),
+            Some(Ordering::Greater)
+        );
+    }
+
+    #[test]
+    fn out_of_dos_range_keeps_precise_ntfs_time_and_missing_time_is_absent() {
+        assert!(zip_update_time(None, std::iter::empty()).is_none());
+        let modified = UNIX_EPOCH - Duration::from_secs(1);
+        assert!(zip_date(local_dos_time(modified).unwrap()).is_none());
+        let time = read_written_time(
+            zip_write_options(SimpleFileOptions::default(), Some(modified)).unwrap(),
+        )
+        .unwrap();
+        assert!(matches!(time, UpdateTime::FileTime(_)));
+        assert_eq!(time.compare(modified), Some(Ordering::Equal));
+    }
+}

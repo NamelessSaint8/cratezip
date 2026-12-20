@@ -332,3 +332,170 @@ impl Read for ExactInput {
         Ok(n)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{MemberMetadata, MemberTime};
+    use std::{
+        fs,
+        io::Cursor,
+        path::Path,
+        time::{Duration, UNIX_EPOCH},
+    };
+
+    fn item(root: &Path, name: &str, data: &[u8]) -> InputEntry {
+        let path = root.join(name);
+        fs::write(&path, data).unwrap();
+        InputEntry {
+            path,
+            name: name.into(),
+            directory: false,
+            symlink: false,
+            size: data.len() as u64,
+            modified: Some(UNIX_EPOCH + Duration::from_secs(1_700_000_000)),
+        }
+    }
+
+    fn write_items(items: &[InputEntry], path: &Path, solid: bool) -> Result<()> {
+        create(
+            items,
+            &mut File::create(path)?,
+            None,
+            ArchiveWriteOptions {
+                level: Some(0),
+                solid: Some(solid),
+                ..Default::default()
+            },
+        )
+    }
+
+    #[test]
+    fn solid_batches_stop_at_eight_files_and_empty_entries() {
+        let root = tempfile::tempdir().unwrap();
+        let mut items: Vec<_> = (0..9)
+            .map(|index| item(root.path(), &format!("file-{index}"), &[index]))
+            .collect();
+        items.push(item(root.path(), "empty", b""));
+        let mut directory = item(root.path(), "dir", b"");
+        fs::remove_file(&directory.path).unwrap();
+        fs::create_dir(&directory.path).unwrap();
+        directory.directory = true;
+        items.push(directory);
+        items.push(item(root.path(), "last", b"last"));
+        let path = root.path().join("result.7z");
+        write_items(&items, &path, true).unwrap();
+
+        let meta = Metadata::read(&mut File::open(&path).unwrap(), &Password::empty()).unwrap();
+        assert_eq!(
+            meta.blocks
+                .iter()
+                .map(|block| block.get_unpack_size())
+                .collect::<Vec<_>>(),
+            vec![8, 1, 4]
+        );
+        let mut reader = SevenArchive::open(File::open(path).unwrap(), None).unwrap();
+        let mut visited = std::collections::HashSet::new();
+        let count = reader
+            .process(|entry, data| {
+                let mut bytes = Vec::new();
+                data.read_to_end(&mut bytes)?;
+                let expected = items.iter().find(|item| item.name == entry.name).unwrap();
+                assert!(visited.insert(entry.name.clone()));
+                assert_eq!(entry.size, expected.size);
+                if !expected.directory {
+                    assert_eq!(bytes, fs::read(&expected.path)?);
+                }
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(count, items.len());
+    }
+
+    #[test]
+    fn size_changes_are_rejected_for_solid_and_non_solid_writes() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("result.7z");
+        for (reported, actual, solid, reason) in [
+            (2, b"x".as_slice(), true, "Solid source decreased in size"),
+            (1, b"xy".as_slice(), true, "Solid source increased in size"),
+            (1, b"xy".as_slice(), false, "Source changed"),
+            (0, b"x".as_slice(), false, "Source changed"),
+            (0, b"x".as_slice(), true, "Source changed"),
+        ] {
+            let mut entry = item(root.path(), "changed", actual);
+            entry.size = reported;
+            let error = write_items(&[entry], &path, solid).unwrap_err();
+            assert!(format!("{error:#}").contains(reason), "{error:#}");
+        }
+    }
+
+    #[test]
+    fn exact_input_empty_reads_do_not_consume_data() {
+        let root = tempfile::tempdir().unwrap();
+        let input = item(root.path(), "file", b"x");
+        let mut reader = ExactInput {
+            file: BufReader::new(File::open(input.path).unwrap()),
+            remaining: 1,
+        };
+        assert_eq!(reader.read(&mut []).unwrap(), 0);
+        let mut bytes = [0; 2];
+        assert_eq!(reader.read(&mut bytes).unwrap(), 1);
+        assert_eq!(bytes[0], b'x');
+        assert_eq!(reader.read(&mut bytes).unwrap(), 0);
+    }
+
+    #[test]
+    fn sevenzip_reader_preserves_error_from_visiting_a_member() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("result.7z");
+        write_items(&[item(root.path(), "file", b"data")], &path, false).unwrap();
+        let mut reader = SevenArchive::open(File::open(path).unwrap(), None).unwrap();
+        let error = reader
+            .process(|_, _| bail!("specific visitor error"))
+            .unwrap_err();
+        assert_eq!(error.to_string(), "specific visitor error");
+    }
+
+    #[test]
+    fn malformed_headers_and_non_utf8_passwords_are_rejected() {
+        let invalid = Cursor::new(MAGIC);
+        let error = SevenArchive::open(invalid, None).err().unwrap();
+        assert!(format!("{error:#}").contains("Read 7z headers"));
+        let error = SevenArchive::open(Cursor::new(MAGIC), Some(&[0xff]))
+            .err()
+            .unwrap();
+        assert!(format!("{error:#}").contains("7z passwords must be valid UTF-8 text"));
+    }
+
+    #[test]
+    fn member_listing_represents_anti_items_reparse_points_and_posix_metadata() {
+        let mut writer = ArchiveWriter::new(Cursor::new(Vec::new())).unwrap();
+        for (name, anti, attributes) in [
+            ("removed", true, 0),
+            ("reparse", false, 0x400),
+            ("regular", false, (0o100640 << 16) | 0x8000),
+        ] {
+            let mut entry = ArchiveEntry::new_file(name);
+            entry.is_anti_item = anti;
+            entry.has_windows_attributes = true;
+            entry.windows_attributes = attributes;
+            entry.has_last_modified_date = true;
+            entry.last_modified_date =
+                NtTime::try_from(UNIX_EPOCH + Duration::from_secs(1_700_000_000)).unwrap();
+            writer.push_archive_entry::<io::Empty>(entry, None).unwrap();
+        }
+        let mut reader = SevenArchive::open(writer.finish().unwrap(), None).unwrap();
+        let [removed, reparse, regular] = reader.entries.as_slice() else {
+            panic!("expected all archive entries");
+        };
+        assert_eq!(removed.kind, EntryKind::Special);
+        assert_eq!(reparse.kind, EntryKind::Special);
+        assert_eq!(regular.kind, EntryKind::File);
+        let MemberMetadata { mode, mtime } = &regular.metadata;
+        assert_eq!(*mode, Some(0o640));
+        assert!(matches!(mtime, Some(MemberTime::Unix(1_700_000_000))));
+        assert_eq!(reader.members().len(), 3);
+        assert_eq!(reader.process(|_, _| Ok(())).unwrap(), 3);
+    }
+}

@@ -1,0 +1,323 @@
+use cratezip::{
+    ArchiveReadOptions, ExtractionControl, OverwriteMode, Selection, extract_into_directory,
+    extract_into_directory_controlled, extract_overwriting, extract_overwriting_controlled,
+};
+use std::{
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
+};
+
+fn zip_fixture(path: &Path, entries: &[(&str, &[u8])]) {
+    let mut writer = zip::ZipWriter::new(fs::File::create(path).unwrap());
+    let options =
+        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, bytes) in entries {
+        if name.ends_with('/') {
+            writer.add_directory(*name, options).unwrap();
+        } else {
+            writer.start_file(*name, options).unwrap();
+            writer.write_all(bytes).unwrap();
+        }
+    }
+    writer.finish().unwrap();
+}
+
+struct Fixture {
+    _temp: tempfile::TempDir,
+    archive: PathBuf,
+    output: PathBuf,
+}
+
+impl Fixture {
+    fn new(entries: &[(&str, &[u8])]) -> Self {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("archive.zip");
+        zip_fixture(&archive, entries);
+        let output = temp.path().join("out");
+        fs::create_dir(&output).unwrap();
+        Self {
+            _temp: temp,
+            archive,
+            output,
+        }
+    }
+
+    fn merge(&self, mode: OverwriteMode) -> anyhow::Result<cratezip::ExtractionReport> {
+        extract_overwriting(
+            &self.archive,
+            &self.output,
+            ArchiveReadOptions::default(),
+            &Selection::default(),
+            false,
+            mode,
+        )
+    }
+
+    fn file(&self, name: &str, data: &[u8]) {
+        fs::write(self.output.join(name), data).unwrap();
+    }
+
+    fn assert_file(&self, name: &str, data: &[u8]) {
+        assert_eq!(fs::read(self.output.join(name)).unwrap(), data);
+    }
+
+    fn assert_no_staging(&self) {
+        let names: Vec<_> = fs::read_dir(&self.output)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert!(
+            !names
+                .iter()
+                .any(|name| name.starts_with(".cratezip-overwrite-")
+                    || name.starts_with(".seven-extract-")),
+            "{names:?}"
+        );
+    }
+}
+
+#[test]
+fn merge_skip_counts_a_complete_conflicting_subtree() {
+    // The implicit parent is staged, but only explicit archive members count.
+    for explicit_directory in [false, true] {
+        let mut entries: Vec<(&str, &[u8])> =
+            vec![("folder/nested.txt", b"incoming"), ("free.txt", b"free")];
+        if explicit_directory {
+            entries.insert(0, ("folder/", b""));
+        }
+        let fixture = Fixture::new(&entries);
+        fixture.file("folder", b"existing file");
+        let report = fixture.merge(OverwriteMode::Skip).unwrap();
+        assert_eq!(report.entries, 1);
+        fixture.assert_file("folder", b"existing file");
+        fixture.assert_file("free.txt", b"free");
+        fixture.assert_no_staging();
+    }
+}
+
+#[test]
+fn renaming_does_not_overwrite_existing_or_incoming_numbered_names() {
+    let fixture = Fixture::new(&[
+        ("report.txt", b"new"),
+        ("report_1.txt", b"other"),
+        ("plain", b"new plain"),
+    ]);
+    fixture.file("report.txt", b"old");
+    fixture.file("report_2.txt", b"occupied");
+    fixture.file("plain", b"old plain");
+    let report = fixture.merge(OverwriteMode::RenameIncoming).unwrap();
+    assert_eq!(report.entries, 3);
+    for (name, bytes) in [
+        ("report.txt", b"old".as_slice()),
+        ("report_1.txt", b"other"),
+        ("report_2.txt", b"occupied"),
+        ("report_3.txt", b"new"),
+        ("plain", b"old plain"),
+        ("plain_1", b"new plain"),
+    ] {
+        fixture.assert_file(name, bytes);
+    }
+    fixture.assert_no_staging();
+}
+
+#[test]
+fn replacing_merges_directories_but_never_replaces_a_directory_with_a_file() {
+    let fixture = Fixture::new(&[
+        ("folder/incoming.txt", b"new"),
+        ("folder/existing.txt", b"replacement"),
+    ]);
+    fs::create_dir(fixture.output.join("folder")).unwrap();
+    fixture.file("folder/existing.txt", b"old");
+    fixture.file("folder/keep.txt", b"keep");
+    assert_eq!(fixture.merge(OverwriteMode::Replace).unwrap().entries, 2);
+    fixture.assert_file("folder/incoming.txt", b"new");
+    fixture.assert_file("folder/existing.txt", b"replacement");
+    fixture.assert_file("folder/keep.txt", b"keep");
+    fixture.assert_no_staging();
+
+    let conflict = Fixture::new(&[("before.txt", b"new"), ("target", b"incoming file")]);
+    conflict.file("before.txt", b"old");
+    fs::create_dir(conflict.output.join("target")).unwrap();
+    conflict.file("target/precious", b"old directory");
+    let err = conflict.merge(OverwriteMode::Replace).unwrap_err();
+    assert!(format!("{err:#}").contains("Cannot replace a directory"));
+    conflict.assert_file("before.txt", b"old");
+    conflict.assert_file("target/precious", b"old directory");
+    assert_eq!(
+        conflict
+            .merge(OverwriteMode::RenameExisting)
+            .unwrap()
+            .entries,
+        2
+    );
+    conflict.assert_file("before.txt", b"new");
+    conflict.assert_file("before_1.txt", b"old");
+    conflict.assert_file("target", b"incoming file");
+    conflict.assert_file("target_1/precious", b"old directory");
+    conflict.assert_no_staging();
+}
+
+#[test]
+fn archive_panel_publishes_folder_contents_only_and_preflights_all_collisions() {
+    let fixture = Fixture::new(&[("folder/a.txt", b"a"), ("folder/b.txt", b"b")]);
+    fixture.file("b.txt", b"old");
+    let transfer = || {
+        extract_into_directory(
+            &fixture.archive,
+            &fixture.output,
+            ArchiveReadOptions::default(),
+            &Selection::default(),
+            false,
+            Some("folder"),
+        )
+    };
+    assert!(transfer().is_err());
+    fixture.assert_file("b.txt", b"old");
+    assert!(!fixture.output.join("a.txt").exists());
+    fs::remove_file(fixture.output.join("b.txt")).unwrap();
+    transfer().unwrap();
+    fixture.assert_file("a.txt", b"a");
+    fixture.assert_file("b.txt", b"b");
+    assert!(!fixture.output.join("folder").exists());
+    fixture.assert_no_staging();
+}
+
+#[test]
+fn publication_refuses_invalid_destinations_and_wim_link_options() {
+    let fixture = Fixture::new(&[("file", b"file")]);
+    fixture.file("ordinary-file", b"file");
+    for (destination, options) in [
+        (
+            fixture.output.join("ordinary-file"),
+            ArchiveReadOptions::default(),
+        ),
+        (
+            fixture.output.clone(),
+            ArchiveReadOptions {
+                wim_links: true,
+                ..Default::default()
+            },
+        ),
+    ] {
+        assert!(
+            extract_into_directory(
+                &fixture.archive,
+                &destination,
+                options,
+                &Selection::default(),
+                false,
+                None
+            )
+            .is_err()
+        );
+        assert!(
+            extract_overwriting(
+                &fixture.archive,
+                &destination,
+                options,
+                &Selection::default(),
+                false,
+                OverwriteMode::Replace
+            )
+            .is_err()
+        );
+    }
+    fixture.assert_no_staging();
+}
+
+#[test]
+fn cancellation_prevents_merge_publication() {
+    use std::sync::{Arc, atomic::AtomicBool};
+    let fixture = Fixture::new(&[("file", b"new")]);
+    fixture.file("file", b"old");
+    let control = ExtractionControl::with_interrupt(Arc::new(AtomicBool::new(true)));
+    assert!(
+        extract_into_directory_controlled(
+            &fixture.archive,
+            &fixture.output,
+            ArchiveReadOptions::default(),
+            &Selection::default(),
+            false,
+            None,
+            &control
+        )
+        .is_err()
+    );
+    assert!(
+        extract_overwriting_controlled(
+            &fixture.archive,
+            &fixture.output,
+            ArchiveReadOptions::default(),
+            &Selection::default(),
+            false,
+            OverwriteMode::Replace,
+            &control
+        )
+        .is_err()
+    );
+    fixture.assert_file("file", b"old");
+    fixture.assert_no_staging();
+}
+
+#[test]
+fn overwrite_refuses_to_move_an_input_archive_or_a_sibling_volume() {
+    let root = tempfile::tempdir().unwrap();
+    let archive = root.path().join("archive.zip");
+    zip_fixture(
+        &archive,
+        &[
+            ("archive.zip", b"not an archive"),
+            ("split.zip.002", b"not a volume"),
+        ],
+    );
+    let original = fs::read(&archive).unwrap();
+    let split = original.len() / 2;
+    let first = root.path().join("split.zip.001");
+    let second = root.path().join("split.zip.002");
+    fs::write(&first, &original[..split]).unwrap();
+    fs::write(&second, &original[split..]).unwrap();
+    for (input, selected) in [(&archive, "archive.zip"), (&first, "split.zip.002")] {
+        let mut selection = Selection::default();
+        selection.add("--member", selected).unwrap();
+        let error = extract_overwriting(
+            input,
+            root.path(),
+            ArchiveReadOptions::default(),
+            &selection,
+            false,
+            OverwriteMode::RenameExisting,
+        )
+        .unwrap_err();
+        assert!(format!("{error:#}").contains("Extraction would move an input archive"));
+    }
+    assert_eq!(fs::read(archive).unwrap(), original);
+    assert_eq!(fs::read(first).unwrap(), &original[..split]);
+    assert_eq!(fs::read(second).unwrap(), &original[split..]);
+}
+
+#[cfg(unix)]
+#[test]
+fn overwrite_never_follows_or_replaces_a_symbolic_link() {
+    let fixture = Fixture::new(&[("link", b"incoming")]);
+    let outside = fixture._temp.path().join("outside");
+    fs::write(&outside, b"keep").unwrap();
+    std::os::unix::fs::symlink(&outside, fixture.output.join("link")).unwrap();
+    for mode in [OverwriteMode::Replace, OverwriteMode::RenameExisting] {
+        let error = fixture.merge(mode).unwrap_err();
+        assert!(format!("{error:#}").contains("Cannot replace a link or special file"));
+    }
+    fixture.merge(OverwriteMode::RenameIncoming).unwrap();
+    assert_eq!(fs::read(&outside).unwrap(), b"keep");
+    assert!(
+        fixture
+            .output
+            .join("link")
+            .symlink_metadata()
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+    fixture.assert_file("link_1", b"incoming");
+    fixture.assert_no_staging();
+}

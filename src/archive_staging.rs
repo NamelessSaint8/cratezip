@@ -15,6 +15,7 @@ pub(crate) struct StagedExtraction {
     #[cfg(windows)]
     pub(crate) acls: wim_native::RestoreAcls,
     directory: tempfile::TempDir,
+    pub(crate) member_paths: HashSet<PathBuf>,
 }
 
 impl StagedExtraction {
@@ -73,7 +74,7 @@ impl<'a> EntryStager<'a> {
         }
     }
 
-    fn finish_report(self) -> Result<ExtractionReport> {
+    fn finish_report(self) -> Result<(ExtractionReport, HashSet<PathBuf>)> {
         let expects_members = self.flat || !self.selection.is_empty();
         if self.entries == 0 && expects_members {
             ensure!(
@@ -84,10 +85,13 @@ impl<'a> EntryStager<'a> {
                 ArchiveMemberNotFound("No extractable archive members match".into()).into(),
             );
         }
-        Ok(ExtractionReport {
-            entries: self.entries,
-            skipped_special: self.skipped_special,
-        })
+        Ok((
+            ExtractionReport {
+                entries: self.entries,
+                skipped_special: self.skipped_special,
+            },
+            self.seen,
+        ))
     }
 
     fn open(&mut self, entry: &Entry) -> Result<Option<ExtractionWriter>> {
@@ -190,6 +194,7 @@ pub(crate) fn stage_extraction(
         #[cfg(windows)]
         acls: wim_native::RestoreAcls::default(),
         directory,
+        member_paths: HashSet::new(),
     };
     control.check_cancelled()?;
     if let Archive::Wim(archive) = &mut archive {
@@ -211,7 +216,9 @@ pub(crate) fn stage_extraction(
             control,
         )?;
     }
-    Ok((staging, stager.finish_report()?))
+    let (report, member_paths) = stager.finish_report()?;
+    staging.member_paths = member_paths;
+    Ok((staging, report))
 }
 
 fn skips_special_entries(archive: &Archive) -> bool {

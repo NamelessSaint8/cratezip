@@ -97,6 +97,10 @@ pub(crate) fn publish_new_entries(source: &Path, destination: &Path) -> Result<(
         require_new_path(&target)?;
         moves.push((child.path(), target));
     }
+    publish_moves(&moves)
+}
+
+fn publish_moves(moves: &[(PathBuf, PathBuf)]) -> Result<()> {
     for (index, (from, to)) in moves.iter().enumerate() {
         if let Err(error) = publish_staged_entry(from, to) {
             for (from, to) in moves[..index].iter().rev() {
@@ -170,5 +174,62 @@ pub(crate) fn require_new_path(path: &Path) -> Result<()> {
         Ok(_) => bail!("Destination already exists: {}", path.display()),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(error).with_context(|| format!("Check {}", path.display())),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn late_collision_restores_already_published_entries() {
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("staged");
+        let destination = root.path().join("output");
+        fs::create_dir(&source).unwrap();
+        fs::create_dir(&destination).unwrap();
+        let first = source.join("first");
+        let second = source.join("second");
+        fs::write(&first, b"first").unwrap();
+        fs::write(&second, b"second").unwrap();
+        let collision = destination.join("second");
+        fs::write(&collision, b"concurrent output").unwrap();
+        let published = destination.join("first");
+        let error = publish_moves(&[
+            (first.clone(), published.clone()),
+            (second.clone(), collision.clone()),
+        ])
+        .unwrap_err();
+        assert!(format!("{error:#}").contains("Save"));
+        assert_eq!(fs::read(first).unwrap(), b"first");
+        assert_eq!(fs::read(second).unwrap(), b"second");
+        assert_eq!(fs::read(collision).unwrap(), b"concurrent output");
+        assert!(!published.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn inaccessible_parent_is_not_a_free_destination() {
+        let root = tempfile::tempdir().unwrap();
+        let existing = root.path().join("file");
+        fs::write(&existing, b"file").unwrap();
+        let path = existing.join("archive.zip");
+        assert!(suggested_destination(&path).is_err());
+        assert!(require_new_path(&path).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn dangling_link_is_an_occupied_name() {
+        let root = tempfile::tempdir().unwrap();
+        let archive = root.path().join("archive.zip");
+        let link = root.path().join("archive");
+        std::os::unix::fs::symlink(root.path().join("missing"), &link).unwrap();
+        assert!(require_new_path(&link).is_err());
+        assert_eq!(
+            suggested_destination(&archive).unwrap(),
+            root.path().join("archive 2")
+        );
+        assert!(link.symlink_metadata().unwrap().file_type().is_symlink());
     }
 }
