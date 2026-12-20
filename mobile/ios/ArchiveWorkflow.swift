@@ -1,19 +1,5 @@
 import Foundation
 
-@_silgen_name("seven_ios_control_new")
-private func archiveControlNew() -> OpaquePointer
-@_silgen_name("seven_ios_control_cancel")
-private func archiveControlCancel(_ control: OpaquePointer)
-@_silgen_name("seven_ios_control_free")
-private func archiveControlFree(_ control: OpaquePointer)
-@_silgen_name("seven_ios_run")
-private func archiveRun(
-    _ mode: Int32, _ source: UnsafePointer<CChar>, _ destination: UnsafePointer<CChar>,
-    _ password: UnsafePointer<CChar>, _ control: OpaquePointer
-) -> UnsafeMutablePointer<CChar>
-@_silgen_name("seven_ios_free")
-private func archiveFree(_ value: UnsafeMutablePointer<CChar>)
-
 enum ArchiveOperation: Int32, CaseIterable, Identifiable, Sendable {
     case browse = 2, extract = 0, compress = 1
     var id: Self { self }
@@ -48,15 +34,15 @@ final class ArchiveJob: @unchecked Sendable {
     private let lock = NSLock()
     private var cancelled = false
     private var publishing = false
-    private let control = archiveControlNew()
+    private let control = seven_ios_control_new()
 
-    deinit { archiveControlFree(control) }
+    deinit { seven_ios_control_free(control) }
 
     func cancel() -> Bool {
         lock.withLock {
             if publishing { return false }
             cancelled = true
-            archiveControlCancel(control)
+            seven_ios_control_cancel(control)
             return true
         }
     }
@@ -122,8 +108,11 @@ final class ArchiveJob: @unchecked Sendable {
         source.path.withCString { a in
             result.path.withCString { b in
                 password.withCString { p in
-                    let text = archiveRun(operation.rawValue, a, b, p, control)
-                    defer { archiveFree(text) }
+                    var request = CrateZipArchiveRequest(
+                        mode: operation.rawValue, source: a, destination: b, password: p, control: control
+                    )
+                    let text = seven_ios_run_request(&request)
+                    defer { seven_ios_free(text) }
                     return String(cString: text)
                 }
             }

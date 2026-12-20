@@ -13,15 +13,17 @@ impl Control {
     fn run(&self, mode: i32, source: &Path, destination: &Path) -> String {
         let source = path_string(source);
         let destination = path_string(destination);
-        message(unsafe {
-            seven_ios_run(
-                mode,
-                source.as_ptr(),
-                destination.as_ptr(),
-                c"".as_ptr(),
-                self.0,
-            )
-        })
+        message(unsafe { seven_ios_run_request(&self.request(mode, &source, &destination)) })
+    }
+
+    fn request(&self, mode: i32, source: &CStr, destination: &CStr) -> CrateZipArchiveRequest {
+        CrateZipArchiveRequest {
+            mode,
+            source: source.as_ptr(),
+            destination: destination.as_ptr(),
+            password: c"".as_ptr(),
+            control: self.0,
+        }
     }
 
     fn cancel(&self) {
@@ -139,34 +141,50 @@ fn ios_abi_rejects_missing_and_invalid_arguments() {
     let source = path_string(&fixture.archive);
     let destination = path_string(&output);
     let control = Control::new();
-    let arguments = [source.as_ptr(), destination.as_ptr(), c"".as_ptr()];
-    for index in 0..arguments.len() {
-        let mut missing = arguments;
-        missing[index] = ptr::null();
-        let error =
-            message(unsafe { seven_ios_run(0, missing[0], missing[1], missing[2], control.0) });
+    let request = control.request(0, &source, &destination);
+    assert_eq!(
+        message(unsafe { seven_ios_run_request(ptr::null()) }),
+        "Error: Missing archive operation request"
+    );
+    for missing in [
+        CrateZipArchiveRequest {
+            source: ptr::null(),
+            ..request
+        },
+        CrateZipArchiveRequest {
+            destination: ptr::null(),
+            ..request
+        },
+        CrateZipArchiveRequest {
+            password: ptr::null(),
+            ..request
+        },
+    ] {
+        let error = message(unsafe { seven_ios_run_request(&missing) });
         assert_eq!(error, "Error: Missing archive operation arguments");
     }
     let invalid = CString::new(vec![0xff]).unwrap();
-    for (source, destination) in [
-        (invalid.as_ptr(), destination.as_ptr()),
-        (source.as_ptr(), invalid.as_ptr()),
+    for invalid_request in [
+        CrateZipArchiveRequest {
+            source: invalid.as_ptr(),
+            ..request
+        },
+        CrateZipArchiveRequest {
+            destination: invalid.as_ptr(),
+            ..request
+        },
     ] {
-        let error =
-            message(unsafe { seven_ios_run(0, source, destination, c"".as_ptr(), control.0) });
+        let error = message(unsafe { seven_ios_run_request(&invalid_request) });
         assert!(
             error.starts_with("Error:") && error.contains("utf-8"),
             "{error}"
         );
     }
     let missing_control = message(unsafe {
-        seven_ios_run(
-            0,
-            source.as_ptr(),
-            destination.as_ptr(),
-            c"".as_ptr(),
-            ptr::null(),
-        )
+        seven_ios_run_request(&CrateZipArchiveRequest {
+            control: ptr::null(),
+            ..request
+        })
     });
     assert_eq!(missing_control, "Error: Missing extraction control");
     assert_eq!(
@@ -203,15 +221,11 @@ fn ios_abi_browses_and_opens_password_protected_archive() {
     let destination = path_string(&output);
     let run = |mode, password: &CStr| {
         let control = Control::new();
-        message(unsafe {
-            seven_ios_run(
-                mode,
-                source.as_ptr(),
-                destination.as_ptr(),
-                password.as_ptr(),
-                control.0,
-            )
-        })
+        let request = CrateZipArchiveRequest {
+            password: password.as_ptr(),
+            ..control.request(mode, &source, &destination)
+        };
+        message(unsafe { seven_ios_run_request(&request) })
     };
     let denied = run(0, c"wrong");
     assert!(denied.starts_with("Error:"), "{denied}");
@@ -222,6 +236,34 @@ fn ios_abi_browses_and_opens_password_protected_archive() {
         "{listed}"
     );
     assert_eq!(run(0, password), "Extracted 2 entries");
+    fixture.verify_payload(&output);
+}
+
+#[test]
+fn legacy_ios_abi_remains_compatible_with_real_archives() {
+    let fixture = Fixture::new();
+    let source = path_string(&fixture.source);
+    let archive = path_string(&fixture.archive);
+    let output = fixture.lab.path().join("Legacy");
+    let destination = path_string(&output);
+    let control = Control::new();
+    let run = |mode, source: &CStr, destination: &CStr| {
+        message(unsafe {
+            seven_ios_run(
+                mode,
+                source.as_ptr(),
+                destination.as_ptr(),
+                c"".as_ptr(),
+                control.0,
+            )
+        })
+    };
+    assert_eq!(run(1, &source, &archive), "Finished: 2 entries");
+    assert_eq!(
+        run(2, &archive, &destination),
+        "ZIP · 1 volume(s)\nalpha.txt\n日本語.txt"
+    );
+    assert_eq!(run(0, &archive, &destination), "Extracted 2 entries");
     fixture.verify_payload(&output);
 }
 

@@ -11,7 +11,7 @@ export IPHONEOS_DEPLOYMENT_TARGET=18.0
 cargo rustc --locked --release --no-default-features --lib --target aarch64-apple-ios-sim --crate-type staticlib
 
 mkdir "$lab/App" "$lab/Tests"
-cp mobile/ios/{CrateZipApp.swift,ArchiveWorkflow.swift,Info.plist} "$lab/App/"
+cp mobile/ios/{CrateZipApp.swift,ArchiveWorkflow.swift,CrateZipBridge.h,Info.plist} "$lab/App/"
 cp mobile/ios/test/{PickerTests.swift,WorkflowTests.swift} "$lab/Tests/"
 cp mobile/ios/test/project.yml "$lab/"
 cp "$CARGO_TARGET_DIR/aarch64-apple-ios-sim/release/libcratezip.a" "$lab/"

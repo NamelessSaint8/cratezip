@@ -33,17 +33,46 @@ pub unsafe extern "C" fn seven_ios_run(
     password: *const c_char,
     control: *const ExtractionControl,
 ) -> *mut c_char {
+    let request = CrateZipArchiveRequest {
+        mode,
+        source: src,
+        destination: dst,
+        password,
+        control,
+    };
+    unsafe { seven_ios_run_request(&request) }
+}
+
+/// C-facing archive operation. The caller retains the strings and control
+/// for the duration of the call.
+#[repr(C)]
+pub struct CrateZipArchiveRequest {
+    pub mode: i32,
+    pub source: *const c_char,
+    pub destination: *const c_char,
+    pub password: *const c_char,
+    pub control: *const ExtractionControl,
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn seven_ios_run_request(
+    request: *const CrateZipArchiveRequest,
+) -> *mut c_char {
     let result = std::panic::catch_unwind(|| -> anyhow::Result<String> {
+        let request = unsafe { request.as_ref() }
+            .ok_or_else(|| anyhow::anyhow!("Missing archive operation request"))?;
         anyhow::ensure!(
-            !src.is_null() && !dst.is_null() && !password.is_null(),
+            !request.source.is_null()
+                && !request.destination.is_null()
+                && !request.password.is_null(),
             "Missing archive operation arguments"
         );
-        let a = unsafe { CStr::from_ptr(src) }.to_str()?;
-        let b = unsafe { CStr::from_ptr(dst) }.to_str()?;
-        let pwd = unsafe { CStr::from_ptr(password) }.to_bytes();
+        let a = unsafe { CStr::from_ptr(request.source) }.to_str()?;
+        let b = unsafe { CStr::from_ptr(request.destination) }.to_str()?;
+        let pwd = unsafe { CStr::from_ptr(request.password) }.to_bytes();
         let pwd = (!pwd.is_empty()).then_some(pwd);
         let (a, b) = (Path::new(a), Path::new(b));
-        let n = match mode {
+        let n = match request.mode {
             0 => {
                 return Ok(format!(
                     "Extracted {}",
@@ -54,7 +83,7 @@ pub unsafe extern "C" fn seven_ios_run(
                             password: pwd,
                             ..Default::default()
                         },
-                        unsafe { control.as_ref() }
+                        unsafe { request.control.as_ref() }
                             .ok_or_else(|| anyhow::anyhow!("Missing extraction control"))?,
                     )?
                 ));
