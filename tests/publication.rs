@@ -234,6 +234,39 @@ fn extraction_rejects_destination_metadata_errors_before_staging() {
 }
 
 #[test]
+fn sevenzip_extracts_stored_pipe_payload_but_refuses_empty_fifo() {
+    use sevenz_rust2::{ArchiveEntry, ArchiveWriter};
+    let root = tempfile::tempdir().unwrap();
+    let archive = root.path().join("pipe.7z");
+    let mut writer = ArchiveWriter::create(&archive).unwrap();
+    for (name, payload) in [("stdin", b"piped payload".as_slice()), ("fifo", &[])] {
+        let mut entry = ArchiveEntry::new_file(name);
+        entry.has_windows_attributes = true;
+        entry.windows_attributes = (0o010600 << 16) | 0x8000;
+        writer.push_archive_entry(entry, Some(payload)).unwrap();
+    }
+    writer.finish().unwrap();
+    let output = root.path().join("out");
+    let error = cratezip::extract(&archive, &output).unwrap_err();
+    assert!(format!("{error:#}").contains("Cannot extract links or special files: fifo"));
+    assert!(!output.exists());
+    let mut selection = Selection::default();
+    selection.add("--member", "stdin").unwrap();
+    let (_, report) = ExtractionRequest::new(
+        ArchiveReadOptions::default(),
+        &selection,
+        false,
+        &ExtractionControl::default(),
+    )
+    .extract(&archive, Some(&output))
+    .unwrap();
+    assert_eq!(report.entries, 1);
+    assert_eq!(report.skipped_special, 0);
+    assert_eq!(fs::read(output.join("stdin")).unwrap(), b"piped payload");
+    assert!(!output.join("fifo").exists());
+}
+
+#[test]
 fn cancellation_prevents_merge_publication() {
     use std::sync::{Arc, atomic::AtomicBool};
     let fixture = Fixture::new(&[("file", b"new")]);
