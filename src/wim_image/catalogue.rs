@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     ArchiveReadOptions, Entry, EntryKind, MemberMetadata, MemberTime, safe_path,
-    wim_restore::RestoreEntry,
+    wim_restore::{RestoreEntry, RestoreLocation},
 };
 use anyhow::{Context, Result, ensure};
 use burnout_wim::{Dentry, Metadata, parse_metadata, sha1::sha1};
@@ -186,9 +186,11 @@ impl Catalogue {
                 .get(&item.path)
                 .is_none_or(|fields| fields.reparse_tail[2..] == [0, 0]);
         self.restore.push(RestoreEntry::new(
-            self.entries.len(),
-            image.number,
-            self.numbered,
+            RestoreLocation {
+                index: self.entries.len(),
+                image: image.number,
+                numbered: self.numbered,
+            },
             item,
             descriptor,
             fix_links,

@@ -20,19 +20,17 @@ pub(crate) fn verify(
     let size = field(0) as usize;
     let count = u64::from(field(4));
     let chunk = u64::from(field(8));
-    let checked = end
-        .checked_sub(HEADER_BYTES as u64)
-        .context("Invalid WIM integrity range")?;
+    let range = IntegrityRange::from_end(end, chunk)?;
     ensure!(
         size == table.len()
             && chunk != 0
             && (size - TABLE_HEADER_SIZE) as u64 == count * CHECKSUM_BYTES as u64
-            && checked.div_ceil(chunk) == count,
+            && range.count() == count,
         "Invalid WIM integrity table"
     );
     let expected = table[TABLE_HEADER_SIZE..].chunks_exact(CHECKSUM_BYTES);
     let mut expected = expected.enumerate();
-    checksums(source, checked, chunk, check, |hash| {
+    checksums(source, range, check, |hash| {
         let (index, expected) = expected.next().context("Missing WIM integrity checksum")?;
         ensure!(
             hash == expected,
@@ -44,10 +42,8 @@ pub(crate) fn verify(
 }
 
 pub(crate) fn create(source: &mut (impl Read + Seek), end: u64) -> Result<Vec<u8>> {
-    let checked = end
-        .checked_sub(HEADER_BYTES as u64)
-        .context("Invalid WIM integrity range")?;
-    let count = checked.div_ceil(DEFAULT_CHUNK);
+    let range = IntegrityRange::from_end(end, DEFAULT_CHUNK)?;
+    let count = range.count();
     let size = TABLE_HEADER_SIZE as u64 + count * CHECKSUM_BYTES as u64;
     ensure!(
         size <= crate::wim_image::MAX_METADATA,
@@ -59,8 +55,7 @@ pub(crate) fn create(source: &mut (impl Read + Seek), end: u64) -> Result<Vec<u8
     table.extend_from_slice(&(DEFAULT_CHUNK as u32).to_le_bytes());
     checksums(
         source,
-        checked,
-        DEFAULT_CHUNK,
+        range,
         || Ok(()),
         |hash| {
             table.extend_from_slice(&hash);
@@ -70,17 +65,34 @@ pub(crate) fn create(source: &mut (impl Read + Seek), end: u64) -> Result<Vec<u8
     Ok(table)
 }
 
+struct IntegrityRange {
+    bytes: u64,
+    chunk: u64,
+}
+
+impl IntegrityRange {
+    fn from_end(end: u64, chunk: u64) -> Result<Self> {
+        end.checked_sub(HEADER_BYTES as u64)
+            .map(|bytes| Self { bytes, chunk })
+            .context("Invalid WIM integrity range")
+    }
+
+    fn count(&self) -> u64 {
+        self.bytes.div_ceil(self.chunk)
+    }
+}
+
 fn checksums(
     source: &mut (impl Read + Seek),
-    mut remaining: u64,
-    chunk: u64,
+    range: IntegrityRange,
     mut check: impl FnMut() -> Result<()>,
     mut visit: impl FnMut([u8; CHECKSUM_BYTES]) -> Result<()>,
 ) -> Result<()> {
     source.seek(SeekFrom::Start(HEADER_BYTES as u64))?;
     let mut buffer = [0; 64 * 1024];
+    let mut remaining = range.bytes;
     while remaining != 0 {
-        let mut left = remaining.min(chunk);
+        let mut left = remaining.min(range.chunk);
         remaining -= left;
         let mut hash = Sha1::new();
         while left != 0 {
@@ -94,3 +106,6 @@ fn checksums(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

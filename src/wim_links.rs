@@ -77,6 +77,10 @@ pub(crate) fn decode(member: &Path, tag: u32, fixed: bool, data: &[u8]) -> Resul
         validate_target(member, &target)?;
         return Ok(LinkTarget::Relative(PathBuf::from(target)));
     }
+    Ok(LinkTarget::ImageRelative(fixed_target(&target, fixed)?))
+}
+
+fn fixed_target(target: &str, fixed: bool) -> Result<PathBuf> {
     ensure!(fixed, "Absolute WIM links require archive reparse fixups");
     // WIM fixups use a placeholder drive letter. The path suffix is
     // relative to the captured image, independent of that drive.
@@ -90,7 +94,7 @@ pub(crate) fn decode(member: &Path, tag: u32, fixed: bool, data: &[u8]) -> Resul
     );
     let suffix = &drive_path[3..];
     if suffix.is_empty() {
-        return Ok(LinkTarget::ImageRelative(PathBuf::new()));
+        return Ok(PathBuf::new());
     }
     ensure!(
         suffix
@@ -98,7 +102,7 @@ pub(crate) fn decode(member: &Path, tag: u32, fixed: bool, data: &[u8]) -> Resul
             .all(|part| !matches!(part, "" | "." | "..")),
         "Invalid fixed WIM link target"
     );
-    Ok(LinkTarget::ImageRelative(safe_path(suffix)?))
+    safe_path(suffix)
 }
 
 fn validate_target(member: &Path, target: &str) -> Result<()> {

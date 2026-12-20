@@ -38,7 +38,16 @@ fn add_fixture_file(writer: &mut WimWriter<'_>, image: usize, path: &Path, previ
         size: metadata.len(),
         modified: metadata.modified().ok(),
     };
-    writer.add(image, &item, &member, Some(previous)).unwrap();
+    writer
+        .add(
+            MemberPath {
+                image,
+                name: &member,
+            },
+            &item,
+            Some(previous),
+        )
+        .unwrap();
 }
 
 fn write_fixture<T>(
@@ -331,13 +340,16 @@ fn archived_junction_restoration_respects_platform_support() {
             let mut data = vec![0; 8];
             data[2..4].copy_from_slice(&length.to_le_bytes());
             data.extend(target);
-            let mut record = entry("junction".to_owned(), false, 0);
-            record.entry.attributes = burnout_wim::ATTRIBUTE_REPARSE_POINT;
-            record.entry.reparse_tag = Some(crate::wim_links::JUNCTION_TAG);
-            record.entry.hash = writer
+            let hash = writer
                 .store_file(data.as_slice(), data.len() as u64)
                 .unwrap();
-            writer.images[0].insert_member(record, "junction").unwrap();
+            for name in ["junction", "junction-alias"] {
+                let mut record = entry(name.to_owned(), false, 0);
+                record.entry.attributes = burnout_wim::ATTRIBUTE_REPARSE_POINT;
+                record.entry.reparse_tag = Some(crate::wim_links::JUNCTION_TAG);
+                record.entry.hash = hash;
+                writer.images[0].insert_member(record, name).unwrap();
+            }
         },
     );
     let output = root.join("out");
@@ -352,14 +364,14 @@ fn archived_junction_restoration_respects_platform_support() {
     #[cfg(windows)]
     {
         result.unwrap();
-        assert_eq!(
-            output.join("junction").canonicalize().unwrap(),
-            output.join("directory").canonicalize().unwrap()
-        );
-        assert_eq!(
-            fs::read(output.join("junction/file.txt")).unwrap(),
-            b"junction target"
-        );
+        let target = output.join("directory").canonicalize().unwrap();
+        for name in ["junction", "junction-alias"] {
+            assert_eq!(output.join(name).canonicalize().unwrap(), target);
+            assert_eq!(
+                fs::read(output.join(name).join("file.txt")).unwrap(),
+                b"junction target"
+            );
+        }
     }
     #[cfg(not(windows))]
     {
@@ -453,7 +465,16 @@ fn capture_rejects_a_symlink_source_replaced_by_a_plain_file() {
             ..Default::default()
         },
         |writer| {
-            let error = writer.add(0, &item, "changed", None).unwrap_err();
+            let error = writer
+                .add(
+                    MemberPath {
+                        image: 0,
+                        name: "changed",
+                    },
+                    &item,
+                    None,
+                )
+                .unwrap_err();
             assert!(
                 format!("{error:#}").contains("WIM source type changed"),
                 "{error:#}"

@@ -1,6 +1,6 @@
 #[cfg(windows)]
 use super::NORMAL_FILE;
-use super::{WimWriter, entry, filetime};
+use super::{MemberPath, WimWriter, entry, filetime};
 use crate::{InputEntry, WimCaptureOptions, wim_image::EditDentry};
 use anyhow::{Context, Result, ensure};
 use burnout_wim::{ATTRIBUTE_REPARSE_POINT, Dentry, ExtraStream};
@@ -66,11 +66,11 @@ impl<'a> CaptureSource<'a> {
 impl WimWriter<'_> {
     pub(crate) fn add(
         &mut self,
-        image: usize,
+        destination: MemberPath<'_>,
         item: &InputEntry,
-        name: &str,
         previous: Option<EditDentry>,
     ) -> Result<()> {
+        let MemberPath { image, name } = destination;
         let source = CaptureSource::open(item, self.capture)?;
         ensure!(
             !name.is_empty() || item.directory,

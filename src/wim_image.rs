@@ -260,16 +260,14 @@ fn visit_members(
     mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
 ) -> Result<usize> {
     for (entry, member) in entries.iter().zip(members) {
-        if member.is_some() {
-            let mut stream = MemberReader {
-                receive,
-                packet: Cursor::new(Vec::new()),
-                done: false,
-            };
-            visit(entry, &mut stream)?;
+        let mut stream = MemberReader {
+            receive,
+            packet: Cursor::new(Vec::new()),
+            done: member.is_none(),
+        };
+        visit(entry, &mut stream)?;
+        if !stream.done {
             io::copy(&mut stream, &mut io::sink())?;
-        } else {
-            visit(entry, &mut io::empty())?;
         }
     }
     Ok(entries.len())

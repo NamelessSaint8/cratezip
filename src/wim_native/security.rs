@@ -11,11 +11,13 @@ use windows_sys::Win32::{
     Security::{
         Authorization::{SE_FILE_OBJECT, SetSecurityInfo},
         DACL_SECURITY_INFORMATION, GROUP_SECURITY_INFORMATION, GetKernelObjectSecurity, IsValidAcl,
-        OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, SACL_SECURITY_INFORMATION,
-        SE_DACL_AUTO_INHERITED, SE_SACL_AUTO_INHERITED, SE_SACL_PRESENT, SetKernelObjectSecurity,
-        TOKEN_ACCESS_SYSTEM_SECURITY, UNPROTECTED_DACL_SECURITY_INFORMATION,
+        OBJECT_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION,
+        PROTECTED_DACL_SECURITY_INFORMATION, SACL_SECURITY_INFORMATION, SE_DACL_AUTO_INHERITED,
+        SE_SACL_AUTO_INHERITED, SE_SACL_PRESENT, SECURITY_DESCRIPTOR_CONTROL,
+        SetKernelObjectSecurity, TOKEN_ACCESS_SYSTEM_SECURITY,
+        UNPROTECTED_DACL_SECURITY_INFORMATION,
     },
-    Storage::FileSystem::{READ_CONTROL, WRITE_DAC, WRITE_OWNER},
+    Storage::FileSystem::{FILE_ACCESS_RIGHTS, READ_CONTROL, WRITE_DAC, WRITE_OWNER},
 };
 
 pub(crate) fn capture_security(file: &File) -> Result<Vec<u8>> {
@@ -25,7 +27,7 @@ pub(crate) fn capture_security(file: &File) -> Result<Vec<u8>> {
     )
 }
 
-fn security_descriptor(file: &File, flags: u32) -> Result<Vec<u8>> {
+fn security_descriptor(file: &File, flags: OBJECT_SECURITY_INFORMATION) -> Result<Vec<u8>> {
     let get_security = |buffer, capacity, size: &mut u32| {
         // Storage is DWORD-aligned and spans the requested byte count, or
         // the buffer is null for the initial size query.
@@ -62,39 +64,10 @@ fn security_descriptor(file: &File, flags: u32) -> Result<Vec<u8>> {
 
 struct Dacl {
     acl: Vec<u32>,
-    flags: u32,
+    flags: OBJECT_SECURITY_INFORMATION,
 }
 
 impl Dacl {
-    fn from_descriptor(bytes: &[u8]) -> Result<Option<Self>> {
-        const SELF_RELATIVE: u16 = 0x8000;
-        const DACL_PRESENT: u16 = 0x0004;
-        const DACL_PROTECTED: u16 = 0x1000;
-        ensure!(
-            bytes.len() >= 20 && bytes[0] == 1,
-            "Invalid WIM security descriptor"
-        );
-        let control = u16::from_le_bytes([bytes[2], bytes[3]]);
-        ensure!(
-            control & SELF_RELATIVE != 0,
-            "WIM security descriptor must be self-relative"
-        );
-        if control & DACL_PRESENT == 0 {
-            return Ok(None);
-        }
-
-        let acl = read_acl(bytes, 16, false)?;
-        let protection = if control & DACL_PROTECTED != 0 {
-            PROTECTED_DACL_SECURITY_INFORMATION
-        } else {
-            UNPROTECTED_DACL_SECURITY_INFORMATION
-        };
-        Ok(Some(Self {
-            acl,
-            flags: DACL_SECURITY_INFORMATION | protection,
-        }))
-    }
-
     fn make_aces_explicit(&mut self) {
         if self.acl.is_empty() {
             return;
@@ -122,16 +95,100 @@ impl Dacl {
     }
 }
 
-fn relative_data<'a>(bytes: &'a [u8], field: usize, kind: &str) -> Result<Option<&'a [u8]>> {
-    let offset = u32::from_le_bytes(bytes[field..field + 4].try_into().unwrap()) as usize;
-    if offset == 0 {
-        return Ok(None);
+#[derive(Clone, Copy)]
+#[repr(usize)]
+enum DescriptorField {
+    Owner = 4,
+    Group = 8,
+    Audit = 12,
+    Discretionary = 16,
+}
+
+struct DescriptorView<'a> {
+    bytes: &'a [u8],
+    control: SECURITY_DESCRIPTOR_CONTROL,
+}
+
+impl<'a> DescriptorView<'a> {
+    fn parse(bytes: &'a [u8]) -> Result<(Self, Option<Dacl>)> {
+        const SELF_RELATIVE: SECURITY_DESCRIPTOR_CONTROL = 0x8000;
+        ensure!(
+            bytes.len() >= 20 && bytes[0] == 1,
+            "Invalid WIM security descriptor"
+        );
+        let control = u16::from_le_bytes([bytes[2], bytes[3]]);
+        ensure!(
+            control & SELF_RELATIVE != 0,
+            "WIM security descriptor must be self-relative"
+        );
+        let view = Self { bytes, control };
+        let dacl = view.read_dacl()?;
+        Ok((view, dacl))
     }
-    ensure!(
-        offset >= 20 && offset < bytes.len() && offset.is_multiple_of(4),
-        "Invalid WIM {kind} offset"
-    );
-    Ok(Some(&bytes[offset..]))
+
+    fn read_dacl(&self) -> Result<Option<Dacl>> {
+        const DACL_PRESENT: SECURITY_DESCRIPTOR_CONTROL = 0x0004;
+        const DACL_PROTECTED: SECURITY_DESCRIPTOR_CONTROL = 0x1000;
+        if self.control & DACL_PRESENT == 0 {
+            return Ok(None);
+        }
+        let acl = self.read_acl(DescriptorField::Discretionary)?;
+        let protection = if self.control & DACL_PROTECTED != 0 {
+            PROTECTED_DACL_SECURITY_INFORMATION
+        } else {
+            UNPROTECTED_DACL_SECURITY_INFORMATION
+        };
+        Ok(Some(Dacl {
+            acl,
+            flags: DACL_SECURITY_INFORMATION | protection,
+        }))
+    }
+
+    fn relative_data(&self, field: DescriptorField, kind: &str) -> Result<Option<&'a [u8]>> {
+        let at = field as usize;
+        let offset = u32::from_le_bytes(self.bytes[at..at + 4].try_into().unwrap()) as usize;
+        if offset == 0 {
+            return Ok(None);
+        }
+        ensure!(
+            offset >= 20 && offset < self.bytes.len() && offset.is_multiple_of(4),
+            "Invalid WIM {} offset",
+            kind
+        );
+        Ok(Some(&self.bytes[offset..]))
+    }
+    fn read_acl(&self, field: DescriptorField) -> Result<Vec<u32>> {
+        let Some(data) = self.relative_data(field, "ACL")? else {
+            return Ok(Vec::new());
+        };
+        let header = data.get(..8).context("Incomplete WIM ACL header")?;
+        let size = usize::from(u16::from_le_bytes([header[2], header[3]]));
+        let acl = data
+            .get(..size)
+            .filter(|acl| acl.len() >= 8)
+            .context("Invalid WIM ACL size")?;
+        validate_aces(acl, field)?;
+        ensure!(acl.len().is_multiple_of(4), "Invalid WIM ACL alignment");
+        let aligned = aligned_words(acl);
+        // The allocation is DWORD-aligned and all ACEs fit its ACL header.
+        ensure!(
+            unsafe { IsValidAcl(aligned.as_ptr().cast()) } != 0,
+            "Windows rejected the WIM ACL"
+        );
+        Ok(aligned)
+    }
+
+    fn read_sid(&self, field: DescriptorField) -> Result<Vec<u32>> {
+        let Some(data) = self.relative_data(field, "SID")? else {
+            return Ok(Vec::new());
+        };
+        let header = data.get(..8).context("Incomplete WIM SID")?;
+        ensure!(header[0] == 1 && header[1] <= 15, "Invalid WIM SID");
+        let end = 8 + 4 * usize::from(header[1]);
+        Ok(aligned_words(
+            data.get(..end).context("Incomplete WIM SID")?,
+        ))
+    }
 }
 
 fn aligned_words(bytes: &[u8]) -> Vec<u32> {
@@ -145,28 +202,10 @@ fn aligned_words(bytes: &[u8]) -> Vec<u32> {
         .collect()
 }
 
-fn read_acl(bytes: &[u8], field: usize, audit: bool) -> Result<Vec<u32>> {
-    let Some(data) = relative_data(bytes, field, "ACL")? else {
-        return Ok(Vec::new());
-    };
-    let header = data.get(..8).context("Incomplete WIM ACL header")?;
-    let size = usize::from(u16::from_le_bytes([header[2], header[3]]));
-    let acl = data
-        .get(..size)
-        .filter(|acl| acl.len() >= 8)
-        .context("Invalid WIM ACL size")?;
-    validate_aces(acl, u16::from_le_bytes([header[4], header[5]]), audit)?;
-    ensure!(acl.len().is_multiple_of(4), "Invalid WIM ACL alignment");
-    let aligned = aligned_words(acl);
-    // The allocation is DWORD-aligned and all ACEs fit its ACL header.
-    ensure!(
-        unsafe { IsValidAcl(aligned.as_ptr().cast()) } != 0,
-        "Windows rejected the WIM ACL"
-    );
-    Ok(aligned)
-}
-
-fn validate_aces(acl: &[u8], count: u16, audit: bool) -> Result<()> {
+fn validate_aces(acl: &[u8], field: DescriptorField) -> Result<()> {
+    // read_acl checked that the complete 8-byte ACL header is present.
+    let count = u16::from_le_bytes([acl[4], acl[5]]);
+    let audit = matches!(field, DescriptorField::Audit);
     let mut cursor = 8usize;
     for _ in 0..count {
         let ace = acl
@@ -186,27 +225,15 @@ fn validate_aces(acl: &[u8], count: u16, audit: bool) -> Result<()> {
     Ok(())
 }
 
-fn read_sid(bytes: &[u8], field: usize) -> Result<Vec<u32>> {
-    let Some(data) = relative_data(bytes, field, "SID")? else {
-        return Ok(Vec::new());
-    };
-    let header = data.get(..8).context("Incomplete WIM SID")?;
-    ensure!(header[0] == 1 && header[1] <= 15, "Invalid WIM SID");
-    let end = 8 + 4 * usize::from(header[1]);
-    Ok(aligned_words(
-        data.get(..end).context("Incomplete WIM SID")?,
-    ))
-}
-
 struct Security {
     dacl: Option<Dacl>,
     full: Vec<u32>,
-    flags: u32,
+    flags: OBJECT_SECURITY_INFORMATION,
 }
 
 impl Security {
     fn from_descriptor(bytes: &[u8], full: bool) -> Result<Self> {
-        let dacl = Dacl::from_descriptor(bytes)?;
+        let (view, dacl) = DescriptorView::parse(bytes)?;
         let flags = dacl.as_ref().map_or(0, |_| DACL_SECURITY_INFORMATION);
         let mut security = Self {
             dacl,
@@ -214,18 +241,18 @@ impl Security {
             flags,
         };
         if full {
-            security.build_full_descriptor(bytes)?;
+            security.build_full_descriptor(&view)?;
         }
         Ok(security)
     }
 
-    fn build_full_descriptor(&mut self, bytes: &[u8]) -> Result<()> {
-        let owner = read_sid(bytes, 4)?;
-        let group = read_sid(bytes, 8)?;
-        let control = u16::from_le_bytes([bytes[2], bytes[3]]);
+    fn build_full_descriptor(&mut self, view: &DescriptorView<'_>) -> Result<()> {
+        let owner = view.read_sid(DescriptorField::Owner)?;
+        let group = view.read_sid(DescriptorField::Group)?;
+        let control = view.control;
         let audit = if control & SE_SACL_PRESENT != 0 {
             self.flags |= SACL_SECURITY_INFORMATION;
-            read_acl(bytes, 12, true)?
+            view.read_acl(DescriptorField::Audit)?
         } else {
             Vec::new()
         };
@@ -253,7 +280,7 @@ impl Security {
         Ok(())
     }
 
-    fn access(&self) -> u32 {
+    fn access(&self) -> FILE_ACCESS_RIGHTS {
         let mut access = WRITE_DAC;
         if self.flags & (OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION) != 0 {
             access |= WRITE_OWNER;
@@ -264,7 +291,7 @@ impl Security {
         access
     }
 
-    fn snapshot_flags(&self) -> u32 {
+    fn snapshot_flags(&self) -> OBJECT_SECURITY_INFORMATION {
         self.flags & !DACL_SECURITY_INFORMATION
     }
 
@@ -301,13 +328,17 @@ impl Security {
     }
 }
 
-fn preserve_inheritance(control: u16) -> u16 {
+fn preserve_inheritance(control: SECURITY_DESCRIPTOR_CONTROL) -> SECURITY_DESCRIPTOR_CONTROL {
     // In SECURITY_DESCRIPTOR_CONTROL, each auto-inherited bit is two
     // positions above its corresponding auto-inherit request bit.
     control | ((control & (SE_DACL_AUTO_INHERITED | SE_SACL_AUTO_INHERITED)) >> 2)
 }
 
-fn restore_descriptor(file: &File, flags: u32, descriptor: &mut [u32]) -> Result<()> {
+fn restore_descriptor(
+    file: &File,
+    flags: OBJECT_SECURITY_INFORMATION,
+    descriptor: &mut [u32],
+) -> Result<()> {
     // The caller supplies a self-relative descriptor built from a
     // validated ACL or captured from this staging object by Windows.
     if unsafe {
@@ -356,7 +387,8 @@ impl RestoreAcls {
                 aligned_words(&security_descriptor(&file, flags)?)
             };
             let mut original =
-                Dacl::from_descriptor(&security_descriptor(&file, DACL_SECURITY_INFORMATION)?)?
+                DescriptorView::parse(&security_descriptor(&file, DACL_SECURITY_INFORMATION)?)?
+                    .1
                     .context("The staged file has no discretionary ACL to restore on failure")?;
             // Cleanup needs the original access immediately, without
             // recalculating inheritance from an already modified parent.
@@ -454,10 +486,54 @@ mod tests {
             &(control | SE_DACL_AUTO_INHERIT_REQ | SE_SACL_AUTO_INHERIT_REQ).to_le_bytes(),
         );
         assert_eq!(security.full, aligned_words(&expected));
+        assert_eq!(
+            security.access(),
+            WRITE_DAC | WRITE_OWNER | TOKEN_ACCESS_SYSTEM_SECURITY
+        );
+        assert_eq!(
+            security.snapshot_flags(),
+            OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | SACL_SECURITY_INFORMATION
+        );
         assert!(security.dacl.unwrap().acl.is_empty());
 
         source[4..8].copy_from_slice(&21u32.to_le_bytes());
         assert!(Security::from_descriptor(&source, true).is_err());
+    }
+
+    #[test]
+    fn descriptor_fields_validate_only_requested_security_components() {
+        let mut bytes = vec![1, 0, 0, 0x80];
+        bytes.extend_from_slice(&[0; 16]);
+        let security = Security::from_descriptor(&bytes, false).unwrap();
+        assert_eq!(security.flags, 0);
+        assert!(security.dacl.is_none());
+
+        // An archive may carry an audit descriptor that discretionary
+        // restoration never reads. Full restoration validates that field.
+        bytes[2] = SE_SACL_PRESENT as u8;
+        bytes[12..16].copy_from_slice(&21u32.to_le_bytes());
+        assert!(Security::from_descriptor(&bytes, false).is_ok());
+        assert!(
+            Security::from_descriptor(&bytes, true)
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("Invalid WIM ACL offset")
+        );
+
+        // Discretionary ACL offsets and the entire self-relative header are
+        // validated even when owner/group/audit data will not be applied.
+        bytes[2] = 4;
+        bytes[16..20].copy_from_slice(&21u32.to_le_bytes());
+        assert!(Security::from_descriptor(&bytes, false).is_err());
+        bytes[3] = 0;
+        assert!(
+            Security::from_descriptor(&bytes, false)
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("must be self-relative")
+        );
     }
 
     #[test]

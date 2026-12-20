@@ -72,7 +72,7 @@ pub(crate) fn create(
         capture,
     )?;
     for (item, (image, name)) in items.iter().zip(paths) {
-        writer.add(image, item, name, None)?;
+        writer.add(MemberPath { image, name }, item, None)?;
     }
     writer.finish()
 }
@@ -84,6 +84,17 @@ pub(crate) fn empty_image() -> EditImage {
         root: entry(String::new(), true, 0),
         items: Vec::new(),
     }
+}
+
+pub(crate) struct MemberPath<'a> {
+    pub(crate) image: usize,
+    pub(crate) name: &'a str,
+}
+
+pub(crate) struct MemberMove<'a> {
+    pub(crate) source: usize,
+    pub(crate) destination: MemberPath<'a>,
+    pub(crate) entry: EditDentry,
 }
 
 pub(crate) struct WimWriter<'a> {
@@ -121,28 +132,30 @@ impl<'a> WimWriter<'a> {
     pub(crate) fn retain_member(
         &mut self,
         archive: &mut WimArchive,
-        image: usize,
+        destination: MemberPath<'_>,
         entry: EditDentry,
-        name: &str,
     ) -> Result<()> {
         self.retain_resources(archive, &entry.entry, false)?;
-        self.images[image].insert_member(entry, name)
+        self.images[destination.image].insert_member(entry, destination.name)
     }
 
     pub(crate) fn move_member(
         &mut self,
         archive: &mut WimArchive,
-        source: usize,
-        image: usize,
-        mut item: EditDentry,
-        name: &str,
+        movement: MemberMove<'_>,
     ) -> Result<()> {
+        let MemberMove {
+            source,
+            destination,
+            entry: mut item,
+        } = movement;
+        let image = destination.image;
         if let Some(id) = item.entry.security_id {
             item.entry.security_id = Some(self.translate_security(source, image, id)?);
         }
         item.entry.hard_link_group =
             self.images[image].moved_link(source, item.entry.hard_link_group)?;
-        self.retain_member(archive, image, item, name)
+        self.retain_member(archive, destination, item)
     }
 
     fn translate_security(&mut self, source: usize, image: usize, id: u32) -> Result<u32> {

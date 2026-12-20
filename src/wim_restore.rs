@@ -1,6 +1,6 @@
 use crate::{
-    ArchiveReadOptions, EntryKind, ExtractionControl, ExtractionWriter, Selection,
-    StagedExtraction, parent_dir, require_new_path, safe_path, wim_image::WimArchive, wim_links,
+    EntryKind, ExtractionWriter, StagedExtraction, archive_staging::StageRequest, parent_dir,
+    require_new_path, safe_path, wim_image::WimArchive, wim_links,
 };
 use anyhow::{Context, Result, ensure};
 use burnout_wim::{Dentry, ExtraStream, sha1::Digest};
@@ -15,10 +15,14 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
+pub(crate) struct RestoreLocation {
+    pub(crate) index: usize,
+    pub(crate) image: usize,
+    pub(crate) numbered: bool,
+}
+
 pub(crate) struct RestoreEntry {
-    index: usize,
-    image: usize,
-    numbered: bool,
+    location: RestoreLocation,
     link_group: u64,
     hash: Option<Digest>,
     streams: Vec<ExtraStream>,
@@ -33,17 +37,13 @@ pub(crate) struct RestoreEntry {
 
 impl RestoreEntry {
     pub(crate) fn new(
-        index: usize,
-        image: usize,
-        numbered: bool,
+        location: RestoreLocation,
         entry: &Dentry,
         descriptor: Option<Arc<[u8]>>,
         fixed_link: bool,
     ) -> Self {
         Self {
-            index,
-            image,
-            numbered,
+            location,
             link_group: entry.hard_link_group,
             hash: entry.data_hash().copied(),
             streams: entry
@@ -66,20 +66,12 @@ impl RestoreEntry {
 pub(crate) fn restore(
     archive: &mut WimArchive,
     staging: &mut StagedExtraction,
-    published_root: Option<&Path>,
-    selection: &Selection,
-    flat: bool,
-    options: ArchiveReadOptions<'_>,
-    control: &ExtractionControl,
+    request: StageRequest<'_>,
 ) -> Result<()> {
     let mut restore = Restoration {
         root: staging.path().to_owned(),
-        published_root,
+        request,
         absolute_root: None,
-        selection,
-        flat,
-        options,
-        control,
         links: HashMap::new(),
         symlinks: Vec::new(),
         times: Vec::new(),
@@ -113,24 +105,20 @@ struct PreparedLink {
     descriptor: Option<Arc<[u8]>>,
 }
 
-struct Restoration<'a, 'options> {
+struct Restoration<'a> {
     root: PathBuf,
-    published_root: Option<&'a Path>,
+    request: StageRequest<'a>,
     absolute_root: Option<PathBuf>,
-    selection: &'a Selection,
-    flat: bool,
-    options: ArchiveReadOptions<'options>,
-    control: &'a ExtractionControl,
     links: HashMap<(usize, u64), LinkGroup>,
     symlinks: Vec<PreparedLink>,
     times: Vec<(PathBuf, RestoreEntry)>,
 }
 
-impl Restoration<'_, '_> {
+impl Restoration<'_> {
     fn collect(&mut self, archive: &mut WimArchive) -> Result<()> {
         for record in std::mem::take(&mut archive.restore) {
-            self.control.check_cancelled()?;
-            let entry = &archive.entries[record.index];
+            self.request.control.check_cancelled()?;
+            let entry = &archive.entries[record.location.index];
             let relative = safe_path(&entry.name)?;
             let kind = entry.kind;
             let Some(path) = self.destination(relative, kind)? else {
@@ -146,11 +134,15 @@ impl Restoration<'_, '_> {
     }
 
     fn destination(&self, relative: PathBuf, kind: EntryKind) -> Result<Option<SelectedPath>> {
-        match (self.flat, kind, self.selection.matches(&relative)) {
+        match (
+            self.request.flat,
+            kind,
+            self.request.selection.matches(&relative),
+        ) {
             (_, _, false) | (true, EntryKind::Directory, _) => return Ok(None),
             _ => {}
         }
-        let member = if self.flat {
+        let member = if self.request.flat {
             Path::new(
                 relative
                     .file_name()
@@ -177,12 +169,12 @@ impl Restoration<'_, '_> {
         } = path;
         let tag = record
             .reparse_tag
-            .filter(|_| self.options.wim_links)
+            .filter(|_| self.request.options.wim_links)
             .with_context(|| {
                 format!("Unsupported WIM reparse point at {}", destination.display())
             })?;
-        let (image_root, member) = if record.numbered {
-            let image = record.image.to_string();
+        let (image_root, member) = if record.location.numbered {
+            let image = record.location.image.to_string();
             (self.root.join(&image), relative.strip_prefix(image)?)
         } else {
             (self.root.clone(), relative.as_path())
@@ -243,7 +235,8 @@ impl Restoration<'_, '_> {
     fn published_image_root(&mut self) -> Result<&Path> {
         if self.absolute_root.is_none() {
             let output = self
-                .published_root
+                .request
+                .destination
                 .context("Absolute WIM links require an explicit extraction directory")?;
             let leaf = output
                 .file_name()
@@ -259,13 +252,13 @@ impl Restoration<'_, '_> {
         mut record: RestoreEntry,
         destination: PathBuf,
     ) -> Result<()> {
-        let kind = archive.entries[record.index].kind;
+        let kind = archive.entries[record.location.index].kind;
         let group = (kind == EntryKind::File && record.link_group != 0)
-            .then_some((record.image, record.link_group));
+            .then_some((record.location.image, record.link_group));
         if let Some(existing) = group.and_then(|group| self.links.get(&group)) {
             return existing.restore(&self.root, &destination, &record);
         }
-        if self.options.wim_streams {
+        if self.request.options.wim_streams {
             self.restore_streams(archive, &record, &destination)?;
         }
         if let Some(group) = group {
@@ -290,7 +283,7 @@ impl Restoration<'_, '_> {
         destination: &Path,
     ) -> Result<()> {
         for stream in &record.streams {
-            self.control.check_cancelled()?;
+            self.request.control.check_cancelled()?;
             let file = OpenOptions::new()
                 .write(true)
                 .create_new(true)
@@ -299,7 +292,7 @@ impl Restoration<'_, '_> {
             if stream.hash != [0; 20] {
                 let mut output = ExtractionWriter {
                     file: BufWriter::new(file),
-                    control: self.control.clone(),
+                    control: self.request.control.clone(),
                 };
                 archive.copy_edit_blob(&stream.hash, &mut output)?;
                 output.flush()?;
@@ -310,7 +303,7 @@ impl Restoration<'_, '_> {
 
     fn create_links(&self) -> Result<()> {
         for link in &self.symlinks {
-            self.control.check_cancelled()?;
+            self.request.control.check_cancelled()?;
             link.create()?;
         }
         Ok(())
@@ -320,7 +313,7 @@ impl Restoration<'_, '_> {
         self.times
             .sort_by_key(|(path, _)| Reverse(path.components().count()));
         for (path, record) in &self.times {
-            self.control.check_cancelled()?;
+            self.request.control.check_cancelled()?;
             restore_times(path, record)
                 .with_context(|| format!("Restore WIM timestamps for {}", path.display()))?;
         }
@@ -329,7 +322,7 @@ impl Restoration<'_, '_> {
 
     #[cfg(windows)]
     fn apply_security(self, staging: &mut StagedExtraction) -> Result<()> {
-        if !self.options.wim_security_enabled() {
+        if !self.request.options.wim_security_enabled() {
             return Ok(());
         }
         for (path, descriptor) in self
@@ -342,17 +335,17 @@ impl Restoration<'_, '_> {
                     .map(|link| (link.destination, link.descriptor)),
             )
         {
-            self.control.check_cancelled()?;
+            self.request.control.check_cancelled()?;
             if let Some(descriptor) = descriptor {
                 staging
                     .acls
-                    .prepare(&path, &descriptor, self.options.wim_full_security)
+                    .prepare(&path, &descriptor, self.request.options.wim_full_security)
                     .with_context(|| format!("Prepare WIM permissions for {}", path.display()))?;
             }
         }
         staging
             .acls
-            .apply(|| self.control.check_cancelled())
+            .apply(|| self.request.control.check_cancelled())
             .context("Restore WIM permissions")
     }
 }
