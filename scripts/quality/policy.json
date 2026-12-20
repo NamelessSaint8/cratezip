@@ -213,7 +213,7 @@
       "profile": "headless-default-disabled-all-tests",
       "host": "x86_64-pc-windows-msvc",
       "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-      "production": 94.8,
+      "production": 94.83,
       "critical": {
         "src/lib.rs": 93.55,
         "src/split.rs": 96.43,
@@ -248,14 +248,14 @@
         "src/wim_links.rs": 100,
         "src/wim_native.rs": 98.41,
         "src/wim_native/security.rs": 95.32,
-        "src/wim_restore.rs": 97.18,
+        "src/wim_restore.rs": 98.9,
         "src/wim_write.rs": 98.95,
         "src/wim_write/capture.rs": 99.39,
         "src/wim_write/directory.rs": 100,
         "src/wim_write/image.rs": 100,
         "src/wim_write/xml.rs": 100
       },
-      "measurementRevision": "5373ddc7c68790b11f481e16455dec505cd8d252"
+      "measurementRevision": "62d22a7baa7ef103134d9efbb4f64046f3f8560b"
     }
   },
   "historicalReference": "reference-883b081.json",
@@ -317,7 +317,7 @@
     "decisionPoints": 3023
   },
   "languageRatchet": {
-    "measurementParentRevision": "2a084c28b9cc2687990ca33401c45a98c8c50b19",
+    "measurementParentRevision": "7a3ba9ba7fcdb96969ee5abfd48cdd738bb59a8b",
     "measurementScriptSha256": "23fde0f9bdc11f783c85776624a61baec6df861c93bb60a713680a442cff871e",
     "profiles": {
       "Java": {
@@ -342,13 +342,13 @@
       },
       "JavaScript": {
         "analyzer": "rust-code-analysis-cli 0.0.25",
-        "functions": 90,
-        "decisionPoints": 75.0,
+        "functions": 95,
+        "decisionPoints": 77.0,
         "maxCC": 8.0,
         "above15": 0,
-        "meanMI": 23.06,
-        "ploc": 399.0,
-        "lloc": 285.0
+        "meanMI": 22.38,
+        "ploc": 411.0,
+        "lloc": 293.0
       },
       "FAR Rust": {
         "analyzer": "rust-code-analysis-cli 0.0.25 (production AST mask)",
