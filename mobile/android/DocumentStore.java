@@ -27,7 +27,12 @@ final class DocumentStore {
 
     DocumentStore(ContentResolver resolver) { this.resolver = resolver; }
 
-    InputStream open(Uri uri) throws IOException { return resolver.openInputStream(uri); }
+    InputStream open(Uri uri) throws IOException { return requireOpen(resolver.openInputStream(uri)); }
+
+    private static <T> T requireOpen(T stream) throws IOException {
+        if (stream == null) throw new IOException("Cannot open document.");
+        return stream;
+    }
 
     static void validateInputs(List<InputDocument> inputs, ArchiveJob.Operation op) throws IOException {
         if (inputs.isEmpty() || inputs.size() > MAX_DOCUMENTS) throw new IOException("Too many files.");
@@ -106,7 +111,7 @@ final class DocumentStore {
         job.check();
         if (!source.isDirectory()) {
             try (InputStream in = Files.newInputStream(source.toPath());
-                 OutputStream out = resolver.openOutputStream(target, "w")) {
+                 OutputStream out = requireOpen(resolver.openOutputStream(target, "w"))) {
                 MobileStreams.copy(in, out, Long.MAX_VALUE, () -> job.cancelled);
             }
             return;

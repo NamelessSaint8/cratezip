@@ -15,7 +15,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public final class StreamProbe extends Instrumentation {
+public class StreamProbe extends Instrumentation {
 
 
     @Override public void onCreate(Bundle arguments) {
@@ -26,17 +26,21 @@ public final class StreamProbe extends Instrumentation {
     @Override public void onStart() {
         Bundle results = new Bundle();
         try {
-            checkProviderStream();
-            checkArchiveEngine();
-            checkWorkflowFailures();
-            results.putString("stream", "Android provider pipe has unknown length; bounded copy and cancellation passed.");
-            results.putString("archive", "Native Android ZIP create, multipart browse and extraction, payload and missing-part cleanup passed.");
-            results.putString("workflow", "Input validation, cancellation and provider staging failures passed.");
+            runChecks(results);
             finish(Activity.RESULT_OK, results);
         } catch (Exception failure) {
             results.putString("stream", failure.toString());
             finish(Activity.RESULT_CANCELED, results);
         }
+    }
+
+    protected void runChecks(Bundle results) throws Exception {
+        checkProviderStream();
+        checkArchiveEngine();
+        checkWorkflowFailures();
+        results.putString("stream", "Android provider pipe has unknown length; bounded copy and cancellation passed.");
+        results.putString("archive", "Native Android ZIP create, multipart browse and extraction, payload and missing-part cleanup passed.");
+        results.putString("workflow", "Input validation, cancellation and provider staging failures passed.");
     }
 
     private void checkProviderStream() throws Exception {
@@ -45,13 +49,14 @@ public final class StreamProbe extends Instrumentation {
         try (ParcelFileDescriptor descriptor = provider.openFileDescriptor(PipeProvider.URI, "r")) {
             require(descriptor != null && descriptor.getStatSize() < 0, "Expected a non-seekable provider pipe.");
         }
+        DocumentStore documents = new DocumentStore(provider);
         ByteArrayOutputStream copied = new ByteArrayOutputStream();
-        try (InputStream stream = provider.openInputStream(PipeProvider.URI)) {
+        try (InputStream stream = documents.open(PipeProvider.URI)) {
             require(MobileStreams.copy(stream, copied, PipeProvider.PAYLOAD.length, () -> false) == 0,
                 "Exact size did not consume the budget.");
         }
         require(Arrays.equals(copied.toByteArray(), PipeProvider.PAYLOAD), "Wrong provider payload.");
-        try (InputStream stream = provider.openInputStream(PipeProvider.URI)) {
+        try (InputStream stream = documents.open(PipeProvider.URI)) {
             expectMessage(() -> MobileStreams.copy(stream, new ByteArrayOutputStream(), 3, () -> false),
                 "storage limit");
         }
@@ -62,7 +67,7 @@ public final class StreamProbe extends Instrumentation {
                 cancelled.set(true);
             }
         };
-        try (InputStream stream = provider.openInputStream(PipeProvider.URI)) {
+        try (InputStream stream = documents.open(PipeProvider.URI)) {
             expectMessage(() -> MobileStreams.copy(stream, stopAfterWrite, PipeProvider.PAYLOAD.length, cancelled::get),
                 "Cancelled");
         }
@@ -161,7 +166,7 @@ public final class StreamProbe extends Instrumentation {
         Files.delete(file.toPath());
     }
 
-    private static void require(boolean passed, String message) throws IOException {
+    static void require(boolean passed, String message) throws IOException {
         if (!passed) throw new IOException(message);
     }
 

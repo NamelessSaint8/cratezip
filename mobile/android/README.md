@@ -24,6 +24,36 @@ limits, cancellation, and native archive creation and multipart extraction.
 Build the preview before running `bash mobile/android/test/build-stream-probe.sh OUTPUT.apk`
 so the probe can include the ARM64 archive executable.
 
+## Android production coverage
+
+The test-only coverage APK runs the real Android activity and native archive
+engine. It intercepts the system file-picker result with a real test
+DocumentsProvider and validates the requested intent. The UI workflows exercise
+file selection, multipart folder browsing, compression, extraction, occupied-name
+publication, privacy information and cancellation of a blocked document read.
+The original production Java class files are instrumented using SHA-256-verified
+JaCoCo 0.8.14, then used to produce actual LCOV with both covered and uncovered
+executable lines. The result fails if any production Java class is missing or
+has less than 90% line coverage. The small test instrumentation bootstrap is
+compiled separately to configure JaCoCo before Android creates the runner.
+
+Use JDK, Rust 1.99.1 and the existing Android SDK/NDK versions. Run against the
+physical tablet with its mounted portable volume UUID:
+
+```sh
+bash mobile/android/test/run-coverage.sh DEVICE_SERIAL PORTABLE_UUID /tmp/cratezip-android-coverage
+```
+
+The command verifies both microSD mounts, forces the APK to the adopted volume,
+checks package and private-data paths, and saves fixtures and coverage data to
+the requested portable volume. For an isolated test emulator, use `emulated`
+in place of `PORTABLE_UUID`; this is accepted only when Android identifies the
+device as an emulator. The test APK supports ARM64 and x86_64 native engines.
+The production Android build remains ARM64. Coverage is emitted as `android.info`
+in the fresh host work directory. Keep a test-only signing key outside the
+checkout via `CRATEZIP_TEST_KEYSTORE` to repeat a physical install without
+removing the existing coverage APK.
+
 ## Google Play bundle
 
 The release target uses package `io.cratezip`, Android API 36, and ARM64. It uses a durable upload key for Play App Signing. The version name comes from `Cargo.toml`. Pass a larger version code for each later Play upload.

@@ -31,7 +31,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force target/quality
-          node --test --experimental-test-coverage --test-coverage-include=scripts/quality/check.mjs --test-coverage-include=scripts/quality/normalize-coverage.mjs --test-coverage-lines=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=target/quality/quality-checker.info scripts/quality/check.test.mjs
+          node --test --experimental-test-coverage --test-coverage-include=scripts/quality/check.mjs --test-coverage-include=scripts/quality/rust-metrics.mjs --test-coverage-include=scripts/quality/headless-coverage.mjs --test-coverage-include=scripts/quality/normalize-coverage.mjs --test-coverage-lines=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=target/quality/quality-checker.info scripts/quality/check.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/quality/normalize-coverage.mjs target/quality/quality-checker.info target/quality/quality-checker.info
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -167,10 +167,63 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  android-coverage:
+    name: Android emulator production coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal --target x86_64-linux-android
+      - name: Prepare Android SDK and dedicated emulator
+        shell: bash
+        run: |
+          sdkmanager --install 'platform-tools' 'emulator' 'platforms;android-35' 'build-tools;36.0.0' 'ndk;28.2.13676358' 'system-images;android-35;google_apis;x86_64'
+          sudo chmod a+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          avdmanager create avd --force --name cratezip-ci --package 'system-images;android-35;google_apis;x86_64' --device pixel_6 </dev/null
+      - name: Run real Android Activity and native-engine coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          lab="$RUNNER_TEMP/cratezip-android"
+          mkdir -p "$lab"
+          "$ANDROID_HOME/emulator/emulator" -avd cratezip-ci -port 5580 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 2048 > "$lab/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'adb -s emulator-5580 emu kill || kill "$emulator_pid" || true' EXIT
+          timeout 180 adb -s emulator-5580 wait-for-device
+          timeout 300 bash -c 'until [[ "$(adb -s emulator-5580 shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'
+          adb -s emulator-5580 shell input keyevent 82
+          for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb -s emulator-5580 shell settings put global "$setting" 0
+          done
+          bash mobile/android/test/run-coverage.sh emulator-5580 emulated "$lab"
+          mkdir -p target/quality
+          cp "$lab/android.info" target/quality/android.info
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: codescene-android
+          path: target/quality/android.info
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: android-probe-diagnostics
+          path: |
+            ${{ runner.temp }}/cratezip-android/emulator.log
+            ${{ runner.temp }}/cratezip-android/probe.log
+            ${{ runner.temp }}/cratezip-android/report.xml
+            ${{ runner.temp }}/cratezip-android/source.sha256
+          if-no-files-found: warn
+          retention-days: 7
+
   codescene-coverage:
     name: CodeScene coverage integration
     if: ${{ always() && !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
-    needs: [quality, native-coverage, ios-coverage]
+    needs: [quality, native-coverage, ios-coverage, android-coverage]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -214,6 +267,7 @@ jobs:
           test -s coverage/codescene-headless/quality-checker.info
           test -s coverage/codescene-headless/quality-test.info
           test -s coverage/codescene-ios/ios.info
+          test -s coverage/codescene-android/android.info
           for os in macos-15 windows-2025 ubuntu-24.04; do
             test -s "coverage/codescene-native-$os/native.info"
             test -s "coverage/codescene-native-$os/vendor.info"
