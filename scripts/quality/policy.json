@@ -208,15 +208,16 @@
       "profile": "headless-default-disabled-all-tests",
       "host": "x86_64-pc-windows-msvc",
       "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-      "production": 82.31,
+      "production": 83.02,
       "critical": {
-        "src/lib.rs": 89.4,
+        "src/lib.rs": 90.76,
         "src/split.rs": 91.58,
-        "src/zip_span.rs": 17.9,
+        "src/zip_span.rs": 96.25,
         "src/pq.rs": 100,
-        "src/rar.rs": 90.59,
-        "src/dmg_image.rs": 91.64,
-        "src/dmg_encrypted.rs": 88.39
+        "src/rar.rs": 90.94,
+        "src/dmg_image.rs": 91.7,
+        "src/dmg_encrypted.rs": 88.39,
+        "archive-core": 90.76
       }
     }
   },
@@ -234,7 +235,8 @@
         "src/pq.rs": 100,
         "src/rar.rs": 90.94,
         "src/dmg_image.rs": 91.7,
-        "src/dmg_encrypted.rs": 88.39
+        "src/dmg_encrypted.rs": 88.39,
+        "archive-core": 92.41
       }
     }
   }

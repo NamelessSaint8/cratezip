@@ -15,7 +15,8 @@ const rel = (root, file) => path.relative(root, file).split(path.sep).join('/');
 const round = (value) => Math.round(value * 100) / 100;
 const percent = (covered, count) => count ? round(100 * covered / count) : null;
 const testAttribute = /^#\[\s*(?:cfg\(\s*test\s*\)|(?:tokio::)?test)\s*\]$/;
-const critical = ['src/lib.rs', 'src/split.rs', 'src/zip_span.rs', 'src/pq.rs', 'src/rar.rs', 'src/dmg_image.rs', 'src/dmg_encrypted.rs'];
+const criticalSource = /^src\/(?:lib\.rs|archive_[^/]+\.rs|numbered_write\.rs|extraction_control\.rs|extract_overwrite\.rs|split\.rs|zip_span\.rs|pq\.rs|rar\.rs|dmg_[^/]+\.rs|edit(?:[_.][^/]+|\.rs)|wim_[^/]+(?:\/[^/]+)?\.rs|seven\/mod\.rs)$/;
+const coreSource = /^src\/(?:lib|archive_[^/]+|numbered_write|extraction_control)\.rs$/;
 
 function run(root, executable, args) {
   return execFileSync(executable, args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true });
@@ -174,6 +175,15 @@ export function readCoverageLines(root, lcov, files) {
   return lines;
 }
 
+export function criticalCoverage(files, byFile) {
+  const critical = Object.fromEntries(files.filter(({ name }) => criticalSource.test(name)).map(({ name }) => [name, byFile[name] ?? null]));
+  const core = files.filter(({ name }) => coreSource.test(name)).map(({ name }) => byFile[name]);
+  const count = core.reduce((total, item) => total + (item?.count ?? 0), 0);
+  const covered = core.reduce((total, item) => total + (item?.covered ?? 0), 0);
+  critical['archive-core'] = core.some(item => !item) ? null : { count, covered, percent: percent(covered, count) };
+  return critical;
+}
+
 function measureCoverage(root, reportDir, files) {
   const tool = process.env.CRATEZIP_COVERAGE_TOOL ?? 'cargo';
   assert.equal(run(root, tool, ['llvm-cov', '--version']).trim(), `cargo-llvm-cov ${versions.llvmCov}`);
@@ -183,7 +193,7 @@ function measureCoverage(root, reportDir, files) {
   const byFile = Object.fromEntries([...lines].map(([name, values]) => [name, stats([...values.values()])]));
   const production = stats([...lines.values()].flatMap((values) => [...values.values()]));
   assert.ok(production.count > 0, 'No production coverage lines');
-  return { profile: 'headless-default-disabled-all-tests', rustc: run(root, 'rustc', ['--version']).trim(), host: run(root, 'rustc', ['-vV']).match(/^host: (.+)$/m)[1].trim(), production, critical: Object.fromEntries(critical.map((file) => [file, byFile[file] ?? null])), uninstrumented: files.filter(({ name }) => !byFile[name]).map(({ name }) => name), byFile };
+  return { profile: 'headless-default-disabled-all-tests', rustc: run(root, 'rustc', ['--version']).trim(), host: run(root, 'rustc', ['-vV']).match(/^host: (.+)$/m)[1].trim(), production, critical: criticalCoverage(files, byFile), uninstrumented: files.filter(({ name }) => !byFile[name]).map(({ name }) => name), byFile };
 }
 
 function makeReport(files, metrics, duplicate, coverage) {

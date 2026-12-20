@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { checkReport, measure, readCoverageLines } from './check.mjs';
+import { checkReport, criticalCoverage, measure, readCoverageLines } from './check.mjs';
 import { normalizeCoverage, normalizeVendorCoverage } from './normalize-coverage.mjs';
 
 function fixture(t) {
@@ -161,4 +161,16 @@ test('vendor report includes local patched dependency records only', (t) => {
   const report = `SF:${process.execPath}\nDA:1,0\nend_of_record\nSF:vendor/sevenz-rust2/src/lib.rs\nDA:1,1\nend_of_record\n`;
   assert.equal(normalizeVendorCoverage(root, report), 'SF:vendor/sevenz-rust2/src/lib.rs\nDA:1,1\nend_of_record\n');
   assert.throws(() => normalizeVendorCoverage(root, 'SF:unrelated.rs\nDA:1,1\nend_of_record\n'), /Missing instrumented source lines/);
+});
+
+test('critical coverage retains relocated archive core and WIM production modules', () => {
+  const files = ['src/lib.rs', 'src/archive_read.rs', 'src/wim_native/security.rs', 'src/edit_members.rs', 'src/desktop.rs'].map(name => ({ name }));
+  const byFile = { 'src/lib.rs': { count: 10, covered: 10, percent: 100 }, 'src/archive_read.rs': { count: 90, covered: 72, percent: 80 }, 'src/edit_members.rs': { count: 10, covered: 9, percent: 90 } };
+  const result = criticalCoverage(files, byFile);
+  assert.deepEqual(result['archive-core'], { count: 100, covered: 82, percent: 82 });
+  assert.equal(result['src/wim_native/security.rs'], null);
+  assert.equal(result['src/edit_members.rs'].percent, 90);
+  assert.equal(result['src/desktop.rs'], undefined);
+  delete byFile['src/archive_read.rs'];
+  assert.equal(criticalCoverage(files, byFile)['archive-core'], null);
 });
