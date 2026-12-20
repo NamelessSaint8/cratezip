@@ -333,3 +333,26 @@ fn first_volume_path(path: &Path) -> Result<PathBuf> {
     }
     Ok(path.to_path_buf())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_volume_names_require_a_regular_first_part() {
+        let dir = tempfile::tempdir().unwrap();
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/rar/solid.rar");
+        for (later, first) in [("lower.r00", "lower.rar"), ("upper.R00", "upper.RAR")] {
+            let later = dir.path().join(later);
+            let first = dir.path().join(first);
+            fs::copy(&fixture, &first).unwrap();
+            assert_eq!(first_volume_path(&later).unwrap(), first);
+            fs::remove_file(&first).unwrap();
+            fs::create_dir(&first).unwrap();
+            let error = first_volume_path(&later).unwrap_err();
+            assert!(format!("{error:#}").contains("First RAR volume is not a regular file"));
+        }
+        let error = first_volume_path(&dir.path().join("archive.part00.rar")).unwrap_err();
+        assert!(format!("{error:#}").contains("RAR part numbers start at one"));
+    }
+}

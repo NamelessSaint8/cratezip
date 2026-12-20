@@ -357,3 +357,62 @@ fn windows_junction_is_rejected_before_publication_on_unix() {
     );
     assert!(!output.exists());
 }
+
+#[test]
+fn resource_hashing_writer_forwards_flush_without_changing_digest() {
+    let mut bytes = Vec::new();
+    let mut buffered = io::BufWriter::new(&mut bytes);
+    let mut writer = HashingWriter::new(&mut buffered);
+    writer.write_all(b"hashed resource").unwrap();
+    writer.flush().unwrap();
+    let (count, digest) = writer.finish();
+    assert!(buffered.buffer().is_empty());
+    assert_eq!(count, 15);
+    assert_eq!(digest, sha1(b"hashed resource"));
+    drop(buffered);
+    assert_eq!(bytes, b"hashed resource");
+}
+
+#[test]
+fn wim_member_drain_detects_a_decoder_error_consumed_by_a_visitor() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let source = root.join("payload.txt");
+    fs::write(&source, b"original resource payload").unwrap();
+    let archive = root.join("corrupt.wim");
+    crate::create(&[source], &archive).unwrap();
+    let mut bytes = fs::read(&archive).unwrap();
+    let table = burnout_wim::Header::parse(&bytes, "corrupt.wim")
+        .unwrap()
+        .offset_table;
+    let entries = burnout_wim::parse_blobs(
+        &bytes[table.offset as usize..(table.offset + table.stored_bytes) as usize],
+        "corrupt.wim",
+    )
+    .unwrap();
+    let blob = entries.iter().find(|blob| !blob.is_metadata()).unwrap();
+    bytes[blob.resource.offset as usize] ^= 1;
+    fs::write(&archive, bytes).unwrap();
+
+    let (mut reader, _, _) = WimArchive::open(
+        ArchiveSource::open(&archive).unwrap(),
+        &archive,
+        Default::default(),
+        true,
+    )
+    .unwrap();
+    let mut observed_error = false;
+    let error = reader
+        .process(|_, input| {
+            // The extractor drains entry readers even when a visitor returns
+            // success without propagating a decoder error.
+            observed_error = io::copy(input, &mut io::sink()).is_err();
+            Ok(())
+        })
+        .unwrap_err();
+    assert!(observed_error);
+    assert!(
+        format!("{error:#}").contains("WIM decoder ended before this file"),
+        "{error:#}"
+    );
+}
