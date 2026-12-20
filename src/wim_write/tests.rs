@@ -217,22 +217,27 @@ fn editing_unnamed_data_preserves_an_archived_named_stream() {
     let mut restored = Vec::new();
     reader.copy_edit_blob(&hash, &mut restored).unwrap();
     assert_eq!(restored, stream);
+    let out = root.join("out");
+    let options = crate::ArchiveReadOptions {
+        wim_streams: true,
+        ..Default::default()
+    };
+    let extracted = crate::extract_with_options(&archive, &out, options);
     #[cfg(windows)]
     {
-        let out = root.join("out");
-        crate::extract_with_options(
-            &archive,
-            &out,
-            crate::ArchiveReadOptions {
-                wim_streams: true,
-                ..Default::default()
-            },
-        )
-        .unwrap();
+        extracted.unwrap();
         assert_eq!(
             fs::read(out.join("file.txt:details:$DATA")).unwrap(),
             stream
         );
+    }
+    #[cfg(not(windows))]
+    {
+        assert!(
+            format!("{:#}", extracted.unwrap_err())
+                .contains("NTFS stream and ACL extraction requires Windows")
+        );
+        assert!(!out.exists());
     }
 }
 

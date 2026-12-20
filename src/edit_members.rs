@@ -1,6 +1,7 @@
 use super::{ArchiveEdit, ArchiveMemberNotFound};
 use crate::{
-    InputEntry, InputPaths, Selection, edit_time::UpdateTime, safe_path, selection::slash_path,
+    InputEntry, InputPaths, Selection, archive_paths::validate_layout, edit_time::UpdateTime,
+    safe_path, selection::slash_path,
 };
 use anyhow::{Context, Result, ensure};
 use std::{
@@ -441,23 +442,4 @@ pub(crate) fn no_update_changes(edit: ArchiveEdit<'_>, plan: &EditMembers) -> bo
 fn descendant(name: &str, parent: &str) -> bool {
     name.strip_prefix(parent)
         .is_some_and(|tail| tail.starts_with('/'))
-}
-
-pub(crate) fn validate_layout<'a>(entries: impl Iterator<Item = (&'a str, bool)>) -> Result<()> {
-    let mut names = BTreeMap::new();
-    for (name, directory) in entries {
-        ensure!(
-            names.insert(name.to_ascii_lowercase(), directory).is_none(),
-            "Archive member collision: {name}"
-        );
-    }
-    for name in names.keys() {
-        for (position, _) in name.match_indices('/') {
-            ensure!(
-                names.get(&name[..position]) != Some(&false),
-                "File blocks a member path: {name}"
-            );
-        }
-    }
-    Ok(())
 }

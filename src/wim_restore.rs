@@ -1,18 +1,23 @@
 use crate::{
-    EntryKind, ExtractionWriter, StagedExtraction, archive_staging::StageRequest, parent_dir,
-    require_new_path, safe_path, wim_image::WimArchive, wim_links,
+    EntryKind, StagedExtraction, archive_staging::StageRequest, parent_dir, require_new_path,
+    wim_image::WimArchive, wim_links,
 };
+#[cfg(windows)]
+use crate::{ExtractionWriter, archive_paths::stream_path};
 use anyhow::{Context, Result, ensure};
 use burnout_wim::{Dentry, ExtraStream, sha1::Digest};
 use std::{
     cmp::Reverse,
     collections::HashMap,
-    ffi::OsString,
-    fs::{self, FileTimes, OpenOptions},
-    io::{BufWriter, Write},
+    fs::{self, FileTimes},
     path::{Path, PathBuf},
     sync::Arc,
     time::{Duration, SystemTime, UNIX_EPOCH},
+};
+#[cfg(windows)]
+use std::{
+    fs::OpenOptions,
+    io::{BufWriter, Write},
 };
 
 pub(crate) struct RestoreLocation {
@@ -91,11 +96,6 @@ struct LinkGroup {
     descriptor: Option<Arc<[u8]>>,
 }
 
-struct SelectedPath {
-    relative: PathBuf,
-    destination: PathBuf,
-}
-
 struct PreparedLink {
     destination: PathBuf,
     target: PathBuf,
@@ -119,54 +119,28 @@ impl Restoration<'_> {
         for record in std::mem::take(&mut archive.restore) {
             self.request.control.check_cancelled()?;
             let entry = &archive.entries[record.location.index];
-            let relative = safe_path(&entry.name)?;
-            let kind = entry.kind;
-            let Some(path) = self.destination(relative, kind)? else {
+            let Some(relative) = self.request.selected_path(entry)? else {
                 continue;
             };
-            if kind == EntryKind::Special {
-                self.prepare_link(archive, record, path)?;
+            let Some(relative) = self.request.output_path(entry, relative)? else {
+                continue;
+            };
+            if entry.kind == EntryKind::Special {
+                self.prepare_link(archive, record, relative)?;
             } else {
-                self.restore_regular(archive, record, path.destination)?;
+                self.restore_regular(archive, record, self.root.join(relative))?;
             }
         }
         Ok(())
-    }
-
-    fn destination(&self, relative: PathBuf, kind: EntryKind) -> Result<Option<SelectedPath>> {
-        match (
-            self.request.flat,
-            kind,
-            self.request.selection.matches(&relative),
-        ) {
-            (_, _, false) | (true, EntryKind::Directory, _) => return Ok(None),
-            _ => {}
-        }
-        let member = if self.request.flat {
-            Path::new(
-                relative
-                    .file_name()
-                    .context("Missing WIM member filename")?,
-            )
-        } else {
-            &relative
-        };
-        Ok(Some(SelectedPath {
-            destination: self.root.join(member),
-            relative,
-        }))
     }
 
     fn prepare_link(
         &mut self,
         archive: &mut WimArchive,
         record: RestoreEntry,
-        path: SelectedPath,
+        relative: PathBuf,
     ) -> Result<()> {
-        let SelectedPath {
-            relative,
-            destination,
-        } = path;
+        let destination = self.root.join(&relative);
         let tag = record
             .reparse_tag
             .filter(|_| self.request.options.wim_links)
@@ -259,7 +233,10 @@ impl Restoration<'_> {
             return existing.restore(&self.root, &destination, &record);
         }
         if self.request.options.wim_streams {
+            #[cfg(windows)]
             self.restore_streams(archive, &record, &destination)?;
+            #[cfg(not(windows))]
+            anyhow::bail!("NTFS streams require Windows");
         }
         if let Some(group) = group {
             self.links.insert(
@@ -276,6 +253,8 @@ impl Restoration<'_> {
         Ok(())
     }
 
+    // NTFS alternate data stream syntax must never open ordinary files on Unix.
+    #[cfg(windows)]
     fn restore_streams(
         &self,
         archive: &mut WimArchive,
@@ -386,28 +365,6 @@ impl PreparedLink {
     }
 }
 
-pub(crate) fn validate_stream_name(name: &str) -> Result<()> {
-    ensure!(
-        !name.is_empty()
-            && name.encode_utf16().count() <= 255
-            && !name.ends_with(['.', ' '])
-            && !name
-                .chars()
-                .any(|c| c.is_control() || "<>:\"/\\|?*".contains(c)),
-        "Invalid NTFS stream name"
-    );
-    Ok(())
-}
-
-pub(crate) fn stream_path(path: &Path, name: &str) -> Result<OsString> {
-    validate_stream_name(name)?;
-    let mut output = path.as_os_str().to_owned();
-    output.push(":");
-    output.push(name);
-    output.push(":$DATA");
-    Ok(output)
-}
-
 fn create_symlink(target: &Path, path: &Path, _directory: bool) -> Result<()> {
     #[cfg(unix)]
     std::os::unix::fs::symlink(target, path)?;
@@ -470,26 +427,6 @@ fn system_time(ticks: u64) -> Option<SystemTime> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn stream_names_reject_path_and_device_syntax() {
-        for name in [
-            "",
-            "stream.",
-            "stream ",
-            "stream:$DATA",
-            "../stream",
-            "sub\\stream",
-            "bad\nname",
-            &"x".repeat(256),
-        ] {
-            assert!(validate_stream_name(name).is_err(), "{name:?}");
-        }
-        assert!(validate_stream_name(&"x".repeat(255)).is_ok());
-        assert_eq!(
-            stream_path(Path::new("file.txt"), "détails").unwrap(),
-            OsString::from("file.txt:détails:$DATA"),
-        );
-    }
     #[test]
     fn prepared_link_creation_preserves_an_occupied_path() {
         let temp = tempfile::tempdir().unwrap();

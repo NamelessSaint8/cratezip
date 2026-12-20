@@ -1,6 +1,6 @@
 use super::{directory::directory_metadata, entry, resource_hashes};
 use crate::{
-    edit::validate_layout,
+    archive_paths::validate_layout,
     wim_image::{EditDentry, EditImage, MAX_METADATA},
 };
 use anyhow::{Context, Result, ensure};

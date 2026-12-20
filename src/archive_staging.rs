@@ -43,12 +43,29 @@ pub(crate) struct StageRequest<'a> {
     pub(crate) flat: bool,
 }
 
+impl StageRequest<'_> {
+    pub(crate) fn selected_path(&self, entry: &Entry) -> Result<Option<PathBuf>> {
+        let relative = safe_path(&entry.name)?;
+        Ok(self.selection.matches(&relative).then_some(relative))
+    }
+
+    pub(crate) fn output_path(&self, entry: &Entry, relative: PathBuf) -> Result<Option<PathBuf>> {
+        if !self.flat {
+            return Ok(Some(relative));
+        }
+        if entry.kind == EntryKind::Directory {
+            return Ok(None);
+        }
+        let name = relative
+            .file_name()
+            .context("Missing archive member filename")?;
+        Ok(Some(PathBuf::from(name)))
+    }
+}
+
 struct EntryStager<'a> {
     staging: PathBuf,
-    control: &'a ExtractionControl,
-    selection: &'a Selection,
-    wim_links: bool,
-    flat: bool,
+    request: StageRequest<'a>,
     skip_special: bool,
     skipped_special: usize,
     entries: usize,
@@ -61,10 +78,7 @@ impl<'a> EntryStager<'a> {
     fn new(staging: &Path, request: StageRequest<'a>, skip_special: bool) -> Self {
         Self {
             staging: staging.to_owned(),
-            control: request.control,
-            selection: request.selection,
-            wim_links: request.options.wim_links,
-            flat: request.flat,
+            request,
             skip_special,
             skipped_special: 0,
             entries: 0,
@@ -75,7 +89,7 @@ impl<'a> EntryStager<'a> {
     }
 
     fn finish_report(self) -> Result<(ExtractionReport, HashSet<PathBuf>)> {
-        let expects_members = self.flat || !self.selection.is_empty();
+        let expects_members = self.request.flat || !self.request.selection.is_empty();
         if self.entries == 0 && expects_members {
             ensure!(
                 self.skipped_special == 0,
@@ -95,20 +109,27 @@ impl<'a> EntryStager<'a> {
     }
 
     fn open(&mut self, entry: &Entry) -> Result<Option<ExtractionWriter>> {
-        self.control.check_cancelled()?;
-        let relative = safe_path(&entry.name)?;
-        if !self.selection.matches(&relative) {
+        self.request.control.check_cancelled()?;
+        let Some(relative) = self.request.selected_path(entry)? else {
             return Ok(None);
-        }
+        };
         if self.skip_special && entry.kind == EntryKind::Special {
             self.skipped_special += 1;
             return Ok(None);
         }
-        let Some(relative) = self.output_path(entry, relative)? else {
+        let Some(relative) = self.request.output_path(entry, relative)? else {
             return Ok(None);
         };
+        if self.request.flat {
+            ensure!(
+                self.flat_names
+                    .insert(relative.to_string_lossy().to_ascii_lowercase()),
+                "Flat extraction filename collision: {}",
+                entry.name
+            );
+        }
         self.check_output_bounds(&relative)?;
-        let output = if self.wim_links && entry.kind == EntryKind::Special {
+        let output = if self.request.options.wim_links && entry.kind == EntryKind::Special {
             ensure!(
                 self.seen.insert(relative.clone()),
                 "Duplicate archive entry: {}",
@@ -122,27 +143,8 @@ impl<'a> EntryStager<'a> {
         self.entries += 1;
         Ok(output.map(|file| ExtractionWriter {
             file,
-            control: self.control.clone(),
+            control: self.request.control.clone(),
         }))
-    }
-
-    fn output_path(&mut self, entry: &Entry, relative: PathBuf) -> Result<Option<PathBuf>> {
-        if !self.flat {
-            return Ok(Some(relative));
-        }
-        if entry.kind == EntryKind::Directory {
-            return Ok(None);
-        }
-        let name = relative
-            .file_name()
-            .context("Missing archive member filename")?;
-        ensure!(
-            self.flat_names
-                .insert(name.to_string_lossy().to_ascii_lowercase()),
-            "Flat extraction filename collision: {}",
-            entry.name
-        );
-        Ok(Some(PathBuf::from(name)))
     }
 
     fn check_output_bounds(&mut self, relative: &Path) -> Result<()> {

@@ -1,5 +1,7 @@
 use anyhow::{Result, ensure};
-use std::path::PathBuf;
+use std::{collections::BTreeMap, path::PathBuf};
+#[cfg(any(windows, test))]
+use std::{ffi::OsString, path::Path};
 
 pub(crate) fn safe_path(name: &str) -> Result<PathBuf> {
     let normalized = name.replace('\\', "/");
@@ -50,10 +52,52 @@ fn validate_windows_component(component: &str, name: &str) -> Result<()> {
     Ok(())
 }
 
+pub(crate) fn validate_layout<'a>(entries: impl Iterator<Item = (&'a str, bool)>) -> Result<()> {
+    let mut names = BTreeMap::new();
+    for (name, directory) in entries {
+        ensure!(
+            names.insert(name.to_ascii_lowercase(), directory).is_none(),
+            "Archive member collision: {name}"
+        );
+    }
+    for name in names.keys() {
+        for (position, _) in name.match_indices('/') {
+            ensure!(
+                names.get(&name[..position]) != Some(&false),
+                "File blocks a member path: {name}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[cfg(any(windows, test))]
+pub(crate) fn validate_stream_name(name: &str) -> Result<()> {
+    ensure!(
+        !name.is_empty()
+            && name.encode_utf16().count() <= 255
+            && !name.ends_with(['.', ' '])
+            && !name
+                .chars()
+                .any(|c| c.is_control() || "<>:\"/\\|?*".contains(c)),
+        "Invalid NTFS stream name"
+    );
+    Ok(())
+}
+
+#[cfg(any(windows, test))]
+pub(crate) fn stream_path(path: &Path, name: &str) -> Result<OsString> {
+    validate_stream_name(name)?;
+    let mut output = path.as_os_str().to_owned();
+    output.push(":");
+    output.push(name);
+    output.push(":$DATA");
+    Ok(output)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::safe_path;
-    use std::path::PathBuf;
+    use super::*;
 
     fn assert_unsafe(names: &[&str]) {
         for name in names {
@@ -85,6 +129,50 @@ mod tests {
             "folder/file:stream",
             "folder/file\0name",
         ]);
+    }
+
+    #[test]
+    fn stream_names_reject_path_and_device_syntax() {
+        for name in [
+            "",
+            "stream.",
+            "stream ",
+            "stream:$DATA",
+            "../stream",
+            "sub\\stream",
+            "bad\nname",
+            &"x".repeat(256),
+        ] {
+            assert!(validate_stream_name(name).is_err(), "{name:?}");
+            assert!(
+                stream_path(Path::new("file.txt"), name).is_err(),
+                "{name:?}"
+            );
+        }
+        assert!(validate_stream_name(&"x".repeat(255)).is_ok());
+        assert_eq!(
+            stream_path(Path::new("file.txt"), "détails").unwrap(),
+            OsString::from("file.txt:détails:$DATA"),
+        );
+    }
+
+    #[test]
+    fn layout_rejects_case_collisions_and_files_blocking_descendants() {
+        assert!(validate_layout([("Folder", true), ("folder/child", false)].into_iter()).is_ok());
+        for (entries, reason) in [
+            ([("A", false), ("a", false)], "Archive member collision"),
+            (
+                [("folder", false), ("FOLDER/child", false)],
+                "File blocks a member path",
+            ),
+        ] {
+            assert!(
+                validate_layout(entries.into_iter())
+                    .unwrap_err()
+                    .to_string()
+                    .contains(reason)
+            );
+        }
     }
 
     #[cfg(windows)]

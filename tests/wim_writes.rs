@@ -485,15 +485,16 @@ fn selecting_a_wim_relative_link_without_its_target_is_rejected() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     fs::write(root.join("extended.wim"), EXTENDED).unwrap();
-    let result = run_cli(
-        &["x", "extended.wim", "-snl", "link.txt", "-oincomplete"],
-        root,
-    );
-    assert!(!result.status.success());
-    assert!(
-        String::from_utf8_lossy(&result.stderr).contains("WIM symbolic link target is absent"),
-        "{}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    assert!(!root.join("incomplete").exists());
+    for member_args in [vec!["link.txt"], vec!["-mis", "1/link.txt"]] {
+        let mut args = vec!["x", "extended.wim", "-snl", "-oincomplete"];
+        args.extend(member_args);
+        let result = run_cli(&args, root);
+        assert!(!result.status.success());
+        assert!(
+            String::from_utf8_lossy(&result.stderr).contains("WIM symbolic link target is absent"),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert!(!root.join("incomplete").exists());
+    }
 }

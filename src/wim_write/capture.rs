@@ -168,7 +168,7 @@ impl WimWriter<'_> {
         }
         let identity = crate::wim_native::source_identity(source.handle()?)?.0;
         for (name, bytes) in crate::wim_native::named_streams(&source.item.path)? {
-            let path = crate::wim_restore::stream_path(&source.item.path, &name)?;
+            let path = crate::archive_paths::stream_path(&source.item.path, &name)?;
             let stream = open_capture_source(Path::new(&path), false, false)?;
             ensure!(
                 crate::wim_native::source_identity(&stream)?.0 == identity,

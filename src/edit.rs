@@ -25,7 +25,6 @@ mod edit_seven;
 mod edit_zip;
 
 pub use edit_members::UpdatePolicy;
-pub(crate) use edit_members::validate_layout;
 use edit_members::{EditMembers, ExistingMember, canonical_member, member_plan};
 use edit_seven::rewrite_seven;
 use edit_zip::rewrite_zip;

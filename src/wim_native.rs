@@ -163,7 +163,7 @@ fn stream_record(data: &WIN32_FIND_STREAM_DATA) -> Result<Option<(String, u64)>>
     else {
         return Ok(None);
     };
-    crate::wim_restore::validate_stream_name(name)?;
+    crate::archive_paths::validate_stream_name(name)?;
     Ok(Some((name.to_owned(), u64::try_from(data.StreamSize)?)))
 }
 

@@ -1,4 +1,4 @@
-use crate::{edit, safe_path, selection};
+use crate::{archive_paths::validate_layout, safe_path, selection};
 use anyhow::{Context, Result, ensure};
 use std::collections::HashSet;
 use std::fs;
@@ -60,7 +60,7 @@ impl InputPaths<'_> {
             collect_input(path, name, &mut entries, symlinks)?;
         }
         if relative {
-            edit::validate_layout(
+            validate_layout(
                 entries
                     .iter()
                     .map(|item| (item.name.as_str(), item.directory)),
