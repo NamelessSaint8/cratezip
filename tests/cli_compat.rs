@@ -6,12 +6,14 @@ use std::{
     time::{Duration, UNIX_EPOCH},
 };
 
+fn cli_command(directory: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_cratezip"));
+    command.current_dir(directory);
+    command
+}
+
 fn cli(directory: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_cratezip"))
-        .current_dir(directory)
-        .args(args)
-        .output()
-        .unwrap()
+    cli_command(directory).args(args).output().unwrap()
 }
 
 fn succeed(directory: &Path, args: &[&str]) -> String {
@@ -22,6 +24,24 @@ fn succeed(directory: &Path, args: &[&str]) -> String {
         String::from_utf8_lossy(&result.stderr)
     );
     String::from_utf8(result.stdout).unwrap()
+}
+
+fn cli_with_input(directory: &Path, args: &[&str], input: &[u8]) -> Output {
+    let mut child = cli_command(directory)
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(input).unwrap();
+    child.wait_with_output().unwrap()
+}
+
+fn closed_pipe() -> Stdio {
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    writer.into()
 }
 
 #[test]
@@ -79,6 +99,9 @@ fn short_cli_reports_scan_warnings_and_leaves_unmatched_operations_as_noops() {
         "keep"
     );
     let archive = fs::read(path.join("archive.zip")).unwrap();
+    let missed = cli(path, &["a", "archive.zip", "missing.txt"]);
+    assert_eq!(missed.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&missed.stderr).contains("missing.txt"));
     succeed(path, &["d", "archive.zip", "missing.txt"]);
     succeed(path, &["rn", "archive.zip", "missing.txt", "renamed.txt"]);
     succeed(path, &["x", "archive.zip", "missing.txt", "-oempty"]);
@@ -233,11 +256,91 @@ fn short_cli_routes_messages_without_mixing_them_with_binary_output() {
     let collision = cli(path, &["x", "fixture.zip", "-so", "-bso1"]);
     assert_eq!(collision.status.code(), Some(7));
     assert!(collision.stdout.is_empty());
+    let error_collision = cli(path, &["x", "fixture.zip", "-so", "-bse1"]);
+    assert_eq!(error_collision.status.code(), Some(7));
+    assert!(error_collision.stdout.is_empty());
+    assert!(
+        String::from_utf8_lossy(&error_collision.stderr)
+            .contains("share stdout with error messages")
+    );
+
+    let quiet = cli(path, &["t", "fixture.zip", "-bsp1", "-bd"]);
+    assert!(quiet.status.success());
+    assert!(!String::from_utf8_lossy(&quiet.stdout).contains("Testing"));
+    assert!(String::from_utf8_lossy(&quiet.stdout).contains("Everything is Ok"));
+    for (switch, diagnostic) in [
+        ("-bso3", "Choose message stream"),
+        ("-bsq1", "select a message channel"),
+    ] {
+        let result = cli(path, &["t", "fixture.zip", switch]);
+        assert_eq!(result.status.code(), Some(7));
+        assert!(String::from_utf8_lossy(&result.stderr).contains(diagnostic));
+        assert!(result.stdout.is_empty());
+    }
 
     let failed = cli(path, &["t", "absent.zip", "-bse1"]);
     assert_eq!(failed.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&failed.stdout).contains("Error:"));
     assert!(failed.stderr.is_empty());
+}
+
+#[test]
+fn short_cli_reports_closed_output_without_losing_published_archive_data() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    let payload = b"payload for a closed output pipe";
+    fs::write(path.join("input.txt"), payload).unwrap();
+    succeed(path, &["a", "fixture.zip", "input.txt"]);
+    let original = fs::read(path.join("fixture.zip")).unwrap();
+
+    let commands: &[&[&str]] = &[
+        &["l", "fixture.zip"],
+        &["l", "-slt", "-ba", "fixture.zip"],
+        &["x", "fixture.zip", "-oout"],
+        &["a", "split", "-tzip", "-v1m", "input.txt"],
+        &["i"],
+        &["b", "1"],
+    ];
+    for args in commands {
+        let result = cli_command(path)
+            .args(*args)
+            .stdout(closed_pipe())
+            .output()
+            .unwrap();
+        assert_eq!(result.status.code(), Some(2), "{args:?}");
+        assert!(String::from_utf8_lossy(&result.stderr).contains("Error:"));
+    }
+    assert_eq!(fs::read(path.join("fixture.zip")).unwrap(), original);
+    assert_eq!(fs::read(path.join("out/input.txt")).unwrap(), payload);
+    let extracted = cli(path, &["x", "split.zip.001", "-so"]);
+    assert!(extracted.status.success());
+    assert_eq!(extracted.stdout, payload);
+}
+
+#[test]
+fn short_cli_closed_warning_and_no_match_channels_report_failure() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    fs::write(path.join("input.txt"), b"preserve this member").unwrap();
+    succeed(path, &["a", "fixture.zip", "input.txt"]);
+    let original = fs::read(path.join("fixture.zip")).unwrap();
+
+    let warning = cli_command(path)
+        .args(["a", "new.zip", "input.txt", "absent.txt"])
+        .stderr(closed_pipe())
+        .output()
+        .unwrap();
+    assert_eq!(warning.status.code(), Some(2));
+    assert!(!path.join("new.zip").exists());
+
+    let unmatched = cli_command(path)
+        .args(["x", "fixture.zip", "absent.txt", "-oout"])
+        .stdout(closed_pipe())
+        .output()
+        .unwrap();
+    assert_eq!(unmatched.status.code(), Some(2));
+    assert!(!path.join("out").exists());
+    assert_eq!(fs::read(path.join("fixture.zip")).unwrap(), original);
 }
 
 #[cfg(windows)]
@@ -318,6 +421,72 @@ fn short_cli_creates_numbered_siblings_and_streams_selected_data() {
     let failed = cli(path, &["x", "-so", "split.zip.001", "payload.bin"]);
     assert_eq!(failed.status.code(), Some(2));
     assert!(failed.stdout.is_empty());
+}
+
+#[test]
+fn short_cli_volume_units_preserve_small_archives_and_reject_invalid_suffixes() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    let payload = b"small volume fixture";
+    fs::write(path.join("input.txt"), payload).unwrap();
+    for (archive, size) in [("megabytes.zip", "-v1M"), ("gigabytes.zip", "-v1g")] {
+        succeed(path, &["a", archive, size, "input.txt"]);
+        let volume = format!("{archive}.001");
+        let result = cli(path, &["x", &volume, "-so"]);
+        assert!(result.status.success());
+        assert_eq!(result.stdout, payload);
+        assert!(!path.join(format!("{archive}.002")).exists());
+    }
+    let invalid = cli(path, &["a", "invalid.zip", "-v1kk", "input.txt"]);
+    assert_eq!(invalid.status.code(), Some(7));
+    assert!(String::from_utf8_lossy(&invalid.stderr).contains("Choose a volume size"));
+    assert!(!path.join("invalid.zip.001").exists());
+}
+
+#[test]
+fn short_cli_rejects_invalid_source_search_and_incompatible_archive_types() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    fs::write(path.join("input.txt"), b"keep original input").unwrap();
+    let cases: &[(&[&str], &str, &str)] = &[
+        (
+            &["a", "wildcard.zip", "absent/*.txt"],
+            "Read absent",
+            "wildcard.zip",
+        ),
+        (
+            &["a", "wrong.zip", "-t7z", "input.txt"],
+            "Archive name does not match -t7z",
+            "wrong.zip",
+        ),
+        (
+            &["a", "reject.tar", "-up1", "input.txt"],
+            "Custom update actions require a ZIP or 7z archive",
+            "reject.tar",
+        ),
+    ];
+    for (args, diagnostic, destination) in cases {
+        let failed = cli(path, args);
+        assert_eq!(failed.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&failed.stderr).contains(diagnostic));
+        assert!(!path.join(destination).exists());
+    }
+    assert_eq!(
+        fs::read(path.join("input.txt")).unwrap(),
+        b"keep original input"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn short_cli_fails_source_metadata_errors_without_creating_an_empty_archive() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    fs::write(path.join("input.txt"), b"regular file, not a directory").unwrap();
+    let failed = cli(path, &["a", "bad.zip", "input.txt/child"]);
+    assert_eq!(failed.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&failed.stderr).contains("Read input.txt/child"));
+    assert!(!path.join("bad.zip").exists());
 }
 
 #[test]
@@ -440,16 +609,7 @@ fn short_cli_streams_stdin_into_a_named_member() {
     let lab = tempfile::tempdir().unwrap();
     let path = lab.path();
     let payload = b"stdin data\x00\x01\xff\n";
-    let mut process = Command::new(env!("CARGO_BIN_EXE_cratezip"))
-        .current_dir(path)
-        .args(["a", "pipe.zip", "-sinested/data.txt"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    process.stdin.take().unwrap().write_all(payload).unwrap();
-    let result = process.wait_with_output().unwrap();
+    let result = cli_with_input(path, &["a", "pipe.zip", "-sinested/data.txt"], payload);
     assert!(
         result.status.success(),
         "{}",
@@ -458,9 +618,32 @@ fn short_cli_streams_stdin_into_a_named_member() {
     let extracted = cli(path, &["x", "pipe.zip", "-so", "nested/data.txt"]);
     assert!(extracted.status.success());
     assert_eq!(extracted.stdout, payload);
+    let default_name = cli_with_input(path, &["a", "日本語.zip", "-si"], payload);
+    assert!(default_name.status.success());
+    let extracted = cli(path, &["x", "日本語.zip", "-so", "日本語"]);
+    assert!(extracted.status.success());
+    assert_eq!(extracted.stdout, payload);
     let failed = cli(path, &["a", "outside.zip", "-si../escape"]);
     assert!(!failed.status.success());
     assert!(!path.join("outside.zip").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn short_cli_rejects_non_unicode_default_stdin_member_name() {
+    use std::{ffi::OsString, os::unix::ffi::OsStringExt};
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    let archive = OsString::from_vec(b"non-unicode-\xff.zip".to_vec());
+    let result = cli_command(path)
+        .arg("a")
+        .arg(&archive)
+        .arg("-si")
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("Choose a Unicode name"));
+    assert!(!path.join(archive).exists());
 }
 
 #[test]
@@ -545,6 +728,26 @@ fn short_cli_reports_formats_and_runs_a_bounded_benchmark() {
 }
 
 #[test]
+fn short_cli_benchmark_reports_disconnected_output_consumer() {
+    use std::io::{BufRead, BufReader};
+    let lab = tempfile::tempdir().unwrap();
+    let mut child = cli_command(lab.path())
+        .args(["b", "100"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut reader = BufReader::new(child.stdout.take().unwrap());
+    let mut header = String::new();
+    reader.read_line(&mut header).unwrap();
+    assert!(header.contains("LZMA2 benchmark"));
+    drop(reader);
+    let result = child.wait_with_output().unwrap();
+    assert_eq!(result.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("Error:"));
+}
+
+#[test]
 fn short_cli_selected_tests_and_literal_recursion_preserve_member_scope() {
     let lab = tempfile::tempdir().unwrap();
     let path = lab.path();
@@ -580,6 +783,47 @@ fn short_cli_creates_and_verifies_header_encrypted_7z() {
     let denied = cli(path, &["x", "protected.7z", "-pwrong", "-odenied"]);
     assert_eq!(denied.status.code(), Some(2));
     assert!(!path.join("denied").exists());
+}
+
+#[test]
+fn short_cli_password_stdin_protects_archive_names_and_rejects_double_sources() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    let payload = b"private archive payload";
+    let password = "fixture-秘密\r\n".as_bytes();
+    fs::write(path.join("secret.txt"), payload).unwrap();
+    let created = cli_with_input(
+        path,
+        &[
+            "a",
+            "private.7z",
+            "--password-stdin",
+            "-mhe=on",
+            "secret.txt",
+        ],
+        password,
+    );
+    assert!(
+        created.status.success(),
+        "{}",
+        String::from_utf8_lossy(&created.stderr)
+    );
+    let protected = cli(path, &["l", "private.7z"]);
+    assert!(!String::from_utf8_lossy(&protected.stdout).contains("secret.txt"));
+    let opened = cli_with_input(
+        path,
+        &["x", "private.7z", "--password-stdin", "-so"],
+        password,
+    );
+    assert!(opened.status.success());
+    assert_eq!(opened.stdout, payload);
+    let conflict = cli(
+        path,
+        &["x", "private.7z", "--password-stdin", "-pfixture", "-so"],
+    );
+    assert_eq!(conflict.status.code(), Some(7));
+    assert!(conflict.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&conflict.stderr).contains("Choose one password source"));
 }
 
 #[test]
