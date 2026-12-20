@@ -472,3 +472,45 @@ fn system_time(ticks: u64) -> Option<SystemTime> {
         UNIX_EPOCH.checked_sub(duration)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stream_names_reject_path_and_device_syntax() {
+        for name in [
+            "",
+            "stream.",
+            "stream ",
+            "stream:$DATA",
+            "../stream",
+            "sub\\stream",
+            "bad\nname",
+            &"x".repeat(256),
+        ] {
+            assert!(validate_stream_name(name).is_err(), "{name:?}");
+        }
+        assert!(validate_stream_name(&"x".repeat(255)).is_ok());
+        assert_eq!(
+            stream_path(Path::new("file.txt"), "détails").unwrap(),
+            OsString::from("file.txt:détails:$DATA"),
+        );
+    }
+    #[cfg(unix)]
+    #[test]
+    fn prepared_link_creation_preserves_an_occupied_path() {
+        let temp = tempfile::tempdir().unwrap();
+        let destination = temp.path().join("occupied");
+        fs::write(&destination, b"keep this data").unwrap();
+        let link = PreparedLink {
+            destination: destination.clone(),
+            target: PathBuf::from("existing-target"),
+            directory: false,
+            tag: wim_links::SYMLINK_TAG,
+        };
+        let error = link.create().unwrap_err();
+        assert!(format!("{error:#}").contains("Restore WIM symbolic link"));
+        assert_eq!(fs::read(destination).unwrap(), b"keep this data");
+    }
+}

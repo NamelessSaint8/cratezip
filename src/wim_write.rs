@@ -396,3 +396,6 @@ fn compare_regions(file: &mut File, first: u64, second: u64, length: u64) -> Res
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;
