@@ -141,6 +141,43 @@ mod tests {
     use super::*;
     use std::sync::{Arc, Mutex};
 
+    struct ErrorThenData {
+        error: Option<io::ErrorKind>,
+        bytes: io::Cursor<&'static [u8]>,
+    }
+
+    impl Read for ErrorThenData {
+        fn read(&mut self, output: &mut [u8]) -> io::Result<usize> {
+            match self.error.take() {
+                Some(error) => Err(error.into()),
+                None => self.bytes.read(output),
+            }
+        }
+    }
+
+    #[test]
+    fn retries_interrupted_reads_and_propagates_other_errors() {
+        let mut output = Vec::new();
+        let mut reader = ErrorThenData {
+            error: Some(io::ErrorKind::Interrupted),
+            bytes: io::Cursor::new(b"data"),
+        };
+        copy_controlled(&mut reader, &mut output, &ExtractionControl::default()).unwrap();
+        assert_eq!(output, b"data");
+        output.clear();
+        let mut reader = ErrorThenData {
+            error: Some(io::ErrorKind::InvalidData),
+            bytes: io::Cursor::new(b"data"),
+        };
+        let failure =
+            copy_controlled(&mut reader, &mut output, &ExtractionControl::default()).unwrap_err();
+        assert_eq!(
+            failure.downcast_ref::<io::Error>().unwrap().kind(),
+            io::ErrorKind::InvalidData
+        );
+        assert!(output.is_empty());
+    }
+
     #[test]
     fn cancelling_restore_removes_staged_plaintext() {
         let fixture = tempfile::tempdir().unwrap();

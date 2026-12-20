@@ -3,10 +3,30 @@ use std::path::Path;
 
 #[derive(Default)]
 pub struct Selection {
+    include: Rules,
+    exclude: Rules,
+}
+
+#[derive(Default)]
+struct Rules {
     members: Vec<String>,
-    include: Vec<Vec<String>>,
-    exclude: Vec<Vec<String>>,
-    exclude_members: Vec<String>,
+    patterns: Vec<Vec<String>>,
+}
+
+impl Rules {
+    fn len(&self) -> usize {
+        self.members.len() + self.patterns.len()
+    }
+
+    fn matches(&self, name: &str, parts: &[&str]) -> bool {
+        self.members
+            .iter()
+            .any(|member| member_matches(member, name))
+            || self
+                .patterns
+                .iter()
+                .any(|pattern| glob_matches(pattern, parts))
+    }
 }
 
 impl Selection {
@@ -16,41 +36,27 @@ impl Selection {
             "Invalid archive member selector"
         );
         ensure!(
-            self.members.len()
-                + self.include.len()
-                + self.exclude.len()
-                + self.exclude_members.len()
-                < 128,
+            self.include.len() + self.exclude.len() < 128,
             "Choose at most 128 member selectors"
         );
         match kind {
-            "--member" => self.members.push(slash_path(&super::safe_path(value)?)),
-            "--exclude-member" => self
-                .exclude_members
+            "--member" => self
+                .include
+                .members
                 .push(slash_path(&super::safe_path(value)?)),
-            "--include" | "--exclude" => {
-                let normalized = value.replace('\\', "/");
-                let parts: Vec<_> = normalized.split('/').map(str::to_owned).collect();
-                ensure!(
-                    parts.iter().all(|p| !p.is_empty() && p != "." && p != ".."),
-                    "Use a relative archive path pattern with slash-separated segments"
-                );
-                if kind == "--include" {
-                    self.include.push(parts);
-                } else {
-                    self.exclude.push(parts);
-                }
-            }
+            "--exclude-member" => self
+                .exclude
+                .members
+                .push(slash_path(&super::safe_path(value)?)),
+            "--include" => self.include.patterns.push(parse_pattern(value)?),
+            "--exclude" => self.exclude.patterns.push(parse_pattern(value)?),
             _ => unreachable!(),
         }
         Ok(())
     }
 
     pub fn is_empty(&self) -> bool {
-        self.members.is_empty()
-            && self.include.is_empty()
-            && self.exclude.is_empty()
-            && self.exclude_members.is_empty()
+        self.include.len() + self.exclude.len() == 0
     }
 
     /// Check a normalized relative path against this selection.
@@ -60,25 +66,19 @@ impl Selection {
         }
         let name = slash_path(path);
         let parts: Vec<_> = name.split('/').collect();
-        let included = (self.members.is_empty() && self.include.is_empty())
-            || self
-                .members
-                .iter()
-                .any(|member| member_matches(member, &name))
-            || self
-                .include
-                .iter()
-                .any(|pattern| glob_matches(pattern, &parts));
-        included
-            && !self
-                .exclude_members
-                .iter()
-                .any(|member| member_matches(member, &name))
-            && !self
-                .exclude
-                .iter()
-                .any(|pattern| glob_matches(pattern, &parts))
+        (self.include.len() == 0 || self.include.matches(&name, &parts))
+            && !self.exclude.matches(&name, &parts)
     }
+}
+
+fn parse_pattern(value: &str) -> Result<Vec<String>> {
+    let normalized = value.replace('\\', "/");
+    let parts: Vec<_> = normalized.split('/').map(str::to_owned).collect();
+    ensure!(
+        parts.iter().all(|p| !["", ".", ".."].contains(&p.as_str())),
+        "Use a relative archive path pattern with slash-separated segments"
+    );
+    Ok(parts)
 }
 
 fn member_matches(member: &str, path: &str) -> bool {
@@ -96,38 +96,60 @@ pub(crate) fn slash_path(path: &Path) -> String {
 }
 
 fn glob_matches(pattern: &[String], parts: &[&str]) -> bool {
-    let mut row = vec![false; parts.len() + 1];
+    wildcard_matches(
+        pattern.iter(),
+        parts,
+        |segment| *segment == "**",
+        |segment, part| segment_matches(segment, part),
+    )
+}
+
+fn segment_matches(pattern: &str, part: &str) -> bool {
+    let characters: Vec<_> = part.chars().collect();
+    wildcard_matches(
+        pattern.chars(),
+        &characters,
+        |ch| *ch == '*',
+        |ch, actual| *ch == '?' || ch == actual,
+    )
+}
+
+// Both archive paths and individual path segments use the same wildcard recurrence.
+fn wildcard_matches<P, T>(
+    pattern: impl IntoIterator<Item = P>,
+    items: &[T],
+    many: impl Fn(&P) -> bool,
+    single: impl Fn(&P, &T) -> bool,
+) -> bool {
+    let mut row = vec![false; items.len() + 1];
     row[0] = true;
-    for segment in pattern {
-        if segment == "**" {
+    for token in pattern {
+        if many(&token) {
             for i in 1..row.len() {
                 row[i] |= row[i - 1];
             }
         } else {
             for i in (1..row.len()).rev() {
-                row[i] = row[i - 1] && segment_matches(segment, parts[i - 1]);
+                row[i] = row[i - 1] && single(&token, &items[i - 1]);
             }
             row[0] = false;
         }
     }
-    row[parts.len()]
+    row[items.len()]
 }
 
-fn segment_matches(pattern: &str, part: &str) -> bool {
-    let characters: Vec<_> = part.chars().collect();
-    let mut possible = vec![false; characters.len() + 1];
-    possible[0] = true;
-    for ch in pattern.chars() {
-        if ch == '*' {
-            for i in 1..possible.len() {
-                possible[i] |= possible[i - 1];
-            }
-        } else {
-            for i in (1..possible.len()).rev() {
-                possible[i] = possible[i - 1] && (ch == '?' || ch == characters[i - 1]);
-            }
-            possible[0] = false;
-        }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wildcards_retain_segment_and_unicode_semantics() {
+        let mut selection = Selection::default();
+        selection.add("--include", "**/r?s*m?.txt").unwrap();
+        selection.add("--exclude", "private/**").unwrap();
+        assert!(selection.matches(Path::new("résumé.txt")));
+        assert!(selection.matches(Path::new("one/two/résumé.txt")));
+        assert!(!selection.matches(Path::new("private/résumé.txt")));
+        assert!(!selection.matches(Path::new("résumé.csv")));
     }
-    possible[characters.len()]
 }

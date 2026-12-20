@@ -14,38 +14,40 @@ pub(super) struct Initramfs {
     source: ArchiveSource,
 }
 
-fn gzip(magic: &[u8]) -> bool {
-    magic.starts_with(&[0x1f, 0x8b, 8])
-}
-fn zstd(magic: &[u8]) -> bool {
-    magic.starts_with(&[0x28, 0xb5, 0x2f, 0xfd])
-}
-fn cpio(magic: &[u8]) -> bool {
-    magic.starts_with(b"070701") || magic.starts_with(b"070702")
+fn encoding(magic: &[u8]) -> Option<Format> {
+    if magic.starts_with(&[0x1f, 0x8b, 8]) {
+        Some(Format::Gzip)
+    } else if magic.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]) {
+        Some(Format::Zstd)
+    } else if [b"070701", b"070702"]
+        .iter()
+        .any(|signature| magic.starts_with(*signature))
+    {
+        Some(Format::Cpio)
+    } else {
+        None
+    }
 }
 
 impl Initramfs {
-    pub(super) fn detects(source: &mut ArchiveSource, magic: &[u8], path: &Path) -> Result<bool> {
+    pub(crate) fn detects(source: &mut ArchiveSource, magic: &[u8], path: &Path) -> Result<bool> {
         let base = super::split::archive_base(path).to_ascii_lowercase();
         let named = base.starts_with("initramfs") || base.starts_with("initrd");
-        if named && (gzip(magic) || zstd(magic) || cpio(magic) || magic.first() == Some(&0)) {
+        let format = encoding(magic);
+        if named && (format.is_some() || magic.first() == Some(&0)) {
             return Ok(true);
         }
-        let encoding = if gzip(magic) {
-            Format::Gzip
-        } else if zstd(magic) {
-            Format::Zstd
-        } else {
+        let Some(format @ (Format::Gzip | Format::Zstd)) = format else {
             return Ok(false);
         };
         // Only probe a few decoded bytes; arbitrary .gz/.zst still use their ordinary path.
         let mut first = [0; 6];
-        let result = streams::reader(encoding, &mut *source)?.read_exact(&mut first);
+        let result = streams::reader(format, &mut *source)?.read_exact(&mut first);
         source.seek(SeekFrom::Start(0))?;
-        Ok(result.is_ok() && cpio(&first))
+        Ok(result.is_ok() && encoding(&first) == Some(Format::Cpio))
     }
 
-    pub(super) fn open(source: ArchiveSource) -> Self {
+    pub(crate) fn open(source: ArchiveSource) -> Self {
         Self { source }
     }
 
@@ -64,7 +66,7 @@ impl Initramfs {
         Ok(all)
     }
 
-    pub(super) fn process(
+    pub(crate) fn process(
         &mut self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
@@ -93,7 +95,7 @@ impl Initramfs {
                 .checked_add(entry.size)
                 .context("Initramfs size overflow")?;
             ensure!(
-                count <= MAX_ENTRIES && total <= MAX_OUTPUT,
+                total <= MAX_OUTPUT,
                 "Initramfs output exceeds supported limits"
             );
             visit(entry, data)
@@ -110,20 +112,23 @@ impl Initramfs {
                 ensure!(chunks <= MAX_MEMBERS, "Too many CPIO members in initramfs");
                 ar_cpio::cpio_member(input, &mut emit)
             };
-            if cpio(&header) {
-                admit(&mut physical)?;
-            } else if gzip(&header) {
-                let gzip = flate2::bufread::GzDecoder::new(&mut physical);
-                read_decoded(gzip, admit)?;
-            } else if zstd(&header) {
-                let mut reader =
-                    zstd::stream::read::Decoder::with_buffer(&mut physical)?.single_frame();
-                reader.window_log_max(27)?;
-                read_decoded(reader, admit)?;
-            } else {
-                bail!(
+            match encoding(&header) {
+                Some(Format::Cpio) => {
+                    admit(&mut physical)?;
+                }
+                Some(Format::Gzip) => {
+                    let gzip = flate2::bufread::GzDecoder::new(&mut physical);
+                    read_decoded(gzip, admit)?;
+                }
+                Some(Format::Zstd) => {
+                    let mut reader =
+                        zstd::stream::read::Decoder::with_buffer(&mut physical)?.single_frame();
+                    reader.window_log_max(27)?;
+                    read_decoded(reader, admit)?;
+                }
+                _ => bail!(
                     "Unsupported member in initramfs; expected newc/CRC CPIO, GZIP, or Zstandard"
-                );
+                ),
             }
         }
         ensure!(chunks > 0, "No CPIO members in initramfs");
