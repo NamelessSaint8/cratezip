@@ -465,25 +465,29 @@ fn rewrite_wim(request: WimRewriteRequest<'_>) -> Result<bool> {
     if matches!(operation.edit, ArchiveEdit::AddNewer(_)) && plan.additions.is_empty() {
         return Ok(false);
     }
-    let mut state = WimEditState {
-        entries,
-        plan,
+    let state = WimEditState {
+        entries: &entries,
+        plan: &plan,
         attributes,
         compact,
         capture: operation.capture,
-        deletes_members: WimEditState::deletes_wim_members(operation.edit),
+        deletes_members: matches!(
+            operation.edit,
+            ArchiveEdit::Delete { .. }
+                | ArchiveEdit::DeleteSelected(_)
+                | ArchiveEdit::DeleteWimImage(_)
+        ),
     };
-    state.apply_metadata(&mut metadata)?;
+    let prepared = state.prepare(&mut metadata)?;
     let mut writer = WimWriter::new(request.target, metadata, operation.capture)?;
-    writer.retain_roots(&mut archive, &state.replacing_root_streams()?)?;
-    state.write_members(&mut writer, &mut archive)?;
+    prepared.write_members(&mut writer, &mut archive, operation.capture)?;
     writer.finish()?;
     Ok(true)
 }
 
-struct WimEditState {
-    entries: Vec<ExistingMember>,
-    plan: EditMembers,
+struct WimEditState<'a> {
+    entries: &'a [ExistingMember],
+    plan: &'a EditMembers,
     attributes: BTreeMap<String, EditDentry>,
     compact: Option<usize>,
     capture: WimCaptureOptions,
@@ -561,194 +565,133 @@ fn compacted_wim_plan(entries: &[ExistingMember], deleted: usize) -> Result<Edit
     })
 }
 
-impl WimEditState {
-    fn apply_metadata(&self, metadata: &mut EditMetadata) -> Result<()> {
-        let (last_image, removed_boot) = Self::wim_destinations(
-            &self.entries,
-            &self.plan,
-            self.deletes_members,
-            metadata.boot_index,
-        )?;
+#[derive(Default)]
+struct PreparedWimEdit<'a> {
+    retained: Vec<(MemberPath<'a>, EditDentry)>,
+    moved: Vec<MemberMove<'a>>,
+    additions: Vec<WimAddition<'a>>,
+    replace_roots: BTreeSet<usize>,
+    last_image: usize,
+    removed_boot: bool,
+}
+
+struct WimAddition<'a> {
+    destination: MemberPath<'a>,
+    item: &'a crate::InputEntry,
+    previous: Option<EditDentry>,
+}
+
+impl<'a> WimEditState<'a> {
+    fn prepare(mut self, metadata: &mut EditMetadata) -> Result<PreparedWimEdit<'a>> {
+        let mut prepared = PreparedWimEdit::default();
+        self.plan_retained(&mut prepared, metadata.boot_index)?;
+        self.plan_additions(&mut prepared)?;
         match self.compact {
-            Some(deleted) => Self::remove_wim_image(metadata, deleted),
-            None => metadata.images.resize_with(last_image, empty_image),
+            Some(deleted) => {
+                metadata.images.remove(deleted);
+                if deleted + 1 < metadata.boot_index as usize {
+                    metadata.boot_index -= 1;
+                }
+            }
+            None => metadata
+                .images
+                .resize_with(prepared.last_image, empty_image),
         }
-        if removed_boot || metadata.boot_index as usize > metadata.images.len() {
+        if prepared.removed_boot || metadata.boot_index as usize > metadata.images.len() {
             metadata.boot_index = 0;
+        }
+        Ok(prepared)
+    }
+
+    fn plan_retained(&mut self, prepared: &mut PreparedWimEdit<'a>, boot_index: u32) -> Result<()> {
+        let boot_root = self.deletes_members.then(|| boot_index.to_string());
+        for (entry, name) in self.entries.iter().zip(&self.plan.retained) {
+            let (source, source_path) = numbered_member(&entry.name)?;
+            let Some(name) = name else {
+                prepared.removed_boot |= boot_root.as_deref() == Some(entry.name.as_str());
+                continue;
+            };
+            let (image, member) = numbered_member(name)?;
+            ensure!(
+                source_path.is_empty() == member.is_empty()
+                    && (!source_path.is_empty() || source == image),
+                "Renaming a WIM image root is unsupported"
+            );
+            prepared.last_image = prepared.last_image.max(image + 1);
+            let Some(item) = self.attributes.remove(&entry.name) else {
+                continue;
+            };
+            let mut destination = MemberPath {
+                image,
+                name: member,
+            };
+            if source == image {
+                destination.image -=
+                    usize::from(self.compact.is_some_and(|deleted| image > deleted));
+                prepared.retained.push((destination, item));
+            } else {
+                prepared.moved.push(MemberMove {
+                    source,
+                    destination,
+                    entry: item,
+                });
+            }
         }
         Ok(())
     }
 
-    fn wim_destinations(
-        entries: &[ExistingMember],
-        plan: &EditMembers,
-        deletes_members: bool,
-        boot_index: u32,
-    ) -> Result<(usize, bool)> {
-        let mut last_image = 0;
-        let mut removed_boot = false;
-        for (entry, destination) in entries.iter().zip(&plan.retained) {
-            let (source_image, source_path) = numbered_member(&entry.name)?;
-            match destination {
-                Some(name) => {
-                    last_image = last_image.max(Self::validate_wim_destination(
-                        source_image,
-                        source_path,
-                        name,
-                    )?)
-                }
-                None if deletes_members && source_path.is_empty() => {
-                    removed_boot |= source_image + 1 == boot_index as usize;
-                }
-                None => {}
-            }
-        }
-        for item in &plan.additions {
-            last_image = last_image.max(Self::validate_wim_addition(item)?);
-        }
-        Ok((last_image, removed_boot))
-    }
-
-    fn validate_wim_destination(
-        source_image: usize,
-        source_path: &str,
-        name: &str,
-    ) -> Result<usize> {
-        let (image, member) = numbered_member(name)?;
-        ensure!(
-            source_path.is_empty() == member.is_empty()
-                && (!source_path.is_empty() || source_image == image),
-            "Renaming a WIM image root is unsupported"
-        );
-        Ok(image + 1)
-    }
-
-    fn deletes_wim_members(edit: ArchiveEdit<'_>) -> bool {
-        matches!(
-            edit,
-            ArchiveEdit::Delete { .. }
-                | ArchiveEdit::DeleteSelected(_)
-                | ArchiveEdit::DeleteWimImage(_)
-        )
-    }
-
-    fn validate_wim_addition(item: &crate::InputEntry) -> Result<usize> {
-        let (image, name) = numbered_member(&item.name)?;
-        ensure!(
-            !name.is_empty() || item.directory,
-            "A numbered WIM image root must be a directory"
-        );
-        Ok(image + 1)
-    }
-
-    fn remove_wim_image(metadata: &mut EditMetadata, deleted: usize) {
-        metadata.images.remove(deleted);
-        if deleted + 1 < metadata.boot_index as usize {
-            metadata.boot_index -= 1;
-        }
-    }
-
-    fn replacing_root_streams(&self) -> Result<BTreeSet<usize>> {
-        if !self.capture.streams {
-            return Ok(BTreeSet::new());
-        }
-        let mut roots = BTreeSet::new();
+    fn plan_additions(&mut self, prepared: &mut PreparedWimEdit<'a>) -> Result<()> {
         for item in &self.plan.additions {
             let (image, name) = numbered_member(&item.name)?;
-            if name.is_empty() {
-                roots.insert(image);
+            ensure!(
+                !name.is_empty() || item.directory,
+                "A numbered WIM image root must be a directory"
+            );
+            prepared.last_image = prepared.last_image.max(image + 1);
+            if self.capture.streams && name.is_empty() {
+                prepared.replace_roots.insert(image);
             }
-        }
-        Ok(roots)
-    }
-
-    fn write_members(
-        &mut self,
-        writer: &mut WimWriter<'_>,
-        archive: &mut WimArchive,
-    ) -> Result<()> {
-        for movement in self.retain_members(writer, archive)? {
-            writer.move_member(archive, movement)?;
-        }
-        self.plan.retained = Vec::new();
-        self.retain_resources(writer, archive)?;
-        add_wim_members(
-            writer,
-            std::mem::take(&mut self.plan.additions),
-            &mut self.attributes,
-        )
-    }
-
-    fn retain_members(
-        &mut self,
-        writer: &mut WimWriter<'_>,
-        archive: &mut WimArchive,
-    ) -> Result<Vec<MemberMove<'_>>> {
-        let mut moves = Vec::new();
-        for (entry, name) in self.entries.drain(..).zip(&self.plan.retained) {
-            let Some(name) = name.as_deref() else {
-                continue;
-            };
-            let Some(item) = self.attributes.remove(&entry.name) else {
-                continue;
-            };
-            let (image, member) = numbered_member(name)?;
-            let (source, _) = numbered_member(&entry.name)?;
-            if image != source {
-                moves.push(MemberMove {
-                    source,
-                    destination: MemberPath {
-                        image,
-                        name: member,
-                    },
-                    entry: item,
-                });
-                continue;
-            }
-            let image = image - usize::from(self.compact.is_some_and(|deleted| image > deleted));
-            writer.retain_member(
-                archive,
-                MemberPath {
-                    image,
-                    name: member,
-                },
+            prepared.additions.push(WimAddition {
+                destination: MemberPath { image, name },
                 item,
-            )?;
-        }
-        Ok(moves)
-    }
-
-    fn retain_resources(&self, writer: &mut WimWriter<'_>, archive: &mut WimArchive) -> Result<()> {
-        if self.capture.streams {
-            return Ok(());
-        }
-        for item in self.plan.additions.iter().filter(|item| !item.symlink) {
-            if let Some(previous) = self.attributes.get(&item.name) {
-                writer.retain_resources(archive, &previous.entry, true)?;
-            }
+                previous: self.attributes.remove(&item.name),
+            });
         }
         Ok(())
     }
 }
 
-fn add_wim_members(
-    writer: &mut WimWriter<'_>,
-    additions: Vec<crate::InputEntry>,
-    attributes: &mut BTreeMap<String, EditDentry>,
-) -> Result<()> {
-    for item in additions {
-        let (image, member) = numbered_member(&item.name)?;
-        let previous = attributes.remove(&item.name);
-        writer.add(
-            MemberPath {
-                image,
-                name: member,
-            },
-            &item,
-            previous,
-        )?;
+impl PreparedWimEdit<'_> {
+    fn write_members(
+        self,
+        writer: &mut WimWriter<'_>,
+        archive: &mut WimArchive,
+        capture: WimCaptureOptions,
+    ) -> Result<()> {
+        writer.retain_roots(archive, &self.replace_roots)?;
+        // Destination link groups must be allocated after its retained entries.
+        for (destination, entry) in self.retained {
+            writer.retain_member(archive, destination, entry)?;
+        }
+        for movement in self.moved {
+            writer.move_member(archive, movement)?;
+        }
+        if !capture.streams {
+            for addition in self
+                .additions
+                .iter()
+                .filter(|addition| !addition.item.symlink)
+            {
+                if let Some(previous) = &addition.previous {
+                    writer.retain_resources(archive, &previous.entry, true)?;
+                }
+            }
+        }
+        for addition in self.additions {
+            writer.add(addition.destination, addition.item, addition.previous)?;
+        }
+        Ok(())
     }
-    Ok(())
 }
 
 fn wim_edit_plan(

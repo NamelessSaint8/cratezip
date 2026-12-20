@@ -70,6 +70,35 @@ fn wim_create_and_edit_preserve_the_expected_tree() {
 }
 
 #[test]
+fn older_wim_updates_preserve_archive_bytes() {
+    use std::time::{Duration, UNIX_EPOCH};
+
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    let input = root.join("file.txt");
+    let archive = root.join("image.wim");
+    let write_at = |bytes: &[u8], seconds| {
+        fs::write(&input, bytes).unwrap();
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&input)
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(seconds))
+            .unwrap();
+    };
+    write_at(b"original", 1_700_000_000);
+    cli(&["create", "image.wim", "file.txt"], root);
+    let original = fs::read(&archive).unwrap();
+    write_at(b"older data", 1_600_000_000);
+    cli(&["u", "image.wim", "file.txt"], root);
+    assert_eq!(fs::read(&archive).unwrap(), original);
+    write_at(b"newer data", 1_800_000_000);
+    cli(&["u", "image.wim", "file.txt"], root);
+    cli(&["extract", "image.wim", "updated"], root);
+    assert_contents(root, &[("updated/file.txt", b"newer data")]);
+}
+
+#[test]
 fn failed_wim_edit_keeps_the_archive_bytes() {
     let directory = tempfile::tempdir().unwrap();
     let root = directory.path();

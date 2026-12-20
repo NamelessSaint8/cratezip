@@ -98,6 +98,58 @@ fn native_wim_captures_and_restores_ntfs_streams_hard_links_and_permissions() {
 }
 
 #[test]
+fn editing_numbered_wim_root_replaces_its_named_streams() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let image = root.join("1");
+    fs::create_dir(&image).unwrap();
+    fs::write(image.join("file.txt"), b"payload").unwrap();
+    write_named_stream(&image, "root-note", b"old root stream");
+    let archive = root.join("root.wim");
+    let options = crate::WimImageOptions {
+        show_number: true,
+        ..Default::default()
+    };
+    let capture = WimCaptureOptions {
+        streams: true,
+        ..Default::default()
+    };
+    crate::create_with_options(
+        std::slice::from_ref(&image),
+        &archive,
+        crate::CreateEncryption::None,
+        crate::ArchiveWriteOptions {
+            wim: Some(options),
+            wim_capture: capture,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    write_named_stream(&image, "root-note", b"new root stream");
+    crate::edit_wim_with_capture(
+        &archive,
+        crate::ArchiveEdit::AddOrReplace(&[image]),
+        options,
+        capture,
+    )
+    .unwrap();
+    crate::test(&archive).unwrap();
+    let output = root.join("out");
+    crate::extract_with_options(
+        &archive,
+        &output,
+        crate::ArchiveReadOptions {
+            wim: Some(options),
+            wim_streams: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_named_stream(&output.join("1"), "root-note", b"new root stream");
+    assert_eq!(fs::read(output.join("1/file.txt")).unwrap(), b"payload");
+}
+
+#[test]
 fn native_wim_captures_and_restores_relative_symbolic_links() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
