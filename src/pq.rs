@@ -164,7 +164,11 @@ mod tests {
                     .to_string_lossy()
                     .starts_with(".cratezip-age-")
             );
-            assert_eq!(entry.metadata().unwrap().len(), bytes);
+            // Directory enumeration can report a stale size for an open file on Windows.
+            assert_eq!(
+                File::open(entry.path()).unwrap().metadata().unwrap().len(),
+                bytes
+            );
             assert!(cancel.lock().unwrap().take().unwrap().cancel());
         });
         *pending.lock().unwrap() = Some(control.clone());

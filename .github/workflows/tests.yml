@@ -79,7 +79,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/quality/normalize-coverage.mjs target/quality/native.lcov target/quality/native.info
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo llvm-cov --locked --all-features --dep-coverage sevenz-rust2 --lcov --output-path target/quality/vendor.lcov
+          cargo llvm-cov --locked --all-features --dep-coverage sevenz-rust2 --no-default-ignore-filename-regex --lcov --output-path target/quality/vendor.lcov
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/quality/normalize-coverage.mjs target/quality/vendor.lcov target/quality/vendor.info
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
