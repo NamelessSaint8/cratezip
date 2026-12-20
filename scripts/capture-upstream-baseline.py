@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+from itertools import takewhile
 import os
 import platform
 import re
@@ -11,7 +12,8 @@ from pathlib import Path
 
 VERSION = "26.06"
 HEADERS = ("Formats:", "Codecs:", "Hashers:", "<Commands>", "<Switches>")
-BANNER = re.compile(r"^7-Zip(?: \([^)]*\))? (\d+\.\d+) \(([^)]+)\)", re.MULTILINE)
+BANNER = re.compile(rf"^7-Zip(?: \([^)]*\))? {re.escape(VERSION)} \([^)]+\)", re.MULTILINE)
+SECTION_HEADER = re.compile(r"^(" + "|".join(map(re.escape, HEADERS)) + r")\n", re.MULTILINE)
 
 
 def capture(tool, *args):
@@ -26,26 +28,27 @@ def capture(tool, *args):
 
 
 def sections(text):
-    section = None
+    # Blank lines end a table, and a new header starts the next one.
+    parts = SECTION_HEADER.split("\n".join(text.splitlines()) + "\n")
     result = {}
-    for line in text.splitlines():
-        if line in HEADERS:
-            section = result.setdefault(line, [])
-        elif not line.strip():
-            section = None
-        elif section is not None:
-            section.append(line)
+    for header, body in zip(parts[1::2], parts[2::2]):
+        result.setdefault(header, []).extend(takewhile(str.strip, body.splitlines()))
     return result
+
+
+def require_match(match, error):
+    if match is None:
+        raise ValueError(error)
+    return match
 
 
 def format_fields(line):
     # 26.06 Main.cpp prints a three-column library index, then update and
     # format flags, an optional time-flags field, and two padded name fields.
-    fields = re.fullmatch(
-        r"([ C][.A-Za-z+]{22})(?: [wudn.]{4}\d+)?  (\S+) +(.*)", line[3:]
+    fields = require_match(
+        re.fullmatch(r"([ C][.A-Za-z+]{22})(?: [wudn.]{4}\d+)?  (\S+) +(.*)", line[3:]),
+        f"Unrecognized format row: {line!r}",
     )
-    if fields is None:
-        raise ValueError(f"Unrecognized format row: {line!r}")
     flags, name, _ = fields.groups()
     # Extension lists are padded to 13 columns. Beyond that width, the
     # reference emits single-character or two-digit hex signature bytes.
@@ -86,10 +89,7 @@ def inventory(info, help_text):
 
 
 def switch_name(syntax):
-    name = re.match(r"--|-[a-z]+", syntax)
-    if name is None:
-        raise ValueError(f"Unrecognized switch: {syntax!r}")
-    return name.group()
+    return require_match(re.match(r"--|-[a-z]+", syntax), f"Unrecognized switch: {syntax!r}").group()
 
 
 def formats(lines):
@@ -111,12 +111,9 @@ def codecs(lines):
 
 def reference(tool):
     info = capture(tool, "i")
-    banner = BANNER.search(info)
-    if not banner or banner[1] != VERSION:
-        raise ValueError(f"Expected 7-Zip {VERSION}, got {info.strip().splitlines()[:1]}")
+    banner = require_match(BANNER.search(info), f"Expected 7-Zip {VERSION}, got {info.strip().splitlines()[:1]}")
     help_text = capture(tool, "-h")
-    help_banner = BANNER.search(help_text)
-    if not help_banner or help_banner.group() != banner.group():
+    if BANNER.findall(help_text)[:1] != [banner.group()]:
         raise ValueError("The info and help outputs identify different reference tools")
     return info, help_text, banner.group()
 

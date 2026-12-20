@@ -2,6 +2,7 @@
 """Replay the CrateZip hybrid envelope workflow against the pinned Go age CLI."""
 
 import argparse
+from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -61,26 +62,44 @@ def backup_identity(cli, directory):
     return recipient, backup
 
 
-def verify_rejected_restores(cli, age_sealed, go_key, backup, cratezip_output, expected):
-    directory = cratezip_output.parent
+@dataclass(frozen=True)
+class RestoreReplay:
+    envelope: Path
+    identity: Path
+    output: Path
+    expected: str
+
+    def verify(self):
+        if digest(self.output) != self.expected:
+            raise RuntimeError(f"Payload mismatch for {self.output.name}")
+
+
+def verify_rejected_restores(cli, restore, wrong_identity):
+    directory = restore.output.parent
     refused = directory / "refused.zip"
-    run("Reject incorrect identity", cli, "pq-open", age_sealed, go_key, refused, success=False)
+    run("Reject incorrect identity", cli, "pq-open", restore.envelope, wrong_identity, refused, success=False)
     truncated = directory / "truncated.age"
-    shutil.copyfile(age_sealed, truncated)
+    shutil.copyfile(restore.envelope, truncated)
     with truncated.open("r+b") as stream:
         stream.truncate(truncated.stat().st_size - 1)
-    run("Reject truncated envelope", cli, "pq-open", truncated, backup, refused, success=False)
-    run("Reject occupied destination", cli, "pq-open", age_sealed, backup, cratezip_output, success=False)
-    remains = any((refused.exists(), digest(cratezip_output) != expected, list(directory.glob(".cratezip-age-*"))))
+    run("Reject truncated envelope", cli, "pq-open", truncated, restore.identity, refused, success=False)
+    run("Reject occupied destination", cli, "pq-open", restore.envelope, restore.identity, restore.output, success=False)
+    remains = any((refused.exists(), digest(restore.output) != restore.expected, list(directory.glob(".cratezip-age-*"))))
     if remains:
         raise RuntimeError("Restore failure left unexpected output")
 
-def replay(cli, tools):
+
+def reference_tools(tools):
     suffix = ".exe" if os.name == "nt" else ""
-    age, keygen, inspect = (tools / f"{tool}{suffix}" for tool in ("age", "age-keygen", "age-inspect"))
-    for tool in (age, keygen, inspect):
+    executables = tuple(tools / f"{tool}{suffix}" for tool in ("age", "age-keygen", "age-inspect"))
+    for tool in executables:
         if run("Check reference version", tool, "--version") != REFERENCE_VERSION:
             raise RuntimeError(f"Expected {tool.name} {REFERENCE_VERSION}")
+    return executables
+
+
+def replay(cli, tools):
+    age, keygen, inspect = reference_tools(tools)
 
     with tempfile.TemporaryDirectory(prefix="cratezip-age-") as scratch:
         directory = Path(scratch)
@@ -95,20 +114,18 @@ def replay(cli, tools):
         cratezip_sealed = directory / "from-cratezip.age"
         run("CrateZip seals to upstream identity", cli, "pq-seal", source, go_recipient, cratezip_sealed)
         verify_envelope(inspect, cratezip_sealed)
-        age_output = directory / "upstream-restored.zip"
-        run("Upstream restores the CrateZip envelope", age, "-d", "-i", go_key, "-o", age_output, cratezip_sealed)
+        upstream = RestoreReplay(cratezip_sealed, go_key, directory / "upstream-restored.zip", expected)
+        run("Upstream restores the CrateZip envelope", age, "-d", "-i", upstream.identity, "-o", upstream.output, upstream.envelope)
 
         age_sealed = directory / "from-upstream.age"
         run("Upstream seals to CrateZip identity", age, "-r", recipient, "-o", age_sealed, source)
         verify_envelope(inspect, age_sealed)
-        cratezip_output = directory / "cratezip-restored.zip"
-        run("CrateZip restores using the backed-up identity", cli, "pq-open", age_sealed, backup, cratezip_output)
+        restore = RestoreReplay(age_sealed, backup, directory / "cratezip-restored.zip", expected)
+        run("CrateZip restores using the backed-up identity", cli, "pq-open", restore.envelope, restore.identity, restore.output)
 
-        for result in (age_output, cratezip_output):
-            if digest(result) != expected:
-                raise RuntimeError(f"Payload mismatch for {result.name}")
-
-        verify_rejected_restores(cli, age_sealed, go_key, backup, cratezip_output, expected)
+        upstream.verify()
+        restore.verify()
+        verify_rejected_restores(cli, restore, go_key)
 
         print(f"Go age {REFERENCE_VERSION} and CrateZip verified both directions.")
         print(f"Verified one {STANZA} stanza in each envelope.")
