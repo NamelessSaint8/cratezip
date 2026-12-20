@@ -34,7 +34,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [dra
 
 ## Blockers and Concerns
 
-- CodeScene verified 9.90 mean across 172 scored files at 624f11b, minimum 9.38 in two first-party files. Native actual-base health remains failing. Rust maximum complexity is 15 and measured duplication is zero. Absolute decisions are 3,082, below the 3,121 release ceiling. Mean complexity, MI, LOC and coupling remain open. macOS headless coverage at 624f11b is 94.48%, all instrumented critical files above 90%; Windows-only and mobile/remote gate evidence remain pending.
+- CodeScene verified 9.90 mean across 172 scored files at 624f11b, minimum 9.38 in two first-party files. Native actual-base health remains failing. Rust maximum complexity is 15 and measured duplication is zero. Absolute decisions are 3,082, below the 3,121 release ceiling. Mean complexity, MI, LOC and coupling remain open. macOS headless coverage at 624f11b is 94.48%, all instrumented critical files above 90%; Windows x64 headless coverage is 90.68%, with six critical modules below 90%; Android/iPad measured coverage and final native gate verification are recorded in the execution report.
 
 - The 664-case Phase 5 matrix includes 30 verified, 135 partial, 498 unverified and one unsupported case. The latest receipts cover separate ZIP and 7z update outputs, interruption before extraction publication and native Windows keyboard workflows.
 - Phase 5 archive parser and lockfile security verification passed. Seven transitive dependency warnings are still tracked.
