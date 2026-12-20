@@ -155,6 +155,62 @@ fn accepts_concatenated_gzip_but_checks_every_member() {
 }
 
 #[test]
+fn zstd_skippable_prefix_preserves_raw_and_tar_payload_detection() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let input = root.join("data.txt");
+    let payload = b"skippable frame payload";
+    fs::write(&input, payload).unwrap();
+    for (name, format) in [
+        ("data.txt.zst", Format::Zstd),
+        ("bundle.tar.zst", Format::TarZstd),
+    ] {
+        let archive = root.join(name);
+        create(std::slice::from_ref(&input), &archive).unwrap();
+        let mut framed = vec![0x50, 0x2a, 0x4d, 0x18];
+        framed.extend_from_slice(&4u32.to_le_bytes());
+        framed.extend_from_slice(b"skip");
+        framed.extend(fs::read(&archive).unwrap());
+        fs::write(&archive, framed).unwrap();
+        assert_eq!(inspect(&archive).unwrap().format, format);
+        assert_eq!(test(&archive).unwrap(), 1);
+        let output = root.join(format!("{name}-out"));
+        assert_eq!(extract(&archive, &output).unwrap(), 1);
+        assert_eq!(fs::read(output.join("data.txt")).unwrap(), payload);
+    }
+}
+
+#[test]
+fn legacy_lzma_reader_and_declared_tar_mismatch_are_preserved() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let payload = b"legacy LZMA data";
+    let lzma = root.join("data.txt.lzma");
+    let options = liblzma::stream::LzmaOptions::new_preset(3).unwrap();
+    let stream = liblzma::stream::Stream::new_lzma_encoder(&options).unwrap();
+    let mut writer = liblzma::write::XzEncoder::new_stream(Vec::new(), stream);
+    writer.write_all(payload).unwrap();
+    fs::write(&lzma, writer.finish().unwrap()).unwrap();
+    assert_eq!(inspect(&lzma).unwrap().format, Format::Lzma);
+    assert_eq!(test(&lzma).unwrap(), 1);
+    let output = root.join("lzma-out");
+    assert_eq!(extract(&lzma, &output).unwrap(), 1);
+    assert_eq!(fs::read(output.join("data.txt")).unwrap(), payload);
+
+    let raw = root.join("data.txt");
+    fs::write(&raw, payload).unwrap();
+    let gzip = root.join("data.gz");
+    create(&[raw], &gzip).unwrap();
+    let declared = root.join("data.tar.gz");
+    fs::rename(gzip, &declared).unwrap();
+    let rejected = root.join("rejected");
+    assert!(inspect(&declared).is_err());
+    assert!(test(&declared).is_err());
+    assert!(extract(&declared, &rejected).is_err());
+    assert!(!rejected.exists());
+}
+
+#[test]
 fn empty_tar_and_explicit_unsupported_entries() {
     let dir = tempfile::tempdir().unwrap();
     let raw = dir.path().join("empty.tar");

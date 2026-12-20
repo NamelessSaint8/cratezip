@@ -130,43 +130,42 @@ fn discover_volumes(path: &Path) -> Result<Vec<PathBuf>> {
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or("");
+    let Some((base, suffix)) = numbered_name(name) else {
+        return Ok(vec![path.to_path_buf()]);
+    };
     let mut paths = BTreeMap::new();
-    if let Some((base, suffix)) = numbered_name(name) {
-        let number = suffix
-            .parse::<usize>()
-            .context("Volume number is too large")?;
-        ensure!(number > 0, "Numbered archive volumes start at 001");
-        let prefix = format!("{base}.");
-        let parent = parent_dir(path);
-        for sibling in fs::read_dir(parent)? {
-            let sibling = sibling?;
-            let sibling_name = sibling.file_name();
-            let Some(suffix) = sibling_name
-                .to_str()
-                .and_then(|name| name.strip_prefix(&prefix))
-            else {
-                continue;
-            };
-            if let Some(index) = volume_index(suffix) {
-                ensure!(
-                    paths.insert(index, sibling.path()).is_none(),
-                    "Found multiple files for volume {index:03} of {base}"
-                );
-            }
+    let number = suffix
+        .parse::<usize>()
+        .context("Volume number is too large")?;
+    ensure!(number > 0, "Numbered archive volumes start at 001");
+    let prefix = format!("{base}.");
+    let parent = parent_dir(path);
+    for sibling in fs::read_dir(parent)? {
+        let sibling = sibling?;
+        let sibling_name = sibling.file_name();
+        let Some(suffix) = sibling_name
+            .to_str()
+            .and_then(|name| name.strip_prefix(&prefix))
+        else {
+            continue;
+        };
+        if let Some(index) = volume_index(suffix) {
+            ensure!(
+                paths.insert(index, sibling.path()).is_none(),
+                "Found multiple files for volume {index:03} of {base}"
+            );
         }
-        ensure!(
-            paths
-                .get(&number)
-                .is_some_and(|volume| volume.file_name() == path.file_name()),
-            "Selected volume is missing: {}",
-            path.display()
-        );
-        for (offset, index) in paths.keys().copied().enumerate() {
-            let expected = offset + 1;
-            ensure!(index == expected, "Missing volume {expected:03} of {base}");
-        }
-    } else {
-        paths.insert(1, path.to_path_buf());
+    }
+    ensure!(
+        paths
+            .get(&number)
+            .is_some_and(|volume| volume.file_name() == path.file_name()),
+        "Selected volume is missing: {}",
+        path.display()
+    );
+    for (offset, index) in paths.keys().copied().enumerate() {
+        let expected = offset + 1;
+        ensure!(index == expected, "Missing volume {expected:03} of {base}");
     }
     Ok(paths.into_values().collect())
 }
@@ -222,7 +221,7 @@ impl<'a> ArchiveFamily<'a> {
         if let Some(stem) = rar_group(path) {
             return Ok(Self::Rar(stem));
         }
-        if let Some(stem) = zip_group(path) {
+        if let Some((stem, _)) = zip_name(path) {
             return Ok(Self::Zip(stem));
         }
         let stem = path
@@ -240,11 +239,15 @@ impl<'a> ArchiveFamily<'a> {
                 .skip(1)
                 .all(|path| super::wim_image::split_identity(path) == Some(*identity)),
             Self::Rar(stem) => paths.iter().all(|path| rar_group(path) == Some(stem)),
-            Self::Zip(stem) => paths.iter().all(|path| zip_group(path) == Some(stem)),
+            Self::Zip(stem) => paths
+                .iter()
+                .all(|path| zip_name(path).is_some_and(|(base, _)| base == *stem)),
             Self::Numbered(stem) => paths.iter().all(|path| {
                 path.file_name()
                     .and_then(|name| numbered_name(name.to_str()?))
-                    .is_some_and(|(other, suffix)| other == *stem && volume_index(suffix).is_some())
+                    .is_some_and(|(other, suffix)| {
+                        other == *stem && suffix.parse::<usize>().is_ok_and(|index| index > 0)
+                    })
             }),
         }
     }
@@ -265,13 +268,13 @@ fn rar_group(path: &Path) -> Option<&str> {
     (digits.parse::<usize>().ok()? > 0).then_some(base)
 }
 
-#[cfg(any(feature = "desktop", test))]
-fn zip_group(path: &Path) -> Option<&str> {
+pub(super) fn zip_name(path: &Path) -> Option<(&str, Option<u16>)> {
     let (base, suffix) = path.file_name()?.to_str()?.rsplit_once('.')?;
-    (suffix.eq_ignore_ascii_case("zip") || zip_disk_number(suffix).is_some()).then_some(base)
+    let selected = zip_disk_number(suffix);
+    (suffix.eq_ignore_ascii_case("zip") || selected.is_some()).then_some((base, selected))
 }
 
-pub(super) fn zip_disk_number(ext: &str) -> Option<u16> {
+fn zip_disk_number(ext: &str) -> Option<u16> {
     let digits = ext.strip_prefix(['z', 'Z'])?;
     if !(2..=4).contains(&digits.len()) || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;

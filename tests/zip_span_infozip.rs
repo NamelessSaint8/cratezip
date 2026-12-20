@@ -41,6 +41,29 @@ fn infozip_physical_volumes_extract_from_first_later_and_final_disk() {
 }
 
 #[test]
+fn classic_span_accepts_uppercase_volume_suffixes() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    for (name, bytes) in VOLUMES {
+        let (_, suffix) = name.rsplit_once('.').unwrap();
+        let path = root.join(format!("span.{}", suffix.to_ascii_uppercase()));
+        fs::write(path, bytes).unwrap();
+    }
+    for name in ["span.Z01", "span.Z02", "span.ZIP"] {
+        let selected = root.join(name);
+        assert_eq!(cratezip::inspect(&selected).unwrap().volumes, 3);
+        assert_eq!(cratezip::test(&selected).unwrap(), 1);
+    }
+    let output = root.join("out");
+    assert_eq!(
+        cratezip::extract(&root.join("span.Z02"), &output).unwrap(),
+        1
+    );
+    let expected: Vec<u8> = (0..131_200).map(|n| (n % 251) as u8).collect();
+    assert_eq!(fs::read(output.join("payload.bin")).unwrap(), expected);
+}
+
+#[test]
 fn classic_span_invalid_volume_rolls_back_extraction() {
     for (disk, length) in [
         ("span.z01", None),

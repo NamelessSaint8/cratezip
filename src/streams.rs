@@ -11,6 +11,26 @@ use std::path::Path;
 // during the extraction callback; inspect reports the actual decoded size.
 pub(super) const STREAM_LENGTH: u64 = u64::MAX;
 
+const TAR_CODECS: [(Format, Format); 6] = [
+    (Format::Tar, Format::Tar),
+    (Format::TarGzip, Format::Gzip),
+    (Format::TarBzip2, Format::Bzip2),
+    (Format::TarXz, Format::Xz),
+    (Format::TarLzip, Format::Lzip),
+    (Format::TarZstd, Format::Zstd),
+];
+
+pub(super) fn compression_format(magic: &[u8]) -> Option<Format> {
+    match magic {
+        [0x1f, 0x8b, 8, ..] => Some(Format::Gzip),
+        [b'B', b'Z', b'h', b'1'..=b'9', ..] => Some(Format::Bzip2),
+        [0xfd, b'7', b'z', b'X', b'Z', 0, ..] => Some(Format::Xz),
+        [b'L', b'Z', b'I', b'P', 1, ..] => Some(Format::Lzip),
+        [0x28, 0xb5, 0x2f, 0xfd, ..] => Some(Format::Zstd),
+        _ => None,
+    }
+}
+
 impl Entry {
     pub(super) fn visit_exact(
         &self,
@@ -77,16 +97,14 @@ impl Format {
         .find_map(|(suffix, format)| name.ends_with(suffix).then_some(format))
     }
 
+    fn tar_codec(self) -> Option<Self> {
+        TAR_CODECS
+            .iter()
+            .find_map(|&(tar, codec)| (tar == self).then_some(codec))
+    }
+
     fn tar(self) -> bool {
-        matches!(
-            self,
-            Self::Tar
-                | Self::TarGzip
-                | Self::TarBzip2
-                | Self::TarXz
-                | Self::TarLzip
-                | Self::TarZstd
-        )
+        self.tar_codec().is_some()
     }
 }
 
@@ -97,18 +115,18 @@ pub(crate) struct StreamArchive {
 }
 
 pub(super) fn reader<'a>(format: Format, source: impl Read + 'a) -> Result<Box<dyn Read + 'a>> {
-    Ok(match format {
+    Ok(match format.tar_codec().unwrap_or(format) {
         Format::Tar | Format::Cpio => Box::new(source),
-        Format::Gzip | Format::TarGzip => Box::new(MultiGzDecoder::new(source)),
-        Format::Bzip2 | Format::TarBzip2 => Box::new(MultiBzDecoder::new(source)),
-        Format::Xz | Format::TarXz => Box::new(liblzma::bufread::XzDecoder::new_stream(
+        Format::Gzip => Box::new(MultiGzDecoder::new(source)),
+        Format::Bzip2 => Box::new(MultiBzDecoder::new(source)),
+        Format::Xz => Box::new(liblzma::bufread::XzDecoder::new_stream(
             BufReader::new(source),
             liblzma::stream::Stream::new_stream_decoder(
                 128 * 1024 * 1024,
                 liblzma::stream::CONCATENATED,
             )?,
         )),
-        Format::Lzip | Format::TarLzip => Box::new(liblzma::bufread::XzDecoder::new_stream(
+        Format::Lzip => Box::new(liblzma::bufread::XzDecoder::new_stream(
             BufReader::new(source),
             liblzma::stream::Stream::new_lzip_decoder(128 << 20, liblzma::stream::CONCATENATED)?,
         )),
@@ -116,7 +134,7 @@ pub(super) fn reader<'a>(format: Format, source: impl Read + 'a) -> Result<Box<d
             BufReader::new(source),
             liblzma::stream::Stream::new_lzma_decoder(128 << 20)?,
         )),
-        Format::Zstd | Format::TarZstd => {
+        Format::Zstd => {
             let mut decoder = zstd::stream::read::Decoder::with_buffer(BufReader::new(source))?;
             decoder.window_log_max(27)?;
             Box::new(decoder)
@@ -128,32 +146,21 @@ pub(super) fn reader<'a>(format: Format, source: impl Read + 'a) -> Result<Box<d
 impl StreamArchive {
     pub(crate) fn open(mut source: ArchiveSource, path: &Path, magic: &[u8; 6]) -> Result<Self> {
         let base = super::split::archive_base(path);
-        let (plain, tar_format) = match magic {
-            [0x1f, 0x8b, 8, ..] => (Format::Gzip, Format::TarGzip),
-            [b'B', b'Z', b'h', b'1'..=b'9', ..] => (Format::Bzip2, Format::TarBzip2),
-            [0xfd, b'7', b'z', b'X', b'Z', 0] => (Format::Xz, Format::TarXz),
-            [b'L', b'Z', b'I', b'P', 1, ..] => (Format::Lzip, Format::TarLzip),
-            [0x28, 0xb5, 0x2f, 0xfd, ..] | [0x50..=0x5f, 0x2a, 0x4d, 0x18, ..] => {
-                (Format::Zstd, Format::TarZstd)
-            }
-            _ if base.to_ascii_lowercase().ends_with(".lzma") => (Format::Lzma, Format::Lzma),
-            _ => (Format::Tar, Format::Tar),
-        };
+        let plain = compression_format(magic).unwrap_or_else(|| match magic {
+            [0x50..=0x5f, 0x2a, 0x4d, 0x18, ..] => Format::Zstd,
+            _ if base.to_ascii_lowercase().ends_with(".lzma") => Format::Lzma,
+            _ => Format::Tar,
+        });
         let declared_tar = Format::from_output_path(Path::new(&base)).is_some_and(Format::tar);
-        let format = if plain == Format::Tar {
-            ensure!(
-                looks_like_tar(&mut source, declared_tar)?,
-                "Unsupported archive signature"
-            );
-            Format::Tar
+        let format = if looks_like_tar(reader(plain, &mut source)?, declared_tar)? {
+            TAR_CODECS
+                .iter()
+                .find_map(|&(tar, codec)| (codec == plain).then_some(tar))
+                .unwrap_or(plain)
         } else {
-            // Match signatures and TAR headers, not just the file extension.
-            let tar_payload = looks_like_tar(reader(plain, &mut source)?, declared_tar)?;
-            ensure!(
-                !declared_tar || tar_payload,
-                "Expected a TAR payload inside {plain}"
-            );
-            if tar_payload { tar_format } else { plain }
+            ensure!(plain != Format::Tar, "Unsupported archive signature");
+            ensure!(!declared_tar, "Expected a TAR payload inside {plain}");
+            plain
         };
         source.seek(SeekFrom::Start(0))?;
         let name = Path::new(&base)
@@ -309,42 +316,44 @@ pub(super) fn create(
     output: &mut File,
     level: Option<u32>,
 ) -> Result<()> {
-    if !format.tar() {
+    let codec = format.tar_codec();
+    let tar = codec.is_some();
+    if !tar {
         ensure!(
             entries.len() == 1 && !entries[0].directory,
             "{format} stores one file. Choose a compressed TAR to pack multiple files or folders."
         );
     }
     let out = BufWriter::with_capacity(128 * 1024, output);
-    let mut out = match format {
+    let mut out = match codec.unwrap_or(format) {
         Format::Tar => write_tar(entries, out),
-        Format::Gzip | Format::TarGzip => {
+        Format::Gzip => {
             let mut builder = flate2::GzBuilder::new();
-            if !format.tar() {
+            if !tar {
                 builder = builder.filename(entries[0].name.as_bytes());
             }
             let writer = builder.write(out, level.map_or_else(GzipLevel::default, GzipLevel::new));
-            write_compressed(format, entries, writer, |writer| Ok(writer.finish()?))
+            write_compressed(tar, entries, writer, |writer| Ok(writer.finish()?))
         }
-        Format::Bzip2 | Format::TarBzip2 => write_compressed(
-            format,
+        Format::Bzip2 => write_compressed(
+            tar,
             entries,
             BzEncoder::new(out, level.map_or_else(BzipLevel::default, BzipLevel::new)),
             |writer| Ok(writer.finish()?),
         ),
-        Format::Xz | Format::TarXz => write_compressed(
-            format,
+        Format::Xz => write_compressed(
+            tar,
             entries,
             liblzma::write::XzEncoder::new(out, level.unwrap_or(3)),
             |writer| Ok(writer.finish()?),
         ),
-        Format::Zstd | Format::TarZstd => {
+        Format::Zstd => {
             let mut writer = zstd::stream::write::Encoder::new(out, 3)?;
             writer.include_checksum(true)?;
-            write_compressed(format, entries, writer, |writer| Ok(writer.finish()?))
+            write_compressed(tar, entries, writer, |writer| Ok(writer.finish()?))
         }
-        Format::Lzip | Format::TarLzip => write_compressed(
-            format,
+        Format::Lzip => write_compressed(
+            tar,
             entries,
             LzipWriter::new(out, LzipOptions::with_preset(3)),
             |writer| Ok(writer.finish()?),
@@ -356,28 +365,23 @@ pub(super) fn create(
 }
 
 fn write_compressed<W: Write, O>(
-    format: Format,
+    tar: bool,
     entries: &[InputEntry],
     mut writer: W,
     finish: impl FnOnce(W) -> Result<O>,
 ) -> Result<O> {
-    write_payload(format, entries, &mut writer)?;
-    finish(writer)
-}
-
-fn write_payload(format: Format, entries: &[InputEntry], output: &mut dyn Write) -> Result<()> {
-    if format.tar() {
-        write_tar(entries, output)?;
+    if tar {
+        write_tar(entries, &mut writer)?;
     } else {
         let item = &entries[0];
-        let bytes = io::copy(&mut BufReader::new(File::open(&item.path)?), output)?;
+        let bytes = io::copy(&mut BufReader::new(File::open(&item.path)?), &mut writer)?;
         ensure!(
             bytes == item.size,
             "Source file changed during compression: {}",
             item.name
         );
     }
-    Ok(())
+    finish(writer)
 }
 
 fn write_tar<W: Write>(entries: &[InputEntry], out: W) -> Result<W> {

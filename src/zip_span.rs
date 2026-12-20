@@ -1,4 +1,4 @@
-use crate::split::{ArchiveSource, zip_disk_number};
+use crate::split::{ArchiveSource, zip_name};
 use anyhow::{Context, Result, ensure};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
@@ -73,17 +73,9 @@ impl EndRecord {
 
 impl Span {
     pub(crate) fn open(path: &Path) -> Result<Option<(Self, usize, u64)>> {
-        let Some((stem, suffix)) = path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .and_then(|name| name.rsplit_once('.'))
-        else {
+        let Some((stem, selected)) = zip_name(path) else {
             return Ok(None);
         };
-        let selected = zip_disk_number(suffix);
-        if selected.is_none() && !suffix.eq_ignore_ascii_case("zip") {
-            return Ok(None);
-        }
         let (final_path, mut parts) = if let Some(number) = selected {
             let (parts, mut finals) = siblings(path, stem)?;
             ensure!(finals.len() == 1, "Expected one final .zip disk for {stem}");
@@ -216,21 +208,19 @@ fn siblings(path: &Path, stem: &str) -> Result<(BTreeMap<u16, PathBuf>, Vec<Path
     for sibling in fs::read_dir(dir)? {
         let sibling = sibling?;
         let name = sibling.file_name();
-        let Some((base, ext)) = name.to_str().and_then(|n| n.rsplit_once('.')) else {
+        let Some((base, disk)) = zip_name(Path::new(&name)) else {
             continue;
         };
         if base != stem {
             continue;
         }
-        if ext.eq_ignore_ascii_case("zip") {
-            finals.push(sibling.path());
-            continue;
-        }
-        if let Some(number) = zip_disk_number(ext) {
+        if let Some(number) = disk {
             ensure!(
                 parts.insert(number, sibling.path()).is_none(),
                 "Duplicate ZIP disk {number}"
             );
+        } else {
+            finals.push(sibling.path());
         }
     }
     Ok((parts, finals))
