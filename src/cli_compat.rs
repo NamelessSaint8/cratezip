@@ -1,8 +1,9 @@
 use super::{cli_hash, cli_listfile::Charset};
 use anyhow::{Context, Result, ensure};
 use cratezip::{
-    ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, CreateEncryption, EntryKind,
-    ExtractionControl, Format, OverwriteMode, Selection, UpdatePolicy, WimImageOptions,
+    ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, CreateEncryption, CreationOptions,
+    EntryKind, ExtractionControl, ExtractionRequest, Format, OverwriteMode, Selection,
+    UpdatePolicy, UpdateRequest, WimImageOptions,
 };
 
 mod parser;
@@ -293,9 +294,8 @@ impl PathMatching {
 struct ExtractionTarget<'a> {
     archive: &'a Path,
     output: &'a Path,
-    flat: bool,
     exists: bool,
-    read: ArchiveReadOptions<'a>,
+    request: ExtractionRequest<'a>,
 }
 
 impl Arguments {
@@ -408,16 +408,12 @@ impl Arguments {
                 return Ok(false);
             }
         }
-        let count = self.extract_to_directory(
-            ExtractionTarget {
-                archive: path,
-                output: &output,
-                flat,
-                exists,
-                read,
-            },
-            control,
-        )?;
+        let count = self.extract_to_directory(ExtractionTarget {
+            archive: path,
+            output: &output,
+            exists,
+            request: ExtractionRequest::new(read, &self.selection, flat, control),
+        })?;
         writeln!(
             out,
             "Everything is Ok\nExtracted {count} to {}",
@@ -449,39 +445,21 @@ impl Arguments {
     fn extract_to_directory(
         &self,
         target: ExtractionTarget<'_>,
-        control: &ExtractionControl,
     ) -> Result<cratezip::ExtractionReport> {
         let ExtractionTarget {
             archive: path,
             output,
-            flat,
             exists,
-            read,
+            request,
         } = target;
         if exists {
             return match self.overwrite {
-                Some(mode) => cratezip::extract_overwriting_controlled(
-                    path,
-                    output,
-                    read,
-                    &self.selection,
-                    flat,
-                    mode,
-                    control,
-                ),
-                None => cratezip::extract_into_directory_controlled(
-                    path,
-                    output,
-                    read,
-                    &self.selection,
-                    flat,
-                    None,
-                    control,
-                ),
+                Some(mode) => request.overwriting(path, output, mode),
+                None => request.into_directory(path, output, None),
             };
         }
         #[cfg(windows)]
-        let _privileges = if read.wim_full_security {
+        let _privileges = if request.options.wim_full_security {
             use windows_sys::Win32::Security::{SE_RESTORE_NAME, SE_SECURITY_NAME};
             Some([
                 RestorePrivilege::enable(SE_RESTORE_NAME)?,
@@ -490,15 +468,7 @@ impl Arguments {
         } else {
             None
         };
-        Ok(cratezip::extract_selected_controlled(
-            path,
-            Some(output),
-            read,
-            &self.selection,
-            flat,
-            control,
-        )?
-        .1)
+        Ok(request.extract(path, Some(output))?.1)
     }
 
     fn delete(&self, path: &Path) -> Result<()> {
@@ -665,13 +635,12 @@ impl Arguments {
         let path = self.archive_destination(path)?;
         self.validate_archive_destination(&path)?;
         if let Some((policy, output)) = &self.update_output {
-            let destination = cratezip::write_update_archive(
-                &path,
-                output,
+            let destination = UpdateRequest {
                 sources,
-                &self.update_scope,
-                *policy,
-            )?;
+                scope: &self.update_scope,
+                policy: *policy,
+            }
+            .write_archive(&path, output)?;
             return Ok(destination.display().to_string());
         }
         self.create_or_edit(&path, sources, only_newer)
@@ -717,12 +686,10 @@ impl Arguments {
             name.push(".exe");
             name.into()
         };
-        cratezip::create_self_extractor(
+        CreationOptions::new(self.encryption(), self.write).self_extractor(
             sources,
             &destination,
             stub,
-            self.encryption(),
-            self.write,
         )?;
         Ok(destination)
     }
@@ -746,11 +713,11 @@ impl Arguments {
             wim: self.wim,
             ..self.write
         };
+        let creation = CreationOptions::new(encryption, write);
         if let Some(name) = &self.stdin_name {
-            self.create_stdin(path, name, write)?;
+            Self::create_stdin(path, name, creation)?;
         } else if let Some(bytes) = self.volumes {
-            let (items, volumes) =
-                cratezip::create_numbered_beside(sources, &path, bytes, encryption, self.write)?;
+            let (items, volumes) = creation.numbered_beside(sources, path, bytes)?;
             return Ok(format!("{items} entries in {volumes} volumes"));
         } else if exists {
             self.edit_sources(path, sources, only_newer)?;
@@ -765,7 +732,7 @@ impl Arguments {
         }
         Ok(path.display().to_string())
     }
-    fn create_stdin(&self, path: &Path, name: &str, write: ArchiveWriteOptions) -> Result<()> {
+    fn create_stdin(path: &Path, name: &str, creation: CreationOptions<'_>) -> Result<()> {
         let name = if name.is_empty() {
             path.file_stem()
                 .and_then(|name| name.to_str())
@@ -773,7 +740,7 @@ impl Arguments {
         } else {
             name
         };
-        cratezip::create_from_reader(name, io::stdin().lock(), path, self.encryption(), write)?;
+        creation.from_reader(name, io::stdin().lock(), path)?;
         Ok(())
     }
 
