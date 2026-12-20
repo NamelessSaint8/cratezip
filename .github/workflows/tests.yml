@@ -125,7 +125,7 @@ jobs:
           node-version: '24'
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12.12'
+          python-version: '3.12.10' # Available on the macOS 15 ARM64 image and setup-python manifest.
       - run: python -m pip install coverage==7.18.0
       - run: rustup toolchain install 1.99.1 --profile minimal --target aarch64-apple-ios-sim
       - name: Install verified XcodeGen
