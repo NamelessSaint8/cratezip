@@ -1,13 +1,13 @@
 use super::{
-    EditMetadata, MAX_CHUNK, MAX_CHUNKS, MAX_ENTRIES, MAX_METADATA, MAX_WRITE_IMAGES, READ_ONLY,
-    REPARSE_FIXUP, VERSION, WRITE_IN_PROGRESS,
+    EditMetadata, HashingWriter, MAX_CHUNK, MAX_CHUNKS, MAX_ENTRIES, MAX_METADATA,
+    MAX_WRITE_IMAGES, READ_ONLY, REPARSE_FIXUP, VERSION, WRITE_IN_PROGRESS,
 };
 use crate::ArchiveSource;
 use anyhow::{Context, Result, ensure};
-use burnout_wim::sha1::{Digest, Sha1};
+use burnout_wim::sha1::Digest;
 use burnout_wim::{Blob, BlobReader, HEADER_BYTES, Header, Resource, parse_blobs, read_resource};
 use std::collections::{HashMap, HashSet};
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 pub(super) struct Part {
@@ -55,32 +55,26 @@ pub(super) fn open_parts(selected: Part, path: &Path) -> Result<Vec<Part>> {
         .context("Invalid SWM extension")?;
     let base = split_stem(path, current).context("SWM filename does not match its part number")?;
     let mut parts = Vec::with_capacity(count as usize);
-    let mut selected = Some(selected);
-    let guid = selected.as_ref().unwrap().guid;
-    let version = selected.as_ref().unwrap().header.version;
-    for number in 1..=count {
-        let part = if number == current {
-            selected.take().unwrap()
+    for number in (1..current).chain(current + 1..=count) {
+        let suffix = if number == 1 {
+            String::new()
         } else {
-            let suffix = if number == 1 {
-                String::new()
-            } else {
-                number.to_string()
-            };
-            let sibling = path.with_file_name(format!("{base}{suffix}.{extension}"));
-            let source =
-                ArchiveSource::open(&sibling).with_context(|| format!("Open SWM part {number}"))?;
-            Part::open(source, &sibling)?
+            number.to_string()
         };
+        let sibling = path.with_file_name(format!("{base}{suffix}.{extension}"));
+        let source =
+            ArchiveSource::open(&sibling).with_context(|| format!("Open SWM part {number}"))?;
+        let part = Part::open(source, &sibling)?;
         ensure!(
-            part.guid == guid
-                && part.header.version == version
+            part.guid == selected.guid
+                && part.header.version == selected.header.version
                 && part.header.part == number
                 && part.header.parts == count,
             "SWM part {number} belongs to a different image set"
         );
         parts.push(part);
     }
+    parts.insert(usize::from(current) - 1, selected);
     Ok(parts)
 }
 
@@ -198,11 +192,7 @@ impl Part {
             self.validate_resource(blob.resource)?;
         }
 
-        let mut output = MemberWriter {
-            output,
-            digest: Sha1::new(),
-            bytes: 0,
-        };
+        let mut output = HashingWriter::new(output);
         self.reader.copy(
             &mut self.source,
             &self.header,
@@ -210,8 +200,9 @@ impl Part {
             &self.name,
             &mut output,
         )?;
+        let (bytes, digest) = output.finish();
         ensure!(
-            output.bytes == blob.bytes() && output.digest.finish() == blob.hash,
+            bytes == blob.bytes() && digest == blob.hash,
             "WIM file checksum or length mismatch"
         );
         Ok(())
@@ -257,9 +248,8 @@ impl Part {
                 u64::from_le_bytes(bytes)
             };
             ensure!(
-                next > previous
-                    && next <= data
-                    && next - previous <= (original - index * chunk).min(chunk),
+                next <= data
+                    && valid_chunk_size(next.saturating_sub(previous), original, index, chunk),
                 "Invalid WIM packed chunk size"
             );
             previous = next;
@@ -288,7 +278,7 @@ impl Part {
             self.source.read_exact(&mut bytes)?;
             let packed = u64::from(u32::from_le_bytes(bytes));
             ensure!(
-                (1..=(original - index * chunk).min(chunk)).contains(&packed),
+                valid_chunk_size(packed, original, index, chunk),
                 "Invalid WIM solid chunk size"
             );
             total += packed;
@@ -306,6 +296,10 @@ fn resource_in_part(resource: Resource, length: u64) -> bool {
             .is_some_and(|end| end <= length)
 }
 
+fn valid_chunk_size(packed: u64, original: u64, index: u64, chunk: u64) -> bool {
+    (1..=(original - index * chunk).min(chunk)).contains(&packed)
+}
+
 fn chunk_count(original: u64, chunk: u64) -> Result<u64> {
     ensure!(
         chunk.is_power_of_two() && chunk <= MAX_CHUNK,
@@ -317,25 +311,6 @@ fn chunk_count(original: u64, chunk: u64) -> Result<u64> {
         "Unsupported WIM chunk count"
     );
     Ok(count)
-}
-
-struct MemberWriter<W> {
-    output: W,
-    digest: Sha1,
-    bytes: u64,
-}
-
-impl<W: Write> Write for MemberWriter<W> {
-    fn write(&mut self, input: &[u8]) -> io::Result<usize> {
-        let count = self.output.write(input)?;
-        self.digest.update(&input[..count]);
-        self.bytes += count as u64;
-        Ok(count)
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        self.output.flush()
-    }
 }
 
 pub(super) struct Resources {

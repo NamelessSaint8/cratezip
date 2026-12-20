@@ -1,13 +1,14 @@
 use crate::{
     InputEntry, WimCaptureOptions, WimImageOptions,
     wim_image::{
-        EditDentry, EditImage, EditMetadata, MAX_WRITE_IMAGES, VERSION, WimArchive, numbered_member,
+        EditDentry, EditImage, EditMetadata, HashingWriter, MAX_WRITE_IMAGES, VERSION, WimArchive,
+        numbered_member,
     },
 };
 use anyhow::{Context, Result, ensure};
 use burnout_wim::{
     ATTRIBUTE_DIRECTORY, Dentry, HEADER_BYTES, Resource,
-    sha1::{Digest, Sha1, sha1},
+    sha1::{Digest, sha1},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -173,16 +174,7 @@ impl<'a> WimWriter<'a> {
         entry: &Dentry,
         replaced: bool,
     ) -> Result<()> {
-        let hashes = std::iter::once(&entry.hash)
-            .filter(|_| !replaced || entry.is_directory())
-            .chain(
-                entry
-                    .streams
-                    .iter()
-                    .filter(|stream| !replaced || entry.is_directory() || !stream.name.is_empty())
-                    .map(|stream| &stream.hash),
-            );
-        for hash in hashes.filter(|&&hash| hash != [0; 20]) {
+        for hash in resource_hashes(entry, !replaced || entry.is_directory()) {
             if let Some((_, references)) = self.blobs.get_mut(hash) {
                 *references = references
                     .checked_add(1)
@@ -207,16 +199,13 @@ impl<'a> WimWriter<'a> {
             "WIM member exceeds the format size limit"
         );
         let offset = self.output.stream_position()?;
-        let mut output = HashedOutput {
-            output: self.output,
-            hash: Sha1::new(),
-        };
-        let count = io::copy(&mut input.take(bytes + 1), &mut output)?;
+        let mut output = HashingWriter::new(&mut *self.output);
+        io::copy(&mut input.take(bytes + 1), &mut output)?;
+        let (count, hash) = output.finish();
         ensure!(count == bytes, "WIM source changed size");
         if bytes == 0 {
             return Ok([0; 20]);
         }
-        let hash = output.hash.finish();
         ensure!(hash != [0; 20], "WIM reserves this digest for empty files");
         if let Some((resource, references)) = self.blobs.get_mut(&hash) {
             ensure!(
@@ -354,28 +343,26 @@ fn write_resource(output: &mut File, bytes: &[u8], flags: u8) -> Result<Resource
 }
 
 fn write_blob(output: &mut File, resource: Resource, references: u32, hash: Digest) -> Result<()> {
-    output.write_all(&resource_header(resource))?;
-    output.write_all(&1u16.to_le_bytes())?;
-    output.write_all(&references.to_le_bytes())?;
-    output.write_all(&hash)?;
+    let mut bytes = [0; 50];
+    bytes[..24].copy_from_slice(&resource_header(resource));
+    bytes[24..26].copy_from_slice(&1u16.to_le_bytes());
+    bytes[26..30].copy_from_slice(&references.to_le_bytes());
+    bytes[30..].copy_from_slice(&hash);
+    output.write_all(&bytes)?;
     Ok(())
 }
 
-struct HashedOutput<'a> {
-    output: &'a mut File,
-    hash: Sha1,
-}
-
-impl Write for HashedOutput<'_> {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        let written = self.output.write(bytes)?;
-        self.hash.update(&bytes[..written]);
-        Ok(written)
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        self.output.flush()
-    }
+fn resource_hashes(entry: &Dentry, keep_main: bool) -> impl Iterator<Item = &Digest> {
+    std::iter::once(&entry.hash)
+        .filter(move |_| keep_main)
+        .chain(
+            entry
+                .streams
+                .iter()
+                .filter(move |stream| keep_main || !stream.name.is_empty())
+                .map(|stream| &stream.hash),
+        )
+        .filter(|&&hash| hash != [0; 20])
 }
 
 fn compare_regions(file: &mut File, first: u64, second: u64, length: u64) -> Result<()> {

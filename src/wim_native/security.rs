@@ -12,8 +12,7 @@ use windows_sys::Win32::{
         Authorization::{SE_FILE_OBJECT, SetSecurityInfo},
         DACL_SECURITY_INFORMATION, GROUP_SECURITY_INFORMATION, GetKernelObjectSecurity, IsValidAcl,
         OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, SACL_SECURITY_INFORMATION,
-        SE_DACL_AUTO_INHERIT_REQ, SE_DACL_AUTO_INHERITED, SE_SACL_AUTO_INHERIT_REQ,
-        SE_SACL_AUTO_INHERITED, SE_SACL_PRESENT, SetKernelObjectSecurity,
+        SE_DACL_AUTO_INHERITED, SE_SACL_AUTO_INHERITED, SE_SACL_PRESENT, SetKernelObjectSecurity,
         TOKEN_ACCESS_SYSTEM_SECURITY, UNPROTECTED_DACL_SECURITY_INFORMATION,
     },
     Storage::FileSystem::{READ_CONTROL, WRITE_DAC, WRITE_OWNER},
@@ -27,22 +26,23 @@ pub(crate) fn capture_security(file: &File) -> Result<Vec<u8>> {
 }
 
 fn security_descriptor(file: &File, flags: u32) -> Result<Vec<u8>> {
+    let get_security = |buffer, capacity, size: &mut u32| {
+        // Storage is DWORD-aligned and spans the requested byte count, or
+        // the buffer is null for the initial size query.
+        if unsafe { GetKernelObjectSecurity(file.as_raw_handle(), flags, buffer, capacity, size) }
+            == 0
+        {
+            Err(io::Error::last_os_error())
+        } else {
+            Ok(())
+        }
+    };
     let mut size = 0;
     // A zero-sized buffer asks Windows for the required descriptor size.
-    if unsafe {
-        GetKernelObjectSecurity(
-            file.as_raw_handle(),
-            flags,
-            std::ptr::null_mut(),
-            0,
-            &mut size,
-        )
-    } == 0
+    if let Err(error) = get_security(std::ptr::null_mut(), 0, &mut size)
+        && error.raw_os_error() != Some(ERROR_INSUFFICIENT_BUFFER as i32)
     {
-        let error = io::Error::last_os_error();
-        if error.raw_os_error() != Some(ERROR_INSUFFICIENT_BUFFER as i32) {
-            return Err(error.into());
-        }
+        return Err(error.into());
     }
     ensure!(
         (20..=128 * 1024).contains(&size),
@@ -50,19 +50,7 @@ fn security_descriptor(file: &File, flags: u32) -> Result<Vec<u8>> {
     );
     let mut storage = vec![0u32; (size as usize).div_ceil(4)];
     let capacity = size;
-    // Storage is DWORD-aligned and spans the requested byte count.
-    if unsafe {
-        GetKernelObjectSecurity(
-            file.as_raw_handle(),
-            flags,
-            storage.as_mut_ptr().cast(),
-            capacity,
-            &mut size,
-        )
-    } == 0
-    {
-        return Err(io::Error::last_os_error().into());
-    }
+    get_security(storage.as_mut_ptr().cast(), capacity, &mut size)?;
     ensure!(
         size <= capacity,
         "Windows security descriptor exceeds its buffer"
@@ -313,17 +301,10 @@ impl Security {
     }
 }
 
-fn preserve_inheritance(mut control: u16) -> u16 {
-    // Request the kernel to preserve the recorded inheritance bits.
-    // Applying a backup descriptor must not synthesize child ACEs
-    // from the destination's current inheritance.
-    if control & SE_DACL_AUTO_INHERITED != 0 {
-        control |= SE_DACL_AUTO_INHERIT_REQ;
-    }
-    if control & SE_SACL_AUTO_INHERITED != 0 {
-        control |= SE_SACL_AUTO_INHERIT_REQ;
-    }
-    control
+fn preserve_inheritance(control: u16) -> u16 {
+    // In SECURITY_DESCRIPTOR_CONTROL, each auto-inherited bit is two
+    // positions above its corresponding auto-inherit request bit.
+    control | ((control & (SE_DACL_AUTO_INHERITED | SE_SACL_AUTO_INHERITED)) >> 2)
 }
 
 fn restore_descriptor(file: &File, flags: u32, descriptor: &mut [u32]) -> Result<()> {
@@ -447,6 +428,7 @@ impl Drop for RestoreAcls {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows_sys::Win32::Security::{SE_DACL_AUTO_INHERIT_REQ, SE_SACL_AUTO_INHERIT_REQ};
 
     #[test]
     fn full_descriptor_preserves_null_acls_and_requests_recorded_inheritance() {

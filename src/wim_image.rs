@@ -1,6 +1,6 @@
 use crate::{ArchiveSource, Entry, WimImageOptions};
 use anyhow::{Context, Result};
-use burnout_wim::sha1::Digest;
+use burnout_wim::sha1::{Digest, Sha1};
 use burnout_wim::{Blob, Dentry};
 use std::collections::HashMap;
 use std::io::{self, Cursor, Read, Write};
@@ -84,8 +84,7 @@ pub(crate) fn numbered_member(name: &str) -> Result<(usize, &str)> {
         .ok()
         .filter(|&image| {
             (1..=MAX_WRITE_IMAGES).contains(&image)
-                && number.as_bytes()[0].is_ascii_digit()
-                && !number.starts_with('0')
+                && matches!(number.as_bytes().first(), Some(b'1'..=b'9'))
         })
         .context("Use a numbered WIM member path such as 2/file.txt")?;
     Ok((image - 1, member))
@@ -274,6 +273,39 @@ fn visit_members(
         }
     }
     Ok(entries.len())
+}
+
+pub(crate) struct HashingWriter<W> {
+    output: W,
+    digest: Sha1,
+    bytes: u64,
+}
+
+impl<W: Write> HashingWriter<W> {
+    pub(crate) fn new(output: W) -> Self {
+        Self {
+            output,
+            digest: Sha1::new(),
+            bytes: 0,
+        }
+    }
+
+    pub(crate) fn finish(self) -> (u64, Digest) {
+        (self.bytes, self.digest.finish())
+    }
+}
+
+impl<W: Write> Write for HashingWriter<W> {
+    fn write(&mut self, input: &[u8]) -> io::Result<usize> {
+        let count = self.output.write(input)?;
+        self.digest.update(&input[..count]);
+        self.bytes += count as u64;
+        Ok(count)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.output.flush()
+    }
 }
 
 struct ChannelWriter<'a>(&'a SyncSender<io::Result<Vec<u8>>>);

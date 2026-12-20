@@ -1,4 +1,4 @@
-use super::{directory::directory_metadata, entry};
+use super::{directory::directory_metadata, entry, resource_hashes};
 use crate::{
     edit::validate_layout,
     wim_image::{EditDentry, EditImage, MAX_METADATA},
@@ -131,42 +131,18 @@ impl ImageWriter {
     pub(super) fn security_descriptor(&self, id: u32) -> Result<&[u8]> {
         let count = u32::from_le_bytes(self.security[4..8].try_into().unwrap());
         ensure!(id < count, "Invalid WIM security descriptor index");
-        let table_end = 8 + count as usize * 8;
-        let mut offset = table_end;
-        for (index, size) in self.security[8..table_end].chunks_exact(8).enumerate() {
-            let size = usize::try_from(u64::from_le_bytes(size.try_into().unwrap()))?;
-            let end = offset
-                .checked_add(size)
-                .context("Invalid WIM security descriptor range")?;
-            if index == id as usize {
-                return self
-                    .security
-                    .get(offset..end)
-                    .context("Invalid WIM security descriptor range");
-            }
-            offset = end;
-        }
-        anyhow::bail!("Invalid WIM security descriptor index")
+        let (found, _) = find_security(&self.security, count, |index, _| index == id)?;
+        Ok(found.context("Invalid WIM security descriptor index")?.1)
     }
 
     pub(super) fn intern_security(&mut self, descriptor: &[u8]) -> Result<u32> {
         let security = &mut self.security;
         let count = u32::from_le_bytes(security[4..8].try_into().unwrap());
         let table_end = 8 + count as usize * 8;
-        let mut descriptor_offset = table_end;
-        for (index, size) in security[8..table_end].chunks_exact(8).enumerate() {
-            let size = usize::try_from(u64::from_le_bytes(size.try_into().unwrap()))?;
-            let end = descriptor_offset
-                .checked_add(size)
-                .context("Invalid WIM security descriptor range")?;
-            if security
-                .get(descriptor_offset..end)
-                .context("Invalid WIM security descriptor range")?
-                == descriptor
-            {
-                return Ok(u32::try_from(index)?);
-            }
-            descriptor_offset = end;
+        let (found, descriptor_offset) =
+            find_security(security, count, |_, data| data == descriptor)?;
+        if let Some((index, _)) = found {
+            return Ok(index);
         }
         let size = (descriptor_offset + 8 + descriptor.len()).next_multiple_of(8);
         ensure!(
@@ -230,15 +206,11 @@ impl ImageWriter {
         let mut link_groups = BTreeSet::new();
         for record in std::iter::once(&self.root).chain(self.items.values()) {
             let entry = &record.entry;
-            let hashes =
-                std::iter::once(&entry.hash).chain(entry.streams.iter().map(|stream| &stream.hash));
-            let size = hashes
-                .filter(|&&hash| hash != [0; 20])
-                .try_fold(0u64, |size, hash| {
-                    let (resource, _) = blobs.get(hash).context("Missing WIM resource in image")?;
-                    size.checked_add(resource.original_bytes)
-                        .context("WIM file size total overflow")
-                })?;
+            let size = resource_hashes(entry, true).try_fold(0u64, |size, hash| {
+                let (resource, _) = blobs.get(hash).context("Missing WIM resource in image")?;
+                size.checked_add(resource.original_bytes)
+                    .context("WIM file size total overflow")
+            })?;
             stats.bytes = stats
                 .bytes
                 .checked_add(size)
@@ -252,4 +224,31 @@ impl ImageWriter {
         }
         Ok(stats)
     }
+}
+
+// The descriptor lengths are shared by lookup and interning. A successful scan
+// stops at a match; otherwise its final offset excludes the table padding.
+fn find_security(
+    security: &[u8],
+    count: u32,
+    mut matches: impl FnMut(u32, &[u8]) -> bool,
+) -> Result<(Option<(u32, &[u8])>, usize)> {
+    let table_end = 8 + count as usize * 8;
+    let mut offset = table_end;
+    for (index, size) in security[8..table_end].chunks_exact(8).enumerate() {
+        let size = usize::try_from(u64::from_le_bytes(size.try_into().unwrap()))?;
+        let end = offset
+            .checked_add(size)
+            .context("Invalid WIM security descriptor range")?;
+        let data = security
+            .get(offset..end)
+            .context("Invalid WIM security descriptor range")?;
+        // The number of entries is bounded by the u32 table count.
+        let index = index as u32;
+        if matches(index, data) {
+            return Ok((Some((index, data)), end));
+        }
+        offset = end;
+    }
+    Ok((None, offset))
 }
