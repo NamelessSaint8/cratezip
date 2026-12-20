@@ -4,21 +4,23 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.function.BooleanSupplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 final class MobileStreams {
+    // A numbered part has at least three ASCII digits, with a nonzero value.
+    private static final Pattern NUMBERED = Pattern.compile("(?s)(.+)\\.(?=[0-9]{3,}\\z)0*[1-9][0-9]*");
+
     private MobileStreams() {}
 
     static String volumeStem(String name) {
         if (name == null) return null;
-        int dot = name.lastIndexOf('.');
-        if (dot <= 0 || name.length() - dot < 4) return null;
-        boolean positive = false;
-        for (int i = dot + 1; i < name.length(); i++) {
-            char digit = name.charAt(i);
-            if (digit < '0' || digit > '9') return null;
-            positive |= digit != '0';
-        }
-        return positive ? name.substring(0, dot) : null;
+        Matcher part = NUMBERED.matcher(name);
+        return part.matches() ? part.group(1) : null;
+    }
+
+    static boolean volumeMember(String stem, String name) {
+        return stem != null && stem.equals(volumeStem(name));
     }
 
     static long copy(InputStream input, OutputStream output, long remaining,

@@ -44,7 +44,7 @@ public class StreamProbe extends Instrumentation {
     }
 
     private void checkProviderStream() throws Exception {
-        require(MobileStreams.volumeStem(null) == null, "Missing input name should not crash volume selection.");
+        checkNumberedNames();
         android.content.ContentResolver provider = getTargetContext().getContentResolver();
         try (ParcelFileDescriptor descriptor = provider.openFileDescriptor(PipeProvider.URI, "r")) {
             require(descriptor != null && descriptor.getStatSize() < 0, "Expected a non-seekable provider pipe.");
@@ -71,6 +71,17 @@ public class StreamProbe extends Instrumentation {
             expectMessage(() -> MobileStreams.copy(stream, stopAfterWrite, PipeProvider.PAYLOAD.length, cancelled::get),
                 "Cancelled");
         }
+    }
+
+    private void checkNumberedNames() throws IOException {
+        for (String invalid : Arrays.asList(null, "", ".001", "fixture.01", "fixture.000", "fixture.12a", "fixture.００１", "fixture.001\n")) {
+            require(MobileStreams.volumeStem(invalid) == null, "Invalid numbered part was accepted: " + invalid);
+        }
+        require("fixture.zip".equals(MobileStreams.volumeStem("fixture.zip.001")), "Numbered archive stem changed.");
+        require("fixture\nzip".equals(MobileStreams.volumeStem("fixture\nzip.00001")), "Numbered stem or leading zeros changed.");
+        require(MobileStreams.volumeMember("fixture.zip", "fixture.zip.002"), "Matching volume was rejected.");
+        require(!MobileStreams.volumeMember("fixture.zip", "Fixture.zip.002"), "Unrelated volume was accepted.");
+        require(!MobileStreams.volumeMember(null, "fixture.zip.002"), "Unnumbered selection gained a volume.");
     }
 
     private void checkArchiveEngine() throws Exception {
@@ -112,6 +123,11 @@ public class StreamProbe extends Instrumentation {
         DocumentStore.validateInputs(Arrays.asList(first, second), ArchiveJob.Operation.BROWSE);
         expectMessage(() -> DocumentStore.validateInputs(Collections.emptyList(), ArchiveJob.Operation.BROWSE), "Too many files");
         expectMessage(() -> DocumentStore.validateInputs(Arrays.asList(first, first), ArchiveJob.Operation.COMPRESS), "duplicate input filename");
+        for (String name : Arrays.asList(null, "", ".", "..", "a/b", "a\\b", "a\0b")) {
+            DocumentStore.InputDocument invalid = new DocumentStore.InputDocument(PipeProvider.URI, name);
+            expectMessage(() -> DocumentStore.validateInputs(Collections.singletonList(invalid), ArchiveJob.Operation.COMPRESS), "Invalid or duplicate input filename");
+        }
+        DocumentStore.validateInputs(Collections.singletonList(new DocumentStore.InputDocument(PipeProvider.URI, "line\nname")), ArchiveJob.Operation.COMPRESS);
         expectMessage(() -> DocumentStore.validateInputs(Arrays.asList(first, unrelated), ArchiveJob.Operation.BROWSE), "numbered parts");
         require(MobileStreams.volumeStem("fixture.zip.000") == null, "Zero part is not valid.");
         ArchiveJob cancelled = new ArchiveJob(cache, executable, documents);

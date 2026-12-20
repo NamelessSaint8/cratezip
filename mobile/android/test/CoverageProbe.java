@@ -54,9 +54,10 @@ public class CoverageProbe extends StreamProbe {
             createAndRestore();
             checkFolderAndSelection();
             cancelActiveCopy();
+            closeActiveCopy();
         } finally {
-            if (activity != null) runOnMainSync(() -> activity.finish());
             documents.release();
+            finishActivity();
             waitForIdleSync();
             PipeProvider.fixtures = null;
         }
@@ -141,14 +142,36 @@ public class CoverageProbe extends StreamProbe {
         awaitStatus("Choose between 1 and");
     }
 
-    private void cancelActiveCopy() throws Exception {
+    private void startBlockedCopy() throws Exception {
         files(new File(input, "hold.bin"));
         choose(Operation.BROWSE, Picker.FILES);
         await(documents::blocked, "Provider did not open the blocked stream.");
+    }
+
+    private void cancelActiveCopy() throws Exception {
+        startBlockedCopy();
         clickButton("Cancel");
         documents.release();
         awaitStatus("Cancelled.");
         require(!new File(output, "Archive 3.zip").exists(), "Cancelled operation published output.");
+    }
+
+    private void closeActiveCopy() throws Exception {
+        startBlockedCopy();
+        finishActivity();
+        documents.release();
+        await(this::noStagedJobs, "Closing the activity left a staged archive job.");
+    }
+
+    private boolean noStagedJobs() {
+        String[] jobs = getTargetContext().getCacheDir().list((directory, name) -> name.startsWith("cratezip-job-"));
+        return jobs != null && jobs.length == 0;
+    }
+
+    private void finishActivity() throws IOException {
+        if (activity == null || activityState(activity::isDestroyed)) return;
+        runOnMainSync(activity::finish);
+        await(() -> activityState(activity::isDestroyed), "Activity did not finish.");
     }
 
     private void files(File... paths) {
@@ -172,14 +195,14 @@ public class CoverageProbe extends StreamProbe {
         runOnMainSync(() -> activity.enqueue(picker, result));
     }
 
-    private boolean activityFocused() {
-        AtomicBoolean focused = new AtomicBoolean();
-        runOnMainSync(() -> focused.set(activity.hasWindowFocus()));
-        return focused.get();
+    private boolean activityState(BooleanSupplier condition) {
+        AtomicBoolean state = new AtomicBoolean();
+        runOnMainSync(() -> state.set(condition.getAsBoolean()));
+        return state.get();
     }
 
     private void clickButton(String text) throws IOException {
-        await(this::activityFocused, "Activity window did not gain focus before: " + text);
+        await(() -> activityState(activity::hasWindowFocus), "Activity window did not gain focus before: " + text);
         runOnMainSync(() -> {
             if (!activity.button(text).isEnabled() || !activity.button(text).performClick()) throw new AssertionError("Button disabled: " + text);
         });
@@ -204,7 +227,7 @@ public class CoverageProbe extends StreamProbe {
 
     private void clickDialog(DialogItem item) throws IOException {
         try { await(() -> clickAccessibleText(item), "Dialog item unavailable: " + item.text); }
-        catch (IOException error) { throw new IOException(error.getMessage() + "; activity focused: " + activityFocused() + "; observed: " + status(), error); }
+        catch (IOException error) { throw new IOException(error.getMessage() + "; activity focused: " + activityState(activity::hasWindowFocus) + "; observed: " + status(), error); }
     }
 
     private void configureAccessibility() {

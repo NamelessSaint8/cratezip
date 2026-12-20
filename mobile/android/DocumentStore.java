@@ -15,14 +15,21 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import dev.seven.prototype.ArchiveJob.OutputKind;
 
 final class DocumentStore {
     static final int MAX_DOCUMENTS = 4096;
     private static final String[] COLUMNS = {
         Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE
     };
+    private static final List<String> RESERVED_NAMES = Arrays.asList("", ".", "..");
+    private static final Pattern UNSAFE_NAME_CHARACTER = Pattern.compile("[/\\\\\\x00]");
     private final ContentResolver resolver;
 
     DocumentStore(ContentResolver resolver) { this.resolver = resolver; }
@@ -58,26 +65,24 @@ final class DocumentStore {
 
     private static void validateVolumeGroup(List<InputDocument> inputs) throws IOException {
         String stem = MobileStreams.volumeStem(inputs.get(0).name);
-        if (stem == null || inputs.stream().anyMatch(file -> !stem.equals(MobileStreams.volumeStem(file.name)))) {
+        if (inputs.stream().anyMatch(file -> !MobileStreams.volumeMember(stem, file.name))) {
             throw new IOException("Select one archive or the numbered parts of one archive.");
         }
     }
 
     private static boolean validName(String name) {
-        return name != null && !Arrays.asList("", ".", "..").contains(name)
-            && name.chars().noneMatch(c -> c == '/' || c == '\\' || c == 0);
+        return name != null && !RESERVED_NAMES.contains(name) && !UNSAFE_NAME_CHARACTER.matcher(name).find();
     }
 
     String export(ArchiveJob job, Uri directory, File output) throws Exception {
         job.check();
         String stagingName = "CrateZip staging " + UUID.randomUUID();
-        Uri staged = output.isDirectory()
-            ? createDocument(directory, Document.MIME_TYPE_DIR, stagingName)
-            : createDocument(directory, "application/zip", stagingName + ".zip");
+        OutputKind kind = output.isDirectory() ? OutputKind.FOLDER : OutputKind.ZIP;
+        Uri staged = createDocument(directory, kind.mime, stagingName + kind.extension);
         try {
             requireStagedSave(staged);
             copyOutput(job, output, staged);
-            String label = availableName(directory, output);
+            String label = availableName(directory, output, kind);
             job.beginPublication();
             requireResult(DocumentsContract.renameDocument(resolver, staged, label),
                 "The chosen folder could not save the result.");
@@ -104,12 +109,11 @@ final class DocumentStore {
             throw new IOException("This folder provider does not support staged saves.");
     }
 
-    private String availableName(Uri directory, File output) throws IOException {
-        Set<String> names = new HashSet<>();
-        for (InputDocument file : children(directory, true)) names.add(file.name);
+    private String availableName(Uri directory, File output, OutputKind kind) throws IOException {
+        Set<String> names = children(directory, true).stream().map(file -> file.name).collect(Collectors.toSet());
         String label = output.getName();
         for (int index = 2; names.contains(label); index++) {
-            label = output.isDirectory() ? "Extracted " + index : "Archive " + index + ".zip";
+            label = kind.basename + " " + index + kind.extension;
         }
         return label;
     }
@@ -143,7 +147,7 @@ final class DocumentStore {
         int dot = name.lastIndexOf('.');
         String known = dot >= 0 ? android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(
             name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT)) : null;
-        return known == null ? "application/octet-stream" : known;
+        return Objects.toString(known, "application/octet-stream");
     }
 
     private Uri createDocument(Uri directory, String mime, String name) throws IOException {
@@ -151,21 +155,15 @@ final class DocumentStore {
             "The chosen folder cannot create " + name + ".");
     }
 
-    private Cursor queryRow(Uri uri, String column, String error) throws IOException {
-        Cursor cursor = requireResult(resolver.query(uri, new String[]{column}, null, null, null), error);
-        try {
-            if (cursor.moveToFirst()) return cursor;
-            throw new IOException(error);
-        } catch (IOException | RuntimeException failure) {
-            cursor.close();
-            throw failure;
+    private <T> T queryValue(Uri uri, String column, String error, Function<Cursor, T> read) throws IOException {
+        try (Cursor cursor = requireResult(resolver.query(uri, new String[]{column}, null, null, null), error)) {
+            if (!cursor.moveToFirst()) throw new IOException(error);
+            return read.apply(cursor);
         }
     }
 
     private int documentFlags(Uri uri) throws IOException {
-        try (Cursor cursor = queryRow(uri, Document.COLUMN_FLAGS, "Cannot inspect staged document.")) {
-            return cursor.getInt(0);
-        }
+        return queryValue(uri, Document.COLUMN_FLAGS, "Cannot inspect staged document.", cursor -> cursor.getInt(0));
     }
 
     static Uri treeDocument(Uri tree) {
@@ -196,9 +194,7 @@ final class DocumentStore {
     }
 
     InputDocument document(Uri uri) throws IOException {
-        try (Cursor cursor = queryRow(uri, Document.COLUMN_DISPLAY_NAME, "Cannot read selected filename.")) {
-            return new InputDocument(uri, cursor.getString(0));
-        }
+        return new InputDocument(uri, queryValue(uri, Document.COLUMN_DISPLAY_NAME, "Cannot read selected filename.", cursor -> cursor.getString(0)));
     }
 
     static final class CleanupFailure extends IOException {

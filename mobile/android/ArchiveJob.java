@@ -1,6 +1,7 @@
 package dev.seven.prototype;
 
 import android.net.Uri;
+import android.provider.DocumentsContract.Document;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -13,7 +14,21 @@ import java.util.Arrays;
 import java.util.List;
 
 final class ArchiveJob {
-    enum Operation { BROWSE, EXTRACT, COMPRESS }
+    enum OutputKind {
+        FOLDER(Document.MIME_TYPE_DIR, "Extracted", ""), ZIP("application/zip", "Archive", ".zip");
+        final String mime, basename, extension;
+        OutputKind(String mime, String basename, String extension) {
+            this.mime = mime;
+            this.basename = basename;
+            this.extension = extension;
+        }
+    }
+
+    enum Operation {
+        BROWSE(null), EXTRACT(OutputKind.FOLDER), COMPRESS(OutputKind.ZIP);
+        final OutputKind output;
+        Operation(OutputKind output) { this.output = output; }
+    }
     private static final long INPUT_LIMIT = 256L * 1024 * 1024;
     private final File cache;
     private final String executable;
@@ -27,21 +42,21 @@ final class ArchiveJob {
 
     volatile boolean cancelled;
     private boolean publishing;
-    private volatile InputStream input;
-    private volatile Process process;
+    // Staging input and running the native worker are disjoint job phases.
+    private volatile Runnable interrupt;
 
     synchronized boolean cancel() {
         if (publishing) return false;
         cancelled = true;
-        Process running = process;
-        if (running != null) running.destroyForcibly();
-        InputStream stream = input;
-        if (stream != null) {
-            new Thread(() -> {
-                try { stream.close(); } catch (IOException ignored) {}
-            }, "cratezip-close-input").start();
-        }
+        Runnable running = interrupt;
+        if (running != null) running.run();
         return true;
+    }
+
+    private static void closeInput(InputStream stream) {
+        new Thread(() -> {
+            try { stream.close(); } catch (IOException ignored) {}
+        }, "cratezip-close-input").start();
     }
 
     void check() throws IOException {
@@ -68,22 +83,20 @@ final class ArchiveJob {
                      OutputStream out = Files.newOutputStream(file.toPath(),
                          java.nio.file.StandardOpenOption.CREATE_NEW,
                          java.nio.file.StandardOpenOption.WRITE)) {
-                    this.input = in;
+                    interrupt = () -> closeInput(in);
                     remaining = MobileStreams.copy(in, out, remaining, () -> cancelled);
                 } finally {
-                    this.input = null;
+                    interrupt = null;
                 }
                 staged.add(file.getAbsolutePath());
             }
             if (op == Operation.BROWSE) return run(Arrays.asList("list", staged.get(0)));
-            File output;
+            File output = new File(work, op.output.basename + op.output.extension);
             if (op == Operation.COMPRESS) {
-                output = new File(work, "Archive.zip");
                 staged.add(0, output.getAbsolutePath());
                 staged.add(0, "create");
                 run(staged);
             } else {
-                output = new File(work, "Extracted");
                 run(Arrays.asList("mobile-extract", staged.get(0), output.getAbsolutePath()));
             }
             return "Saved " + documents.export(this, destination, output) + ".";
@@ -98,7 +111,7 @@ final class ArchiveJob {
         command.add(executable);
         command.addAll(arguments);
         Process worker = new ProcessBuilder(command).redirectErrorStream(true).start();
-        process = worker;
+        interrupt = worker::destroyForcibly;
         try {
             check();
             StringBuilder output = new StringBuilder();
@@ -118,7 +131,7 @@ final class ArchiveJob {
             try {
                 worker.destroyForcibly().waitFor();
             } finally {
-                process = null;
+                interrupt = null;
             }
         }
     }

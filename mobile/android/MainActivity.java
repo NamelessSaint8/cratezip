@@ -2,6 +2,7 @@ package dev.seven.prototype;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -9,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.SparseArray;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -19,6 +21,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -33,6 +36,7 @@ public class MainActivity extends Activity {
     private DocumentStore documents;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final List<Button> actions = new ArrayList<>();
+    private final SparseArray<Consumer<Intent>> pickerResults = new SparseArray<>();
     private TextView status;
     private Button cancel;
     private Operation operation;
@@ -42,6 +46,9 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         documents = new DocumentStore(getContentResolver());
+        pickerResults.put(DESTINATION, selected -> acceptDestination(selected.getData()));
+        pickerResults.put(SOURCE, selected -> readSourceFolder(selected.getData()));
+        pickerResults.put(FILES, this::readSelectedFiles);
         if (getActionBar() != null) getActionBar().hide();
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -122,33 +129,20 @@ public class MainActivity extends Activity {
     }
 
     private Intent treeIntent(boolean output) {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        if (output) intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        return intent;
+        int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | (output ? Intent.FLAG_GRANT_WRITE_URI_PERMISSION : 0);
+        return new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(flags);
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request < FILES || request > DESTINATION) return;
+        Consumer<Intent> handler = pickerResults.get(request);
+        if (handler == null) return;
         if (result != RESULT_OK || data == null) {
             selection = null;
             status.setText("Cancelled.");
             return;
         }
-        switch (request) {
-            case DESTINATION:
-                acceptDestination(data.getData());
-                break;
-            case SOURCE:
-                readSourceFolder(data.getData());
-                break;
-            case FILES:
-                readSelectedFiles(data);
-                break;
-            default:
-                break;
-        }
+        handler.accept(data);
     }
 
     private void acceptDestination(Uri destination) {
@@ -189,18 +183,14 @@ public class MainActivity extends Activity {
         List<InputDocument> group = new ArrayList<>();
         group.add(selected);
         String stem = MobileStreams.volumeStem(selected.name);
-        if (stem != null) {
-            for (InputDocument file : files) {
-                if (file != selected && stem.equals(MobileStreams.volumeStem(file.name))) group.add(file);
-            }
-        }
+        files.stream().filter(file -> file != selected && MobileStreams.volumeMember(stem, file.name)).forEach(group::add);
         return group;
     }
 
     private void readSelectedFiles(Intent data) {
-        List<Uri> uris = selectedUris(data);
         Operation op = operation;
         start(job -> {
+            List<Uri> uris = selectedUris(data);
             DocumentStore.requireInputCount(uris.size(), "Choose between 1 and " + DocumentStore.MAX_DOCUMENTS + " files.");
             List<InputDocument> inputs = new ArrayList<>();
             for (Uri uri : uris) {
@@ -215,14 +205,13 @@ public class MainActivity extends Activity {
     }
 
     private static List<Uri> selectedUris(Intent data) {
-        List<Uri> uris = new ArrayList<>();
-        if (data.getClipData() != null) {
-            for (int i = 0; i < data.getClipData().getItemCount(); i++) {
-                uris.add(data.getClipData().getItemAt(i).getUri());
-            }
-        } else if (data.getData() != null) {
-            uris.add(data.getData());
+        ClipData clip = data.getClipData();
+        if (clip == null) {
+            Uri uri = data.getData();
+            return uri == null ? Collections.emptyList() : Collections.singletonList(uri);
         }
+        List<Uri> uris = new ArrayList<>();
+        for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
         return uris;
     }
 
@@ -245,8 +234,7 @@ public class MainActivity extends Activity {
         if (active != null) return;
         ArchiveJob job = new ArchiveJob(getCacheDir(), getApplicationInfo().nativeLibraryDir + "/libcratezip_cli.so", documents);
         active = job;
-        for (Button action : actions) action.setEnabled(false);
-        cancel.setEnabled(true);
+        setWorking(true);
         status.setText("Working…");
         new Thread(() -> {
             Runnable done;
@@ -270,9 +258,13 @@ public class MainActivity extends Activity {
     private boolean finish(ArchiveJob job) {
         if (active != job || isFinishing()) return false;
         active = null;
-        for (Button action : actions) action.setEnabled(true);
-        cancel.setEnabled(false);
+        setWorking(false);
         return true;
+    }
+
+    private void setWorking(boolean working) {
+        actions.forEach(action -> action.setEnabled(!working));
+        cancel.setEnabled(working);
     }
 
     @Override protected void onDestroy() {
