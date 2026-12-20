@@ -86,10 +86,10 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libarchive-tools zip bzip2 xz-utils
       - run: rustup toolchain install 1.99.1 --profile minimal --component llvm-tools-preview
       - run: cargo install cargo-llvm-cov --version 0.9.4 --locked
-      - name: Measure and normalize native and vendored code
+      - name: Measure and normalize native code
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force target/quality
@@ -97,6 +97,50 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/quality/normalize-coverage.mjs target/quality/native.lcov target/quality/native.info --workspace
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - if: runner.os == 'Linux'
+        name: Run pinned interoperability workflows with native coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          refs="$RUNNER_TEMP/native-reference"
+          mkdir -p "$refs/7zip"
+          curl --fail --silent --show-error --location https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-x64.tar.xz -o "$refs/7zip.tar.xz"
+          echo "2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e  $refs/7zip.tar.xz" | sha256sum --check --strict
+          tar -xJf "$refs/7zip.tar.xz" -C "$refs/7zip" 7zz
+          curl --fail --silent --show-error --location https://www.rarlab.com/rar/rarlinux-x64-730.tar.gz -o "$refs/rar.tar.gz"
+          echo "34831e28e6171ec02c2c099d84062740160835db0b81c9a4935d472163bfa3da  $refs/rar.tar.gz" | sha256sum --check --strict
+          tar -xzf "$refs/rar.tar.gz" -C "$refs" rar/unrar
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/libarchive/libarchive/v3.8.5/libarchive/test/test_read_format_rar_binary_data.rar.uu -o "$refs/legacy.uu"
+          echo "93fd0f03a0b6759ad685c9eaeacf361a446f2f83ef295bfcaf8d17af577d554a  $refs/legacy.uu" | sha256sum --check --strict
+          python3 - "$refs/legacy.uu" "$refs/legacy.rar" <<'PY'
+          import binascii
+          from pathlib import Path
+          import sys
+          lines = Path(sys.argv[1]).read_bytes().splitlines()
+          assert lines[0].startswith(b"begin ") and lines[-1] == b"end"
+          Path(sys.argv[2]).write_bytes(b"".join(binascii.a2b_uu(line) for line in lines[1:-1]))
+          PY
+          echo "fccf458e9a70e1d5b814cfbad81de52092ff865c07c82471b9ef68d8f1bc129f  $refs/legacy.rar" | sha256sum --check --strict
+          export CRATEZIP_REFERENCE_7ZZ="$refs/7zip/7zz"
+          export CRATEZIP_UPSTREAM_7ZZ="$CRATEZIP_REFERENCE_7ZZ"
+          export CRATEZIP_REFERENCE_UNRAR="$refs/rar/unrar"
+          export CRATEZIP_REFERENCE_INFOZIP="$(command -v zip)"
+          export CRATEZIP_LEGACY_RAR="$refs/legacy.rar"
+          export CRATEZIP_PHASE3_FIXTURES="$refs/phase3"
+          export CRATEZIP_CUTOVER_FIXTURES="$refs/cutover"
+          export CRATEZIP_CUTOVER_CLI="$GITHUB_WORKSPACE/target/llvm-cov-target/debug/cratezip"
+          python3 scripts/generate-cutover-fixture.py "$CRATEZIP_CUTOVER_FIXTURES" --seven-zip "$CRATEZIP_REFERENCE_7ZZ" --mib 65
+          cargo llvm-cov --locked --all-features --no-report --no-fail-fast --test archive_editing --test compatibility --test compression_settings --test numbered_writes --test phase2_failures --test native_encryption --test zip_span_infozip --test desktop_cutover -- --include-ignored --test-threads=1
+          for oracle in phase3_format_oracle_acceptance phase3_rar_oracle_acceptance phase3_reference_replay; do
+            cargo llvm-cov --locked --all-features --no-report --test everyday_formats -- --ignored "$oracle"
+          done
+          cargo llvm-cov report --no-default-ignore-filename-regex --lcov --output-path target/quality/oracles.lcov
+          node scripts/quality/normalize-coverage.mjs target/quality/oracles.lcov target/quality/oracles.info --workspace
+          node scripts/quality/normalize-coverage.mjs --merge target/quality/native-merged.info target/quality/native.info target/quality/oracles.info
+          mv target/quality/native-merged.info target/quality/native.info
+      - name: Measure and normalize vendored code
+        shell: pwsh
+        run: |
           cargo llvm-cov --locked --no-fail-fast --all-features --dep-coverage sevenz-rust2 --no-default-ignore-filename-regex --lcov --output-path target/quality/vendor.lcov
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/quality/normalize-coverage.mjs target/quality/vendor.lcov target/quality/vendor.info --vendor
