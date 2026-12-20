@@ -39,26 +39,7 @@ impl Archive {
         archive: &mut Archive,
         limits: &mut HeaderLimits,
     ) -> Result<(), Error> {
-        let nid = header.read_u8()?;
-        if nid != K_FOLDER {
-            return Err(Error::other("Expected kFolder"));
-        }
-        let num_blocks = limits.count(
-            read_variable_u64(header)?,
-            "num blocks exceeds the available input",
-        )?;
-        limits.check_streams(num_blocks, 1)?;
-
-        archive.blocks = limits.with_capacity(num_blocks)?;
-        let external = header.read_u8()?;
-        if external != 0 {
-            return Err(Error::ExternalUnsupported);
-        }
-
-        for _ in 0..num_blocks {
-            archive.blocks.push(Self::read_block(header, limits)?);
-        }
-
+        archive.blocks = Self::read_block_definitions(header, limits)?;
         let nid = header.read_u8()?;
         if nid != K_CODERS_UNPACK_SIZE {
             return Err(Error::other("Expected kCodersUnpackSize"));
@@ -78,6 +59,33 @@ impl Archive {
         }
 
         Ok(())
+    }
+
+    fn read_block_definitions<R: Read>(
+        header: &mut R,
+        limits: &mut HeaderLimits,
+    ) -> Result<Vec<Block>, Error> {
+        let nid = header.read_u8()?;
+        if nid != K_FOLDER {
+            return Err(Error::other("Expected kFolder"));
+        }
+        let num_blocks = limits.count(
+            read_variable_u64(header)?,
+            "num blocks exceeds the available input",
+        )?;
+        limits.check_streams(num_blocks, 1)?;
+
+        let mut blocks = limits.with_capacity(num_blocks)?;
+        let external = header.read_u8()?;
+        if external != 0 {
+            return Err(Error::ExternalUnsupported);
+        }
+
+        for _ in 0..num_blocks {
+            blocks.push(Self::read_block(header, limits)?);
+        }
+
+        Ok(blocks)
     }
 
     pub(super) fn read_sub_streams_info<R: Read>(

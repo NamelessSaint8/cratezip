@@ -1,3 +1,4 @@
+use super::decode::{LinearDecodeMode, LinearDecodeSettings, build_linear_decoder};
 use super::*;
 
 impl Archive {
@@ -318,22 +319,17 @@ impl Archive {
         }
 
         reader.seek(SeekFrom::Start(block_offset))?;
-        let coder_len = block.coders.len();
         let unpack_size = block.get_unpack_size();
         let pack_size = archive.pack_sizes[first_pack_stream_index];
-        let input_reader = BoundedReader::new(reader, pack_size);
-        let mut decoder: Box<dyn Read> = Box::new(input_reader);
-        let memory = DecoderMemory::for_header(memory_limit_kb);
-        for (position, (index, coder)) in block.ordered_coder_iter().enumerate() {
-            if coder.num_in_streams != 1 || coder.num_out_streams != 1 {
-                return Err(Error::other(
-                    "Multi input/output stream coders are not yet supported",
-                ));
-            }
-            let coder_unpack_size = block.get_unpack_size_at_index(index);
-            let next = add_decoder(decoder, coder_unpack_size, coder, password, &memory, 1)?;
-            decoder = bound_inner_coder(next, coder_unpack_size, position + 1 < coder_len);
-        }
+        let mut decoder = build_linear_decoder(
+            Box::new(BoundedReader::new(reader, pack_size)),
+            block,
+            LinearDecodeSettings {
+                password,
+                memory_limit_kb,
+                mode: LinearDecodeMode::Header,
+            },
+        )?;
         // An encoded header stores its CRC in the block or in the SubStreamsInfo. A wrong password
         // can decrypt the header to bytes that decode without an error. The CRC then reports the
         // wrong password, and it also detects a damaged compressed header.

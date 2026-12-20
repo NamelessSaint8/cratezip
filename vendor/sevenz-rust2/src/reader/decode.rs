@@ -26,39 +26,22 @@ impl<R: Read + Seek> ArchiveReader<R> {
             return Self::build_decode_stack2(source, request);
         }
         let first_pack_stream_index = archive.stream_map.block_first_pack_stream_index[block_index];
-        let block_offset = SIGNATURE_HEADER_SIZE
-            .checked_add(archive.pack_pos)
-            .and_then(|v| {
-                v.checked_add(archive.stream_map.pack_stream_offsets[first_pack_stream_index])
-            })
-            .ok_or_else(|| Error::other("block offset out of range"))?;
+        let block_offset = block_offset(archive, block_index)?;
 
         let crc = linear_block_crc(archive, block_index);
 
         source.seek(SeekFrom::Start(block_offset))?;
         let pack_size = archive.pack_sizes[first_pack_stream_index];
 
-        let mut decoder: Box<dyn Read> = Box::new(BoundedReader::new(source, pack_size));
-        let block = &archive.blocks[block_index];
-        let num_coders = block.coders.len();
-        let memory = DecoderMemory::new(memory_limit_kb);
-        for (position, (index, coder)) in block.ordered_coder_iter().enumerate() {
-            if coder.num_in_streams != 1 || coder.num_out_streams != 1 {
-                return Err(Error::unsupported(
-                    "Multi input/output stream coders are not supported",
-                ));
-            }
-            let coder_unpack_size = block.get_unpack_size_at_index(index);
-            let next = add_decoder(
-                decoder,
-                coder_unpack_size,
-                coder,
+        let mut decoder = build_linear_decoder(
+            Box::new(BoundedReader::new(source, pack_size)),
+            block,
+            LinearDecodeSettings {
                 password,
-                &memory,
-                thread_count,
-            )?;
-            decoder = bound_inner_coder(next, coder_unpack_size, position + 1 < num_coders);
-        }
+                memory_limit_kb,
+                mode: LinearDecodeMode::Entries { thread_count },
+            },
+        )?;
         if let Some(crc) = crc {
             decoder = Box::new(Crc32VerifyingPassthroughReader::new(
                 decoder,
@@ -69,6 +52,61 @@ impl<R: Read + Seek> ArchiveReader<R> {
 
         Ok(decoder)
     }
+}
+
+pub(super) fn block_offset(archive: &Archive, block_index: usize) -> Result<u64, Error> {
+    let first = archive.stream_map.block_first_pack_stream_index[block_index];
+    SIGNATURE_HEADER_SIZE
+        .checked_add(archive.pack_pos)
+        .and_then(|position| position.checked_add(archive.stream_map.pack_stream_offsets[first]))
+        .ok_or_else(|| Error::other("block offset out of range"))
+}
+
+pub(super) enum LinearDecodeMode {
+    Header,
+    Entries { thread_count: u32 },
+}
+
+pub(super) struct LinearDecodeSettings<'a> {
+    pub(super) password: &'a Password,
+    pub(super) memory_limit_kb: usize,
+    pub(super) mode: LinearDecodeMode,
+}
+
+pub(super) fn build_linear_decoder<'r>(
+    mut decoder: Box<dyn Read + 'r>,
+    block: &Block,
+    settings: LinearDecodeSettings<'_>,
+) -> Result<Box<dyn Read + 'r>, Error> {
+    let (memory, thread_count) = match settings.mode {
+        LinearDecodeMode::Header => (DecoderMemory::for_header(settings.memory_limit_kb), 1),
+        LinearDecodeMode::Entries { thread_count } => {
+            (DecoderMemory::new(settings.memory_limit_kb), thread_count)
+        }
+    };
+    for (position, (index, coder)) in block.ordered_coder_iter().enumerate() {
+        if coder.num_in_streams != 1 || coder.num_out_streams != 1 {
+            return Err(match settings.mode {
+                LinearDecodeMode::Header => {
+                    Error::other("Multi input/output stream coders are not yet supported")
+                }
+                LinearDecodeMode::Entries { .. } => {
+                    Error::unsupported("Multi input/output stream coders are not supported")
+                }
+            });
+        }
+        let unpack_size = block.get_unpack_size_at_index(index);
+        let next = add_decoder(
+            decoder,
+            unpack_size,
+            coder,
+            settings.password,
+            &memory,
+            thread_count,
+        )?;
+        decoder = bound_inner_coder(next, unpack_size, position + 1 < block.coders.len());
+    }
+    Ok(decoder)
 }
 
 fn linear_block_crc(archive: &Archive, block_index: usize) -> Option<u64> {

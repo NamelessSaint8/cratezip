@@ -17,33 +17,84 @@ impl Archive {
             });
         }
         let mut files: Vec<ArchiveEntry> = limits.vec(num_files, Default::default())?;
-        let mut empty = EmptyFiles::default();
-        loop {
-            let prop_type = header.read_u8()?;
-            if prop_type == K_END {
-                break;
-            }
-            let size = read_variable_u64(header)?;
-            match prop_type {
-                K_EMPTY_STREAM => empty.read_streams(header, num_files, limits)?,
-                K_EMPTY_FILE | K_ANTI => empty.read_flags(header, prop_type, limits)?,
-                K_NAME => read_names(header, size, &mut files, limits)?,
-                K_C_TIME | K_A_TIME | K_M_TIME | K_WIN_ATTRIBUTES => {
-                    read_file_attributes(header, prop_type, &mut files, limits)?;
-                }
-                K_START_POS => return Err(Error::other("kStartPos is unsupported, please report")),
-                K_DUMMY | _ => {
-                    // Bound skips against the buffer so the cast to i64 cannot seek backwards.
-                    let skip = limits
-                        .count(size, "files-info property size exceeds the available input")?;
-                    header.seek(SeekFrom::Current(skip as i64))?;
-                }
-            }
-        }
+        let empty = read_file_properties(header, &mut files, limits)?;
         empty.assign_streams(&mut files, archive.sub_streams_info.as_ref())?;
         archive.files = files;
         Self::calculate_stream_map(archive, limits)
     }
+}
+
+fn read_file_properties(
+    header: &mut (impl Read + Seek),
+    files: &mut [ArchiveEntry],
+    limits: &mut HeaderLimits,
+) -> Result<EmptyFiles, Error> {
+    let mut properties = FileProperties {
+        files,
+        empty: EmptyFiles::default(),
+    };
+    while properties.read_property(header, limits)? {}
+    Ok(properties.empty)
+}
+
+struct FileProperties<'a> {
+    files: &'a mut [ArchiveEntry],
+    empty: EmptyFiles,
+}
+
+struct FileProperty {
+    kind: u8,
+    size: u64,
+}
+
+impl FileProperties<'_> {
+    fn read_property(
+        &mut self,
+        header: &mut (impl Read + Seek),
+        limits: &mut HeaderLimits,
+    ) -> Result<bool, Error> {
+        let kind = header.read_u8()?;
+        if kind == K_END {
+            return Ok(false);
+        }
+        let property = FileProperty {
+            kind,
+            size: read_variable_u64(header)?,
+        };
+        self.apply_property(header, property, limits)?;
+        Ok(true)
+    }
+
+    fn apply_property(
+        &mut self,
+        header: &mut (impl Read + Seek),
+        property: FileProperty,
+        limits: &mut HeaderLimits,
+    ) -> Result<(), Error> {
+        let FileProperty { kind, size } = property;
+        match kind {
+            K_EMPTY_STREAM => self.empty.read_streams(header, self.files.len(), limits),
+            K_EMPTY_FILE | K_ANTI => self.empty.read_flags(header, kind, limits),
+            K_NAME => read_names(header, size, self.files, limits),
+            K_C_TIME | K_A_TIME | K_M_TIME | K_WIN_ATTRIBUTES => {
+                read_file_attributes(header, kind, self.files, limits)
+            }
+            K_START_POS => Err(Error::other("kStartPos is unsupported, please report")),
+            K_DUMMY => skip_file_property(header, size, limits),
+            _ => skip_file_property(header, size, limits),
+        }
+    }
+}
+
+fn skip_file_property(
+    header: &mut impl Seek,
+    size: u64,
+    limits: &HeaderLimits,
+) -> Result<(), Error> {
+    // Bound both dummy and unknown property lengths so the cast cannot seek backwards.
+    let skip = limits.count(size, "files-info property size exceeds the available input")?;
+    header.seek(SeekFrom::Current(skip as i64))?;
+    Ok(())
 }
 
 #[derive(Default)]

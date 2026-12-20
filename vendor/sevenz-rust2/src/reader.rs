@@ -341,69 +341,66 @@ impl<R: Read + Seek> ArchiveReader<R> {
         let block_index = self.archive.stream_map.file_block_index[file_index]
             .ok_or_else(|| Error::other("File has no associated block"))?;
 
-        match self.archive.is_solid {
-            true => {
-                let mut result = None;
-                let target_file_ptr = file as *const _;
-
-                BlockDecoder::new_with_memory_limit(
-                    self.thread_count,
-                    self.memory_limit_kb,
-                    block_index,
-                    &self.archive,
-                    &self.password,
-                    &mut self.source,
-                )
-                .for_each_entries(&mut |archive_entry, reader| {
-                    if !std::ptr::eq(archive_entry, target_file_ptr) {
-                        // The entries before the target are read through to verify their
-                        // CRC. Their data is discarded.
-                        io::copy(reader, &mut io::sink())?;
-                        return Ok(true);
-                    }
-                    let mut data = Vec::with_capacity(
-                        archive_entry.size.min(MAX_PREALLOC_BYTES as u64) as usize,
-                    );
-                    reader.read_to_end(&mut data)?;
-                    result = Some(data);
-                    Ok(false)
-                })?;
-
-                result.ok_or(Error::FileNotFound)
-            }
-            false => {
-                let pack_index = self.archive.stream_map.block_first_pack_stream_index[block_index];
-                let pack_offset = self.archive.stream_map.pack_stream_offsets[pack_index];
-                let block_offset = SIGNATURE_HEADER_SIZE
-                    .checked_add(self.archive.pack_pos)
-                    .and_then(|v| v.checked_add(pack_offset))
-                    .ok_or_else(|| Error::other("block offset out of range"))?;
-
-                self.source.seek(SeekFrom::Start(block_offset))?;
-
-                let mut block_reader = Self::build_decode_stack(
-                    &mut self.source,
-                    DecodeRequest {
-                        archive: &self.archive,
-                        block_index,
-                        password: &self.password,
-                        thread_count: self.thread_count,
-                        memory_limit_kb: self.memory_limit_kb,
-                    },
-                )?;
-
-                let mut data =
-                    Vec::with_capacity(file.size.min(MAX_PREALLOC_BYTES as u64) as usize);
-                // The entry is the only entry with data in its block. Reading it to the end of
-                // the block verifies the block CRC and rejects surplus output.
-                let policy = Cell::new(DeclaredSizePolicy::RejectSurplus);
-                let mut decoder = entry_reader(&mut block_reader, file, &policy);
-
-                decoder.read_to_end(&mut data)?;
-
-                Ok(data)
-            }
+        if self.archive.is_solid {
+            self.read_solid_file(file_index, block_index)
+        } else {
+            self.read_independent_file(file_index, block_index)
         }
+    }
+
+    fn read_solid_file(&mut self, file_index: usize, block_index: usize) -> Result<Vec<u8>, Error> {
+        let file = &self.archive.files[file_index];
+        let mut result = None;
+        let target_file_ptr = file as *const _;
+
+        BlockDecoder::new_with_memory_limit(
+            self.thread_count,
+            self.memory_limit_kb,
+            block_index,
+            &self.archive,
+            &self.password,
+            &mut self.source,
+        )
+        .for_each_entries(&mut |archive_entry, reader| {
+            if !std::ptr::eq(archive_entry, target_file_ptr) {
+                // The entries before the target are read through to verify their
+                // CRC. Their data is discarded.
+                io::copy(reader, &mut io::sink())?;
+                return Ok(true);
+            }
+            result = Some(read_member_data(archive_entry, reader)?);
+            Ok(false)
+        })?;
+
+        result.ok_or(Error::FileNotFound)
+    }
+
+    fn read_independent_file(
+        &mut self,
+        file_index: usize,
+        block_index: usize,
+    ) -> Result<Vec<u8>, Error> {
+        let file = &self.archive.files[file_index];
+        let block_offset = decode::block_offset(&self.archive, block_index)?;
+        self.source.seek(SeekFrom::Start(block_offset))?;
+
+        let mut block_reader = Self::build_decode_stack(
+            &mut self.source,
+            DecodeRequest {
+                archive: &self.archive,
+                block_index,
+                password: &self.password,
+                thread_count: self.thread_count,
+                memory_limit_kb: self.memory_limit_kb,
+            },
+        )?;
+
+        // The entry is the only entry with data in its block. Reading it to the end of
+        // the block verifies the block CRC and rejects surplus output.
+        let policy = Cell::new(DeclaredSizePolicy::RejectSurplus);
+        let mut decoder = entry_reader(&mut block_reader, file, &policy);
+
+        read_member_data(file, &mut *decoder)
     }
 
     /// Get the compression method(s) used for a specific file in the archive.
@@ -447,6 +444,12 @@ impl<R: Read + Seek> ArchiveReader<R> {
 
 #[cfg(test)]
 mod bcj2_completion_tests;
+fn read_member_data(file: &ArchiveEntry, input: &mut dyn Read) -> Result<Vec<u8>, Error> {
+    let mut data = Vec::with_capacity(file.size.min(MAX_PREALLOC_BYTES as u64) as usize);
+    input.read_to_end(&mut data)?;
+    Ok(data)
+}
+
 #[cfg(test)]
 mod streaming_hardening_tests;
 #[cfg(test)]
