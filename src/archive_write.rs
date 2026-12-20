@@ -1,0 +1,304 @@
+use crate::{
+    Format, InputEntry, InputPaths, WimImageOptions, edit_time, require_new_path, safe_path,
+    selection, seven, split::parent_dir, streams, test, wim_write,
+};
+use anyhow::{Context, Result, ensure};
+use std::fs::File;
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipWriter};
+
+#[derive(Clone, Copy)]
+pub enum CreateEncryption<'a> {
+    None,
+    Password {
+        password: &'a [u8],
+        hide_names: bool,
+    },
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ArchiveWriteOptions {
+    pub level: Option<u32>,
+    pub solid: Option<bool>,
+    pub wim: Option<WimImageOptions>,
+    pub wim_capture: WimCaptureOptions,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WimCaptureOptions {
+    pub hard_links: bool,
+    pub symlinks: bool,
+    pub streams: bool,
+    pub security: bool,
+    pub unix_data: bool,
+}
+
+impl WimCaptureOptions {
+    pub fn enabled(self) -> bool {
+        self.hard_links || self.symlinks || self.streams || self.security || self.unix_data
+    }
+
+    pub(crate) fn validate(self, wim: bool) -> Result<()> {
+        ensure!(
+            !self.enabled() || wim,
+            "These metadata switches require a WIM archive"
+        );
+        ensure!(
+            cfg!(windows) || (!self.streams && !self.security),
+            "NTFS stream and ACL capture requires Windows"
+        );
+        ensure!(
+            cfg!(unix) || !self.unix_data,
+            "Unix metadata capture is available on Unix"
+        );
+        Ok(())
+    }
+}
+
+impl ArchiveWriteOptions {
+    fn validate(self, format: Format, encryption: CreateEncryption<'_>) -> Result<()> {
+        self.wim_capture.validate(format == Format::Wim)?;
+        ensure!(
+            self.wim.is_none() || format == Format::Wim,
+            "Image selection requires a WIM archive"
+        );
+        if let Some(level) = self.level {
+            let supported = match format {
+                Format::Bzip2 | Format::TarBzip2 => (1..=9).contains(&level),
+                Format::Zip
+                | Format::SevenZip
+                | Format::Gzip
+                | Format::TarGzip
+                | Format::Xz
+                | Format::TarXz => level <= 9,
+                Format::Wim => level == 0,
+                _ => false,
+            };
+            ensure!(
+                supported,
+                "Compression level {level} is unsupported for {format}"
+            );
+        }
+        ensure!(
+            self.solid.is_none() || format == Format::SevenZip,
+            "Solid mode is available only for 7z"
+        );
+        ensure!(
+            self.solid != Some(true) || matches!(encryption, CreateEncryption::None),
+            "Solid creation with password protection is unsupported"
+        );
+        Ok(())
+    }
+}
+
+pub fn create(paths: &[PathBuf], destination: &Path) -> Result<usize> {
+    create_with_encryption(paths, destination, CreateEncryption::None)
+}
+
+pub fn create_with_encryption(
+    paths: &[PathBuf],
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+) -> Result<usize> {
+    create_with_options(
+        paths,
+        destination,
+        encryption,
+        ArchiveWriteOptions::default(),
+    )
+}
+
+pub fn create_with_options(
+    paths: &[PathBuf],
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<usize> {
+    let inputs = InputPaths::Basenames(paths);
+    create_archive(inputs, destination, encryption, settings)
+}
+
+/// Create an archive preserving relative paths such as `folder/file.txt`.
+pub fn create_with_relative_paths(
+    paths: &[PathBuf],
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<usize> {
+    let inputs = InputPaths::Relative(paths);
+    create_archive(inputs, destination, encryption, settings)
+}
+
+/// Publish an empty archive after a source selection matches no inputs.
+pub fn create_empty_archive(
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<()> {
+    require_new_path(destination)?;
+    write_archive_entries(&[], destination, encryption, settings)?;
+    Ok(())
+}
+
+pub(crate) fn create_archive(
+    paths: InputPaths<'_>,
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<usize> {
+    require_new_path(destination)?;
+    write_archive_entries(
+        &paths.entries(settings.wim_capture.symlinks)?,
+        destination,
+        encryption,
+        settings,
+    )
+}
+
+/// Write one named file from a stream through the normal archive creation path.
+pub fn create_from_reader(
+    name: &str,
+    mut input: impl Read,
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<usize> {
+    require_new_path(destination)?;
+    let name = selection::slash_path(&safe_path(name)?);
+    ensure!(!name.is_empty(), "Provide an archive member name for stdin");
+    let mut source = tempfile::NamedTempFile::new_in(parent_dir(destination))?;
+    let size = io::copy(&mut input, &mut source).context("Read archive data from stdin")?;
+    source.flush()?;
+    let entry = InputEntry {
+        path: source.path().to_owned(),
+        name,
+        directory: false,
+        symlink: false,
+        size,
+        modified: None,
+    };
+    write_archive_entries(&[entry], destination, encryption, settings)
+}
+
+fn write_archive_entries(
+    entries: &[InputEntry],
+    destination: &Path,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<usize> {
+    let format = Format::from_output_path(destination)
+        .context("Choose a supported output extension: .7z, .zip, .wim, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, or .tar.zst")?;
+    let staged = stage_archive_entries(entries, destination, format, encryption, settings)?;
+    staged.as_file().sync_all()?;
+    staged
+        .persist_noclobber(destination)
+        .with_context(|| format!("Save archive to {}", destination.display()))?;
+    Ok(entries.len())
+}
+
+pub(crate) fn stage_archive_entries(
+    entries: &[InputEntry],
+    destination: &Path,
+    format: Format,
+    encryption: CreateEncryption<'_>,
+    settings: ArchiveWriteOptions,
+) -> Result<tempfile::NamedTempFile> {
+    settings.validate(format, encryption)?;
+
+    let password = match encryption {
+        CreateEncryption::None => None,
+        CreateEncryption::Password {
+            password,
+            hide_names,
+        } => {
+            ensure!(
+                !password.is_empty() && password.len() <= 4096,
+                "Enter a nonempty password of at most 4096 bytes"
+            );
+            ensure!(
+                matches!(format, Format::Zip | Format::SevenZip),
+                "Native password encryption is available only for ZIP and 7z"
+            );
+            ensure!(
+                !hide_names || format == Format::SevenZip,
+                "ZIP cannot encrypt file names; select 7z"
+            );
+            ensure!(
+                hide_names
+                    || entries
+                        .iter()
+                        .any(|item| !item.directory && (format == Format::Zip || item.size != 0)),
+                "There is no file data to encrypt; enable encrypted 7z names or add a nonempty file"
+            );
+            Some((password, hide_names))
+        }
+    };
+    let mut staged = tempfile::Builder::new()
+        .prefix(".seven-create-")
+        .tempfile_in(parent_dir(destination))?;
+    match format {
+        Format::SevenZip => seven::create(entries, staged.as_file_mut(), password, settings)?,
+        Format::Zip => create_zip(
+            entries,
+            staged.as_file_mut(),
+            password.map(|(password, _)| password),
+            settings.level,
+        )?,
+        Format::Wim => {
+            wim_write::create(
+                entries,
+                staged.as_file_mut(),
+                settings.wim.unwrap_or_default(),
+                settings.wim_capture,
+            )?;
+            test(staged.path()).context("Verify the WIM before publication")?;
+        }
+        other => streams::create(other, entries, staged.as_file_mut(), settings.level)?,
+    }
+    Ok(staged)
+}
+
+fn create_zip(
+    items: &[InputEntry],
+    file: &mut File,
+    password: Option<&[u8]>,
+    level: Option<u32>,
+) -> Result<()> {
+    let mut zip = ZipWriter::new(io::BufWriter::new(file));
+    let options = SimpleFileOptions::default().large_file(true);
+    let options = if level == Some(0) {
+        options.compression_method(CompressionMethod::Stored)
+    } else {
+        options
+            .compression_method(CompressionMethod::Deflated)
+            .compression_level(level.map(i64::from))
+    };
+    for item in items {
+        let options = edit_time::zip_write_options(options, item.modified)?;
+        if item.directory {
+            zip.add_directory(&item.name, options)?;
+        } else {
+            if let Some(password) = password {
+                zip.start_file(
+                    &item.name,
+                    options.with_aes_encryption_bytes(zip::AesMode::Aes256, password),
+                )?;
+            } else {
+                zip.start_file(&item.name, options)?;
+            }
+            let mut source = File::open(&item.path)?;
+            let bytes = io::copy(&mut source, &mut zip)?;
+            ensure!(
+                bytes == item.size,
+                "Source file changed during compression: {}",
+                item.path.display()
+            );
+        }
+    }
+    zip.finish()?
+        .into_inner()
+        .map_err(|error| error.into_error())?;
+    Ok(())
+}

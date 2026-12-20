@@ -29,41 +29,6 @@ impl Format {
         Self::Zstd,
     ];
 
-    pub fn extension(self) -> &'static str {
-        match self {
-            Self::SevenZip => "7z",
-            Self::Zip => "zip",
-            Self::Tar => "tar",
-            Self::Rar => "rar",
-            Self::Ar => "ar",
-            Self::Cpio => "cpio",
-            Self::Cabinet => "cab",
-            Self::Iso => "iso",
-            Self::Dmg => "dmg",
-            Self::SparseImage => "sparseimage",
-            Self::SparseBundle => "sparsebundle",
-            Self::AndroidSparse => "simg",
-            Self::Nsis => "exe",
-            Self::Wim => "wim",
-            Self::Rpm => "rpm",
-            Self::Initramfs => "img",
-            Self::Debian => "deb",
-            Self::Squashfs => "squashfs",
-            Self::AppImage => "AppImage",
-            Self::Gzip => "gz",
-            Self::TarGzip => "tar.gz",
-            Self::Bzip2 => "bz2",
-            Self::TarBzip2 => "tar.bz2",
-            Self::Xz => "xz",
-            Self::TarXz => "tar.xz",
-            Self::Lzip => "lz",
-            Self::TarLzip => "tar.lz",
-            Self::Zstd => "zst",
-            Self::TarZstd => "tar.zst",
-            Self::Lzma => "lzma",
-        }
-    }
-
     pub fn from_output_path(path: &Path) -> Option<Self> {
         let name = path.file_name()?.to_str()?.to_ascii_lowercase();
         [
@@ -107,7 +72,7 @@ impl Format {
     }
 }
 
-pub(super) struct StreamArchive {
+pub(crate) struct StreamArchive {
     pub(super) format: Format,
     source: ArchiveSource,
     name: String,
@@ -143,7 +108,7 @@ pub(super) fn reader<'a>(format: Format, source: impl Read + 'a) -> Result<Box<d
 }
 
 impl StreamArchive {
-    pub(super) fn open(mut source: ArchiveSource, path: &Path, magic: &[u8; 6]) -> Result<Self> {
+    pub(crate) fn open(mut source: ArchiveSource, path: &Path, magic: &[u8; 6]) -> Result<Self> {
         let base = super::split::archive_base(path);
         let (plain, tar_format) = match magic {
             [0x1f, 0x8b, 8, ..] => (Format::Gzip, Format::TarGzip),
@@ -206,7 +171,7 @@ impl StreamArchive {
         Ok(entries)
     }
 
-    pub(super) fn process(
+    pub(crate) fn process(
         &mut self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {

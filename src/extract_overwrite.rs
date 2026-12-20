@@ -1,6 +1,6 @@
 use crate::{
-    ArchiveReadOptions, ExtractionControl, ExtractionReport, Selection, publish_staged_entry,
-    stage_extraction,
+    ArchiveReadOptions, ExtractionControl, ExtractionReport, Selection, StageRequest,
+    publish_staged_entry, stage_extraction,
 };
 use anyhow::{Context, Result, ensure};
 use std::{
@@ -50,7 +50,7 @@ pub fn extract_overwriting_controlled(
     control: &ExtractionControl,
 ) -> Result<ExtractionReport> {
     ensure!(
-        !options.wim_links && !options.wim_security_enabled(),
+        !options.wim_links_or_security(),
         "WIM links and ACLs require a new extraction directory"
     );
     let destination = fs::canonicalize(destination)?;
@@ -58,8 +58,17 @@ pub fn extract_overwriting_controlled(
         destination.is_dir(),
         "Choose an existing extraction directory"
     );
-    let (staging, mut report) =
-        stage_extraction(path, &destination, None, options, control, selection, flat)?;
+    let (staging, mut report) = stage_extraction(
+        path,
+        StageRequest {
+            parent: &destination,
+            destination: None,
+            options,
+            control,
+            selection,
+            flat,
+        },
+    )?;
     let backup = tempfile::Builder::new()
         .prefix(".cratezip-overwrite-")
         .tempdir_in(&destination)?;
@@ -79,48 +88,79 @@ pub fn extract_overwriting_controlled(
 }
 
 fn publish(root: &Path, backup: tempfile::TempDir, moves: &[(PathBuf, PathBuf)]) -> Result<()> {
-    let mut applied = 0;
-    let result = (|| {
-        for (from, to) in moves {
-            move_below(root, from, to).with_context(|| format!("Save {}", to.display()))?;
-            applied += 1;
-            if to.parent() == Some(backup.path()) {
-                let metadata = to.symlink_metadata()?;
-                ensure!(
-                    metadata.is_file() && !is_link(&metadata),
-                    "Replacement target changed: {}",
-                    from.display()
-                );
-            }
-        }
-        Ok::<(), anyhow::Error>(())
-    })();
-    if let Err(error) = result {
-        let mut rollback_error = None;
-        for (from, to) in moves[..applied].iter().rev() {
-            if let Err(failure) = move_below(root, to, from) {
-                rollback_error.get_or_insert(failure);
-            }
-        }
-        if let Some(failure) = rollback_error {
-            let retained = backup.keep();
-            return Err(error).context(format!(
-                "Could not roll back all output ({failure:#}). Backup directory: {}",
-                retained.display()
-            ));
-        }
-        return Err(error);
+    match apply_moves(root, backup.path(), moves) {
+        Ok(()) => remove_backups(backup),
+        Err(failure) => rollback_moves(root, backup, moves, failure),
     }
+}
+
+struct PublicationFailure {
+    applied: usize,
+    error: anyhow::Error,
+}
+
+fn apply_moves(
+    root: &Path,
+    backup: &Path,
+    moves: &[(PathBuf, PathBuf)],
+) -> Result<(), PublicationFailure> {
+    let mut applied = 0;
+    for (from, to) in moves {
+        let result = move_below(root, from, to)
+            .with_context(|| format!("Save {}", to.display()))
+            .and_then(|()| verify_backup_file(backup, from, to));
+        if let Err(error) = result {
+            return Err(PublicationFailure { applied, error });
+        }
+        applied += 1;
+    }
+    Ok(())
+}
+
+fn verify_backup_file(backup: &Path, from: &Path, to: &Path) -> Result<()> {
+    if to.parent() != Some(backup) {
+        return Ok(());
+    }
+    let metadata = to.symlink_metadata()?;
+    ensure!(
+        metadata.is_file() && !is_link(&metadata),
+        "Replacement target changed: {}",
+        from.display()
+    );
+    Ok(())
+}
+
+fn rollback_moves(
+    root: &Path,
+    backup: tempfile::TempDir,
+    moves: &[(PathBuf, PathBuf)],
+    failure: PublicationFailure,
+) -> Result<()> {
+    let PublicationFailure { applied, error } = failure;
+    let mut rollback_error = None;
+    for (from, to) in moves[..applied].iter().rev() {
+        if let Err(failure) = move_below(root, to, from) {
+            rollback_error.get_or_insert(failure);
+        }
+    }
+    if let Some(failure) = rollback_error {
+        let retained = backup.keep();
+        return Err(error).context(format!(
+            "Could not roll back all output ({failure:#}). Backup directory: {}",
+            retained.display()
+        ));
+    }
+    Err(error)
+}
+
+fn remove_backups(backup: tempfile::TempDir) -> Result<()> {
     let saved = backup.keep();
     // Only remove files that were backed up for replacement. A directory
     // introduced concurrently stays intact rather than being removed recursively.
-    (|| {
-        for child in fs::read_dir(&saved)? {
-            fs::remove_file(child?.path())?;
-        }
-        fs::remove_dir(&saved)
-    })()
-    .with_context(|| format!("Clean up backups in {}", saved.display()))
+    for child in fs::read_dir(&saved)? {
+        fs::remove_file(child?.path())?;
+    }
+    fs::remove_dir(&saved).with_context(|| format!("Clean up backups in {}", saved.display()))
 }
 
 struct Publication<'a> {
@@ -129,6 +169,14 @@ struct Publication<'a> {
     archive: &'a Path,
     moves: Vec<(PathBuf, PathBuf)>,
     skipped: usize,
+}
+
+struct Collision<'a> {
+    child: fs::DirEntry,
+    destination: &'a Path,
+    reserved: &'a mut HashSet<OsString>,
+    target: PathBuf,
+    existing: Metadata,
 }
 
 impl Publication<'_> {
@@ -140,55 +188,97 @@ impl Publication<'_> {
             .map(|child| name_key(&child.file_name()))
             .collect();
         for child in children {
-            let from = child.path();
-            let name = child.file_name();
-            let target = destination.join(&name);
-            let source_is_dir = child.file_type()?.is_dir();
-            let Some(existing) = existing(&target)? else {
-                self.moves.push((from, target));
-                continue;
-            };
-            let linked = is_link(&existing);
-            if source_is_dir && existing.is_dir() && !linked {
-                self.plan(&from, &target)?;
-                continue;
+            self.plan_child(child, destination, &mut reserved)?;
+        }
+        Ok(())
+    }
+
+    fn plan_child(
+        &mut self,
+        child: fs::DirEntry,
+        destination: &Path,
+        reserved: &mut HashSet<OsString>,
+    ) -> Result<()> {
+        let from = child.path();
+        let name = child.file_name();
+        let target = destination.join(&name);
+        let source_is_dir = child.file_type()?.is_dir();
+        let Some(existing) = existing(&target)? else {
+            self.moves.push((from, target));
+            return Ok(());
+        };
+        if merges_directories(source_is_dir, &existing) {
+            return self.plan(&from, &target);
+        }
+        self.plan_collision(Collision {
+            child,
+            destination,
+            reserved,
+            target,
+            existing,
+        })
+    }
+
+    fn plan_collision(&mut self, collision: Collision<'_>) -> Result<()> {
+        match self.mode {
+            OverwriteMode::Skip => self.skipped += count_entries(&collision.child)?,
+            OverwriteMode::RenameIncoming => {
+                let to = unused_name(
+                    collision.destination,
+                    &collision.child.file_name(),
+                    collision.reserved,
+                )?;
+                self.moves.push((collision.child.path(), to));
             }
-            match self.mode {
-                OverwriteMode::Skip => self.skipped += count_entries(&child)?,
-                OverwriteMode::RenameIncoming => {
-                    let to = unused_name(destination, &name, &mut reserved)?;
-                    self.moves.push((from, to));
-                }
-                OverwriteMode::RenameExisting | OverwriteMode::Replace => {
-                    ensure!(
-                        !linked && (existing.is_file() || existing.is_dir()),
-                        "Cannot replace a link or special file: {}",
-                        target.display()
-                    );
-                    let existing_path = fs::canonicalize(&target)?;
-                    ensure!(
-                        !self.archive.starts_with(&existing_path)
-                            && !same_numbered_set(self.archive, &existing_path),
-                        "Extraction would move an input archive: {}",
-                        target.display()
-                    );
-                    let saved = if self.mode == OverwriteMode::RenameExisting {
-                        unused_name(destination, &name, &mut reserved)?
-                    } else {
-                        ensure!(
-                            existing.is_file(),
-                            "Cannot replace a directory: {}",
-                            target.display()
-                        );
-                        self.backup.join(self.moves.len().to_string())
-                    };
-                    self.moves.push((target.clone(), saved));
-                    self.moves.push((from, target));
-                }
+            OverwriteMode::RenameExisting | OverwriteMode::Replace => {
+                self.replace_collision(collision)?;
             }
         }
         Ok(())
     }
+
+    fn replace_collision(&mut self, mut collision: Collision<'_>) -> Result<()> {
+        ensure!(
+            !is_link(&collision.existing)
+                && (collision.existing.is_file() || collision.existing.is_dir()),
+            "Cannot replace a link or special file: {}",
+            collision.target.display()
+        );
+        let existing_path = fs::canonicalize(&collision.target)?;
+        ensure!(
+            !self.archive.starts_with(&existing_path)
+                && !same_numbered_set(self.archive, &existing_path),
+            "Extraction would move an input archive: {}",
+            collision.target.display()
+        );
+        let saved = self.save_target(&mut collision)?;
+        self.moves.push((collision.target, saved));
+        self.moves.push((
+            collision.child.path(),
+            collision.destination.join(collision.child.file_name()),
+        ));
+        Ok(())
+    }
+
+    fn save_target(&self, collision: &mut Collision<'_>) -> Result<PathBuf> {
+        if self.mode == OverwriteMode::RenameExisting {
+            return unused_name(
+                collision.destination,
+                &collision.child.file_name(),
+                collision.reserved,
+            );
+        }
+        ensure!(
+            collision.existing.is_file(),
+            "Cannot replace a directory: {}",
+            collision.target.display()
+        );
+        Ok(self.backup.join(self.moves.len().to_string()))
+    }
+}
+
+fn merges_directories(source_is_dir: bool, existing: &Metadata) -> bool {
+    source_is_dir && existing.is_dir() && !is_link(existing)
 }
 
 fn same_numbered_set(left: &Path, right: &Path) -> bool {
