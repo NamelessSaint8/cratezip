@@ -9,13 +9,8 @@ pub(super) fn append_matches(
     paths: &mut Vec<PathBuf>,
 ) -> Result<()> {
     let relative = source.parent().context("Missing source directory")?;
-    let parent = if relative.as_os_str().is_empty() {
-        Path::new(".")
-    } else {
-        relative
-    };
     ensure!(
-        !parent
+        !relative
             .to_str()
             .is_some_and(|text| text.contains(['*', '?'])),
         "Use wildcards in the last source path component"
