@@ -62,3 +62,57 @@ fn squashfs_and_appimage_extract_without_running_elf() {
     assert!(extract(&invalid, &out).is_err());
     assert!(!out.exists());
 }
+
+#[test]
+fn squashfs_skips_symlinks_and_rejects_invalid_superblock() {
+    let root = tempfile::tempdir().unwrap();
+    let image = root.path().join("image.squashfs");
+    let out = root.path().join("out");
+    let mut writer = FilesystemWriter::default();
+    writer
+        .push_file(
+            Cursor::new(b"synthetic file".to_vec()),
+            "/file",
+            NodeHeader::new(0o644, 0, 0, 0),
+        )
+        .unwrap();
+    writer
+        .push_symlink(
+            "/arbitrary/target",
+            "/link",
+            NodeHeader::new(0o777, 0, 0, 0),
+        )
+        .unwrap();
+    let mut bytes = Cursor::new(Vec::new());
+    writer.write(&mut bytes).unwrap();
+    let bytes = bytes.into_inner();
+    fs::write(&image, &bytes).unwrap();
+
+    let info = inspect(&image).unwrap();
+    let link = info
+        .entries
+        .iter()
+        .find(|entry| entry.name == "link")
+        .unwrap();
+    assert_eq!(link.kind, cratezip::EntryKind::Special);
+    assert_eq!(extract(&image, &out).unwrap(), 1);
+    assert_eq!(fs::read(out.join("file")).unwrap(), b"synthetic file");
+    assert!(fs::symlink_metadata(out.join("link")).is_err());
+
+    let invalid_out = root.path().join("must-not-publish");
+    for (offset, value, reason) in [
+        (12, &1024u32.to_le_bytes()[..], "Invalid SquashFS geometry"),
+        (
+            64,
+            &0u64.to_le_bytes()[..],
+            "SquashFS metadata exceeds limits",
+        ),
+    ] {
+        let mut invalid = bytes.clone();
+        invalid[offset..offset + value.len()].copy_from_slice(value);
+        fs::write(&image, invalid).unwrap();
+        assert!(format!("{:#}", inspect(&image).err().expect("invalid SquashFS")).contains(reason));
+        assert!(extract(&image, &invalid_out).is_err());
+        assert!(!invalid_out.exists());
+    }
+}

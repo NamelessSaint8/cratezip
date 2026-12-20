@@ -68,6 +68,30 @@ fn truncated_cabinet_does_not_publish_any_output() {
 }
 
 #[test]
+fn invalid_cabinet_folder_reference_and_checksum_are_rejected() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dir.path().join("invalid.cab");
+    let output = dir.path().join("out");
+    let original = cabinet(cab::CompressionType::None, b"synthetic checksummed payload");
+    let table = u32::from_le_bytes(original[16..20].try_into().unwrap()) as usize;
+    let block = u32::from_le_bytes(original[36..40].try_into().unwrap()) as usize;
+    let mut invalid_folder = original.clone();
+    invalid_folder[table + 8..table + 10].copy_from_slice(&1u16.to_le_bytes());
+    fs::write(&archive, invalid_folder).unwrap();
+    assert!(format!("{:#}", test(&archive).unwrap_err()).contains("Invalid CAB folder index"));
+    assert!(extract(&archive, &output).is_err());
+    assert!(!output.exists());
+
+    let mut invalid_checksum = original;
+    assert_ne!(&invalid_checksum[block..block + 4], &[0; 4]);
+    invalid_checksum[block + 8] ^= 1;
+    fs::write(&archive, invalid_checksum).unwrap();
+    assert!(format!("{:#}", test(&archive).unwrap_err()).contains("CAB block checksum mismatch"));
+    assert!(extract(&archive, &output).is_err());
+    assert!(!output.exists());
+}
+
+#[test]
 fn quantum_cabinet_keeps_history_across_frames() {
     let dir = tempfile::tempdir().unwrap();
     let archive = dir.path().join("quantum.cab");
