@@ -91,10 +91,10 @@ CrateZip 1.0 requires the everyday workflows, the next compatibility batch, and 
 | REL-02 | Phase 8 | Complete for 1.0 |
 | REL-03 | Later parity audit | Later release |
 | QUAL-01 | Phase 9 | Complete locally |
-| QUAL-02 | Phase 9 | Planned |
-| QUAL-03 | Phase 9 | Planned |
+| QUAL-02 | Phase 9 | In progress |
+| QUAL-03 | Phase 9 | In progress |
 | QUAL-04 | Phase 9 | In progress |
-| QUAL-05 | Phase 9 | Planned |
-| QUAL-06 | Phase 9 | Planned |
+| QUAL-05 | Phase 9 | In progress |
+| QUAL-06 | Phase 9 | In progress |
 
 **Coverage:** 29 scoped requirements, all mapped to a phase or a later release.

@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Completed 09-01 baseline, local quality policy and classic ZIP span remediation. Release-derived source reconciliation and the failing CodeScene coverage gate remain.
-last_updated: "2026-12-20T08:08:45Z"
+stopped_at: Phase 9 remediation implemented in dedicated PR #2; remaining quality objectives and remote gates are open.
+last_updated: "2026-12-20T09:54:00Z"
 last_activity: 2026-12-20
-last_activity_desc: Recorded CodeScene and independent quality measurements and verified first remediation.
+last_activity_desc: Substantial CodeScene, complexity, duplication and critical coverage remediation; native CI verification continuing.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -28,13 +28,13 @@ See: .planning/PROJECT.md
 ## Current Position
 
 Phase: 09 of 9 (Technical Debt Remediation and Quality Gates)
-Plan: 09-01 complete. Authenticated CodeScene project 89507, direct maintained and vendor source inventory, pinned independent quality measurements, local policy and CI, portable classic ZIP span tests and a verified reader refactor. Plan 09-02 reconciles the actual release-derived source and CI coverage.
+Plan: 09-01 complete; 09-02 through 09-06 executing. See the [execution record](phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md).
 Status: The Apache-licensed desktop release is public on GitHub. The v1.0.0 tag points to commit 5a8c1721d76730ea6f5d057d651069f5f6f47e31.
-Last activity: 2026-12-20. ZIP span Code Health improved from 8.60 to 10.00, independent maximum complexity 36 to 13, and macOS headless module coverage 95.20% to 96.25%. Both instrumented headless and default-feature suites passed 94 tests. [09-01 summary](phases/09-technical-debt-remediation-and-quality-gates/09-01-SUMMARY.md)
+Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [draft PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
 
 ## Blockers and Concerns
 
-- First-party CodeScene baseline 8.99 mean, minimum 3.90, 46 of 85 scored files below 9.50. Vendor baseline 9.18 mean, minimum 3.22, 12 of 28 below 9.50. The Git safeguard reports four pre-existing degraded files, and actual-base analysis flags accumulated release and vendor debt. PR #1 native coverage fails at 58% against 80% overall and 0% against 95% changed. The independent gate passes the frozen original reference and fails the newer local source. Reconcile references with owner review.
+- CodeScene verified 9.90 mean across 172 scored files at 624f11b, minimum 9.38 in two first-party files. Native actual-base health remains failing. Rust maximum complexity is 15 and measured duplication is zero. Absolute decisions are 3,082, below the 3,121 release ceiling. Mean complexity, MI, LOC and coupling remain open. macOS headless coverage at 624f11b is 94.48%, all instrumented critical files above 90%; Windows-only and mobile/remote gate evidence remain pending.
 
 - The 664-case Phase 5 matrix includes 30 verified, 135 partial, 498 unverified and one unsupported case. The latest receipts cover separate ZIP and 7z update outputs, interruption before extraction publication and native Windows keyboard workflows.
 - Phase 5 archive parser and lockfile security verification passed. Seven transitive dependency warnings are still tracked.
@@ -48,7 +48,7 @@ Last activity: 2026-12-20. ZIP span Code Health improved from 8.60 to 10.00, ind
 
 ## Next Action
 
-Execute 09-02 to reconcile the source and quality-gates PR, measure the Windows x64 coverage profile and address the native coverage gate. Store packaging remains pending Apple’s team-name update and verification of the public seller name. [Distribution plan](phases/08-release-and-parity-audit/08-CONTEXT.md#distribution-and-planned-pricing)
+Finish the remaining measured Phase 9 gaps and verify CI and CodeScene on the actual draft PR. Required checks and ruleset activation remain conditional on passing evidence. Store packaging retains its prior separate authorization boundary.
 
 ## Accumulated Context
 
@@ -59,5 +59,5 @@ Execute 09-02 to reconcile the source and quality-gates PR, measure the Windows 
 ## Session Continuity
 
 Last session: 2026-12-20
-Stopped at: First remediation batch verified and remaining deficits recorded. No commits, push or remote activation performed.
-Resume file: .planning/phases/09-technical-debt-remediation-and-quality-gates/09-02-PLAN.md
+Stopped at: Active Phase 9 remediation, published draft PR #2 with verified local behavior and remaining open gate objectives.
+Resume file: .planning/phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md

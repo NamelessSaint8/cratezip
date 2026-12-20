@@ -1,0 +1,16 @@
+{
+  "sourceRevision": "624f11b6da4cef522678df1138df6af1e0ea69b2",
+  "command": "RUSTUP_TOOLCHAIN=1.99.1 node scripts/quality/check.mjs --coverage --targets",
+  "passed": 152,
+  "failed": 0,
+  "ignored": 13,
+  "suites": 34,
+  "qualityFailures": [
+    "Mean maintainability regressed",
+    "Production physical LOC increased",
+    "Production logical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet"
+  ]
+}

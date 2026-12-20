@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "versions": {
+    "rca": "0.0.25",
+    "astGrep": "0.51.4",
+    "rustGrammar": "0.0.8",
+    "jscpd": "5.4.4",
+    "llvmCov": "0.9.4"
+  },
+  "sourceHashes": {
+    "src/abi.rs": "5b870fd3c7ff51ff7fad4e82c6366a993549d1dd216d554ff7c5ee9ed2684d43",
+    "src/lib.rs": "078e73ec5dbb1ceb778955cc0906fd35031d1060c71b7e00e44e919a18cd1db1"
+  },
+  "rust": {
+    "files": 2,
+    "ploc": 504,
+    "lloc": 143,
+    "functions": 36,
+    "decisionPoints": 77,
+    "meanCC": 3.14,
+    "maxCC": 14,
+    "above15": 0,
+    "meanMI": 14.52
+  },
+  "duplicate": {
+    "lines": 0,
+    "percent": 0,
+    "clones": 0
+  },
+  "architecture": {
+    "edges": [],
+    "violations": []
+  },
+  "files": [
+    {
+      "file": "src/abi.rs",
+      "ploc": 153,
+      "lloc": 0,
+      "maintainability": 29.04
+    },
+    {
+      "file": "src/lib.rs",
+      "ploc": 351,
+      "lloc": 143,
+      "maintainability": 0
+    }
+  ],
+  "fileComplexity": {
+    "src/abi.rs": {
+      "max": 0,
+      "above15": 0
+    },
+    "src/lib.rs": {
+      "max": 14,
+      "above15": 0
+    }
+  },
+  "hotspots": [
+    {
+      "file": "src/lib.rs",
+      "name": "<anonymous>",
+      "line": 235,
+      "cc": 14
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "<anonymous>",
+      "line": 317,
+      "cc": 12
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "<anonymous>",
+      "line": 344,
+      "cc": 10
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "selected_members",
+      "line": 371,
+      "cc": 8
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "open",
+      "line": 55,
+      "cc": 6
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "listing",
+      "line": 97,
+      "cc": 6
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "<anonymous>",
+      "line": 220,
+      "cc": 6
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "<anonymous>",
+      "line": 290,
+      "cc": 5
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "valid_component",
+      "line": 131,
+      "cc": 4
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "text",
+      "line": 159,
+      "cc": 4
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "<anonymous>",
+      "line": 275,
+      "cc": 4
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "<anonymous>",
+      "line": 266,
+      "cc": 3
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "<anonymous>",
+      "line": 307,
+      "cc": 3
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "member",
+      "line": 89,
+      "cc": 2
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "insert_parents",
+      "line": 138,
+      "cc": 2
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "info",
+      "line": 174,
+      "cc": 2
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "<anonymous>",
+      "line": 185,
+      "cc": 2
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "<anonymous>",
+      "line": 211,
+      "cc": 2
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "<anonymous>",
+      "line": 26,
+      "cc": 1
+    },
+    {
+      "file": "src/lib.rs",
+      "name": "ffi",
+      "line": 148,
+      "cc": 1
+    }
+  ],
+  "coverage": null
+}

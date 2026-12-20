@@ -1,0 +1,364 @@
+{
+  "Java": {
+    "analyzer": "rust-code-analysis-cli 0.0.25",
+    "files": 4,
+    "functions": 48,
+    "decisionPoints": 114.0,
+    "meanCC": 3.38,
+    "maxCC": 8.0,
+    "meanMI": 21.06,
+    "ploc": 598.0,
+    "lloc": 353.0,
+    "above15": 0,
+    "unsupported": [],
+    "byFile": [
+      {
+        "file": "mobile/android/ArchiveJob.java",
+        "ploc": 121.0,
+        "lloc": 69.0,
+        "mi": 23.53653268631365
+      },
+      {
+        "file": "mobile/android/DocumentStore.java",
+        "ploc": 182.0,
+        "lloc": 102.0,
+        "mi": 11.817466619130895
+      },
+      {
+        "file": "mobile/android/MainActivity.java",
+        "ploc": 262.0,
+        "lloc": 157.0,
+        "mi": 8.294906342459301
+      },
+      {
+        "file": "mobile/android/MobileStreams.java",
+        "ploc": 33.0,
+        "lloc": 25.0,
+        "mi": 40.6082099217387
+      }
+    ],
+    "hotspots": [
+      {
+        "file": "mobile/android/MainActivity.java",
+        "name": "onActivityResult",
+        "cc": 8.0
+      },
+      {
+        "file": "mobile/android/MobileStreams.java",
+        "name": "volumeStem",
+        "cc": 8.0
+      },
+      {
+        "file": "mobile/android/MainActivity.java",
+        "name": "start",
+        "cc": 7.0
+      },
+      {
+        "file": "mobile/android/MobileStreams.java",
+        "name": "copy",
+        "cc": 7.0
+      },
+      {
+        "file": "mobile/android/ArchiveJob.java",
+        "name": "run",
+        "cc": 6.0
+      },
+      {
+        "file": "mobile/android/ArchiveJob.java",
+        "name": "cancel",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/ArchiveJob.java",
+        "name": "process",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/DocumentStore.java",
+        "name": "validateInputs",
+        "cc": 5.0
+      }
+    ]
+  },
+  "Python": {
+    "analyzer": "rust-code-analysis-cli 0.0.25",
+    "files": 7,
+    "functions": 44,
+    "decisionPoints": 133.0,
+    "meanCC": 4.02,
+    "maxCC": 13.0,
+    "meanMI": 26.42,
+    "ploc": 649.0,
+    "lloc": 510.0,
+    "above15": 0,
+    "unsupported": [],
+    "byFile": [
+      {
+        "file": "packaging/install-linux.py",
+        "ploc": 88.0,
+        "lloc": 77.0,
+        "mi": 24.84677862457777
+      },
+      {
+        "file": "scripts/capture-upstream-baseline.py",
+        "ploc": 125.0,
+        "lloc": 102.0,
+        "mi": 19.007273698755178
+      },
+      {
+        "file": "scripts/generate-cutover-fixture.py",
+        "ploc": 122.0,
+        "lloc": 76.0,
+        "mi": 23.614588707307952
+      },
+      {
+        "file": "scripts/generate-mobile-fixture.py",
+        "ploc": 43.0,
+        "lloc": 35.0,
+        "mi": 38.39843464648642
+      },
+      {
+        "file": "scripts/phase5-compatibility.py",
+        "ploc": 69.0,
+        "lloc": 53.0,
+        "mi": 29.896923211762225
+      },
+      {
+        "file": "scripts/test-phase5-readers.py",
+        "ploc": 105.0,
+        "lloc": 78.0,
+        "mi": 25.04003880716357
+      },
+      {
+        "file": "scripts/verify-age-interop.py",
+        "ploc": 97.0,
+        "lloc": 89.0,
+        "mi": 24.121781809255992
+      }
+    ],
+    "hotspots": [
+      {
+        "file": "packaging/install-linux.py",
+        "name": "main",
+        "cc": 13.0
+      },
+      {
+        "file": "scripts/generate-cutover-fixture.py",
+        "name": "everyday",
+        "cc": 11.0
+      },
+      {
+        "file": "scripts/verify-age-interop.py",
+        "name": "replay",
+        "cc": 8.0
+      },
+      {
+        "file": "packaging/install-linux.py",
+        "name": "menu_scripts",
+        "cc": 6.0
+      },
+      {
+        "file": "scripts/capture-upstream-baseline.py",
+        "name": "format_fields",
+        "cc": 6.0
+      },
+      {
+        "file": "scripts/capture-upstream-baseline.py",
+        "name": "inventory",
+        "cc": 6.0
+      },
+      {
+        "file": "scripts/capture-upstream-baseline.py",
+        "name": "codecs",
+        "cc": 6.0
+      },
+      {
+        "file": "scripts/test-phase5-readers.py",
+        "name": "compare",
+        "cc": 6.0
+      }
+    ]
+  },
+  "JavaScript": {
+    "analyzer": "rust-code-analysis-cli 0.0.25",
+    "files": 2,
+    "functions": 81,
+    "decisionPoints": 74.0,
+    "meanCC": 1.91,
+    "maxCC": 10.0,
+    "meanMI": 14.02,
+    "ploc": 351.0,
+    "lloc": 239.0,
+    "above15": 0,
+    "unsupported": [],
+    "byFile": [
+      {
+        "file": "scripts/quality/check.mjs",
+        "ploc": 285.0,
+        "lloc": 187.0,
+        "mi": 0.0
+      },
+      {
+        "file": "scripts/quality/normalize-coverage.mjs",
+        "ploc": 66.0,
+        "lloc": 52.0,
+        "mi": 28.040347453570565
+      }
+    ],
+    "hotspots": [
+      {
+        "file": "scripts/quality/normalize-coverage.mjs",
+        "name": "mergeCoverage",
+        "cc": 10.0
+      },
+      {
+        "file": "scripts/quality/check.mjs",
+        "name": "testModule",
+        "cc": 8.0
+      },
+      {
+        "file": "scripts/quality/check.mjs",
+        "name": "readCoverageLines",
+        "cc": 8.0
+      },
+      {
+        "file": "scripts/quality/check.mjs",
+        "name": "<anonymous>",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/quality/check.mjs",
+        "name": "relativeTarget",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/quality/normalize-coverage.mjs",
+        "name": "<anonymous>",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/quality/normalize-coverage.mjs",
+        "name": "<anonymous>",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/quality/check.mjs",
+        "name": "<anonymous>",
+        "cc": 4.0
+      }
+    ]
+  },
+  "FAR Rust": {
+    "analyzer": "rust-code-analysis-cli 0.0.25",
+    "files": 2,
+    "functions": 36,
+    "decisionPoints": 77.0,
+    "meanCC": 3.14,
+    "maxCC": 14.0,
+    "meanMI": 14.52,
+    "ploc": 504.0,
+    "lloc": 143.0,
+    "above15": 0,
+    "unsupported": [],
+    "byFile": [
+      {
+        "file": "packaging/far/src/abi.rs",
+        "ploc": 153.0,
+        "lloc": 0.0,
+        "mi": 29.043050486833355
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "ploc": 351.0,
+        "lloc": 143.0,
+        "mi": 0.0
+      }
+    ],
+    "hotspots": [
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "<anonymous>",
+        "cc": 14.0
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "<anonymous>",
+        "cc": 12.0
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "<anonymous>",
+        "cc": 10.0
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "selected_members",
+        "cc": 8.0
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "open",
+        "cc": 6.0
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "listing",
+        "cc": 6.0
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "<anonymous>",
+        "cc": 6.0
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "<anonymous>",
+        "cc": 5.0
+      }
+    ]
+  },
+  "Swift": {
+    "analyzer": "lizard 1.26.2",
+    "files": 2,
+    "functions": 27,
+    "decisionPoints": 79,
+    "meanCC": 3.93,
+    "maxCC": 12,
+    "meanMI": null,
+    "above15": 0,
+    "hotspots": [
+      {
+        "name": "body@28-95@mobile/ios/CrateZipApp.swift",
+        "cc": 12
+      },
+      {
+        "name": "validateInputs@177-190@mobile/ios/ArchiveWorkflow.swift",
+        "cc": 9
+      },
+      {
+        "name": "selected@102-132@mobile/ios/CrateZipApp.swift",
+        "cc": 8
+      },
+      {
+        "name": "run@71-94@mobile/ios/ArchiveWorkflow.swift",
+        "cc": 8
+      },
+      {
+        "name": "run@134-153@mobile/ios/CrateZipApp.swift",
+        "cc": 6
+      },
+      {
+        "name": "volumeStem@247-253@mobile/ios/ArchiveWorkflow.swift",
+        "cc": 6
+      },
+      {
+        "name": "stageInput@96-113@mobile/ios/ArchiveWorkflow.swift",
+        "cc": 5
+      },
+      {
+        "name": "copyInput@192-210@mobile/ios/ArchiveWorkflow.swift",
+        "cc": 5
+      }
+    ]
+  }
+}
