@@ -193,13 +193,8 @@ impl<'a> WimWriter<'a> {
                     .checked_add(1)
                     .context("WIM resource reference limit exceeded")?;
             } else {
-                let size = archive.edit_blob_size(hash)?;
-                ensure!(
-                    size <= MAX_RESOURCE_BYTES,
-                    "WIM member exceeds the format size limit"
-                );
                 let offset = self.output.stream_position()?;
-                archive.copy_edit_blob(hash, &mut *self.output)?;
+                let size = archive.copy_edit_blob(hash, &mut *self.output, MAX_RESOURCE_BYTES)?;
                 self.blobs.insert(*hash, (resource(offset, size, 0), 1));
             }
         }

@@ -215,7 +215,8 @@ fn editing_unnamed_data_preserves_an_archived_named_stream() {
     assert_eq!(record.streams[1].name, "details");
     assert_eq!(record.streams[1].hash, hash);
     let mut restored = Vec::new();
-    reader.copy_edit_blob(&hash, &mut restored).unwrap();
+    let copied = reader.copy_edit_blob(&hash, &mut restored, u64::MAX);
+    assert_eq!(copied.unwrap(), stream.len() as u64);
     assert_eq!(restored, stream);
     let out = root.join("out");
     let options = crate::ArchiveReadOptions {

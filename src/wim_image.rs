@@ -1,5 +1,5 @@
 use crate::{ArchiveSource, Entry, WimImageOptions};
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use burnout_wim::sha1::{Digest, Sha1};
 use burnout_wim::{Blob, Dentry};
 use std::collections::HashMap;
@@ -207,21 +207,24 @@ impl WimArchive {
         Ok(())
     }
 
-    pub(crate) fn edit_blob_size(&self, hash: &Digest) -> Result<u64> {
-        let index = self
-            .edit_blobs
-            .get(hash)
-            .context("Missing WIM file resource")?;
-        Ok(self.blobs[*index].bytes())
-    }
-
-    pub(crate) fn copy_edit_blob(&mut self, hash: &Digest, output: impl Write) -> Result<()> {
+    pub(crate) fn copy_edit_blob(
+        &mut self,
+        hash: &Digest,
+        output: impl Write,
+        limit: u64,
+    ) -> Result<u64> {
         let index = self
             .edit_blobs
             .get(hash)
             .context("Missing WIM file resource")?;
         let blob = &self.blobs[*index];
-        self.parts[usize::from(blob.part) - 1].copy(blob, output)
+        let size = blob.bytes();
+        ensure!(
+            size <= limit,
+            "WIM resource of {size} bytes exceeds its {limit}-byte limit"
+        );
+        self.parts[usize::from(blob.part) - 1].copy(blob, output)?;
+        Ok(size)
     }
 }
 
@@ -347,3 +350,6 @@ impl Read for MemberReader<'_> {
         self.packet.read(output)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -651,8 +651,10 @@ impl WimEditState {
         writer: &mut WimWriter<'_>,
         archive: &mut WimArchive,
     ) -> Result<()> {
-        let moves = self.retain_members(writer, archive)?;
-        Self::move_wim_members(writer, archive, moves)?;
+        for movement in self.retain_members(writer, archive)? {
+            writer.move_member(archive, movement)?;
+        }
+        self.plan.retained = Vec::new();
         self.retain_resources(writer, archive)?;
         add_wim_members(
             writer,
@@ -665,23 +667,26 @@ impl WimEditState {
         &mut self,
         writer: &mut WimWriter<'_>,
         archive: &mut WimArchive,
-    ) -> Result<Vec<(usize, EditDentry, String)>> {
+    ) -> Result<Vec<MemberMove<'_>>> {
         let mut moves = Vec::new();
-        for (entry, name) in self
-            .entries
-            .drain(..)
-            .zip(std::mem::take(&mut self.plan.retained))
-        {
-            let Some(name) = name else {
+        for (entry, name) in self.entries.drain(..).zip(&self.plan.retained) {
+            let Some(name) = name.as_deref() else {
                 continue;
             };
             let Some(item) = self.attributes.remove(&entry.name) else {
                 continue;
             };
-            let (image, member) = numbered_member(&name)?;
+            let (image, member) = numbered_member(name)?;
             let (source, _) = numbered_member(&entry.name)?;
             if image != source {
-                moves.push((source, item, name));
+                moves.push(MemberMove {
+                    source,
+                    destination: MemberPath {
+                        image,
+                        name: member,
+                    },
+                    entry: item,
+                });
                 continue;
             }
             let image = image - usize::from(self.compact.is_some_and(|deleted| image > deleted));
@@ -695,28 +700,6 @@ impl WimEditState {
             )?;
         }
         Ok(moves)
-    }
-
-    fn move_wim_members(
-        writer: &mut WimWriter<'_>,
-        archive: &mut WimArchive,
-        moves: Vec<(usize, EditDentry, String)>,
-    ) -> Result<()> {
-        for (source, item, name) in moves {
-            let (image, member) = numbered_member(&name)?;
-            writer.move_member(
-                archive,
-                MemberMove {
-                    source,
-                    destination: MemberPath {
-                        image,
-                        name: member,
-                    },
-                    entry: item,
-                },
-            )?;
-        }
-        Ok(())
     }
 
     fn retain_resources(&self, writer: &mut WimWriter<'_>, archive: &mut WimArchive) -> Result<()> {

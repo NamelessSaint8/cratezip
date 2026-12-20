@@ -154,12 +154,8 @@ impl Restoration<'_> {
             (self.root.clone(), relative.as_path())
         };
         let hash = record.hash.context("Missing WIM symbolic link content")?;
-        ensure!(
-            archive.edit_blob_size(&hash)? <= wim_links::MAX_REPARSE_DATA,
-            "WIM symbolic link data exceeds its limit"
-        );
         let mut data = Vec::new();
-        archive.copy_edit_blob(&hash, &mut data)?;
+        archive.copy_edit_blob(&hash, &mut data, wim_links::MAX_REPARSE_DATA)?;
         require_new_path(&destination)?;
         let decoded = wim_links::decode(member, tag, record.fixed_link, &data)?;
         let (target, staged_target) = self.link_target(decoded, &destination, &image_root)?;
@@ -273,7 +269,7 @@ impl Restoration<'_> {
                     file: BufWriter::new(file),
                     control: self.request.control.clone(),
                 };
-                archive.copy_edit_blob(&stream.hash, &mut output)?;
+                archive.copy_edit_blob(&stream.hash, &mut output, u64::MAX)?;
                 output.flush()?;
             }
         }
