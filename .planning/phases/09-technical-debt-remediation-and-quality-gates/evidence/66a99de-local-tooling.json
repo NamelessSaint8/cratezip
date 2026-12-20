@@ -1,0 +1,12 @@
+{
+  "sourceRevision": "66a99de55b4cf92c4cbf2b740c73d36bc66d9158",
+  "toolchain": "Rust 1.99.1",
+  "reference7Zip": "26.06",
+  "referenceAge": "v1.3.1",
+  "testResults": {
+    "passed": 20,
+    "failed": 0,
+    "skipped": 8
+  },
+  "skippedReason": "Requires actual Android instrumentation or iPad simulator coverage files; those checks are separate hosted jobs."
+}

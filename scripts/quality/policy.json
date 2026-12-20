@@ -28,17 +28,17 @@
     "rust": {
       "files": 41,
       "ploc": 15007,
-      "lloc": 4627,
+      "lloc": 4608,
       "functions": 940,
-      "decisionPoints": 2951,
+      "decisionPoints": 2924,
       "meanCC": 4.32,
       "maxCC": 15,
       "above15": 0,
       "meanMI": 14.06,
       "meanReference": {
-        "functions": 1359,
-        "decisionPoints": 2951,
-        "sourceRevision": "0d0ff94932f16215974c820d7a082ea154a194bb"
+        "functions": 1358,
+        "decisionPoints": 2924,
+        "sourceRevision": "b79a0e608da5a97c47c27b5872c2c8c84cdf8c5e"
       }
     },
     "duplicateLines": 0,
@@ -213,29 +213,29 @@
       "profile": "headless-default-disabled-all-tests",
       "host": "x86_64-pc-windows-msvc",
       "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-      "production": 96.17,
+      "production": 96.35,
       "critical": {
         "src/lib.rs": 100,
         "src/split.rs": 96.47,
         "src/zip_span.rs": 98.31,
         "src/pq.rs": 100,
         "src/rar.rs": 93.17,
-        "src/dmg_image.rs": 95.44,
+        "src/dmg_image.rs": 95.78,
         "src/dmg_encrypted.rs": 100,
-        "archive-core": 97.72,
+        "archive-core": 97.8,
         "src/archive_extract.rs": 95.76,
-        "src/archive_inputs.rs": 92.68,
+        "src/archive_inputs.rs": 93.26,
         "src/archive_paths.rs": 100,
         "src/archive_publish.rs": 96.26,
         "src/archive_query.rs": 96.46,
-        "src/archive_read.rs": 97.94,
+        "src/archive_read.rs": 98.1,
         "src/archive_staging.rs": 100,
-        "src/archive_write.rs": 98.52,
-        "src/edit.rs": 96.75,
+        "src/archive_write.rs": 99.04,
+        "src/edit.rs": 98.84,
         "src/edit_members.rs": 97.83,
         "src/edit_seven.rs": 100,
         "src/edit_time.rs": 96.3,
-        "src/edit_zip.rs": 96.03,
+        "src/edit_zip.rs": 96.64,
         "src/extract_overwrite.rs": 98.07,
         "src/extraction_control.rs": 96.88,
         "src/numbered_write.rs": 99.15,
@@ -249,13 +249,13 @@
         "src/wim_native.rs": 98.41,
         "src/wim_native/security.rs": 95.32,
         "src/wim_restore.rs": 98.9,
-        "src/wim_write.rs": 98.95,
+        "src/wim_write.rs": 99.29,
         "src/wim_write/capture.rs": 99.39,
         "src/wim_write/directory.rs": 100,
         "src/wim_write/image.rs": 100,
         "src/wim_write/xml.rs": 100
       },
-      "measurementRevision": "91700684eb829562d63c02120ea61730c7bc3b11"
+      "measurementRevision": "66a99de55b4cf92c4cbf2b740c73d36bc66d9158"
     }
   },
   "historicalReference": "reference-883b081.json",
@@ -264,7 +264,7 @@
       "profile": "headless-default-disabled-all-tests",
       "host": "aarch64-apple-darwin",
       "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-      "production": 97.34,
+      "production": 97.44,
       "critical": {
         "src/lib.rs": 100,
         "src/split.rs": 96.47,
@@ -283,7 +283,7 @@
         "src/archive_staging.rs": 100,
         "src/archive_write.rs": 99.04,
         "src/edit.rs": 99.39,
-        "src/edit_members.rs": 98.14,
+        "src/edit_members.rs": 98.29,
         "src/edit_seven.rs": 100,
         "src/edit_time.rs": 96.3,
         "src/edit_zip.rs": 96.64,
@@ -304,18 +304,18 @@
         "src/wim_write/image.rs": 100,
         "src/wim_write/xml.rs": 100
       },
-      "measurementRevision": "0d0ff94932f16215974c820d7a082ea154a194bb"
+      "measurementRevision": "b79a0e608da5a97c47c27b5872c2c8c84cdf8c5e"
     }
   },
   "improvementReference": {
-    "sourceRevision": "0d0ff94932f16215974c820d7a082ea154a194bb",
+    "sourceRevision": "b79a0e608da5a97c47c27b5872c2c8c84cdf8c5e",
     "maxCC": 15,
     "above15": 0,
     "meanMI": 14.06,
     "duplicateLines": 0,
-    "absoluteDecisionsRevision": "0d0ff94932f16215974c820d7a082ea154a194bb",
-    "decisionPoints": 2951,
-    "lloc": 4627
+    "absoluteDecisionsRevision": "b79a0e608da5a97c47c27b5872c2c8c84cdf8c5e",
+    "decisionPoints": 2924,
+    "lloc": 4608
   },
   "languageRatchet": {
     "measurementParentRevision": "9b01e9db61c82635635cec04835b2a34c586f790",
