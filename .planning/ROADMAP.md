@@ -221,7 +221,7 @@ separately. The Android sparse v1 fixture now passes its reader replay.
 **Plans:** Six sequential remediation batches. Review and tighten the measured non-regression reference after each verified improvement.
 
 - [x] 09-01 Establish the CodeScene and pinned quality baseline, integrate existing policy, and add portable spanned ZIP regression coverage.
-- [ ] 09-02 Reconcile the release and quality PR source, close the real coverage gate, and validate normal and failing CI checks.
+- [x] 09-02 Reconcile the release and quality PR source, verify real coverage submission and measured deficits, and validate normal and failing CI checks.
 - [ ] 09-03 Remediate the CLI, archive core, and transactional archive edit hotspots.
 - [ ] 09-04 Remediate format readers/writers, WIM metadata, split volumes and security-sensitive paths.
 - [ ] 09-05 Remediate desktop, Android, iOS and native integration workflows with platform coverage.
@@ -243,4 +243,4 @@ CrateZip 1.0.0 is live on GitHub. Store packaging and the remaining parity audit
 | 6. Usable Mobile Archive Workflows | 4/4 | Complete    | 2026-12-16 |
 | 7. Post-Quantum Archive UX | 2/2 | Complete    | 2026-12-16 |
 | 8. Release and Parity Audit | 2/2 | Complete for 1.0 | 2026-12-17 |
-| 9. Technical Debt Remediation and Quality Gates | 1/6 | In progress | — |
+| 9. Technical Debt Remediation and Quality Gates | 2/6 | In progress | — |
