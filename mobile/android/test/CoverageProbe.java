@@ -1,7 +1,9 @@
 package dev.seven.prototype;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Activity;
 import android.app.Instrumentation.ActivityResult;
+import android.app.UiAutomation;
 import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
@@ -15,10 +17,13 @@ import android.util.Base64;
 import dev.seven.prototype.CoverageActivity.Picker;
 import dev.seven.prototype.ArchiveJob.Operation;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import org.jacoco.agent.rt.RT;
@@ -42,6 +47,7 @@ public class CoverageProbe extends StreamProbe {
         documents = new FixtureDocuments(root, getTargetContext().getPackageName());
         PipeProvider.fixtures = documents;
         try {
+            configureAccessibility();
             Intent intent = new Intent(getTargetContext(), CoverageActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity = (CoverageActivity) startActivitySync(intent);
             checkPrivacyAndCancellation();
@@ -87,7 +93,7 @@ public class CoverageProbe extends StreamProbe {
 
     private void checkPrivacyAndCancellation() throws Exception {
         clickButton("Privacy policy");
-        clickDialog("OK");
+        clickDialog(new DialogItem(activity.getText(android.R.string.ok), android.R.id.button1));
         reply(Picker.FILES, new ActivityResult(Activity.RESULT_CANCELED, null));
         clickOperation(Operation.COMPRESS);
         awaitStatus("Cancelled.");
@@ -166,13 +172,20 @@ public class CoverageProbe extends StreamProbe {
         runOnMainSync(() -> activity.enqueue(picker, result));
     }
 
-    private void clickButton(String text) {
+    private boolean activityFocused() {
+        AtomicBoolean focused = new AtomicBoolean();
+        runOnMainSync(() -> focused.set(activity.hasWindowFocus()));
+        return focused.get();
+    }
+
+    private void clickButton(String text) throws IOException {
+        await(this::activityFocused, "Activity window did not gain focus before: " + text);
         runOnMainSync(() -> {
             if (!activity.button(text).isEnabled() || !activity.button(text).performClick()) throw new AssertionError("Button disabled: " + text);
         });
     }
 
-    private void clickOperation(Operation operation) {
+    private void clickOperation(Operation operation) throws IOException {
         switch (operation) {
             case BROWSE: clickButton("Browse archive"); break;
             case EXTRACT: clickButton("Extract archive"); break;
@@ -185,17 +198,50 @@ public class CoverageProbe extends StreamProbe {
         clickDialog(picker == Picker.FILES ? "Choose files" : "Choose source folder");
     }
 
-    private void clickDialog(String text) throws Exception {
-        await(() -> clickAccessibleText(text), "Dialog item unavailable: " + text);
+    private void clickDialog(CharSequence text) throws IOException {
+        clickDialog(new DialogItem(text, 0));
     }
 
-    private boolean clickAccessibleText(String text) {
-        AccessibilityNodeInfo window = getUiAutomation().getRootInActiveWindow();
-        if (window == null) return false;
-        for (AccessibilityNodeInfo node : window.findAccessibilityNodeInfosByText(text)) {
-            if (TextUtils.equals(text, node.getText()) && clickNode(node)) return true;
+    private void clickDialog(DialogItem item) throws IOException {
+        try { await(() -> clickAccessibleText(item), "Dialog item unavailable: " + item.text); }
+        catch (IOException error) { throw new IOException(error.getMessage() + "; activity focused: " + activityFocused() + "; observed: " + status(), error); }
+    }
+
+    private void configureAccessibility() {
+        UiAutomation automation = getUiAutomation();
+        AccessibilityServiceInfo service = automation.getServiceInfo();
+        service.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+        automation.setServiceInfo(service);
+    }
+
+    private boolean clickAccessibleText(DialogItem item) {
+        for (AccessibilityWindowInfo window : getUiAutomation().getWindows()) {
+            if (clickApplicationWindow(window.getRoot(), item)) return true;
         }
         return false;
+    }
+
+    private boolean clickApplicationWindow(AccessibilityNodeInfo window, DialogItem item) {
+        if (window == null) return false;
+        if (!TextUtils.equals(getTargetContext().getPackageName(), window.getPackageName())) return false;
+        List<AccessibilityNodeInfo> nodes = item.id == 0
+            ? window.findAccessibilityNodeInfosByText(item.text)
+            : window.findAccessibilityNodeInfosByViewId(activity.getResources().getResourceName(item.id));
+        for (AccessibilityNodeInfo node : nodes) {
+            if (item.matches(node) && clickNode(node)) return true;
+        }
+        return false;
+    }
+
+    private static final class DialogItem {
+        final String text;
+        final int id;
+
+        DialogItem(CharSequence text, int id) { this.text = text.toString(); this.id = id; }
+
+        boolean matches(AccessibilityNodeInfo node) {
+            return node.isVisibleToUser() && text.equalsIgnoreCase(String.valueOf(node.getText()));
+        }
     }
 
     private static boolean clickNode(AccessibilityNodeInfo node) {
