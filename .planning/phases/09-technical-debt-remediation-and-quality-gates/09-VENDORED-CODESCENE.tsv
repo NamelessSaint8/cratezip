@@ -1,32 +1,32 @@
 path	code_health	sha256	findings_or_unscored_reason
 vendor/sevenz-rust2/src/archive.rs	9.51	14e228e15819d6d102e89cbb6491e9bf00a66f53b56b5b782dbe812994129a7d	Bumpy Road Ahead; Complex Method
-vendor/sevenz-rust2/src/bitset.rs	10.00	f78d7493cd0d5f005b268760d9bb295ad78b90156e8ae60565431c387937e466	
-vendor/sevenz-rust2/src/block.rs	10.00	799fc6be95f69372acd3680649054bcee6fe93258e25f0748b5ec48dfdc2674d	
+vendor/sevenz-rust2/src/bitset.rs	10.00	f78d7493cd0d5f005b268760d9bb295ad78b90156e8ae60565431c387937e466	none
+vendor/sevenz-rust2/src/block.rs	10.00	799fc6be95f69372acd3680649054bcee6fe93258e25f0748b5ec48dfdc2674d	none
 vendor/sevenz-rust2/src/codec.rs		3f8a4a14a2786fee66290ed3f81de5e53d7e21c6a9ed70fd08be7373eb0e8882	{'path': 'vendor/sevenz-rust2/src/codec.rs', 'review': [], 'score': None}
 vendor/sevenz-rust2/src/codec/brotli.rs	9.38	4b8636b43177e7e714ba7983b8d8131521aa8fe47f4347030ac92c8243324c56	Overall Code Complexity
 vendor/sevenz-rust2/src/codec/lz4.rs	9.38	453b8e66ae46c8b99ada1401dcc16f0170de1901947a4d08b61ecf365e9b8aab	Code Duplication
 vendor/sevenz-rust2/src/codec/zstd.rs	9.38	08f58af408330b904123caed620b5cde49c4d8343e9fd9d8fb0cafacf4b162b4	Complex Method; Complex Conditional
 vendor/sevenz-rust2/src/decoder.rs	8.34	a8215c635fc78b47bf388083c2e9678da111ab748c612468799ab0b60aab981f	Large Method; Excess Number of Function Arguments; Code Duplication
-vendor/sevenz-rust2/src/decoder/deflate64.rs	10.00	7124bfca8597616f4fd5757fa0e0955db411d3283ed986c159d0cbd95f41a4fa	
+vendor/sevenz-rust2/src/decoder/deflate64.rs	10.00	7124bfca8597616f4fd5757fa0e0955db411d3283ed986c159d0cbd95f41a4fa	none
 vendor/sevenz-rust2/src/encoder.rs	8.23	cc098be6e3d9039a61bfd2990e8b1b376ff063a195f2d3aefd010d1f50b9404a	Complex Method; Large Method
 vendor/sevenz-rust2/src/encoder_options.rs	9.68	2901a1f86a12ff9abd81dda2bfd4a5a4dda3683cb0acbf26fb78f8f5fbce1a11	Primitive Obsession
 vendor/sevenz-rust2/src/encryption.rs		d1ac958b82c1923666588030cd48282c2987b4131fe87be52901be279f7f2bcb	{'path': 'vendor/sevenz-rust2/src/encryption.rs', 'review': [], 'score': None}
 vendor/sevenz-rust2/src/encryption/aes.rs	9.53	77d88435adba43d6dd8cf49c06d958c7b79ab9594ef394bc2eea2ecdd918be5a	Bumpy Road Ahead; Primitive Obsession
-vendor/sevenz-rust2/src/encryption/password.rs	10.00	798d0e4e73b31becff4b91bf5902b9e35a8b6fccb0af3c15e00924c31354cd99	
-vendor/sevenz-rust2/src/error.rs	10.00	2de893615c2bf8f39ee4a46fd1f7fe5996f1596eea54f43a7a126907e270ffd8	
-vendor/sevenz-rust2/src/lib.rs	10.00	76fa9467b6a02e8c6b78c23a2630709e63aa01052e6b0c9170d092e3a05b7e38	
+vendor/sevenz-rust2/src/encryption/password.rs	10.00	798d0e4e73b31becff4b91bf5902b9e35a8b6fccb0af3c15e00924c31354cd99	none
+vendor/sevenz-rust2/src/error.rs	10.00	2de893615c2bf8f39ee4a46fd1f7fe5996f1596eea54f43a7a126907e270ffd8	none
+vendor/sevenz-rust2/src/lib.rs	10.00	76fa9467b6a02e8c6b78c23a2630709e63aa01052e6b0c9170d092e3a05b7e38	none
 vendor/sevenz-rust2/src/reader.rs	3.22	1c51161dd50e37238d49b26444a3669cf716e18017bc878afe644f532b6acc20	Low Cohesion; Number of Functions in a Single Module; Bumpy Road Ahead; Deep, Nested Complexity; Complex Method; Complex Conditional; Large Method; Excess Number of Function Arguments; Complex Conditional; Code Duplication
-vendor/sevenz-rust2/src/time.rs	10.00	fc20daa40e624739f0d59c30496f8c9eadf1cce850644cc1984dc026c458ddd1	
+vendor/sevenz-rust2/src/time.rs	10.00	fc20daa40e624739f0d59c30496f8c9eadf1cce850644cc1984dc026c458ddd1	none
 vendor/sevenz-rust2/src/util.rs		fa2ca273a4ef385ae2cc84ded37e5376d18b83fb7a868208b2e59f354c362a69	{'path': 'vendor/sevenz-rust2/src/util.rs', 'review': [], 'score': None}
 vendor/sevenz-rust2/src/util/compress.rs	8.54	30294ae78abfd4807deb898efb10a07f6457aabcbf61685b6929bacdaeef658e	Bumpy Road Ahead; Complex Method; Code Duplication; Excess Number of Function Arguments
 vendor/sevenz-rust2/src/util/decompress.rs	8.63	4ee1392463d74217389b2aa776db2006e7c538f8605f4e6ca4a420d9fa0a92e3	Bumpy Road Ahead; Complex Method; Code Duplication; Excess Number of Function Arguments
 vendor/sevenz-rust2/src/util/entry_path.rs	9.38	fadeef13419a8fbe97ffc205f205a774195cdd39ef1620886a426c6a652b9f92	Complex Conditional
-vendor/sevenz-rust2/src/util/limits.rs	10.00	a2cc041c14dfd9432ade61a4d926abc0a950d007d1f9a3a5a73aa637701c851b	
+vendor/sevenz-rust2/src/util/limits.rs	10.00	a2cc041c14dfd9432ade61a4d926abc0a950d007d1f9a3a5a73aa637701c851b	none
 vendor/sevenz-rust2/src/util/wasm.rs	9.09	08a281e2e97daaff97e0d8f8a6cdbd7b1539976c85a5ab2be9d8af56201927b5	Code Duplication; Excess Number of Function Arguments
 vendor/sevenz-rust2/src/writer.rs	7.51	c10fba97b23798ed9dbd14fe5b2f8125f88f9d9cfa5cb8ef6badbcd3edf8e664	Bumpy Road Ahead; Deep, Nested Complexity; Complex Method; Code Duplication; Large Method; Excess Number of Function Arguments
-vendor/sevenz-rust2/src/writer/counting_writer.rs	10.00	35dbcd53bb78f636bda0119b853a6d8eaa893c5865c1705a2f0c6e3d7621fdf9	
-vendor/sevenz-rust2/src/writer/lazy_file_reader.rs	10.00	18bf4ec82497d573be8d09178c4e724dae04d84a7bd4eedf7dc1b26d928fbcc1	
-vendor/sevenz-rust2/src/writer/pack_info.rs	10.00	0483e6a1693e22bbcc8c2692c7cc48ad23d4869247265d2507a988a4295012a9	
-vendor/sevenz-rust2/src/writer/seq_reader.rs	10.00	80a4cd627bd7f728ca28f65f249f60cff2407841e5f03b1bee8cd75cbba5861b	
-vendor/sevenz-rust2/src/writer/source_reader.rs	10.00	5535ce9495e0b87863822fdcb43334867d9517a4de3ed8ec31ae3a7d55d1492a	
+vendor/sevenz-rust2/src/writer/counting_writer.rs	10.00	35dbcd53bb78f636bda0119b853a6d8eaa893c5865c1705a2f0c6e3d7621fdf9	none
+vendor/sevenz-rust2/src/writer/lazy_file_reader.rs	10.00	18bf4ec82497d573be8d09178c4e724dae04d84a7bd4eedf7dc1b26d928fbcc1	none
+vendor/sevenz-rust2/src/writer/pack_info.rs	10.00	0483e6a1693e22bbcc8c2692c7cc48ad23d4869247265d2507a988a4295012a9	none
+vendor/sevenz-rust2/src/writer/seq_reader.rs	10.00	80a4cd627bd7f728ca28f65f249f60cff2407841e5f03b1bee8cd75cbba5861b	none
+vendor/sevenz-rust2/src/writer/source_reader.rs	10.00	5535ce9495e0b87863822fdcb43334867d9517a4de3ed8ec31ae3a7d55d1492a	none
 vendor/sevenz-rust2/src/writer/unpack_info.rs	7.29	7ae01145a5bb3ffaebc8f5424c6e1465160ead7a574688d7e0f73ce52c7e3fce	Bumpy Road Ahead; Deep, Nested Complexity; Overall Code Complexity; Complex Method; Excess Number of Function Arguments

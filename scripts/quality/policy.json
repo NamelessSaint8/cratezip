@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sourceRevision": "883b0817eed2153e0a5ef3ea0692ac32cd1ac9ce",
+  "sourceRevision": "1e28269662a274f819282c5fef927a71c7f6817e",
   "versions": {
     "rca": "0.0.25",
     "astGrep": "0.51.4",
@@ -26,19 +26,23 @@
   },
   "ratchet": {
     "rust": {
-      "files": 24,
-      "ploc": 6148,
-      "lloc": 1883,
-      "functions": 401,
-      "decisionPoints": 1240,
-      "meanCC": 4.09,
-      "maxCC": 48,
-      "above15": 22,
-      "meanMI": 15.13
+      "files": 41,
+      "ploc": 15007,
+      "lloc": 4666,
+      "functions": 940,
+      "decisionPoints": 3121,
+      "meanCC": 4.32,
+      "maxCC": 178,
+      "above15": 43,
+      "meanMI": 12.91
     },
-    "duplicateLines": 54,
-    "edges": 26,
+    "duplicateLines": 56,
+    "edges": 65,
     "fileComplexity": {
+      "src/android_sparse.rs": {
+        "max": 20,
+        "above15": 1
+      },
       "src/apple_sparse.rs": {
         "max": 14,
         "above15": 0
@@ -51,24 +55,36 @@
         "max": 28,
         "above15": 2
       },
-      "src/bin/seven-gui.rs": {
+      "src/bin/cratezip-gui.rs": {
         "max": 6,
         "above15": 0
       },
       "src/cabinet.rs": {
-        "max": 21,
-        "above15": 1
+        "max": 31,
+        "above15": 3
+      },
+      "src/cli_compat.rs": {
+        "max": 178,
+        "above15": 4
+      },
+      "src/cli_hash.rs": {
+        "max": 12,
+        "above15": 0
+      },
+      "src/cli_listfile.rs": {
+        "max": 10,
+        "above15": 0
       },
       "src/debian.rs": {
         "max": 36,
         "above15": 1
       },
       "src/desktop.rs": {
-        "max": 36,
-        "above15": 2
+        "max": 48,
+        "above15": 3
       },
       "src/desktop_pq.rs": {
-        "max": 6,
+        "max": 7,
         "above15": 0
       },
       "src/dmg_encrypted.rs": {
@@ -79,12 +95,24 @@
         "max": 21,
         "above15": 1
       },
+      "src/edit.rs": {
+        "max": 52,
+        "above15": 6
+      },
+      "src/edit_time.rs": {
+        "max": 9,
+        "above15": 0
+      },
+      "src/extract_overwrite.rs": {
+        "max": 18,
+        "above15": 1
+      },
       "src/initramfs.rs": {
         "max": 15,
         "above15": 0
       },
       "src/ios_bridge.rs": {
-        "max": 9,
+        "max": 12,
         "above15": 0
       },
       "src/iso_image.rs": {
@@ -92,7 +120,7 @@
         "above15": 1
       },
       "src/lib.rs": {
-        "max": 48,
+        "max": 64,
         "above15": 5
       },
       "src/mac_services.rs": {
@@ -100,11 +128,23 @@
         "above15": 0
       },
       "src/main.rs": {
-        "max": 48,
+        "max": 95,
+        "above15": 1
+      },
+      "src/manifest.rs": {
+        "max": 9,
+        "above15": 0
+      },
+      "src/nsis_archive.rs": {
+        "max": 13,
+        "above15": 0
+      },
+      "src/pe_sfx.rs": {
+        "max": 24,
         "above15": 1
       },
       "src/pq.rs": {
-        "max": 8,
+        "max": 9,
         "above15": 0
       },
       "src/rar.rs": {
@@ -113,6 +153,10 @@
       },
       "src/rpm_archive.rs": {
         "max": 13,
+        "above15": 0
+      },
+      "src/selection.rs": {
+        "max": 8,
         "above15": 0
       },
       "src/seven/mod.rs": {
@@ -128,12 +172,36 @@
         "above15": 2
       },
       "src/streams.rs": {
-        "max": 28,
+        "max": 31,
+        "above15": 3
+      },
+      "src/wim_image.rs": {
+        "max": 52,
+        "above15": 2
+      },
+      "src/wim_integrity.rs": {
+        "max": 7,
+        "above15": 0
+      },
+      "src/wim_links.rs": {
+        "max": 12,
+        "above15": 0
+      },
+      "src/wim_native.rs": {
+        "max": 15,
+        "above15": 0
+      },
+      "src/wim_restore.rs": {
+        "max": 54,
+        "above15": 1
+      },
+      "src/wim_write.rs": {
+        "max": 41,
         "above15": 3
       },
       "src/zip_span.rs": {
-        "max": 36,
-        "above15": 1
+        "max": 13,
+        "above15": 0
       }
     },
     "coverage": {
@@ -148,6 +216,24 @@
         "src/pq.rs": 100,
         "src/rar.rs": 90.59,
         "src/dmg_image.rs": 91.64,
+        "src/dmg_encrypted.rs": 88.39
+      }
+    }
+  },
+  "historicalReference": "reference-883b081.json",
+  "coverageReferences": {
+    "macos": {
+      "profile": "headless-default-disabled-all-tests",
+      "host": "aarch64-apple-darwin",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "production": 86.91,
+      "critical": {
+        "src/lib.rs": 92.41,
+        "src/split.rs": 89.71,
+        "src/zip_span.rs": 96.25,
+        "src/pq.rs": 100,
+        "src/rar.rs": 90.94,
+        "src/dmg_image.rs": 91.7,
         "src/dmg_encrypted.rs": 88.39
       }
     }

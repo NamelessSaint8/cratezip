@@ -7,20 +7,17 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(directory, '../..');
-const reportDir = path.join(root, 'target/quality');
 const require = createRequire(import.meta.url);
 const ast = require('@ast-grep/napi');
 ast.registerDynamicLanguage({ rust: require('@ast-grep/lang-rust') });
-const flags = new Set(process.argv.slice(2));
 const versions = { rca: '0.0.25', astGrep: '0.51.4', rustGrammar: '0.0.8', jscpd: '5.4.4', llvmCov: '0.9.4' };
-const rel = (file) => path.relative(root, file).split(path.sep).join('/');
+const rel = (root, file) => path.relative(root, file).split(path.sep).join('/');
 const round = (value) => Math.round(value * 100) / 100;
 const percent = (covered, count) => count ? round(100 * covered / count) : null;
 const testAttribute = /^#\[\s*(?:cfg\(\s*test\s*\)|(?:tokio::)?test)\s*\]$/;
 const critical = ['src/lib.rs', 'src/split.rs', 'src/zip_span.rs', 'src/pq.rs', 'src/rar.rs', 'src/dmg_image.rs', 'src/dmg_encrypted.rs'];
 
-function run(executable, args) {
+function run(root, executable, args) {
   return execFileSync(executable, args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true });
 }
 
@@ -68,12 +65,12 @@ function testRanges(file, syntax, excluded) {
   return ranges;
 }
 
-function productionFiles() {
+function productionFiles(root) {
   const excluded = new Set();
   const files = walk(path.join(root, 'src')).map((file) => {
     const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     const syntax = ast.parse('rust', source).root();
-    assert.equal(syntax.findAll({ rule: { kind: 'ERROR' } }).length, 0, `Rust AST parse failed: ${rel(file)}`);
+    assert.equal(syntax.findAll({ rule: { kind: 'ERROR' } }).length, 0, `Rust AST parse failed: ${rel(root, file)}`);
     const ranges = testRanges(file, syntax, excluded);
     const masked = source.split('');
     for (const range of ranges) {
@@ -81,7 +78,7 @@ function productionFiles() {
         if (masked[index] !== '\n') masked[index] = ' ';
       }
     }
-    return { file, name: rel(file), text: masked.join(''), testLines: ranges.map(({ start, end }) => [start.line + 1, end.line + (end.column ? 1 : 0)]), sha256: crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') };
+    return { file, name: rel(root, file), text: masked.join(''), testLines: ranges.map(({ start, end }) => [start.line + 1, end.line + (end.column ? 1 : 0)]), sha256: crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') };
   });
   return files.filter(({ file }) => !excluded.has(file));
 }
@@ -130,7 +127,7 @@ function dependencyEdges(files) {
   return [...edges].sort();
 }
 
-function staticMetrics(files) {
+function staticMetrics(root, reportDir, files) {
   const stage = fs.mkdtempSync(path.join(reportDir, 'source-'));
   const units = [];
   const rows = [];
@@ -139,14 +136,14 @@ function staticMetrics(files) {
       const staged = path.join(stage, file.name);
       fs.mkdirSync(path.dirname(staged), { recursive: true });
       fs.writeFileSync(staged, file.text);
-      const metric = JSON.parse(run('rust-code-analysis-cli', ['-m', '-p', staged, '-O', 'json']));
+      const metric = JSON.parse(run(root, 'rust-code-analysis-cli', ['-m', '-p', staged, '-O', 'json']));
       const { loc, mi } = metric.metrics;
       assert.ok(Number.isFinite(loc.ploc) && Number.isFinite(mi.mi_visual_studio), `Missing metrics: ${file.name}`);
       rows.push({ file: file.name, ploc: loc.ploc, lloc: loc.lloc, maintainability: round(mi.mi_visual_studio) });
       functions(metric, file.name, units);
     }
     const detector = path.join(directory, 'node_modules/jscpd/run-jscpd.js');
-    run(process.execPath, [detector, stage, '--format', 'rust', '--mode', 'weak', '--min-tokens', '70', '--min-lines', '5', '--max-lines', '100000', '--max-size', '10mb', '--no-gitignore', '--fail-on-empty', '--reporters', 'json', '--output', reportDir, '--no-tips']);
+    run(root, process.execPath, [detector, stage, '--format', 'rust', '--mode', 'weak', '--min-tokens', '70', '--min-lines', '5', '--max-lines', '100000', '--max-size', '10mb', '--no-gitignore', '--fail-on-empty', '--reporters', 'json', '--output', reportDir, '--no-tips']);
   } finally {
     assert.equal(path.dirname(stage), reportDir);
     assert.ok(path.basename(stage).startsWith('source-'));
@@ -160,12 +157,12 @@ function stats(items) {
   return { count: items.length, covered, percent: percent(covered, items.length) };
 }
 
-function readCoverageLines(lcov, files) {
+export function readCoverageLines(root, lcov, files) {
   const sources = new Map(files.map((file) => [file.name, file]));
   const lines = new Map();
   let source;
   for (const line of fs.readFileSync(lcov, 'utf8').split(/\r?\n/)) {
-    if (line.startsWith('SF:')) source = sources.get(rel(path.resolve(line.slice(3))));
+    if (line.startsWith('SF:')) source = sources.get(rel(root, path.resolve(root, line.slice(3))));
     if (line === 'end_of_record') source = undefined;
     if (!source || !line.startsWith('DA:')) continue;
     const [number, hits] = line.slice(3).split(',').map(Number);
@@ -177,22 +174,21 @@ function readCoverageLines(lcov, files) {
   return lines;
 }
 
-function measureCoverage(files) {
+function measureCoverage(root, reportDir, files) {
   const tool = process.env.CRATEZIP_COVERAGE_TOOL ?? 'cargo';
-  assert.equal(run(tool, ['llvm-cov', '--version']).trim(), `cargo-llvm-cov ${versions.llvmCov}`);
+  assert.equal(run(root, tool, ['llvm-cov', '--version']).trim(), `cargo-llvm-cov ${versions.llvmCov}`);
   const lcov = path.join(reportDir, 'coverage.lcov');
   execFileSync(tool, ['llvm-cov', '--locked', '--no-default-features', '--lcov', '--output-path', lcov], { cwd: root, stdio: 'inherit', windowsHide: true });
-  const lines = readCoverageLines(lcov, files);
+  const lines = readCoverageLines(root, lcov, files);
   const byFile = Object.fromEntries([...lines].map(([name, values]) => [name, stats([...values.values()])]));
   const production = stats([...lines.values()].flatMap((values) => [...values.values()]));
   assert.ok(production.count > 0, 'No production coverage lines');
-  return { profile: 'headless-default-disabled-all-tests', rustc: run('rustc', ['--version']).trim(), host: run('rustc', ['-vV']).match(/^host: (.+)$/m)[1].trim(), production, critical: Object.fromEntries(critical.map((file) => [file, byFile[file] ?? null])), uninstrumented: files.filter(({ name }) => !byFile[name]).map(({ name }) => name), byFile };
+  return { profile: 'headless-default-disabled-all-tests', rustc: run(root, 'rustc', ['--version']).trim(), host: run(root, 'rustc', ['-vV']).match(/^host: (.+)$/m)[1].trim(), production, critical: Object.fromEntries(critical.map((file) => [file, byFile[file] ?? null])), uninstrumented: files.filter(({ name }) => !byFile[name]).map(({ name }) => name), byFile };
 }
 
-function makeReport(files, metrics) {
+function makeReport(files, metrics, duplicate, coverage) {
   const { units, rows } = metrics;
   const totalCC = units.reduce((sum, unit) => sum + unit.cc, 0);
-  const duplicate = JSON.parse(fs.readFileSync(path.join(reportDir, 'jscpd-report.json'), 'utf8')).statistics.total;
   const edges = dependencyEdges(files);
   const ui = new Set(['desktop', 'desktop_pq', 'mac_services', 'bin', 'main', 'cli_compat', 'cli_hash', 'cli_listfile']);
   const violations = edges.filter((edge) => {
@@ -223,7 +219,7 @@ function makeReport(files, metrics) {
     files: rows,
     fileComplexity,
     hotspots: units.sort((a, b) => b.cc - a.cc).slice(0, 20),
-    coverage: flags.has('--coverage') ? measureCoverage(files) : null,
+    coverage,
   };
 }
 
@@ -252,13 +248,17 @@ function checkFileComplexity(current, limit, check) {
   }
 }
 
-function checkReport(report, policy) {
+export function checkReport(report, policy) {
   assert.equal(policy.schema, 1);
   assert.deepEqual(report.versions, policy.versions, 'Quality analyzer versions changed');
   const failures = [];
   const check = (condition, message) => { if (!condition) failures.push(message); };
   checkStatic(report, policy.ratchet, check);
-  if (report.coverage) checkCoverage(report.coverage, policy.ratchet.coverage, check);
+  if (report.coverage) {
+    const reference = [policy.ratchet.coverage, ...Object.values(policy.coverageReferences ?? {})].find((item) => item?.host === report.coverage.host);
+    assert.ok(reference, `Missing comparable coverage reference for ${report.coverage.host}`);
+    checkCoverage(report.coverage, reference, check);
+  }
   if (failures.length) throw new Error(`Quality policy regressions:\n${failures.join('\n')}`);
   console.log(report.coverage ? 'Quality policy passed.' : 'Static quality policy passed (coverage not measured).');
 }
@@ -274,14 +274,26 @@ function checkCoverage(current, limit, check) {
   }
 }
 
-fs.mkdirSync(reportDir, { recursive: true });
-assert.equal(run('rust-code-analysis-cli', ['--version']).trim(), `rust-code-analysis-cli ${versions.rca}`);
-for (const [name, version] of [['@ast-grep/napi', versions.astGrep], ['@ast-grep/lang-rust', versions.rustGrammar], ['jscpd', versions.jscpd]]) {
-  const installed = JSON.parse(fs.readFileSync(path.join(directory, 'node_modules', name, 'package.json'), 'utf8'));
-  assert.equal(installed.version, version, `Unexpected analyzer version: ${name}`);
+export function measure(root, coverage = false) {
+  root = fs.realpathSync(root);
+  const reportDir = path.join(root, 'target/quality');
+  fs.mkdirSync(reportDir, { recursive: true });
+  assert.equal(run(root, 'rust-code-analysis-cli', ['--version']).trim(), `rust-code-analysis-cli ${versions.rca}`);
+  for (const [name, version] of [['@ast-grep/napi', versions.astGrep], ['@ast-grep/lang-rust', versions.rustGrammar], ['jscpd', versions.jscpd]]) {
+    const installed = JSON.parse(fs.readFileSync(path.join(directory, 'node_modules', name, 'package.json'), 'utf8'));
+    assert.equal(installed.version, version, `Unexpected analyzer version: ${name}`);
+  }
+  const files = productionFiles(root);
+  const metrics = staticMetrics(root, reportDir, files);
+  const duplicate = JSON.parse(fs.readFileSync(path.join(reportDir, 'jscpd-report.json'), 'utf8')).statistics.total;
+  const report = makeReport(files, metrics, duplicate, coverage ? measureCoverage(root, reportDir, files) : null);
+  fs.writeFileSync(path.join(reportDir, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  return report;
 }
-const files = productionFiles();
-const report = makeReport(files, staticMetrics(files));
-fs.writeFileSync(path.join(reportDir, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-console.log(JSON.stringify({ rust: report.rust, duplicate: report.duplicate, architecture: report.architecture, coverage: report.coverage?.production ?? null, critical: report.coverage?.critical ?? null }, null, 2));
-if (!flags.has('--measure')) checkReport(report, JSON.parse(fs.readFileSync(path.join(directory, 'policy.json'), 'utf8')));
+
+if (import.meta.main) {
+  const flags = new Set(process.argv.slice(2));
+  const report = measure(path.resolve(directory, '../..'), flags.has('--coverage'));
+  console.log(JSON.stringify({ rust: report.rust, duplicate: report.duplicate, architecture: report.architecture, coverage: report.coverage?.production ?? null, critical: report.coverage?.critical ?? null }, null, 2));
+  if (!flags.has('--measure')) checkReport(report, JSON.parse(fs.readFileSync(path.join(directory, 'policy.json'), 'utf8')));
+}

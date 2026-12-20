@@ -1,0 +1,153 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import { checkReport, measure, readCoverageLines } from './check.mjs';
+import { normalizeCoverage } from './normalize-coverage.mjs';
+
+function fixture(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cratezip-quality-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, 'src/worker'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'Cargo.toml'), '[package]\nname="quality-fixture"\nversion="0.1.0"\nedition="2024"\n');
+  fs.writeFileSync(path.join(root, 'src/lib.rs'), `
+pub mod desktop;
+mod worker;
+mod helper;
+#[cfg(test)]
+#[path = "test_only.rs"]
+mod test_only;
+#[cfg(test)]
+mod excluded;
+pub fn value(n: i32) -> i32 {
+    worker::value(n)
+}
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn positive() { assert_eq!(super::value(2), 3); }
+    #[test]
+    fn negative() { assert_eq!(super::value(-2), -2); }
+}
+`);
+  fs.writeFileSync(path.join(root, 'src/worker/mod.rs'), `
+pub fn value(n: i32) -> i32 {
+    if n > 0 { super::helper::increment(n) } else { n }
+}
+pub fn summarize(values: &[i32]) -> (i32, usize) {
+    let mut total = 0;
+    let mut positive = 0;
+    for n in values {
+        if *n > 0 {
+            total += super::helper::increment(*n);
+            positive += 1;
+        } else {
+            total += *n;
+        }
+    }
+    (total, positive)
+}
+`);
+  fs.writeFileSync(path.join(root, 'src/helper.rs'), 'pub fn increment(n: i32) -> i32 { n + 1 }\n');
+  fs.writeFileSync(path.join(root, 'src/desktop.rs'), 'use crate::{helper, worker};\npub fn display(n: i32) -> i32 { helper::increment(worker::value(n)) }\n');
+  fs.writeFileSync(path.join(root, 'src/test_only.rs'), '#[test]\nfn test_display() { assert_eq!(crate::desktop::display(1), 3); assert_eq!(crate::worker::summarize(&[1, -1]), (1, 1)); }\n');
+  fs.writeFileSync(path.join(root, 'src/excluded.rs'), '#[test]\nfn excluded() { assert_eq!(crate::value(0), 0); }\n');
+  execFileSync('cargo', ['generate-lockfile', '--offline'], { cwd: root });
+  return root;
+}
+
+function policy(report) {
+  const coverage = report.coverage;
+  return {
+    schema: 1,
+    versions: report.versions,
+    ratchet: {
+      rust: report.rust,
+      duplicateLines: report.duplicate.lines,
+      edges: report.architecture.edges.length,
+      fileComplexity: report.fileComplexity,
+      coverage: {
+        host: coverage.host, rustc: coverage.rustc, profile: coverage.profile,
+        production: coverage.production.percent,
+        critical: { 'src/lib.rs': coverage.critical['src/lib.rs'].percent },
+      },
+    },
+  };
+}
+
+test('real metrics and coverage enforce the comparable reference', (t) => {
+  const root = fixture(t);
+  const report = measure(root, true);
+  assert.equal(report.rust.files, 4);
+  assert.ok(report.rust.functions > 0);
+  assert.ok(report.architecture.edges.includes('desktop -> worker'));
+  assert.deepEqual(report.architecture.violations, []);
+  assert.ok(report.coverage.production.count > 0);
+  assert.ok(report.coverage.production.percent >= 90);
+  assert.equal(report.coverage.critical['src/lib.rs'].percent, 100);
+  const reference = policy(report);
+  checkReport(report, reference);
+  const staticReport = measure(root);
+  checkReport(staticReport, reference);
+  assert.deepEqual(staticReport.rust, report.rust);
+
+  const tightened = structuredClone(reference);
+  Object.assign(tightened.ratchet.rust, { decisionPoints: 0, maxCC: 1, above15: -1, meanMI: 100, ploc: 0, lloc: 0 });
+  tightened.ratchet.edges = 0;
+  tightened.ratchet.duplicateLines = -1;
+  tightened.ratchet.fileComplexity['src/worker/mod.rs'] = { max: 1, above15: -1 };
+  tightened.ratchet.coverage.production = 101;
+  tightened.ratchet.coverage.critical['src/lib.rs'] = 101;
+  assert.throws(() => checkReport(report, tightened), /Total Rust decisions increased[\s\S]*Exact mean Rust complexity increased[\s\S]*Maximum complexity[\s\S]*Production physical LOC increased[\s\S]*Production logical LOC increased[\s\S]*Measured duplicate lines increased[\s\S]*Detected module coupling increased[\s\S]*New high complexity[\s\S]*Production coverage regressed[\s\S]*Critical coverage regressed/);
+  const violation = structuredClone(report);
+  violation.architecture.violations.push('worker -> desktop');
+  assert.throws(() => checkReport(violation, reference), /Archive core depends on desktop or CLI/);
+  const wrongHost = structuredClone(reference);
+  wrongHost.ratchet.coverage.host = 'unrelated-platform';
+  assert.throws(() => checkReport(report, wrongHost), /Missing comparable coverage reference/);
+  wrongHost.coverageReferences = { matching: reference.ratchet.coverage };
+  checkReport(report, wrongHost);
+  const wrongCompiler = structuredClone(reference);
+  wrongCompiler.ratchet.coverage.rustc = 'other compiler';
+  assert.throws(() => checkReport(report, wrongCompiler), /Coverage compiler changed/);
+  const absent = structuredClone(report);
+  absent.coverage.critical['src/lib.rs'] = null;
+  assert.throws(() => checkReport(absent, reference), /Missing coverage measure/);
+  const invalid = structuredClone(reference);
+  invalid.ratchet.rust.functions = 0;
+  assert.throws(() => checkReport(report, invalid), /Invalid quality function count/);
+  fs.writeFileSync(path.join(root, 'src/lib.rs'), 'fn invalid( {');
+  assert.throws(() => measure(root), /Rust AST parse failed/);
+});
+
+test('coverage parser merges repeated source records and masks only test lines', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cratezip-lcov-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const lcov = path.join(root, 'coverage.info');
+  fs.writeFileSync(lcov, 'SF:src/lib.rs\nDA:1,0\nDA:2,9\nDA:3,0\nend_of_record\nSF:src/not-mapped.rs\nDA:1,5\nend_of_record\nSF:src/lib.rs\nDA:1,1\nend_of_record\n');
+  const files = [{ name: 'src/lib.rs', testLines: [[2, 2]] }];
+  assert.deepEqual(readCoverageLines(root, lcov, files), new Map([['src/lib.rs', new Map([[1, true], [3, false]])]]));
+  assert.throws(() => readCoverageLines(root, path.join(root, 'missing'), files), /ENOENT/);
+});
+
+
+test('normalization retains real source records and rejects missing or outside sources', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cratezip-coverage-path-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(root, 'source.rs'), 'fn value() {}');
+  const report = `SF:${path.join(root, 'source.rs')}\r\nDA:1,1\r\nend_of_record\r\n`;
+  assert.equal(normalizeCoverage(root, report), 'SF:source.rs\nDA:1,1\nend_of_record\n');
+  assert.equal(normalizeCoverage(root, 'SF:source.rs\nDA:1,0\nend_of_record\n'), 'SF:source.rs\nDA:1,0\nend_of_record\n');
+  assert.throws(() => normalizeCoverage(root, 'SF:missing.rs\nDA:1,1\n'), /ENOENT/);
+  assert.throws(() => normalizeCoverage(root, `SF:${process.execPath}\nDA:1,1\n`), /Unexpected coverage source/);
+  assert.throws(() => normalizeCoverage(root, 'SF:.\nDA:1,1\n'), /Unexpected coverage source/);
+  assert.throws(() => normalizeCoverage(root, 'SF:source.rs\n'), /Missing instrumented source lines/);
+  const input = path.join(root, 'raw.info');
+  const output = path.join(root, 'normalized.info');
+  fs.writeFileSync(input, report);
+  execFileSync(process.execPath, [fileURLToPath(new URL('./normalize-coverage.mjs', import.meta.url)), input, output], { cwd: root });
+  assert.equal(fs.readFileSync(output, 'utf8'), 'SF:source.rs\nDA:1,1\nend_of_record\n');
+});
