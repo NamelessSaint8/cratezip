@@ -169,7 +169,7 @@ pub extern "system" fn GetFilesW(pointer: *mut GetFilesInfo) -> isize {
                 .get(&input.panel)?
                 .copy_request(rows, destination)
         })?;
-        copy.execute().ok().map(|()| 1)
+        copy.execute().ok().map(|_| 1)
     })
 }
 

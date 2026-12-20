@@ -80,9 +80,7 @@ pub(super) unsafe fn text(pointer: *const u16) -> Option<OsString> {
 }
 
 pub(super) unsafe fn info<'a, T>(pointer: *mut T) -> Option<&'a mut T> {
-    if pointer.is_null() {
-        return None;
-    }
+    let pointer = NonNull::new(pointer)?.as_ptr();
     // The first field of every supported FAR callback is its ABI size.
     let bytes = unsafe { *pointer.cast::<usize>() };
     (bytes >= size_of::<T>()).then(|| unsafe { &mut *pointer })

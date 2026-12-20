@@ -1,7 +1,7 @@
 use super::abi::PanelItem;
 use super::callback::{text, wide};
 use anyhow::{Result, ensure};
-use cratezip::{ArchiveReadOptions, EntryKind, Selection};
+use cratezip::{ArchiveReadOptions, EntryKind, ExtractionReport, Selection};
 use std::{collections::BTreeMap, fs, path::PathBuf};
 
 pub(super) const DIRECTORY: usize = 0x10;
@@ -81,7 +81,7 @@ impl Panel {
             .map_while(|(path, item)| Some((path.strip_prefix(&prefix)?, item)))
             .filter(|(name, _)| !name.is_empty() && !name.contains('/'))
             .map(|(name, item)| {
-                let name: Vec<_> = name.encode_utf16().chain([0]).collect();
+                let name = wide(name.as_ref());
                 let mut row = PanelItem::default();
                 row.name = name.as_ptr() as usize;
                 row.size = item.size;
@@ -113,7 +113,7 @@ impl Panel {
         if !name.is_empty() && !self.items.get(&name).is_some_and(|item| item.directory) {
             return None;
         }
-        self.current_wide = name.encode_utf16().chain([0]).collect();
+        self.current_wide = wide(name.as_ref());
         self.current = name;
         Some(())
     }
@@ -152,7 +152,7 @@ pub(super) struct CopyRequest {
 }
 
 impl CopyRequest {
-    pub(super) fn execute(self) -> Result<()> {
+    pub(super) fn execute(self) -> Result<ExtractionReport> {
         cratezip::ExtractionRequest::new(
             ArchiveReadOptions::default(),
             &self.selection,
@@ -164,14 +164,12 @@ impl CopyRequest {
             &self.destination,
             (!self.current.is_empty()).then_some(self.current.as_str()),
         )
-        .map(|_| ())
     }
 }
 
 fn valid_component(name: &str) -> bool {
     !matches!(name, "" | "." | "..")
-        && !name.contains([':', '\\', '/'])
-        && !name.chars().any(char::is_control)
+        && !name.contains(|ch: char| matches!(ch, ':' | '\\' | '/') || ch.is_control())
 }
 
 fn insert_parents(items: &mut BTreeMap<String, Item>, mut child: &str) {
