@@ -222,6 +222,18 @@ fn publication_refuses_invalid_destinations_and_wim_link_options() {
 }
 
 #[test]
+fn extraction_rejects_destination_metadata_errors_before_staging() {
+    let fixture = Fixture::new(&[("file", b"payload")]);
+    let destination = fixture.output.join("invalid\0name");
+    let error = cratezip::extract(&fixture.archive, &destination).unwrap_err();
+    assert_eq!(
+        error.downcast_ref::<std::io::Error>().unwrap().kind(),
+        std::io::ErrorKind::InvalidInput,
+    );
+    assert!(fixture.output.read_dir().unwrap().next().is_none());
+}
+
+#[test]
 fn cancellation_prevents_merge_publication() {
     use std::sync::{Arc, atomic::AtomicBool};
     let fixture = Fixture::new(&[("file", b"new")]);
