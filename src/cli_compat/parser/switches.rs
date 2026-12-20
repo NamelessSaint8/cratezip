@@ -28,10 +28,10 @@ impl ArgumentParser<'_> {
     fn parse_selection_switch(&mut self, text: &str) -> Result<bool> {
         if self.mode.listfiles {
             match text {
-                "-spd" => self.parsed.literal = true,
-                "-r" => self.parsed.recursion = Recursion::All,
-                "-r0" => self.parsed.recursion = Recursion::Wildcards,
-                "-r-" => self.parsed.recursion = Recursion::None,
+                "-spd" => self.parsed.matching.literal = true,
+                "-r" => self.parsed.matching.recursion = Recursion::All,
+                "-r0" => self.parsed.matching.recursion = Recursion::Wildcards,
+                "-r-" => self.parsed.matching.recursion = Recursion::None,
                 _ if text
                     .get(..4)
                     .is_some_and(|part| part.eq_ignore_ascii_case("-scs")) =>

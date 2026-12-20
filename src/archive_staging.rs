@@ -173,11 +173,10 @@ pub(crate) fn stage_extraction(
 ) -> Result<(StagedExtraction, ExtractionReport)> {
     let StageRequest {
         parent,
-        destination,
         options,
         control,
-        selection,
         flat,
+        ..
     } = request;
     ensure!(
         !flat || !options.wim_links_or_security(),
@@ -206,15 +205,7 @@ pub(crate) fn stage_extraction(
     control.check_cancelled()?;
     processed?;
     if let Archive::Wim(archive) = &mut archive {
-        wim_restore::restore(
-            archive,
-            &mut staging,
-            destination,
-            selection,
-            flat,
-            options,
-            control,
-        )?;
+        wim_restore::restore(archive, &mut staging, request)?;
     }
     let (report, member_paths) = stager.finish_report()?;
     staging.member_paths = member_paths;

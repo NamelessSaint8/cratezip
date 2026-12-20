@@ -526,3 +526,58 @@ fn replacement_refuses_to_move_the_input_archive_or_an_existing_directory() {
     );
     assert!(!path.join("out/new.txt").exists());
 }
+
+#[test]
+fn short_cli_reports_formats_and_runs_a_bounded_benchmark() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    let formats = succeed(path, &["i"]);
+    assert!(formats.contains("Formats with write support:"));
+    assert!(formats.contains("SquashFS"));
+    assert!(formats.contains("SHA3-256"));
+    let benchmark = succeed(path, &["b", "1"]);
+    assert!(benchmark.contains("LZMA2 benchmark"));
+    assert!(benchmark.lines().last().unwrap().starts_with('1'));
+    for count in ["0", "101", "invalid"] {
+        let result = cli(path, &["b", count]);
+        assert_eq!(result.status.code(), Some(2), "{count}");
+    }
+}
+
+#[test]
+fn short_cli_selected_tests_and_literal_recursion_preserve_member_scope() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    fs::create_dir_all(path.join("tree/nested")).unwrap();
+    fs::write(path.join("tree/read.txt"), b"top").unwrap();
+    fs::write(path.join("tree/nested/read.txt"), b"nested").unwrap();
+    fs::write(path.join("tree/nested/omit.txt"), b"excluded").unwrap();
+    succeed(path, &["a", "archive.zip", "-spd", "tree"]);
+    let tested = succeed(path, &["t", "archive.zip", "-ir0!*.txt", "-xr0!omit.*"]);
+    assert!(tested.contains("Entries: 2"), "{tested}");
+    let selected = succeed(path, &["x", "archive.zip", "-so", "-ir-!tree/read.txt"]);
+    assert_eq!(selected, "top");
+    assert_eq!(
+        cli(path, &["t", "archive.zip", "-ir1!*.txt"]).status.code(),
+        Some(7)
+    );
+}
+
+#[test]
+fn short_cli_creates_and_verifies_header_encrypted_7z() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    fs::write(path.join("secret.txt"), b"fixture payload").unwrap();
+    succeed(
+        path,
+        &["a", "protected.7z", "-pfixture", "-mhe=on", "secret.txt"],
+    );
+    assert!(succeed(path, &["l", "protected.7z", "-pfixture"]).contains("secret.txt"));
+    assert_eq!(
+        succeed(path, &["x", "protected.7z", "-pfixture", "-so"]),
+        "fixture payload"
+    );
+    let denied = cli(path, &["x", "protected.7z", "-pwrong", "-odenied"]);
+    assert_eq!(denied.status.code(), Some(2));
+    assert!(!path.join("denied").exists());
+}

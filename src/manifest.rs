@@ -74,50 +74,69 @@ pub fn manifest(
     selection: &Selection,
 ) -> Result<Vec<ArchiveManifestEntry>> {
     let (mut archive, _, _) = Archive::open(path, options, false)?;
-    let mut rows = Vec::new();
-    if let Archive::Rar(archive) = archive {
-        let mut pending = Vec::new();
-        archive.extract(options.password, |entry| {
-            if !selection.matches(&safe_path(&entry.name)?) {
-                return Ok(Box::new(io::sink()));
-            }
-            let digest = (entry.kind == EntryKind::File).then(DigestSink::default);
-            let sink: Box<dyn Write> = match &digest {
-                Some(digest) => Box::new(digest.clone()),
-                None => Box::new(io::sink()),
-            };
-            pending.push((ArchiveManifestEntry::new(entry, None), digest));
-            Ok(sink)
-        })?;
-        for (mut row, digest) in pending {
+    let mut rows = match archive {
+        Archive::Rar(archive) => rar_manifest(&archive, options.password, selection)?,
+        _ => stream_manifest(&mut archive, options.password, selection)?,
+    };
+    if !selection.is_empty() && rows.is_empty() {
+        return Err(crate::ArchiveMemberNotFound("No archive members match".into()).into());
+    }
+    rows.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(rows)
+}
+
+fn rar_manifest(
+    archive: &crate::rar::RarArchive,
+    password: Option<&[u8]>,
+    selection: &Selection,
+) -> Result<Vec<ArchiveManifestEntry>> {
+    let mut pending = Vec::new();
+    archive.extract(password, |entry| {
+        if !selection.matches(&safe_path(&entry.name)?) {
+            return Ok(Box::new(io::sink()));
+        }
+        let digest = (entry.kind == EntryKind::File).then(DigestSink::default);
+        let sink: Box<dyn Write> = match &digest {
+            Some(digest) => Box::new(digest.clone()),
+            None => Box::new(io::sink()),
+        };
+        pending.push((ArchiveManifestEntry::new(entry, None), digest));
+        Ok(sink)
+    })?;
+    pending
+        .into_iter()
+        .map(|(mut row, digest)| {
             if let Some(digest) = digest {
                 let state = digest.0.borrow();
                 ensure!(state.1 == row.size, "Wrong extracted size for {}", row.name);
                 row.sha256 = Some(format!("{:x}", state.0.clone().finalize()));
             }
-            rows.push(row);
+            Ok(row)
+        })
+        .collect()
+}
+
+fn stream_manifest(
+    archive: &mut Archive,
+    password: Option<&[u8]>,
+    selection: &Selection,
+) -> Result<Vec<ArchiveManifestEntry>> {
+    let mut rows = Vec::new();
+    archive.process(password, |entry, member| {
+        if !selection.matches(&safe_path(&entry.name)?) {
+            io::copy(member, &mut io::sink())?;
+            return Ok(());
         }
-    } else {
-        archive.process(options.password, |entry, member| {
-            if !selection.matches(&safe_path(&entry.name)?) {
-                io::copy(member, &mut io::sink())?;
-                return Ok(());
-            }
-            let hashed = if entry.kind == EntryKind::File {
-                let mut hash = Sha256::new();
-                let count = io::copy(member, &mut hash)?;
-                Some((hash, count))
-            } else {
-                io::copy(member, &mut io::sink())?;
-                None
-            };
-            rows.push(ArchiveManifestEntry::new(entry, hashed));
-            Ok(())
-        })?;
-    }
-    if !selection.is_empty() && rows.is_empty() {
-        return Err(crate::ArchiveMemberNotFound("No archive members match".into()).into());
-    }
-    rows.sort_by(|a, b| a.name.cmp(&b.name));
+        let hashed = if entry.kind == EntryKind::File {
+            let mut hash = Sha256::new();
+            let count = io::copy(member, &mut hash)?;
+            Some((hash, count))
+        } else {
+            io::copy(member, &mut io::sink())?;
+            None
+        };
+        rows.push(ArchiveManifestEntry::new(entry, hashed));
+        Ok(())
+    })?;
     Ok(rows)
 }

@@ -26,9 +26,6 @@ fn infozip_physical_volumes_extract_from_first_later_and_final_disk() {
         assert_eq!(info.entries.len(), 1);
         assert_eq!(info.entries[0].name, "payload.bin");
         assert_eq!(cratezip::test(&selected).unwrap(), 1);
-        let listed = phase2::cli(root, &["list", name], None);
-        phase2::pass(&listed, "classic list");
-        assert!(phase2::has_text(&listed, "3 volume(s)"));
         let out = format!("output-{n}");
         assert_eq!(cratezip::extract(&selected, &root.join(&out)).unwrap(), 1);
         assert_eq!(
@@ -36,14 +33,7 @@ fn infozip_physical_volumes_extract_from_first_later_and_final_disk() {
             bytes
         );
         let cli_out = format!("cli-{n}");
-        phase2::pass(
-            &phase2::cli(root, &["extract", name, &cli_out], None),
-            "classic extract",
-        );
-        assert_eq!(
-            fs::read(root.join(&cli_out).join("payload.bin")).unwrap(),
-            bytes
-        );
+        check_cli_span(root, name, &cli_out, &bytes);
     }
     for (name, original) in VOLUMES {
         assert_eq!(fs::read(root.join(name)).unwrap(), original);
@@ -75,10 +65,7 @@ fn classic_span_invalid_volume_rolls_back_extraction() {
             cratezip::extract(&root.join("span.z02"), &output).is_err(),
             "{disk}"
         );
-        let cli = phase2::cli(root, &["extract", "span.z02", "must-not-publish"], None);
-        assert!(!cli.status.success(), "{disk}");
-        assert!(!output.exists());
-        phase2::no_staging(root);
+        check_cli_span_failure(root, "span.z02", "must-not-publish", None);
     }
 }
 
@@ -93,6 +80,39 @@ fn classic_span_occupied_destination_is_preserved() {
     assert!(cratezip::extract(&root.join("span.zip"), &output).is_err());
     assert_eq!(fs::read(output.join("keep")).unwrap(), b"sentinel");
     assert_eq!(fs::read_dir(output).unwrap().count(), 1);
+    check_cli_span_failure(root, "span.zip", "occupied", Some(("keep", b"sentinel")));
+}
+
+fn check_cli_span(root: &Path, name: &str, output: &str, content: &[u8]) {
+    let listed = phase2::cli(root, &["list", name], None);
+    phase2::pass(&listed, "classic list");
+    assert!(phase2::has_text(&listed, "3 volume(s)"));
+    phase2::pass(&phase2::cli(root, &["test", name], None), "classic test");
+    phase2::pass(
+        &phase2::cli(root, &["extract", name, output], None),
+        "classic extract",
+    );
+    assert_eq!(
+        fs::read(root.join(output).join("payload.bin")).unwrap(),
+        content
+    );
+}
+
+fn check_cli_span_failure(
+    root: &Path,
+    selected: &str,
+    output: &str,
+    occupied: Option<(&str, &[u8])>,
+) {
+    let result = phase2::cli(root, &["extract", selected, output], None);
+    assert!(!result.status.success(), "{selected}");
+    let destination = root.join(output);
+    if let Some((name, bytes)) = occupied {
+        assert_eq!(fs::read(destination.join(name)).unwrap(), bytes);
+        assert_eq!(fs::read_dir(&destination).unwrap().count(), 1);
+    } else {
+        assert!(!destination.exists());
+    }
     phase2::no_staging(root);
 }
 
@@ -128,19 +148,7 @@ fn phase2_classic_span_oracle_acceptance() {
     let before = names.map(|name| file_hash(&root.join(name)));
     let mut receipt = String::new();
     for (index, name) in names.into_iter().enumerate() {
-        let listed = cli(root, &["list", name], None);
-        pass(&listed, "classic list");
-        assert!(has_text(&listed, "3 volume(s)"));
-        pass(&cli(root, &["test", name], None), "classic test");
-        let output = format!("classic-{index}-out");
-        pass(
-            &cli(root, &["extract", name, &output], None),
-            "classic extract",
-        );
-        assert_eq!(
-            fs::read(root.join(output).join("payload.bin")).unwrap(),
-            content
-        );
+        check_cli_span(root, name, &format!("classic-{index}-out"), &content);
         receipt.push_str(&format!(
             "case_id=VOL-CLASSIC-{index} status=pass producer=infozip-3.0 selected={name} payload_sha256={}\n",
             digest(&content),
@@ -150,12 +158,13 @@ fn phase2_classic_span_oracle_acceptance() {
     for failure in ["missing", "truncated", "occupied"] {
         fs::create_dir(root.join(failure)).unwrap();
         for name in names {
-            if failure == "missing" && name == "span.z01" {
-                continue;
-            }
             let mut bytes = fs::read(root.join(name)).unwrap();
-            if failure == "truncated" && name == "span.zip" {
-                bytes.pop().unwrap();
+            match (failure, name) {
+                ("missing", "span.z01") => continue,
+                ("truncated", "span.zip") => {
+                    bytes.pop().unwrap();
+                }
+                _ => {}
             }
             fs::write(root.join(failure).join(name), bytes).unwrap();
         }
@@ -165,18 +174,8 @@ fn phase2_classic_span_oracle_acceptance() {
             fs::write(root.join(&output).join("sentinel"), b"keep").unwrap();
         }
         let selected = format!("{failure}/span.z02");
-        let result = cli(root, &["extract", &selected, &output], None);
-        assert!(!result.status.success(), "{failure}");
-        if failure == "occupied" {
-            assert_eq!(
-                fs::read(root.join(&output).join("sentinel")).unwrap(),
-                b"keep"
-            );
-            assert_eq!(fs::read_dir(root.join(&output)).unwrap().count(), 1);
-        } else {
-            assert!(!root.join(&output).exists());
-        }
-        no_staging(root);
+        let occupied = (failure == "occupied").then_some(("sentinel", b"keep".as_slice()));
+        check_cli_span_failure(root, &selected, &output, occupied);
         receipt.push_str(&format!(
             "case_id=VOL-CLASSIC-{failure} status=pass no_output_published=true\n"
         ));

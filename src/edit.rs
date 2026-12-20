@@ -6,7 +6,7 @@ use crate::{
     split::parent_dir,
     stage_archive_entries,
     wim_image::{EditDentry, EditMetadata, MAX_WRITE_IMAGES, WimArchive, numbered_member},
-    wim_write::{WimWriter, empty_image},
+    wim_write::{MemberMove, MemberPath, WimWriter, empty_image},
 };
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
@@ -244,7 +244,20 @@ fn edit_before_publish(
     let mut staged = tempfile::Builder::new()
         .prefix(".seven-edit-")
         .tempfile_in(parent_dir(path))?;
-    let changed = rewrite_edit(&mut original, path, &mut staged, request, format)?;
+    let changed = match format {
+        EditFormat::Zip => rewrite_zip(&mut original, || Ok(staged.as_file_mut()), request.edit),
+        EditFormat::SevenZip => {
+            rewrite_seven(&mut original, || Ok(staged.as_file_mut()), request.edit)
+        }
+        EditFormat::Wim => rewrite_wim(WimRewriteRequest {
+            original: &mut original,
+            path,
+            target: staged.as_file_mut(),
+            edit: request.edit,
+            options: request.wim_options,
+            capture: request.capture,
+        }),
+    }?;
     if !changed {
         return Ok(());
     }
@@ -302,27 +315,6 @@ fn edit_format(original: &mut File, path: &Path, request: EditRequest<'_>) -> Re
         "Custom update actions require a ZIP or 7z archive"
     );
     Ok(format)
-}
-
-fn rewrite_edit(
-    original: &mut File,
-    path: &Path,
-    staged: &mut tempfile::NamedTempFile,
-    request: EditRequest<'_>,
-    format: EditFormat,
-) -> Result<bool> {
-    match format {
-        EditFormat::Zip => rewrite_zip(original, || Ok(staged.as_file_mut()), request.edit),
-        EditFormat::SevenZip => rewrite_seven(original, || Ok(staged.as_file_mut()), request.edit),
-        EditFormat::Wim => rewrite_wim(WimRewriteRequest {
-            original,
-            path,
-            target: staged.as_file_mut(),
-            edit: request.edit,
-            options: request.wim_options,
-            capture: request.capture,
-        }),
-    }
 }
 
 #[cfg(not(windows))]
@@ -704,7 +696,14 @@ impl WimEditState {
                 continue;
             }
             let image = image - usize::from(self.compact.is_some_and(|deleted| image > deleted));
-            writer.retain_member(archive, image, item, member)?;
+            writer.retain_member(
+                archive,
+                MemberPath {
+                    image,
+                    name: member,
+                },
+                item,
+            )?;
         }
         Ok(moves)
     }
@@ -716,7 +715,17 @@ impl WimEditState {
     ) -> Result<()> {
         for (source, item, name) in moves {
             let (image, member) = numbered_member(&name)?;
-            writer.move_member(archive, source, image, item, member)?;
+            writer.move_member(
+                archive,
+                MemberMove {
+                    source,
+                    destination: MemberPath {
+                        image,
+                        name: member,
+                    },
+                    entry: item,
+                },
+            )?;
         }
         Ok(())
     }
@@ -742,7 +751,14 @@ fn add_wim_members(
     for item in additions {
         let (image, member) = numbered_member(&item.name)?;
         let previous = attributes.remove(&item.name);
-        writer.add(image, &item, member, previous)?;
+        writer.add(
+            MemberPath {
+                image,
+                name: member,
+            },
+            &item,
+            previous,
+        )?;
     }
     Ok(())
 }

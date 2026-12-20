@@ -1,7 +1,12 @@
 use anyhow::{Result, ensure};
 use sha2::Digest as _;
 use sha3::Digest as DigestV11;
-use std::{fmt::Write as _, fs::File, io::Read, path::PathBuf};
+use std::{
+    fmt::Write as _,
+    fs::File,
+    io::Read,
+    path::{Path, PathBuf},
+};
 
 pub const NAMES: &[&str] = &[
     "CRC32", "CRC64", "SHA256", "SHA1", "BLAKE2sp", "MD5", "XXH64", "SHA384", "SHA512", "SHA3-256",
@@ -104,19 +109,8 @@ impl Hasher {
 pub fn files(paths: &[PathBuf], methods: Methods, out: &mut impl std::io::Write) -> Result<()> {
     let mut buffer = [0; 64 * 1024];
     for path in paths {
-        let mut file = File::open(path)?;
-        ensure!(file.metadata()?.is_file(), "Choose a regular file to hash");
-        let mut hashers: Vec<_> = methods.indexes().map(Hasher::new).collect();
-        loop {
-            let count = file.read(&mut buffer)?;
-            if count == 0 {
-                break;
-            }
-            for hasher in &mut hashers {
-                hasher.update(&buffer[..count]);
-            }
-        }
-        for (index, hasher) in methods.indexes().zip(hashers) {
+        let hashes = hash_file(path, methods, &mut buffer)?;
+        for (index, hasher) in methods.indexes().zip(hashes) {
             if matches!(methods, Methods::All) {
                 writeln!(
                     out,
@@ -131,6 +125,22 @@ pub fn files(paths: &[PathBuf], methods: Methods, out: &mut impl std::io::Write)
         }
     }
     Ok(())
+}
+
+fn hash_file(path: &Path, methods: Methods, buffer: &mut [u8]) -> Result<Vec<Hasher>> {
+    let mut file = File::open(path)?;
+    ensure!(file.metadata()?.is_file(), "Choose a regular file to hash");
+    let mut hashers: Vec<_> = methods.indexes().map(Hasher::new).collect();
+    loop {
+        let count = file.read(buffer)?;
+        if count == 0 {
+            break;
+        }
+        for hasher in &mut hashers {
+            hasher.update(&buffer[..count]);
+        }
+    }
+    Ok(hashers)
 }
 
 fn hex(bytes: &[u8]) -> String {

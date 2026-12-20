@@ -32,8 +32,9 @@ pub(super) fn append_matches(
         symlinks,
         paths,
         examined: 0,
+        directories: vec![(relative.to_owned(), 0)],
     }
-    .collect(relative, parent)
+    .collect()
 }
 
 struct SourceSearch<'a> {
@@ -42,26 +43,20 @@ struct SourceSearch<'a> {
     symlinks: bool,
     paths: &'a mut Vec<PathBuf>,
     examined: usize,
+    directories: Vec<(PathBuf, usize)>,
 }
 
 impl SourceSearch<'_> {
-    fn collect(&mut self, relative: &Path, parent: &Path) -> Result<()> {
-        let mut directories = vec![(relative.to_owned(), 0)];
-        while let Some((directory, depth)) = directories.pop() {
-            self.visit(&directory, parent, depth, &mut directories)?;
+    fn collect(&mut self) -> Result<()> {
+        while let Some((directory, depth)) = self.directories.pop() {
+            self.visit(&directory, depth)?;
         }
         Ok(())
     }
 
-    fn visit(
-        &mut self,
-        directory: &Path,
-        parent: &Path,
-        depth: usize,
-        directories: &mut Vec<(PathBuf, usize)>,
-    ) -> Result<()> {
+    fn visit(&mut self, directory: &Path, depth: usize) -> Result<()> {
         let directory_path = if directory.as_os_str().is_empty() {
-            parent
+            Path::new(".")
         } else {
             directory
         };
@@ -72,7 +67,7 @@ impl SourceSearch<'_> {
         ensure!(self.examined <= 262_144, "Source search limit exceeded");
         children.sort_unstable_by_key(|entry| entry.file_name());
         for child in children {
-            self.visit_child(directory, depth, child, directories)?;
+            self.visit_child(directory, depth, child)?;
         }
         Ok(())
     }
@@ -82,7 +77,6 @@ impl SourceSearch<'_> {
         directory: &Path,
         depth: usize,
         child: std::fs::DirEntry,
-        directories: &mut Vec<(PathBuf, usize)>,
     ) -> Result<()> {
         let name = child.file_name();
         let kind = child.file_type()?;
@@ -94,7 +88,7 @@ impl SourceSearch<'_> {
         }
         if self.recursive && kind.is_dir() {
             ensure!(depth < 128, "Source directory depth limit exceeded");
-            directories.push((path, depth + 1));
+            self.directories.push((path, depth + 1));
         }
         Ok(())
     }

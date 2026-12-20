@@ -184,8 +184,7 @@ struct Arguments {
     volumes: Option<u64>,
     method: Option<cli_hash::Methods>,
     technical: bool,
-    literal: bool,
-    recursion: Recursion,
+    matching: PathMatching,
     hide_names: bool,
     quiet_banner: bool,
     stdout: bool,
@@ -259,35 +258,50 @@ fn member_filter(text: &str) -> Option<(bool, Option<Recursion>, Operand)> {
     Some((exclude, recursive, operand))
 }
 
-fn add_member_filter(
-    selection: &mut Selection,
-    name: &Path,
+#[derive(Clone, Copy, Default)]
+struct PathMatching {
     literal: bool,
     recursion: Recursion,
-    exclude: bool,
-) -> Result<()> {
-    let name = super::member_name(name)?;
-    let metacharacters = name.contains(['*', '?']);
-    let wildcard = !literal && metacharacters;
-    let recursive = recursion.applies(wildcard) && (!literal || !metacharacters);
-    let kind = match (wildcard || recursive, exclude) {
-        (true, true) => "--exclude",
-        (true, false) => "--include",
-        (false, true) => "--exclude-member",
-        (false, false) => "--member",
-    };
-    if recursive {
+}
+
+impl PathMatching {
+    fn add_filter(self, selection: &mut Selection, name: &Path, exclude: bool) -> Result<()> {
+        let name = super::member_name(name)?;
+        let metacharacters = name.contains(['*', '?']);
+        let wildcard = !self.literal && metacharacters;
+        let recursive = self.recursion.applies(wildcard) && (!self.literal || !metacharacters);
+        let kind = match (wildcard || recursive, exclude) {
+            (true, true) => "--exclude",
+            (true, false) => "--include",
+            (false, true) => "--exclude-member",
+            (false, false) => "--member",
+        };
+        if !recursive {
+            return selection.add(kind, name);
+        }
         let normalized = name.replace('\\', "/");
         let (base, leaf) = normalized.rsplit_once('/').unwrap_or(("", &normalized));
-        if base.is_empty() {
-            selection.add(kind, &format!("**/{leaf}"))
+        let pattern = if base.is_empty() {
+            format!("**/{leaf}")
         } else {
-            selection.add(kind, &format!("{base}/**/{leaf}"))
-        }
-    } else {
-        selection.add(kind, name)
+            format!("{base}/**/{leaf}")
+        };
+        selection.add(kind, &pattern)
     }
 }
+
+struct ExtractionTarget<'a> {
+    archive: &'a Path,
+    output: &'a Path,
+    flat: bool,
+}
+
+#[derive(Default)]
+struct SourceScan {
+    present: Vec<PathBuf>,
+    missing: usize,
+}
+
 impl Arguments {
     fn parse(
         command: &str,
@@ -394,7 +408,14 @@ impl Arguments {
             writeln!(out, "Everything is Ok\nNothing to do")?;
             return Ok(false);
         }
-        let count = self.extract_to_directory(path, &output, flat, control)?;
+        let count = self.extract_to_directory(
+            ExtractionTarget {
+                archive: path,
+                output: &output,
+                flat,
+            },
+            control,
+        )?;
         writeln!(
             out,
             "Everything is Ok\nExtracted {count} to {}",
@@ -439,14 +460,17 @@ impl Arguments {
 
     fn extract_to_directory(
         &self,
-        path: &Path,
-        output: &Path,
-        flat: bool,
+        target: ExtractionTarget<'_>,
         control: &ExtractionControl,
     ) -> Result<cratezip::ExtractionReport> {
-        if output.try_exists()? {
-            return self.extract_to_existing_directory(path, output, flat, control);
+        if target.output.try_exists()? {
+            return self.extract_to_existing_directory(target, control);
         }
+        let ExtractionTarget {
+            archive: path,
+            output,
+            flat,
+        } = target;
         let read = self.read_options();
         #[cfg(windows)]
         let _privileges = if read.wim_full_security {
@@ -471,11 +495,14 @@ impl Arguments {
 
     fn extract_to_existing_directory(
         &self,
-        path: &Path,
-        output: &Path,
-        flat: bool,
+        target: ExtractionTarget<'_>,
         control: &ExtractionControl,
     ) -> Result<cratezip::ExtractionReport> {
+        let ExtractionTarget {
+            archive: path,
+            output,
+            flat,
+        } = target;
         let read = self.read_options();
         match self.overwrite {
             Some(mode) => cratezip::extract_overwriting_controlled(
@@ -563,7 +590,7 @@ impl Arguments {
     }
 
     fn expand_sources(&self, sources: &[PathBuf]) -> Result<Vec<PathBuf>> {
-        if self.literal {
+        if self.matching.literal {
             ensure!(sources.len() <= 32_768, "Too many matching source paths");
             return Ok(sources.to_vec());
         }
@@ -572,7 +599,7 @@ impl Arguments {
             let wildcard = source
                 .to_str()
                 .is_some_and(|name| name.contains(['*', '?']));
-            let recursive = self.recursion.applies(wildcard);
+            let recursive = self.matching.recursion.applies(wildcard);
             if wildcard || recursive {
                 source::append_matches(
                     source,
@@ -625,40 +652,35 @@ impl Arguments {
     }
 
     fn add_sources(&self, path: &Path, sources: &[PathBuf], only_newer: bool) -> Result<bool> {
-        let mut present = Vec::new();
+        let mut scan = SourceScan::default();
         let mut diagnostics = self.messages.errors;
-        let mut missing = 0;
         for path in self.expand_sources(sources)? {
             match path.symlink_metadata() {
-                Ok(_) => present.push(path),
+                Ok(_) => scan.present.push(path),
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {
                     writeln!(
                         diagnostics,
                         "Warning: {}: {error}",
                         path.display().to_string().escape_debug()
                     )?;
-                    missing += 1;
+                    scan.missing += 1;
                 }
                 Err(error) => {
                     return Err(error).with_context(|| format!("Read {}", path.display()));
                 }
             }
         }
-        self.add(path, &present, only_newer, missing != 0)?;
-        if missing != 0 {
+        self.add(path, &scan, only_newer)?;
+        if scan.missing != 0 {
             let mut output = self.messages.output;
-            writeln!(output, "Scan warnings: {missing}")?;
+            writeln!(output, "Scan warnings: {}", scan.missing)?;
         }
-        Ok(missing != 0)
+        Ok(scan.missing != 0)
     }
 
-    fn add(
-        &self,
-        path: &Path,
-        sources: &[PathBuf],
-        only_newer: bool,
-        warnings: bool,
-    ) -> Result<()> {
+    fn add(&self, path: &Path, scan: &SourceScan, only_newer: bool) -> Result<()> {
+        let sources = scan.present.as_slice();
+        let warnings = scan.missing != 0;
         let mut out = self.messages.output;
         self.validate_add_options()?;
         let encryption = self.encryption();
@@ -672,7 +694,7 @@ impl Arguments {
             write_save_status(&mut out, warnings, output.display())?;
             return Ok(());
         }
-        self.create_or_edit(&path, sources, only_newer, warnings)
+        self.create_or_edit(&path, scan, only_newer)
     }
 
     fn validate_add_options(&self) -> Result<()> {
@@ -746,13 +768,9 @@ impl Arguments {
         )?))
     }
 
-    fn create_or_edit(
-        &self,
-        path: &Path,
-        sources: &[PathBuf],
-        only_newer: bool,
-        warnings: bool,
-    ) -> Result<()> {
+    fn create_or_edit(&self, path: &Path, scan: &SourceScan, only_newer: bool) -> Result<()> {
+        let sources = scan.present.as_slice();
+        let warnings = scan.missing != 0;
         let mut out = self.messages.output;
         let encryption = self.encryption();
         let exists = path.try_exists()?;

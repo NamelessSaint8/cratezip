@@ -1,5 +1,5 @@
 use anyhow::{Result, ensure};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub struct Selection {
@@ -9,7 +9,7 @@ pub struct Selection {
 
 #[derive(Default)]
 struct Rules {
-    members: Vec<String>,
+    members: Vec<PathBuf>,
     patterns: Vec<Vec<String>>,
 }
 
@@ -18,7 +18,7 @@ impl Rules {
         self.members.len() + self.patterns.len()
     }
 
-    fn matches(&self, name: &str, parts: &[&str]) -> bool {
+    fn matches(&self, name: &Path, parts: &[&str]) -> bool {
         self.members
             .iter()
             .any(|member| member_matches(member, name))
@@ -40,14 +40,8 @@ impl Selection {
             "Choose at most 128 member selectors"
         );
         match kind {
-            "--member" => self
-                .include
-                .members
-                .push(slash_path(&super::safe_path(value)?)),
-            "--exclude-member" => self
-                .exclude
-                .members
-                .push(slash_path(&super::safe_path(value)?)),
+            "--member" => self.include.members.push(super::safe_path(value)?),
+            "--exclude-member" => self.exclude.members.push(super::safe_path(value)?),
             "--include" => self.include.patterns.push(parse_pattern(value)?),
             "--exclude" => self.exclude.patterns.push(parse_pattern(value)?),
             _ => unreachable!(),
@@ -66,8 +60,8 @@ impl Selection {
         }
         let name = slash_path(path);
         let parts: Vec<_> = name.split('/').collect();
-        (self.include.len() == 0 || self.include.matches(&name, &parts))
-            && !self.exclude.matches(&name, &parts)
+        (self.include.len() == 0 || self.include.matches(Path::new(&name), &parts))
+            && !self.exclude.matches(Path::new(&name), &parts)
     }
 }
 
@@ -81,11 +75,8 @@ fn parse_pattern(value: &str) -> Result<Vec<String>> {
     Ok(parts)
 }
 
-fn member_matches(member: &str, path: &str) -> bool {
-    path == member
-        || path
-            .strip_prefix(member)
-            .is_some_and(|tail| tail.starts_with('/'))
+fn member_matches(member: &Path, path: &Path) -> bool {
+    path == member || (!member.as_os_str().is_empty() && path.starts_with(member))
 }
 
 pub(crate) fn slash_path(path: &Path) -> String {
@@ -141,6 +132,21 @@ fn wildcard_matches<P, T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn literal_members_match_whole_path_components() {
+        let mut selection = Selection::default();
+        selection.add("--member", "one/./résumé").unwrap();
+        assert!(selection.matches(Path::new("one/résumé")));
+        assert!(selection.matches(Path::new("one/résumé/file.txt")));
+        assert!(!selection.matches(Path::new("one/résumé.txt")));
+        assert!(!selection.matches(Path::new("one/Résumé/file.txt")));
+
+        let mut selection = Selection::default();
+        selection.add("--member", ".").unwrap();
+        assert!(selection.matches(Path::new("")));
+        assert!(!selection.matches(Path::new("file.txt")));
+    }
 
     #[test]
     fn wildcards_retain_segment_and_unicode_semantics() {

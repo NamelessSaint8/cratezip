@@ -111,20 +111,6 @@ impl ExistingMember {
     }
 }
 
-pub(super) fn apply_update(
-    entries: &[ExistingMember],
-    retained: &mut [Option<String>],
-    sources: &[PathBuf],
-    scope: &Selection,
-    policy: UpdatePolicy,
-) -> Result<Vec<InputEntry>> {
-    let mut existing = indexed_entries(entries);
-    let inputs = update_inputs(sources)?;
-    let additions = select_update_inputs(&mut existing, retained, inputs, policy)?;
-    omit_missing_updates(existing, retained, scope, policy)?;
-    Ok(additions)
-}
-
 fn indexed_entries(entries: &[ExistingMember]) -> BTreeMap<&str, (usize, &ExistingMember)> {
     entries
         .iter()
@@ -253,16 +239,27 @@ fn plan_edit(
     allow_symlinks: bool,
 ) -> Result<Vec<InputEntry>> {
     match edit {
-        ArchiveEdit::Add(paths)
-        | ArchiveEdit::AddOrReplace(paths)
-        | ArchiveEdit::AddNewer(paths) => {
-            plan_additions(entries, retained, edit, paths, allow_symlinks)
+        ArchiveEdit::Add(paths) => InputPaths::Basenames(paths).entries(allow_symlinks),
+        ArchiveEdit::AddOrReplace(paths) | ArchiveEdit::AddNewer(paths) => {
+            let inputs = InputPaths::Relative(paths).entries(allow_symlinks)?;
+            replace_existing_inputs(
+                entries,
+                retained,
+                inputs,
+                matches!(edit, ArchiveEdit::AddNewer(_)),
+            )
         }
         ArchiveEdit::ApplyUpdate {
             sources,
             scope,
             policy,
-        } => apply_update(entries, retained, sources, scope, policy),
+        } => {
+            let mut existing = indexed_entries(entries);
+            let inputs = update_inputs(sources)?;
+            let additions = select_update_inputs(&mut existing, retained, inputs, policy)?;
+            omit_missing_updates(existing, retained, scope, policy)?;
+            Ok(additions)
+        }
         ArchiveEdit::Update { member, input } => plan_replacement(entries, retained, member, input),
         ArchiveEdit::Delete { member, recursive } => {
             plan_deletion(entries, retained, member, recursive)?;
@@ -277,32 +274,6 @@ fn plan_edit(
             Ok(Vec::new())
         }
         ArchiveEdit::DeleteWimImage(_) => anyhow::bail!("Image deletion requires a WIM archive"),
-    }
-}
-
-fn plan_additions(
-    entries: &[ExistingMember],
-    retained: &mut [Option<String>],
-    edit: ArchiveEdit<'_>,
-    paths: &[PathBuf],
-    allow_symlinks: bool,
-) -> Result<Vec<InputEntry>> {
-    let inputs = input_paths(edit, paths).entries(allow_symlinks)?;
-    if matches!(edit, ArchiveEdit::Add(_)) {
-        return Ok(inputs);
-    }
-    replace_existing_inputs(
-        entries,
-        retained,
-        inputs,
-        matches!(edit, ArchiveEdit::AddNewer(_)),
-    )
-}
-
-fn input_paths<'a>(edit: ArchiveEdit<'a>, paths: &'a [PathBuf]) -> InputPaths<'a> {
-    match edit {
-        ArchiveEdit::Add(_) => InputPaths::Basenames(paths),
-        _ => InputPaths::Relative(paths),
     }
 }
 

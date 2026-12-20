@@ -94,3 +94,39 @@ fn static_sfx_reads_pe32_and_pe32_plus_and_refuses_incomplete_overlay() {
     fs::write(&archive, &wrapper).unwrap();
     assert!(inspect(&archive).is_err());
 }
+
+#[test]
+fn short_cli_creates_sfx_and_rejects_incompatible_archive_type() {
+    use std::process::Command;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::write(root.join("module.sfx"), pe_stub(true)).unwrap();
+    fs::write(root.join("document.txt"), b"archive payload").unwrap();
+    for name in ["archive", "explicit.exe"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_cratezip"))
+            .current_dir(root)
+            .args(["a", name, "-sfxmodule.sfx", "document.txt"])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let archive = root.join(name).with_extension("exe");
+        assert!(fs::read(&archive).unwrap().starts_with(&pe_stub(true)));
+        let destination = root.join(format!("out-{name}"));
+        extract(&archive, &destination).unwrap();
+        assert_eq!(
+            fs::read(destination.join("document.txt")).unwrap(),
+            b"archive payload"
+        );
+    }
+    let rejected = Command::new(env!("CARGO_BIN_EXE_cratezip"))
+        .current_dir(root)
+        .args(["a", "invalid", "-sfxmodule.sfx", "-tzip", "document.txt"])
+        .output()
+        .unwrap();
+    assert_eq!(rejected.status.code(), Some(2));
+    assert!(!root.join("invalid.exe").exists());
+}

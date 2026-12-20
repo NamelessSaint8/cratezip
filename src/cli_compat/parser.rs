@@ -1,5 +1,5 @@
 use super::super::{cli_listfile::Charset, read_password};
-use super::{Arguments, MessageRoutes, MessageStream, Operand, Recursion, add_member_filter};
+use super::{Arguments, MessageRoutes, MessageStream, Operand, PathMatching, Recursion};
 mod archive_switches;
 mod switches;
 use anyhow::{Context, Result, bail, ensure};
@@ -142,13 +142,11 @@ impl<'a> ArgumentParser<'a> {
                 "An include listfile must contain a path"
             );
             for name in paths {
-                add_member_filter(
-                    &mut self.parsed.selection,
-                    &name,
-                    self.parsed.literal,
-                    recursive.unwrap_or(self.parsed.recursion),
-                    exclude,
-                )?;
+                PathMatching {
+                    recursion: recursive.unwrap_or(self.parsed.matching.recursion),
+                    ..self.parsed.matching
+                }
+                .add_filter(&mut self.parsed.selection, &name, exclude)?;
                 includes += usize::from(!exclude);
             }
         }
@@ -272,13 +270,9 @@ impl<'a> ArgumentParser<'a> {
                         .all(|part| matches!(part, std::path::Component::Normal(_))),
                 "Use relative source names when applying different actions to excluded and missing members"
             );
-            add_member_filter(
-                &mut self.parsed.update_scope,
-                &relative,
-                self.parsed.literal,
-                self.parsed.recursion,
-                false,
-            )?;
+            self.parsed
+                .matching
+                .add_filter(&mut self.parsed.update_scope, &relative, false)?;
         }
         Ok(())
     }
@@ -326,13 +320,9 @@ impl<'a> ArgumentParser<'a> {
             return Ok(());
         }
         for path in &self.parsed.paths[1..] {
-            add_member_filter(
-                &mut self.parsed.selection,
-                path,
-                self.parsed.literal,
-                self.parsed.recursion,
-                false,
-            )?;
+            self.parsed
+                .matching
+                .add_filter(&mut self.parsed.selection, path, false)?;
         }
         Ok(())
     }
