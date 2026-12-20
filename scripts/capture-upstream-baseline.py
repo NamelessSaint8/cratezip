@@ -69,20 +69,8 @@ def inventory(info, help_text):
     if any(not tables.get(section) for section in HEADERS):
         raise ValueError("The reference did not return all capability tables")
 
-    for line in tables["Formats:"]:
-        flags, name, extensions = format_fields(line)
-        yield ("format", name, "open", flags.strip(), "7zip-i.txt")
-        if flags.startswith("C"):
-            yield ("format", name, "update", flags.strip(), "7zip-i.txt")
-        for extension, additional in extensions:
-            yield ("alias", f"{name}:{extension}", "recognize", additional, "7zip-i.txt")
-
-    for line in tables["Codecs:"]:
-        flags, identifier, name = line[3:].split()
-        category = "filter" if "F" in flags else "codec"
-        for flag, operation in (("D", "decode"), ("E", "encode")):
-            if flag in flags:
-                yield (category, name, operation, f"{identifier} {flags}", "7zip-i.txt")
+    yield from formats(tables["Formats:"])
+    yield from codecs(tables["Codecs:"])
 
     for line in tables["Hashers:"]:
         size, identifier, name = line[3:].split()
@@ -94,10 +82,42 @@ def inventory(info, help_text):
 
     for line in tables["<Switches>"]:
         syntax, description = line.strip().split(" : ", 1)
-        name = re.match(r"--|-[a-z]+", syntax)
-        if name is None:
-            raise ValueError(f"Unrecognized switch: {syntax!r}")
-        yield ("switch", name.group(), "configure", f"{syntax} : {description}", "7zip-help.txt")
+        yield ("switch", switch_name(syntax), "configure", f"{syntax} : {description}", "7zip-help.txt")
+
+
+def switch_name(syntax):
+    name = re.match(r"--|-[a-z]+", syntax)
+    if name is None:
+        raise ValueError(f"Unrecognized switch: {syntax!r}")
+    return name.group()
+
+
+def formats(lines):
+    for line in lines:
+        flags, name, extensions = format_fields(line)
+        yield ("format", name, "open", flags.strip(), "7zip-i.txt")
+        if flags.startswith("C"):
+            yield ("format", name, "update", flags.strip(), "7zip-i.txt")
+        for extension, additional in extensions:
+            yield ("alias", f"{name}:{extension}", "recognize", additional, "7zip-i.txt")
+
+def codecs(lines):
+    for line in lines:
+        flags, identifier, name = line[3:].split()
+        category = "filter" if "F" in flags else "codec"
+        operations = [operation for flag, operation in (("D", "decode"), ("E", "encode")) if flag in flags]
+        yield from ((category, name, operation, f"{identifier} {flags}", "7zip-i.txt") for operation in operations)
+
+def reference(tool):
+    info = capture(tool, "i")
+    banner = BANNER.search(info)
+    if not banner or banner[1] != VERSION:
+        raise ValueError(f"Expected 7-Zip {VERSION}, got {info.strip().splitlines()[:1]}")
+    help_text = capture(tool, "-h")
+    help_banner = BANNER.search(help_text)
+    if not help_banner or help_banner.group() != banner.group():
+        raise ValueError("The info and help outputs identify different reference tools")
+    return info, help_text, banner.group()
 
 
 def main():
@@ -106,14 +126,8 @@ def main():
     parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args()
     try:
-        info = capture(args.tool, "i")
-        banner = BANNER.search(info)
-        if not banner or banner[1] != VERSION:
-            raise ValueError(f"Expected 7-Zip {VERSION}, got {info.strip().splitlines()[:1]}")
-        help_text = capture(args.tool, "-h")
-        help_banner = BANNER.search(help_text)
-        if not help_banner or help_banner.group() != banner.group():
-            raise ValueError("The info and help outputs identify different reference tools")
+        reference_data = reference(args.tool)
+        info, help_text, _ = reference_data
         rows = sorted(inventory(info, help_text))
         keys = [row[:3] for row in rows]
         if len(set(keys)) != len(keys):
@@ -121,19 +135,24 @@ def main():
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
 
-    args.output_dir.mkdir(parents=True, exist_ok=True)
+    write_inventory(args.output_dir, reference_data, rows)
+
+
+def write_inventory(output_dir, reference_data, rows):
+    info, help_text, banner = reference_data
+    output_dir.mkdir(parents=True, exist_ok=True)
     for filename, content in (("7zip-i.txt", info), ("7zip-help.txt", help_text)):
         transcript = "\n".join(line.rstrip() for line in content.splitlines()) + "\n"
-        (args.output_dir / filename).write_text(transcript, encoding="utf-8", newline="\n")
-    with (args.output_dir / "inventory.tsv").open("w", encoding="utf-8", newline="") as handle:
+        (output_dir / filename).write_text(transcript, encoding="utf-8", newline="\n")
+    with (output_dir / "inventory.tsv").open("w", encoding="utf-8", newline="") as handle:
         out = csv.writer(handle, delimiter="\t", lineterminator="\n")
         out.writerow(("case_id", "category", "capability", "operation", "reference",
                       "status", "details", "evidence"))
-        reference = f"{banner.group()} / {platform.system()}"
+        reference_name = f"{banner} / {platform.system()}"
         for category, name, operation, details, evidence in rows:
             case_id = f"{category}:{name}:{operation}"
-            out.writerow((case_id, category, name, operation, reference, "Advertised", details, evidence))
-    print(f"Captured {len(rows)} advertised operations from {reference}")
+            out.writerow((case_id, category, name, operation, reference_name, "Advertised", details, evidence))
+    print(f"Captured {len(rows)} advertised operations from {reference_name}")
 
 
 if __name__ == "__main__":

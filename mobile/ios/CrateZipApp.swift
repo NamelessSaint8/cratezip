@@ -23,6 +23,8 @@ struct ArchiveView: View {
     @State private var job: ArchiveJob?
     @State private var status = "Choose an archive or the files to compress."
 
+    private var busy: Bool { job != nil || scanning }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -30,23 +32,23 @@ struct ArchiveView: View {
                     ForEach(ArchiveOperation.allCases) { mode in Text(mode.title).tag(mode) }
                 }
                 .pickerStyle(.segmented)
-                .disabled(job != nil || scanning)
+                .disabled(busy)
                 .onChange(of: operation) { _, _ in
                     input = nil
                     displayedNames = []
                 }
-                Button("Choose files…") { pick(.files) }.disabled(job != nil || scanning)
+                Button("Choose files…") { pick(.files) }.disabled(busy)
                 if operation != .compress {
-                    Button("Choose source folder…") { pick(.sourceFolder) }.disabled(job != nil || scanning)
+                    Button("Choose source folder…") { pick(.sourceFolder) }.disabled(busy)
                     SecureField("Archive password (optional)", text: $password).disabled(job != nil)
                 }
                 if !displayedNames.isEmpty {
                     Text(displayedNames.joined(separator: "\n"))
                 }
                 if operation == .browse {
-                    Button("Browse archive") { run(destination: nil) }.disabled(input == nil || job != nil || scanning)
+                    Button("Browse archive") { run(destination: nil) }.disabled(input == nil || busy)
                 } else {
-                    Button("Choose destination folder…") { pick(.destination) }.disabled(input == nil || job != nil || scanning)
+                    Button("Choose destination folder…") { pick(.destination) }.disabled(input == nil || busy)
                 }
                 if let job {
                     Button("Cancel") {

@@ -31,32 +31,41 @@ def unique(records, key):
 def build(baseline, receipts):
     receipt_by_case = unique(rows(receipts), lambda row: (row["platform"], row["case_id"]))
     for platform, expected_count in PLATFORMS.items():
-        directory = baseline / platform
-        cases = unique(rows(directory / "inventory.tsv"), lambda row: row["case_id"])
-        if len(cases) != expected_count or any(
-            "26.06 " not in row["reference"] for row in cases.values()
-        ):
-            raise ValueError(f"Expected {expected_count} pinned 7-Zip 26.06 cases for {platform}")
+        cases = pinned_cases(baseline / platform, platform, expected_count)
         for case_id, case in cases.items():
             receipt = receipt_by_case.pop((platform, case_id), None)
-            status = receipt["cratezip_status"] if receipt else "unverified"
-            evidence = receipt["cratezip_evidence"] if receipt else ""
-            coverage = receipt["coverage"] if receipt else ""
-            if status not in ADMITTED or (
-                receipt and (not evidence or not coverage or not (receipts.parent / evidence).is_file())
-            ):
-                raise ValueError(f"Incomplete receipt: {platform}/{case_id}")
-            yield {
-                "platform": platform,
-                "case_id": case_id,
-                "reference": case["reference"],
-                "upstream_evidence": f"{platform}/{case['evidence']}",
-                "cratezip_status": status,
-                "cratezip_evidence": evidence,
-                "coverage": coverage,
-            }
+            yield matrix_row(platform, case_id, case, receipt, receipts.parent)
     if receipt_by_case:
         raise ValueError(f"Receipt case missing from reference: {sorted(receipt_by_case)}")
+
+
+def pinned_cases(directory, platform, expected_count):
+    cases = unique(rows(directory / "inventory.tsv"), lambda row: row["case_id"])
+    if len(cases) != expected_count or any(
+        "26.06 " not in row["reference"] for row in cases.values()
+    ):
+        raise ValueError(f"Expected {expected_count} pinned 7-Zip 26.06 cases for {platform}")
+    return cases
+
+
+def matrix_row(platform, case_id, case, receipt, evidence_dir):
+    result = {
+        "platform": platform,
+        "case_id": case_id,
+        "reference": case["reference"],
+        "upstream_evidence": f"{platform}/{case['evidence']}",
+        "cratezip_status": "unverified",
+        "cratezip_evidence": "",
+        "coverage": "",
+    }
+    if receipt:
+        for key in ("cratezip_status", "cratezip_evidence", "coverage"):
+            result[key] = receipt[key]
+        evidence = result["cratezip_evidence"]
+        complete = all((evidence, result["coverage"], (evidence_dir / evidence).is_file()))
+        if result["cratezip_status"] not in ADMITTED or not complete:
+            raise ValueError(f"Incomplete receipt: {platform}/{case_id}")
+    return result
 
 
 def main():

@@ -37,6 +37,44 @@ def verify_envelope(inspect, envelope):
         raise RuntimeError("Expected exactly one hybrid ML-KEM-768 + X25519 stanza")
 
 
+def make_source(source):
+    with zipfile.ZipFile(source, "w", compression=zipfile.ZIP_STORED) as archive:
+        with archive.open("payload.bin", "w") as entry:
+            for index in range(96):
+                entry.write(hashlib.shake_256(f"CrateZip Phase 7 block {index}".encode()).digest(1 << 20))
+    return digest(source)
+
+
+def backup_identity(cli, directory):
+    original = directory / "cratezip-identity.txt"
+    recipient = run("Generate CrateZip identity", cli, "pq-keygen", original)
+    if not recipient.startswith("age1pq1"):
+        raise RuntimeError("CrateZip did not generate a hybrid public recipient")
+    if os.name != "nt" and original.stat().st_mode & 0o777 != 0o600:
+        raise RuntimeError("The CrateZip identity is accessible to another user")
+    backup_dir = directory / "backup"
+    backup_dir.mkdir(mode=0o700)
+    backup = backup_dir / original.name
+    shutil.copy2(original, backup)
+    original.unlink()
+
+    return recipient, backup
+
+
+def verify_rejected_restores(cli, age_sealed, go_key, backup, cratezip_output, expected):
+    directory = cratezip_output.parent
+    refused = directory / "refused.zip"
+    run("Reject incorrect identity", cli, "pq-open", age_sealed, go_key, refused, success=False)
+    truncated = directory / "truncated.age"
+    shutil.copyfile(age_sealed, truncated)
+    with truncated.open("r+b") as stream:
+        stream.truncate(truncated.stat().st_size - 1)
+    run("Reject truncated envelope", cli, "pq-open", truncated, backup, refused, success=False)
+    run("Reject occupied destination", cli, "pq-open", age_sealed, backup, cratezip_output, success=False)
+    remains = any((refused.exists(), digest(cratezip_output) != expected, list(directory.glob(".cratezip-age-*"))))
+    if remains:
+        raise RuntimeError("Restore failure left unexpected output")
+
 def replay(cli, tools):
     suffix = ".exe" if os.name == "nt" else ""
     age, keygen, inspect = (tools / f"{tool}{suffix}" for tool in ("age", "age-keygen", "age-inspect"))
@@ -47,23 +85,8 @@ def replay(cli, tools):
     with tempfile.TemporaryDirectory(prefix="cratezip-age-") as scratch:
         directory = Path(scratch)
         source = directory / "input.zip"
-        with zipfile.ZipFile(source, "w", compression=zipfile.ZIP_STORED) as archive:
-            with archive.open("payload.bin", "w") as entry:
-                for index in range(96):
-                    entry.write(hashlib.shake_256(f"CrateZip Phase 7 block {index}".encode()).digest(1 << 20))
-        expected = digest(source)
-
-        original = directory / "cratezip-identity.txt"
-        recipient = run("Generate CrateZip identity", cli, "pq-keygen", original)
-        if not recipient.startswith("age1pq1"):
-            raise RuntimeError("CrateZip did not generate a hybrid public recipient")
-        if os.name != "nt" and original.stat().st_mode & 0o777 != 0o600:
-            raise RuntimeError("The CrateZip identity is accessible to another user")
-        backup_dir = directory / "backup"
-        backup_dir.mkdir(mode=0o700)
-        backup = backup_dir / original.name
-        shutil.copy2(original, backup)
-        original.unlink()
+        expected = make_source(source)
+        recipient, backup = backup_identity(cli, directory)
 
         go_key = directory / "upstream-identity.txt"
         run("Generate upstream identity", keygen, "-pq", "-o", go_key)
@@ -85,16 +108,7 @@ def replay(cli, tools):
             if digest(result) != expected:
                 raise RuntimeError(f"Payload mismatch for {result.name}")
 
-        refused = directory / "refused.zip"
-        run("Reject incorrect identity", cli, "pq-open", age_sealed, go_key, refused, success=False)
-        truncated = directory / "truncated.age"
-        shutil.copyfile(age_sealed, truncated)
-        with truncated.open("r+b") as stream:
-            stream.truncate(truncated.stat().st_size - 1)
-        run("Reject truncated envelope", cli, "pq-open", truncated, backup, refused, success=False)
-        run("Reject occupied destination", cli, "pq-open", age_sealed, backup, cratezip_output, success=False)
-        if refused.exists() or digest(cratezip_output) != expected or list(directory.glob(".cratezip-age-*")):
-            raise RuntimeError("Restore failure left unexpected output")
+        verify_rejected_restores(cli, age_sealed, go_key, backup, cratezip_output, expected)
 
         print(f"Go age {REFERENCE_VERSION} and CrateZip verified both directions.")
         print(f"Verified one {STANZA} stanza in each envelope.")

@@ -64,16 +64,7 @@ impl Panel {
         for entry in archive.entries {
             let name = entry.name.replace('\\', "/");
             let name = name.trim_end_matches('/');
-            if name.is_empty()
-                || name.split('/').any(|part| {
-                    part.is_empty()
-                        || part == "."
-                        || part == ".."
-                        || part.contains(':')
-                        || part.chars().any(char::is_control)
-                })
-                || entry.kind == EntryKind::Special
-            {
+            if entry.kind == EntryKind::Special || !name.split('/').all(valid_component) {
                 continue;
             }
             items.insert(
@@ -83,14 +74,7 @@ impl Panel {
                     size: entry.size,
                 },
             );
-            let mut child = name;
-            while let Some((parent, _)) = child.rsplit_once('/') {
-                items.entry(parent.to_owned()).or_insert(Item {
-                    directory: true,
-                    size: 0,
-                });
-                child = parent;
-            }
+            insert_parents(&mut items, name);
             ensure!(items.len() <= 262_144, "FAR panel entry limit exceeded");
         }
         Ok(Self {
@@ -141,6 +125,23 @@ impl Panel {
             _names: names,
             rows: rows.into_boxed_slice(),
         }
+    }
+}
+
+fn valid_component(name: &str) -> bool {
+    !name.is_empty()
+        && !matches!(name, "." | "..")
+        && !name.contains([':', '\\'])
+        && !name.chars().any(char::is_control)
+}
+
+fn insert_parents(items: &mut BTreeMap<String, Item>, mut child: &str) {
+    while let Some((parent, _)) = child.rsplit_once('/') {
+        items.entry(parent.to_owned()).or_insert(Item {
+            directory: true,
+            size: 0,
+        });
+        child = parent;
     }
 }
 
@@ -342,24 +343,15 @@ pub extern "system" fn SetDirectoryW(pointer: *mut SetDirectoryInfo) -> isize {
 pub extern "system" fn GetFilesW(pointer: *mut GetFilesInfo) -> isize {
     ffi(0, || {
         let input = unsafe { info(pointer)? };
-        if input.move_files != 0 || input.count == 0 || input.count > 128 || input.rows.is_null() {
+        if input.move_files != 0 || !(1..=128).contains(&input.count) || input.rows.is_null() {
             return None;
         }
         let destination = PathBuf::from(unsafe { text(input.dest_path)? });
         let state = STATE.lock().ok()?;
         let panel = state.panels.get(&input.panel)?;
-        let mut selection = Selection::default();
         // FAR owns all selected rows until this call returns.
-        for row in unsafe { std::slice::from_raw_parts(input.rows, input.count) } {
-            let name = unsafe { text(row.name as *const u16)? };
-            let name = name.to_str()?;
-            if name.is_empty() || matches!(name, "." | "..") || name.contains(['/', '\\', ':']) {
-                return None;
-            }
-            let member = panel.member(name);
-            panel.items.get(&member)?;
-            selection.add("--member", &member).ok()?;
-        }
+        let rows = unsafe { std::slice::from_raw_parts(input.rows, input.count) };
+        let selection = selected_members(panel, rows)?;
         let archive = panel.path.clone();
         let current = panel.current.clone();
         drop(state);
@@ -374,4 +366,19 @@ pub extern "system" fn GetFilesW(pointer: *mut GetFilesInfo) -> isize {
         .ok()?;
         Some(1)
     })
+}
+
+fn selected_members(panel: &Panel, rows: &[PanelItem]) -> Option<Selection> {
+    let mut selection = Selection::default();
+    for row in rows {
+        let name = unsafe { text(row.name as *const u16)? };
+        let name = name.to_str()?;
+        if !valid_component(name) || name.contains('/') {
+            return None;
+        }
+        let member = panel.member(name);
+        panel.items.get(&member)?;
+        selection.add("--member", &member).ok()?;
+    }
+    Some(selection)
 }
