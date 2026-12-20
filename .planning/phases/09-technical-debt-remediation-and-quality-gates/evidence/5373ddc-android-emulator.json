@@ -1,0 +1,54 @@
+{
+  "sourceRevision": "5373ddc7c68790b11f481e16455dec505cd8d252",
+  "profile": "Actual emulator Activity, offline instrumented production Java and native CLI, JaCoCo 0.8.14",
+  "toolHashes": {
+    "cli": "811c7f8c6b358c5d68a8973cfa867f6892be7a671b697a4b13c4b447e6daf75c",
+    "agent": "3fb76eea65f81bd9415202bab34b6571728841dff1ab8e6bbe81adc2e299face"
+  },
+  "sourceHashes": {
+    "mobile/android/ArchiveJob.java": "3f4acc939b39c76650caea63d71ac80dba9792f2d34b7601dfee683877539ecb",
+    "mobile/android/DocumentStore.java": "9d99fc264de71746e075f13d52b11d53a96c7420678f70e2115310b99e921bb4",
+    "mobile/android/MainActivity.java": "1ba282911e800c6b2bde04cbfd14f8690e4ebe2a999a35c0bb8d1616e39ae0eb",
+    "mobile/android/MobileStreams.java": "6ad6173e454b6ea086e15cf15df1271b6d2140c94c4ec63cc650c053482bf7f2",
+    "mobile/android/test/CoverageActivity.java": "b7573c7fb758deb656e4e6be7a9e1c42c0026a34ca2deb4c089f8717f88a8242",
+    "mobile/android/test/CoverageInstrumentation.java": "1cc73475c484b3152d9b59a0622d192536b51a854271cc87d4a2443ee4d467c4",
+    "mobile/android/test/CoverageProbe.java": "52882a53955ede724bc5c4dc4cd465fdd641413698d492edb971d7f511f31107",
+    "mobile/android/test/FixtureDocuments.java": "90707f12ae9160bfd85ab26fde66f947d4d692e1dcf338230dba1bff8bebaa55",
+    "mobile/android/test/PipeProvider.java": "266d68a77eea2cde8682f72115998bf12406b465a166f98e91e9f22758dc1861",
+    "mobile/android/test/StreamProbe.java": "67dc49036a3f93be134c60ec074b9db61a7d7c5329b52dbeb97620829651bedc"
+  },
+  "production": {
+    "covered": 373,
+    "count": 382,
+    "percent": 97.64,
+    "classes": {
+      "mobile/android/ArchiveJob.java": {
+        "covered": 70,
+        "count": 70,
+        "percent": 100.0
+      },
+      "mobile/android/MainActivity.java": {
+        "covered": 179,
+        "count": 186,
+        "percent": 96.24
+      },
+      "mobile/android/MobileStreams.java": {
+        "covered": 18,
+        "count": 18,
+        "percent": 100.0
+      },
+      "mobile/android/DocumentStore.java": {
+        "covered": 106,
+        "count": 108,
+        "percent": 98.15
+      }
+    }
+  },
+  "instrumentationResult": -1,
+  "nativeBehavior": [
+    "Real archive browse, compression, extraction, numbered folder, picker cancellation and active copy cancellation",
+    "Native ZIP create, multipart browse and extraction, payload and missing-part cleanup",
+    "Provider pipe unknown length, bounded copy and cancellation"
+  ],
+  "transferSha256": "bb3f179e76da73b04bc29d710bb202a67221347eafc20dbb1e612d190dc1e709"
+}

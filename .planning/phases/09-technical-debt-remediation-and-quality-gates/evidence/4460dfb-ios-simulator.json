@@ -1,0 +1,28 @@
+{
+  "sourceRevision": "4460dfbffc78f62720e08a925db104b5dd3d6b7d",
+  "profile": "Actual iPad simulator, five native picker/UI and three workflow tests, existing compiled native library from ac4879a; Swift source hashes match the checked-out candidate.",
+  "testsPassed": 8,
+  "testsFailed": 0,
+  "coverage": {
+    "mobile/ios/ArchiveWorkflow.swift": {
+      "covered": 213,
+      "count": 227,
+      "percent": 93.83
+    },
+    "mobile/ios/CrateZipApp.swift": {
+      "covered": 112,
+      "count": 119,
+      "percent": 94.12
+    },
+    "mobile/ios/test/PickerTests.swift": {
+      "covered": 111,
+      "count": 113,
+      "percent": 98.23
+    },
+    "mobile/ios/test/WorkflowTests.swift": {
+      "covered": 36,
+      "count": 36,
+      "percent": 100.0
+    }
+  }
+}

@@ -1,0 +1,67 @@
+
+running 59 tests
+test archive_paths::tests::rejects_windows_device_names_including_extensions ... ok
+test archive_paths::tests::rejects_absolute_traversing_and_ambiguous_members ... ok
+test archive_paths::tests::rejects_windows_invalid_component_syntax ... ok
+test archive_paths::tests::stream_names_reject_path_and_device_syntax ... ok
+test archive_paths::tests::layout_rejects_case_collisions_and_files_blocking_descendants ... ok
+test archive_paths::tests::normalizes_relative_member_paths ... ok
+test dmg_encrypted::tests::rejects_malformed_encrypted_header_fields ... ok
+test edit_transaction_tests::phase3_edit_worker ... ignored, child process for the interruption test
+test edit_time::tests::unix_extra_fields_compare_seconds_and_pre_epoch_values ... ok
+test edit_time::tests::dos_only_timestamps_round_up_to_two_seconds ... ok
+test edit_time::tests::out_of_dos_range_keeps_precise_ntfs_time_and_missing_time_is_absent ... ok
+test edit_time::tests::timestamp_precedence_prefers_ntfs_over_unix_and_dos ... ok
+test format_tests::metadata_covers_every_format_discriminant ... ok
+test archive_publish::tests::late_collision_restores_already_published_entries ... ok
+test pq::tests::retries_interrupted_reads_and_propagates_other_errors ... ok
+test selection::tests::literal_members_match_whole_path_components ... ok
+test selection::tests::wildcards_retain_segment_and_unicode_semantics ... ok
+test seven::tests::malformed_headers_and_non_utf8_passwords_are_rejected ... ok
+test seven::tests::member_listing_represents_anti_items_reparse_points_and_posix_metadata ... ok
+test extract_overwrite::tests::unexpected_directory_in_backups_is_preserved ... ok
+test extract_overwrite::tests::rollback_retains_backup_if_original_name_was_reoccupied ... ok
+test seven::tests::exact_input_empty_reads_do_not_consume_data ... ok
+test extract_overwrite::tests::move_below_rejects_paths_outside_the_destination ... ok
+test extract_overwrite::tests::a_changed_replacement_target_is_restored_after_verification_fails ... ok
+test rar::tests::legacy_volume_names_require_a_regular_first_part ... ok
+test extract_overwrite::tests::a_late_publication_conflict_restores_the_replaced_file ... ok
+test seven::tests::size_changes_are_rejected_for_solid_and_non_solid_writes ... ok
+test seven::tests::sevenzip_reader_preserves_error_from_visiting_a_member ... ok
+test split::selection_tests::one_archive_or_several_parts_of_the_same_set ... ok
+test wim_image::tree::tests::validates_root_and_rejects_repeated_child_or_truncated_stream ... ok
+test wim_integrity::tests::rejects_invalid_integrity_range_and_zero_chunk_size ... ok
+test wim_integrity::tests::verifies_independent_integrity_chunks_and_checks_cancellation ... ok
+test split::selection_tests::bounded_region_crosses_volumes_without_exposing_outside_bytes ... ok
+test split::selection_tests::reads_seeks_and_rejects_truncated_numbered_volume ... ok
+test wim_links::tests::fixed_links_and_junctions_resolve_inside_the_image ... ok
+test wim_native::security::tests::descriptor_fields_validate_only_requested_security_components ... ok
+test wim_links::tests::malformed_reparse_headers_and_utf16_are_rejected ... ok
+test wim_links::tests::relative_link_encoding_rejects_escape_unsafe_names_and_oversized_payload ... ok
+test wim_native::security::tests::full_descriptor_preserves_null_acls_and_requests_recorded_inheritance ... ok
+test wim_links::tests::relative_link_encoding_round_trips_unicode_and_parent_components ... ok
+test wim_native::tests::named_stream_enumeration_reports_nonexistent_source ... ok
+test wim_native::security::tests::staged_dacl_is_rolled_back_on_cancellation_or_abandonment ... ok
+test wim_restore::tests::prepared_link_creation_preserves_an_occupied_path ... ok
+test seven::tests::solid_batches_stop_at_eight_files_and_empty_entries ... ok
+test wim_native::tests::native_junction_requires_a_local_drive_and_resolves_an_existing_directory ... ok
+test wim_write::tests::capture_rejects_a_symlink_source_replaced_by_a_plain_file ... ok
+test wim_write::tests::resource_hashing_writer_forwards_flush_without_changing_digest ... ok
+test wim_write::xml::tests::removed_and_renamed_images_preserve_only_their_intended_events ... ok
+test wim_write::tests::conflicting_archived_hard_link_data_is_not_published ... ok
+test wim_write::tests::archived_junction_restoration_respects_platform_support ... ok
+test pq::tests::cancelling_restore_removes_staged_plaintext ... ok
+test wim_write::tests::native::native_wim_captures_and_restores_relative_symbolic_links ... ok
+test wim_write::tests::wim_member_drain_detects_a_decoder_error_consumed_by_a_visitor ... ok
+test wim_write::tests::editing_unnamed_data_preserves_an_archived_named_stream ... ok
+case_id=EDIT-P3-ABORT status=pass
+case_id=EDIT-P3-CONTENTION status=pass
+test wim_write::tests::moved_hard_links_translate_and_deduplicate_security_descriptors ... ok
+test edit_transaction_tests::phase3_precommit_worker_interruption ... ok
+test wim_write::tests::native::native_wim_captures_and_restores_ntfs_streams_hard_links_and_permissions ... ok
+test dmg_encrypted::tests::encrypted_block_reader_reports_geometry_and_truncated_data ... ok
+test archive_staging::tests::staged_extraction_cancellation_after_staging_starts ... ok
+
+test result: ok. 58 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+exit=0

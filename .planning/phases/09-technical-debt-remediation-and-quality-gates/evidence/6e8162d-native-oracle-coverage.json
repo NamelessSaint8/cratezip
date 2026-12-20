@@ -1,0 +1,84 @@
+{
+  "sourceRevision": "6e8162db209c4435451ace040d654071c514c7a1",
+  "profile": "Native macOS full Rust workspace actual test and integration test executable-line records, combined default and genuine pinned external oracles. Independent AST-masked production coverage is separate.",
+  "references": {
+    "7-Zip": "26.06",
+    "Info-ZIP": "3.0",
+    "UnRAR": "7.30",
+    "legacyRarSha256": "fccf458e9a70e1d5b814cfbad81de52092ff865c07c82471b9ef68d8f1bc129f"
+  },
+  "results": {
+    "other": {
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0
+    },
+    "format": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "rar": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "replay": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "before": {
+    "covered": 17409,
+    "count": 19776,
+    "files": 108
+  },
+  "after": {
+    "covered": 19242,
+    "count": 19776,
+    "files": 108
+  },
+  "selectedTests": {
+    "tests/everyday_formats.rs": {
+      "before": {
+        "covered": 0,
+        "count": 455
+      },
+      "after": {
+        "covered": 453,
+        "count": 455
+      }
+    },
+    "tests/compatibility.rs": {
+      "before": {
+        "covered": 0,
+        "count": 274
+      },
+      "after": {
+        "covered": 268,
+        "count": 274
+      }
+    },
+    "tests/native_encryption.rs": {
+      "before": {
+        "covered": 68,
+        "count": 374
+      },
+      "after": {
+        "covered": 355,
+        "count": 374
+      }
+    },
+    "tests/numbered_writes.rs": {
+      "before": {
+        "covered": 91,
+        "count": 293
+      },
+      "after": {
+        "covered": 291,
+        "count": 293
+      }
+    }
+  }
+}

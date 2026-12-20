@@ -58,3 +58,96 @@ All four native test jobs and three native coverage jobs at fe4f09f passed. The 
 | 09-06 | Extend genuine desktop browse/create, FAR and other uncovered changed-line behavior tests reflected in the native coverage result. Re-run the merged platform report using the actual matching head. | Retain the passing 80.5% overall coverage and reach 95% changed coverage, preserve verified production/critical floors and pass actual GitHub checks. |
 
 Required branch protection and CodeScene configuration activation follow successful real checks and the existing owner authorization.
+
+## Follow-up execution on December 20, 2026
+
+The owner opened and unlocked UTM and authorized continuing the simulator and other work while physical Apple devices are unavailable. The second remediation pass retained the release contracts and all standing quality objectives, consolidated core format and streaming validation, edit and WIM path planning, the desktop job lifecycle, FAR panel state, Java and Swift workflow state, and Python and JavaScript tooling. It added actual desktop, FAR, Android Activity/provider and Python acceptance workflows, including failure and cancellation paths. Hosted Android instrumentation now executes all real archive and provider probes and transfers the actual JaCoCo execution bytes through instrumentation results. The transfer matched the portable microSD capture byte-for-byte.
+
+- Native Windows ARM64 UTM library tests passed 58 with one expected ignore. All three FAR exported ABI tests passed, including real archive navigation, member copying and invalid/closed-handle rejection. Windows installer installation, registered extraction shell action, CLI listing, uninstall and restoration of the user's preexisting installation passed. Native Windows and Linux file pickers opened a ZIP, tested integrity, extracted it, created a 7z through the native save picker and restored the same bytes. The subsequent Linux and Windows installer executions also passed. [Windows receipts](evidence/edc3e76-windows-native.json) · [Linux receipts](evidence/10b9ae2-linux-native.json).
+- Physical and isolated emulated Android Activity and provider coverage measured 373/382 production executable lines (97.64%). Every applicable critical class exceeds 90%. The physical package and private data were on adopted microSD, and the fixture, log and coverage capture were on portable microSD. [Physical receipt](evidence/5373ddc-android-device.json) · [Emulator receipt](evidence/5373ddc-android-emulator.json).
+- All five native iPad picker tests and three workflow tests passed. Swift production line coverage was 325/346 (93.93%). [Simulator receipt](evidence/4460dfb-ios-simulator.json). The physical-device smoke remains deferred by the owner.
+- Python real tooling and Xcode coverage measured 961/1019 (94.31%) across executed production and test files and 653/659 (99.09%) changed executable lines against `origin/main`. The standard-library fixtures, actual 7-Zip/age and CrateZip replay, installer lifecycle and Xcode result converter cover successful and malformed input paths. [Python receipt](evidence/8048ca8-python-coverage.json). JavaScript quality tooling measures 98.87% production line coverage.
+- The independent production-language gate now checks comparable exact ratios, absolute decisions, maximum complexity, applicable MI and PLOC/LLOC across Java, Python, JavaScript, FAR Rust and Swift. The original frozen Rust limits remain active. [Language reference measurement](evidence/10b9ae2-language-ratchet.json).
+
+The full native desktop drag-and-drop interaction remains unverified. The mounted desktop event tests cover the application-side drop handling, but the UTM and noVNC mouse automation selected files without delivering a verified native drop. Manual Windows drag acceptance was requested. The test assets and windows are isolated from the existing installation.
+
+### Contract-specific CodeScene exceptions requiring owner review
+
+All thirteen Rust/C functions below are public in the v1.0.0 release source. Their full signatures, including parameter types, order and return type, compare identically after whitespace normalization. The native CodeScene advisory rule flags existing signatures, in several cases because source was relocated to a new file relative to main. Internal excessive-argument findings in the archive writer and numbered writer were addressed with cohesive creation options, and the internal CLI string-argument finding was addressed by typed WIM switches and update actions. No exception is needed for those internal findings.
+
+| Exact source path | Exact functions | Rule | Contract rationale |
+|---|---|---|---|
+| `src/archive_extract.rs` | `extract_selected`, `extract_selected_controlled` | Excess Number of Function Arguments | Existing public selected extraction APIs, including control/cancellation. |
+| `src/archive_publish.rs` | `extract_into_directory`, `extract_into_directory_controlled` | Excess Number of Function Arguments | Existing public destination publication and cancellation APIs. |
+| `src/archive_write.rs` | `create_from_reader` | Excess Number of Function Arguments | Existing public stream creation API. |
+| `src/numbered_write.rs` | `create_numbered`, `create_numbered_with_options`, `create_numbered_beside` | Excess Number of Function Arguments | Existing public numbered archive APIs. |
+| `src/extract_overwrite.rs` | `extract_overwriting`, `extract_overwriting_controlled` | Excess Number of Function Arguments | Existing public overwrite policy and cancellation APIs. |
+| `src/edit.rs` | `write_update_archive` | Excess Number of Function Arguments | Existing public editing and alternate-output API. |
+| `src/pe_sfx.rs` | `create_self_extractor` | Excess Number of Function Arguments | Existing public self-extracting archive creation API. |
+| `src/ios_bridge.rs` | `seven_ios_run` | Excess Number of Function Arguments | Existing exported C ABI invoked by Swift, including the extraction control handle. |
+| `mobile/android/test/PipeProvider.java` | Android `DocumentsProvider` framework overrides | Primitive Obsession; String Heavy Function Arguments | Android-defined primitive/String argument signatures, verified by compiled instrumentation and actual provider tests. Direct score 9.38 must be recorded as an explicit file-specific exception if the owner approves. |
+
+These are proposals for exact method/category or required class-level review only. Any approved exception must be scoped to the listed contract, with the original direct score retained in reports and default scoring, all other findings and standing quality objectives kept active. The owner has not yet approved any exception or remote suppression; no exception has been applied. A strict minimum of 9.50 and native threshold 10.00 remain enforced.
+
+
+### Final source measurement at `6e8162d`
+
+The actual new native source review scored 192 of 216 attempted files and measured mean 9.9618. Only the required Android test provider remains below 9.50. All thirteen release Rust/C signatures and the Android framework overrides remain the sole outstanding native health findings. The native PR health check reports 26 improved files, eight unhealthy new files and nine advisory files, with zero critical findings. The actual-base safeguard reports 46 files with findings across 199 eligible files. [Direct inventory](evidence/6e8162d-codescene.tsv) · [Actual-base review](evidence/6e8162d-actual-base-codescene.json) · [Native review](evidence/6e8162d-codescene-pr-check.json).
+
+| Metric | Frozen/release or standing target | Latest measurement |
+|---|---:|---:|
+| CodeScene mean (≥9.75) | 9.03 release | 9.96 |
+| CodeScene floor (≥9.50) | 3.22 release | 9.38 (one file) |
+| Rust maximum / over 15 | ≤15 / 0 | 15 / 0 |
+| Rust absolute decisions | 3,121 release | 3,023 |
+| Rust mean CC | <2 | 3.23 |
+| Rust mean MI | ≥20 | 13.66 |
+| Rust PLOC / LLOC | 15,007 / 4,666 | 17,445 / 4,676 |
+| Measured duplicated lines | 0 | 0 |
+| Detected coupling / explicit violations | 65 / 0 | 98 / 0 |
+| Rust macOS headless production | ≥80% | 96.89% (10,230/10,558) |
+| Rust Windows x64 headless production | ≥80% | 94.83% (10,711/11,295; `62d22a7`) |
+| Android Java production | ≥90% critical | 97.64% |
+| Swift production | ≥90% critical | 93.93% |
+
+All instrumented critical coverage floors pass locally on macOS and on the matching actual `62d22a7` Windows CI report. The Windows production and WIM restore reference floors increased to 94.83% and 98.90%. [macOS report](evidence/6e8162d-macos-headless.json) · [Windows report](evidence/62d22a7-windows-headless.json).
+
+| Production language | Mean CC | Max CC | MI | Decisions |
+|---|---:|---:|---:|---:|
+| Java | 3.02 | 8 | 21.34 | 101 |
+| Python | 3.25 | 8 | 27.14 | 151 |
+| JavaScript | 1.81 | 8 | 22.38 | 77 |
+| FAR Rust | 1.93 | 9 | 23.79 | 55 |
+| Swift | 3.60 | 12 | Unavailable | 78 |
+
+The coverage workflow now uses LLVM's actual unfiltered native workspace records, selecting first-party Rust source/test paths and separately instrumented vendor paths. This corrects the omission of executed workspace test source in LLVM's default filename filter. The actual mounted desktop test file measured 671/678 (98.97%) across all 18 tests. The independent AST-masked production and critical scopes are unchanged. The new JavaScript scope validation requires twelve additional production physical lines, eight logical lines and two decisions. Mean CC improved 1.83 to 1.81, and MI changed 23.06 to 22.38. The proposed measured reference reconciliation is included for review under the owner's approved feature-growth approach. The previous evidence and standing thresholds are retained. [Measured desktop coverage](evidence/7a3ba9b-desktop-ui-tests.info) · [Language profiles](evidence/6e8162d-language-metrics.json).
+
+Real compiler-generated NSIS fixtures and independent pinned upstream extraction identified a genuine integrity bug where an unsupported compression combination could publish compressed bytes as extracted content. The reader now rejects that combination before publication. The supported mixed and solid fixtures, CRC/truncation and structural failure tests pass. NSIS production coverage reached 105/108 (97.22%), and additional normal CLI behavior tests reached 611/626 (97.60%) in the main compatibility module. The CLI supporting switch/source/archive-switch modules measure 100%. Both new test files passed the direct CodeScene safeguard.
+
+Final local exact source full-feature and instrumented headless suites passed 204 and 186 tests respectively, with 13 intentional ignores each. All seven Node quality-checker tests and all three independent language ratchet tests passed. The pinned upstream 7-Zip, InfoZIP, UnRAR, format replay and protected split cutover corpus were also verified on the preceding source revisions. Native Windows final library and FAR tests passed 59 and three respectively. The final same-head hosted run [50649280263](https://github.com/NamelessSaint8/cratezip/actions/runs/50649280263) is the current acceptance candidate. [Full-feature tests](evidence/6e8162d-full-tests.json) · [Headless tests](evidence/6e8162d-headless-tests.json) · [Final Windows native](evidence/62d22a7-windows-native.json) · [Final Linux native](evidence/62d22a7-linux-native.json).
+
+The remaining structural deficit requires real simplification. The Rust exact mean target currently requires fewer than 1,357 decisions at the existing function count, with 3,023 measured now. Maintainability must reach 20, and the release-derived LOC and coupling comparisons require further consolidation or reviewed necessary feature growth. Java, Python and Swift mean targets similarly remain open. Treat the mandatory public/framework signatures as owner-review items and keep the original scores visible. No branch protection or remote quality configuration has been changed. Native drag delivery and deferred physical Apple-device smoke remain open.
+
+### Additional measured coverage and platform verification
+
+The hosted `c884d9e` CodeScene report passed overall coverage at 90.1% (15,365/17,051) and improved changed coverage to 90.2%. The native report identified the executed desktop test source, NSIS reader, CLI compatibility, Android JaCoCo converter and iOS Rust bridge. The first three were addressed in `6e8162d`. The Android converter now runs under pinned coverage.py against the genuine instrumentation result and reproduces the original LCOV byte-for-byte. All six negative tests reject actual report mutations for missing source, unrecognized source, invalid lines, invalid counts and inadequate critical coverage. All 47 converter executable lines and all 45 test lines were hit locally. [Converter coverage](evidence/df5cfc6-jacoco-converter.info).
+
+Native tests now exercise the actual unchanged five-function Rust C ABI used by Swift. The five tests create, list and extract real archive payloads, verify cancellation and occupied destination handling, reject invalid arguments, verify encrypted archive password behavior, and check listing truncation above 1,024 entries. Actual unique executable line coverage is 69/70 (98.57%). The standard iOS simulator release build and Swift link passed and the five existing exports were verified. [Native ABI receipt](evidence/d93e2d4-ios-rust-abi.json).
+
+The complete local native workspace coverage suite with the existing pinned external tools measured 19,242 of 19,776 executable lines across 108 recorded files, up from 17,409 of 19,776 in the ordinary suite. All 24 executed tests in the additional oracle invocations passed. Actual 7-Zip 26.06, Info-ZIP 3.0, UnRAR 7.30, generated format and cutover corpus paths were exercised. The Linux hosted coverage workflow now executes the same real interoperability cases using the digest-verified upstream Linux tools and legacy libarchive fixture. [Local oracle receipt](evidence/6e8162d-native-oracle-coverage.json).
+
+The exact candidate `d93e2d4` passed 209 full-feature and 191 instrumented headless tests, with 13 expected ignores each. macOS headless production coverage is 10,299/10,628 (96.90%). The preceding exact `6e8162d` actual Windows x64 headless coverage is 10,826/11,297 (95.83%). Both overall non-regression references were tightened to the demonstrated `6e8162d` coverage. Direct CodeScene review at `d93e2d4` attempts 218 files and scores 194 with mean 9.9622, minimum 9.38 on the existing framework-required Android test provider. The actual-base safeguard reports findings in 46 of 201 eligible files. The [native health check](evidence/d93e2d4-codescene-pr-check.json) preserves the same contract findings. Static Rust measurements retain 3,023 decisions, mean CC 3.23, max 15, zero duplication, MI 13.65, PLOC/LLOC 17,445/4,676 and 98 detected edges. No new exception has been applied. [Direct inventory](evidence/d93e2d4-codescene.tsv) · [Mac report](evidence/d93e2d4-macos-headless.json) · [Actual Windows report](evidence/6e8162d-windows-headless.json) · [Full tests](evidence/d93e2d4-full-tests.json) · [Headless tests](evidence/d93e2d4-headless-tests.json).
+
+The actual same-head hosted candidate is [50650918909](https://github.com/NamelessSaint8/cratezip/actions/runs/50650918909). The prior [c884d9e coverage receipt](evidence/c884d9e-codescene-coverage-pr-check.json) records the real native coverage gates.
+
+### Remaining work within 09-05 and 09-06
+
+| Work | Current measurement and next verification |
+|---|---|
+| 09-05 native acceptance | Real Explorer and Linux file-manager drag delivery remain to be demonstrated. Physical Apple-device smoke is deferred. Preserve the native picker, save, byte comparison and installer receipts already passing. |
+| 09-06 contract review | Obtain owner disposition of the exact listed Android overrides and release C/Rust signatures. Re-run direct file health and native PR gates with the approved rule scope and retained original scores. |
+| 09-06 Rust consolidation | Prioritize `cli_compat.rs`, `edit.rs`, `desktop/browse.rs`, `archive_read.rs`, `wim_restore.rs`, `wim_native/security.rs` and `streams.rs`, which combine high physical LOC with low MI. Trace shared format dispatch, selection, staging and update semantics. Remove duplicated decision paths or unnecessary dependencies only when the normal workflows and independent format oracles confirm behavior. The exact current decision count is 3,023; the standing ratio requires fewer than 1,357 at the current function count. Retain maximum 15, zero measured duplicates and zero explicit architecture violations. |
+| 09-06 other production languages | Java hotspots include Activity result routing and volume grouping; Python includes Linux installer lifecycle and language ratchet handling; Swift includes the application picker and archive workflow state. Measure decisions, MI where supported and LOC after each cohesive simplification. Keep the real provider, cancel, storage, picker and packaging tests active. JavaScript and FAR already meet their applicable absolute complexity and MI targets. |
+| 09-06 release gate | Re-run the pinned independent static/coverage profiles, genuine native tests and actual CodeScene health and coverage checks. Any necessary production growth requires a measured owner-reviewed rationale. Apply the approved required-check protection only after real passing statuses. |
+
+The actual `6e8162d` hosted run completed all four native test jobs, all three native coverage jobs, Android and iPad coverage, Python tooling and CodeScene submission successfully. Native CodeScene passed both standing coverage objectives at **95.2% overall** (16,189/17,004) and **95.9% new/changed** (14,551 changed executable lines covered). The independent structural quality check and native CodeScene health gates remain failing. [Native coverage pass](evidence/6e8162d-codescene-coverage-pr-check.json) · [Hosted job results](evidence/6e8162d-ci-jobs.json). The newer candidate adds real coverage to the already-passing scope and encountered a hosted Android privacy dialog readiness failure. That test is being stabilized before same-head verification.

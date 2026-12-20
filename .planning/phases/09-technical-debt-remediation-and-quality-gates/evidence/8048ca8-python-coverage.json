@@ -1,0 +1,87 @@
+{
+  "sourceRevision": "8048ca807691a8df3fe82e8c39328194ecaa2ce0",
+  "analyzer": "coverage.py 7.18.0",
+  "profile": "Real Python tooling behavior suite and native Xcode result converter including negative checks; 20 Linux-capable tests passed, 2 Xcode-only tests passed separately. Python sources and tests match the stated revision. The local native CLI executable was rebuilt in the shared development worktree during concurrent Rust changes, so only hosted same-head reruns establish the exact native binary.",
+  "measurements": {
+    "packaging/install-linux.py": {
+      "covered": 84,
+      "count": 84,
+      "percent": 100.0
+    },
+    "scripts/capture-upstream-baseline.py": {
+      "covered": 108,
+      "count": 108,
+      "percent": 100.0
+    },
+    "scripts/generate-cutover-fixture.py": {
+      "covered": 83,
+      "count": 83,
+      "percent": 100.0
+    },
+    "scripts/generate-mobile-fixture.py": {
+      "covered": 37,
+      "count": 37,
+      "percent": 100.0
+    },
+    "scripts/phase5-compatibility.py": {
+      "covered": 58,
+      "count": 58,
+      "percent": 100.0
+    },
+    "scripts/quality/measure-languages.py": {
+      "covered": 71,
+      "count": 73,
+      "percent": 97.26
+    },
+    "scripts/test-phase5-readers.py": {
+      "covered": 32,
+      "count": 84,
+      "percent": 38.1
+    },
+    "scripts/verify-age-interop.py": {
+      "covered": 105,
+      "count": 107,
+      "percent": 98.13
+    },
+    "tests/test_language_quality.py": {
+      "covered": 23,
+      "count": 24,
+      "percent": 95.83
+    },
+    "tests/test_tooling_quality.py": {
+      "covered": 305,
+      "count": 306,
+      "percent": 99.67
+    },
+    "tests/test_xccov_quality.py": {
+      "covered": 27,
+      "count": 27,
+      "percent": 100.0
+    },
+    "scripts/quality/xccov-to-lcov.py": {
+      "covered": 28,
+      "count": 28,
+      "percent": 100.0
+    }
+  },
+  "allMeasuredCovered": 961,
+  "allMeasuredCount": 1019,
+  "allMeasuredPercent": 94.31,
+  "changedExecutableCovered": 653,
+  "changedExecutableCount": 659,
+  "changedExecutablePercent": 99.09,
+  "tools": {
+    "pythonLocal": "3.12.9",
+    "coverage": "7.18.0",
+    "lizard": "1.26.2",
+    "rustCodeAnalysis": "0.0.25",
+    "7zip": "26.06",
+    "age": "1.3.1",
+    "7zzSha256": "668981aaf4830543bffa59ad4d3bcfb2605ba6d010b1db55dbef495c433d14a5",
+    "ageSha256": "66f3840c07706a6607ed33080aebd328d9504c3fef00c5255847b4a0c611facd",
+    "ageInspectSha256": "0d2f5316e5dc63eb09c8ce1a5f051c51ab07be850bb0c7b495eeb2c34bdf0e1e",
+    "age-keygen executable": {
+      "sha256": "7a464e9a7617209fc83d205c4bf7e3ba401521868cf1da827bb516401edbbbc8"
+    }
+  }
+}
