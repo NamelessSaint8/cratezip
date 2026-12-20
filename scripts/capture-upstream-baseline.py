@@ -66,7 +66,7 @@ def format_fields(line):
 
 def inventory(info, help_text):
     tables = sections(info) | sections(help_text)
-    if any(not tables.get(section) for section in HEADERS):
+    if not all(map(tables.get, HEADERS)):
         raise ValueError("The reference did not return all capability tables")
 
     yield from formats(tables["Formats:"])
@@ -102,11 +102,12 @@ def formats(lines):
             yield ("alias", f"{name}:{extension}", "recognize", additional, "7zip-i.txt")
 
 def codecs(lines):
+    operations = {"D": "decode", "E": "encode"}
     for line in lines:
         flags, identifier, name = line[3:].split()
         category = "filter" if "F" in flags else "codec"
-        operations = [operation for flag, operation in (("D", "decode"), ("E", "encode")) if flag in flags]
-        yield from ((category, name, operation, f"{identifier} {flags}", "7zip-i.txt") for operation in operations)
+        for flag in sorted(operations.keys() & set(flags)):
+            yield (category, name, operations[flag], f"{identifier} {flags}", "7zip-i.txt")
 
 def reference(tool):
     info = capture(tool, "i")

@@ -240,7 +240,9 @@ function checkStatic(report, ratchet, check) {
   assert.ok(limit.functions > 0, 'Invalid quality function count');
   assert.ok(Number.isFinite(ratchet.duplicateLines) && Number.isFinite(ratchet.edges), 'Invalid duplication or coupling threshold');
   check(current.decisionPoints <= limit.decisionPoints, 'Total Rust decisions increased');
-  check(current.decisionPoints * limit.functions <= limit.decisionPoints * current.functions, 'Exact mean Rust complexity increased');
+  const meanReference = limit.meanReference ?? limit;
+  assert.ok(Number.isFinite(meanReference.decisionPoints) && meanReference.functions > 0, 'Invalid mean complexity reference');
+  check(current.decisionPoints * meanReference.functions <= meanReference.decisionPoints * current.functions, 'Exact mean Rust complexity increased');
   check(current.maxCC <= limit.maxCC && current.above15 <= limit.above15, 'Maximum complexity or count of functions above 15 increased');
   check(current.meanMI >= round(limit.meanMI - 0.1), 'Mean maintainability regressed');
   check(current.ploc <= limit.ploc, 'Production physical LOC increased');

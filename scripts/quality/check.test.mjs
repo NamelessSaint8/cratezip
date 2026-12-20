@@ -90,6 +90,11 @@ test('real metrics and coverage enforce the comparable reference', (t) => {
   assert.equal(report.coverage.critical['src/lib.rs'].percent, 100);
   const reference = policy(report);
   checkReport(report, reference);
+  const tightenedMean = structuredClone(reference);
+  tightenedMean.ratchet.rust.meanReference = { functions: 1, decisionPoints: 0 };
+  assert.throws(() => checkReport(report, tightenedMean), /Exact mean Rust complexity increased/);
+  tightenedMean.ratchet.rust.meanReference.functions = 0;
+  assert.throws(() => checkReport(report, tightenedMean), /Invalid mean complexity reference/);
   const staticReport = measure(root);
   checkReport(staticReport, reference);
   assert.deepEqual(staticReport.rust, report.rust);
