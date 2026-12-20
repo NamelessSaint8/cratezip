@@ -97,3 +97,6 @@ pub unsafe extern "C" fn seven_ios_free(s: *mut c_char) {
         drop(unsafe { CString::from_raw(s) });
     }
 }
+
+#[cfg(test)]
+mod tests;

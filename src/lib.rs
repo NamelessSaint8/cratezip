@@ -23,7 +23,7 @@ mod edit_time;
 mod extract_overwrite;
 mod extraction_control;
 mod initramfs;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", test))]
 mod ios_bridge;
 mod iso_image;
 mod manifest;
@@ -76,8 +76,8 @@ pub use archive_write::{
 pub use extraction_control::ExtractionControl;
 pub use numbered_write::{create_numbered, create_numbered_beside, create_numbered_with_options};
 
-#[cfg(target_os = "ios")]
-pub(crate) use archive_extract::{extract_controlled, extract_here_controlled};
+#[cfg(any(target_os = "ios", test))]
+pub(crate) use archive_extract::extract_controlled;
 pub(crate) use archive_inputs::{InputEntry, InputPaths};
 pub(crate) use archive_paths::safe_path;
 pub(crate) use archive_publish::{
