@@ -11,85 +11,110 @@ enum Operation {
     Generate,
 }
 
-#[component]
-pub(super) fn PostQuantum(
-    active: bool,
-    mut busy: Signal<Option<&'static str>>,
-    mut notice: Signal<Option<Notice>>,
-) -> Element {
-    let mut operation = use_signal(|| Operation::Seal);
-    let archive = use_signal(|| None::<PathBuf>);
-    let envelope = use_signal(|| None::<PathBuf>);
-    let identity = use_signal(|| None::<PathBuf>);
-    let mut recipient = use_signal(String::new);
-    let mut generated_recipient = use_signal(|| None::<String>);
-    let mut transfer = use_signal(|| None::<ExtractionControl>);
+#[derive(Clone, Copy, PartialEq)]
+struct PqState {
+    operation: Signal<Operation>,
+    archive: Signal<Option<PathBuf>>,
+    envelope: Signal<Option<PathBuf>>,
+    identity: Signal<Option<PathBuf>>,
+    recipient: Signal<String>,
+    generated_recipient: Signal<Option<String>>,
+    transfer: Signal<Option<ExtractionControl>>,
+}
 
-    if !active {
-        return rsx! {};
+impl PqState {
+    fn new() -> Self {
+        Self {
+            operation: use_signal(|| Operation::Seal),
+            archive: use_signal(|| None::<PathBuf>),
+            envelope: use_signal(|| None::<PathBuf>),
+            identity: use_signal(|| None::<PathBuf>),
+            recipient: use_signal(String::new),
+            generated_recipient: use_signal(|| None::<String>),
+            transfer: use_signal(|| None::<ExtractionControl>),
+        }
     }
-    let working = busy().is_some();
-    let seal = move |_| async move {
-        if busy().is_some() {
-            return;
+
+    fn ready(self, operation: Operation) -> bool {
+        match operation {
+            Operation::Seal => {
+                self.archive.read().is_some() && !self.recipient.read().trim().is_empty()
+            }
+            Operation::Restore => self.envelope.read().is_some() && self.identity.read().is_some(),
+            Operation::Generate => true,
         }
-        let Some(input) = archive() else { return };
-        let recipient = recipient().trim().to_owned();
+    }
+
+    async fn perform(
+        self,
+        operation: Operation,
+        busy: Signal<Option<&'static str>>,
+        notice: Signal<Option<Notice>>,
+    ) {
+        match operation {
+            Operation::Seal => self.run_transfer(self.seal_request(), busy, notice).await,
+            Operation::Restore => {
+                self.run_transfer(self.restore_request(), busy, notice)
+                    .await
+            }
+            Operation::Generate => self.generate_identity(busy, notice).await,
+        }
+    }
+
+    fn seal_request(self) -> Option<TransferRequest> {
+        let input = (self.archive)()?;
+        let recipient = self.recipient.read().trim().to_owned();
         if recipient.is_empty() {
+            return None;
+        }
+        Some(TransferRequest {
+            input,
+            method: TransferMethod::Seal(recipient),
+        })
+    }
+
+    fn restore_request(self) -> Option<TransferRequest> {
+        Some(TransferRequest {
+            input: (self.envelope)()?,
+            method: TransferMethod::Restore((self.identity)()?),
+        })
+    }
+
+    async fn run_transfer(
+        mut self,
+        request: Option<TransferRequest>,
+        mut busy: Signal<Option<&'static str>>,
+        mut notice: Signal<Option<Notice>>,
+    ) {
+        if busy.read().is_some() {
             return;
         }
+        let Some(request) = request else { return };
+        let labels = request.labels();
         notice.set(None);
-        busy.set(Some("Choosing where to save the sealed archive…"));
-        let name = format!("{}.age", file_name(&input));
-        if let Some(output) = save_path("Save new sealed archive", &name, input.parent()).await {
-            busy.set(Some("Sealing archive…"));
-            let label = output.display().to_string();
-            let control = ExtractionControl::default();
-            transfer.set(Some(control.clone()));
-            match background(move || pq::seal_controlled(&input, &output, &recipient, &control))
-                .await
-            {
-                Ok(()) => notice.set(Some(Notice::Success(format!(
-                    "Sealed archive saved to {label}"
-                )))),
-                Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
-            }
-        }
-        transfer.set(None);
-        busy.set(None);
-    };
-    let restore = move |_| async move {
-        if busy().is_some() {
-            return;
-        }
-        let (Some(input), Some(key)) = (envelope(), identity()) else {
-            return;
-        };
-        notice.set(None);
-        busy.set(Some("Choosing where to save the restored archive…"));
-        if let Some(output) = save_path(
-            "Save new restored archive",
-            &restored_name(&input),
-            input.parent(),
-        )
-        .await
+        busy.set(Some(labels.choosing));
+        if let Some(output) =
+            save_path(labels.title, &request.output_name(), request.input.parent()).await
         {
-            busy.set(Some("Authenticating and restoring archive…"));
+            busy.set(Some(labels.working));
             let label = output.display().to_string();
             let control = ExtractionControl::default();
-            transfer.set(Some(control.clone()));
-            match background(move || pq::open_controlled(&input, &output, &key, &control)).await {
-                Ok(()) => notice.set(Some(Notice::Success(format!(
-                    "Restored archive to {label}"
-                )))),
+            self.transfer.set(Some(control.clone()));
+            match background(move || request.execute(&output, &control)).await {
+                Ok(()) => notice.set(Some(Notice::Success(format!("{}{label}", labels.success)))),
                 Err(error) => notice.set(Some(Notice::Error(format!("{error:#}")))),
             }
         }
-        transfer.set(None);
+        self.transfer.set(None);
         busy.set(None);
-    };
-    let generate = move |_| async move {
-        if busy().is_some() {
+    }
+
+    async fn generate_identity(
+        mut self,
+        mut busy: Signal<Option<&'static str>>,
+        mut notice: Signal<Option<Notice>>,
+    ) {
+        if busy.read().is_some() {
             return;
         }
         notice.set(None);
@@ -98,11 +123,10 @@ pub(super) fn PostQuantum(
             save_path("Save new private identity", "cratezip-identity.txt", None).await
         {
             busy.set(Some("Generating identity…"));
-            let saved = output.clone();
+            let label = output.display().to_string();
             match background(move || pq::keygen(&output)).await {
                 Ok(public) => {
-                    generated_recipient.set(Some(public));
-                    let label = saved.display();
+                    self.generated_recipient.set(Some(public));
                     notice.set(Some(Notice::Success(format!(
                         "Saved private identity to {label}"
                     ))));
@@ -111,8 +135,71 @@ pub(super) fn PostQuantum(
             }
         }
         busy.set(None);
-    };
+    }
+}
 
+struct TransferRequest {
+    input: PathBuf,
+    method: TransferMethod,
+}
+
+enum TransferMethod {
+    Seal(String),
+    Restore(PathBuf),
+}
+
+struct TransferLabels {
+    choosing: &'static str,
+    title: &'static str,
+    working: &'static str,
+    success: &'static str,
+}
+
+impl TransferRequest {
+    fn labels(&self) -> TransferLabels {
+        match self.method {
+            TransferMethod::Seal(_) => TransferLabels {
+                choosing: "Choosing where to save the sealed archive…",
+                title: "Save new sealed archive",
+                working: "Sealing archive…",
+                success: "Sealed archive saved to ",
+            },
+            TransferMethod::Restore(_) => TransferLabels {
+                choosing: "Choosing where to save the restored archive…",
+                title: "Save new restored archive",
+                working: "Authenticating and restoring archive…",
+                success: "Restored archive to ",
+            },
+        }
+    }
+
+    fn output_name(&self) -> String {
+        match self.method {
+            TransferMethod::Seal(_) => format!("{}.age", file_name(&self.input)),
+            TransferMethod::Restore(_) => restored_name(&self.input),
+        }
+    }
+
+    fn execute(self, output: &Path, control: &ExtractionControl) -> anyhow::Result<()> {
+        match self.method {
+            TransferMethod::Seal(recipient) => {
+                pq::seal_controlled(&self.input, output, &recipient, control)
+            }
+            TransferMethod::Restore(key) => pq::open_controlled(&self.input, output, &key, control),
+        }
+    }
+}
+
+#[component]
+pub(super) fn PostQuantum(
+    active: bool,
+    busy: Signal<Option<&'static str>>,
+    notice: Signal<Option<Notice>>,
+) -> Element {
+    let state = PqState::new();
+    if !active {
+        return rsx! {};
+    }
     rsx! {
         header { class: "toolbar",
             div { class: "title-block",
@@ -121,91 +208,121 @@ pub(super) fn PostQuantum(
             }
         }
         section { class: "pane encryption", aria_label: "Post-quantum operations",
-            div { class: "list-tools",
-                div { class: "segmented", role: "group", aria_label: "Encryption operation",
-                    for (choice, label) in [
-                        (Operation::Seal, "Seal archive"),
-                        (Operation::Restore, "Open sealed archive"),
-                        (Operation::Generate, "Generate identity"),
-                    ] {
-                        button {
-                            disabled: working, aria_pressed: operation() == choice,
-                            onclick: move |_| {
-                                operation.set(choice);
-                                notice.set(None);
-                            },
-                            "{label}"
-                        }
+            OperationTabs { operation: state.operation, busy, notice }
+            OperationFields { state, busy, notice }
+            TransferButtons { state, busy, notice }
+        }
+    }
+}
+
+#[component]
+fn OperationTabs(
+    mut operation: Signal<Operation>,
+    busy: Signal<Option<&'static str>>,
+    mut notice: Signal<Option<Notice>>,
+) -> Element {
+    rsx! {
+        div { class: "list-tools",
+            div { class: "segmented", role: "group", aria_label: "Encryption operation",
+                for (choice, label) in [
+                    (Operation::Seal, "Seal archive"),
+                    (Operation::Restore, "Open sealed archive"),
+                    (Operation::Generate, "Generate identity"),
+                ] {
+                    button {
+                        disabled: busy().is_some(), aria_pressed: operation() == choice,
+                        onclick: move |_| {
+                            operation.set(choice);
+                            notice.set(None);
+                        },
+                        "{label}"
                     }
                 }
             }
-            div { class: "encryption-fields",
-                match operation() {
-                    Operation::Seal => rsx! {
-                        FilePicker { label: "Archive to seal", path: archive, busy }
+        }
+    }
+}
+
+#[component]
+fn OperationFields(
+    mut state: PqState,
+    busy: Signal<Option<&'static str>>,
+    mut notice: Signal<Option<Notice>>,
+) -> Element {
+    let recipient = state.recipient;
+    let working = busy().is_some();
+    rsx! {
+        div { class: "encryption-fields",
+            match (state.operation)() {
+                Operation::Seal => rsx! {
+                    FilePicker { label: "Archive to seal", path: state.archive, busy }
+                    label { class: "encryption-field",
+                        span { "Public recipient" }
+                        input {
+                            disabled: working, value: "{recipient}", placeholder: "age1pq1…",
+                            spellcheck: "false", autocomplete: "off", autocapitalize: "none",
+                            oninput: move |event| state.recipient.set(event.value()),
+                        }
+                    }
+                },
+                Operation::Restore => rsx! {
+                    FilePicker { label: "Sealed archive", path: state.envelope, busy }
+                    FilePicker { label: "Private identity file", path: state.identity, busy }
+                },
+                Operation::Generate => rsx! {
+                    p { class: "muted", "Keep the private identity file and its backup secure. Share the public recipient to receive sealed archives." }
+                    if let Some(public) = (state.generated_recipient)() {
                         label { class: "encryption-field",
                             span { "Public recipient" }
-                            input {
-                                disabled: working, value: "{recipient}", placeholder: "age1pq1…",
-                                spellcheck: "false", autocomplete: "off", autocapitalize: "none",
-                                oninput: move |event| recipient.set(event.value()),
+                            input { readonly: true, value: "{public}", spellcheck: "false" }
+                        }
+                        div {
+                            button {
+                                disabled: working,
+                                onclick: move |_| {
+                                    state.recipient.set(public.clone());
+                                    state.operation.set(Operation::Seal);
+                                    notice.set(None);
+                                },
+                                "Use recipient to seal an archive"
                             }
                         }
-                    },
-                    Operation::Restore => rsx! {
-                        FilePicker { label: "Sealed archive", path: envelope, busy }
-                        FilePicker { label: "Private identity file", path: identity, busy }
-                    },
-                    Operation::Generate => rsx! {
-                        p { class: "muted", "Keep the private identity file and its backup secure. Share the public recipient to receive sealed archives." }
-                        if let Some(public) = generated_recipient() {
-                            label { class: "encryption-field",
-                                span { "Public recipient" }
-                                input { readonly: true, value: "{public}", spellcheck: "false" }
-                            }
-                            div {
-                                button {
-                                    disabled: working,
-                                    onclick: move |_| {
-                                        recipient.set(public.clone());
-                                        operation.set(Operation::Seal);
-                                        notice.set(None);
-                                    },
-                                    "Use recipient to seal an archive"
-                                }
-                            }
+                    }
+                },
+            }
+        }
+    }
+}
+
+#[component]
+fn TransferButtons(
+    mut state: PqState,
+    mut busy: Signal<Option<&'static str>>,
+    notice: Signal<Option<Notice>>,
+) -> Element {
+    let working = busy().is_some();
+    let operation = (state.operation)();
+    let label = match operation {
+        Operation::Seal => "Seal and save…",
+        Operation::Restore => "Restore and save…",
+        Operation::Generate => "Generate and save…",
+    };
+    rsx! {
+        div { class: "create-footer",
+            if state.transfer.read().is_some() {
+                button {
+                    onclick: move |_| {
+                        if let Some(control) = state.transfer.write().take() {
+                            busy.set(Some(if control.cancel() { "Cancelling transfer…" } else { "Finishing transfer…" }));
                         }
                     },
+                    "Cancel transfer"
                 }
             }
-            div { class: "create-footer",
-                if transfer.read().is_some() {
-                    button {
-                        onclick: move |_| {
-                            if let Some(control) = transfer.write().take() {
-                                busy.set(Some(if control.cancel() { "Cancelling transfer…" } else { "Finishing transfer…" }));
-                            }
-                        },
-                        "Cancel transfer"
-                    }
-                }
-                match operation() {
-                    Operation::Seal => rsx! {
-                        button {
-                            class: "primary", disabled: working || archive.read().is_none() || recipient.read().trim().is_empty(),
-                            onclick: seal, "Seal and save…"
-                        }
-                    },
-                    Operation::Restore => rsx! {
-                        button {
-                            class: "primary", disabled: working || envelope.read().is_none() || identity.read().is_none(),
-                            onclick: restore, "Restore and save…"
-                        }
-                    },
-                    Operation::Generate => rsx! {
-                        button { class: "primary", disabled: working, onclick: generate, "Generate and save…" }
-                    },
-                }
+            button {
+                class: "primary", disabled: working || !state.ready(operation),
+                onclick: move |_| state.perform(operation, busy, notice),
+                "{label}"
             }
         }
     }
@@ -267,4 +384,24 @@ fn restored_name(envelope: &Path) -> String {
         return format!("Restored {}", stem.to_string_lossy());
     }
     "Restored archive".into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn transfer_requests_preserve_output_names() {
+        let seal = TransferRequest {
+            input: "archive.zip".into(),
+            method: TransferMethod::Seal("recipient".into()),
+        };
+        let restore = TransferRequest {
+            input: "archive.zip.AGE".into(),
+            method: TransferMethod::Restore("identity.txt".into()),
+        };
+        assert_eq!(seal.output_name(), "archive.zip.age");
+        assert_eq!(restore.output_name(), "Restored archive.zip");
+        assert_eq!(restored_name(Path::new("envelope")), "Restored archive");
+    }
 }
