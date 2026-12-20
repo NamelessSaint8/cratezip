@@ -260,7 +260,22 @@ function checkFileComplexity(current, limit, check) {
   }
 }
 
-export function checkReport(report, policy) {
+function checkObjectives(report, objectives, check) {
+  const { rust, duplicate, architecture, coverage } = report;
+  check(rust.decisionPoints < (objectives.meanCyclomaticBelow - 1) * rust.functions, 'Standing mean Rust complexity target unmet');
+  check(rust.maxCC <= objectives.maxCyclomatic && rust.above15 === 0, 'Standing maximum Rust complexity target unmet');
+  check(rust.meanMI >= objectives.meanMaintainability, 'Standing Rust maintainability target unmet');
+  check(duplicate.lines <= objectives.duplicateLines, 'Standing duplication target unmet');
+  check(architecture.violations.length === 0, 'Standing architecture compliance target unmet');
+  if (coverage) {
+    check(coverage.production.percent >= objectives.productionCoverage, 'Standing production coverage target unmet');
+    for (const [file, measure] of Object.entries(coverage.critical)) {
+      if (measure) check(measure.percent >= objectives.criticalCoverage, `Standing critical coverage target unmet: ${file}`);
+    }
+  }
+}
+
+export function checkReport(report, policy, targets = false) {
   assert.equal(policy.schema, 1);
   assert.deepEqual(report.versions, policy.versions, 'Quality analyzer versions changed');
   const failures = [];
@@ -271,6 +286,7 @@ export function checkReport(report, policy) {
     assert.ok(reference, `Missing comparable coverage reference for ${report.coverage.host}`);
     checkCoverage(report.coverage, reference, check);
   }
+  if (targets) checkObjectives(report, policy.objectives, check);
   if (failures.length) throw new Error(`Quality policy regressions:\n${failures.join('\n')}`);
   console.log(report.coverage ? 'Quality policy passed.' : 'Static quality policy passed (coverage not measured).');
 }
@@ -307,5 +323,5 @@ if (import.meta.main) {
   const flags = new Set(process.argv.slice(2));
   const report = measure(path.resolve(directory, '../..'), flags.has('--coverage'));
   console.log(JSON.stringify({ rust: report.rust, duplicate: report.duplicate, architecture: report.architecture, coverage: report.coverage?.production ?? null, critical: report.coverage?.critical ?? null }, null, 2));
-  if (!flags.has('--measure')) checkReport(report, JSON.parse(fs.readFileSync(path.join(directory, 'policy.json'), 'utf8')));
+  if (!flags.has('--measure')) checkReport(report, JSON.parse(fs.readFileSync(path.join(directory, 'policy.json'), 'utf8')), flags.has('--targets'));
 }

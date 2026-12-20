@@ -95,6 +95,11 @@ test('real metrics and coverage enforce the comparable reference', (t) => {
   assert.throws(() => checkReport(report, tightenedMean), /Exact mean Rust complexity increased/);
   tightenedMean.ratchet.rust.meanReference.functions = 0;
   assert.throws(() => checkReport(report, tightenedMean), /Invalid mean complexity reference/);
+  const objectives = structuredClone(reference);
+  objectives.objectives = { meanCyclomaticBelow: 100, maxCyclomatic: 100, meanMaintainability: 0, duplicateLines: 100, productionCoverage: 80, criticalCoverage: 90 };
+  checkReport(report, objectives, true);
+  Object.assign(objectives.objectives, { meanCyclomaticBelow: 1, maxCyclomatic: 0, meanMaintainability: 101, duplicateLines: -1, productionCoverage: 101, criticalCoverage: 101 });
+  assert.throws(() => checkReport(report, objectives, true), /Standing mean Rust complexity target unmet[\s\S]*Standing maximum Rust complexity target unmet[\s\S]*Standing Rust maintainability target unmet[\s\S]*Standing duplication target unmet[\s\S]*Standing production coverage target unmet[\s\S]*Standing critical coverage target unmet/);
   const staticReport = measure(root);
   checkReport(staticReport, reference);
   assert.deepEqual(staticReport.rust, report.rust);

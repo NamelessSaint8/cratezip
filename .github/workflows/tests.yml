@@ -34,8 +34,17 @@ jobs:
           node --test --experimental-test-coverage --test-coverage-include=scripts/quality/check.mjs --test-coverage-include=scripts/quality/normalize-coverage.mjs --test-coverage-lines=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=target/quality/quality-checker.info scripts/quality/check.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/quality/normalize-coverage.mjs target/quality/quality-checker.info target/quality/quality-checker.info
-      - run: node scripts/quality/check.mjs --coverage
+      - run: node scripts/quality/check.mjs --coverage --targets
         if: ${{ !cancelled() }}
+      - uses: actions/setup-python@v5
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.12.12'
+      - name: Check separately measured production languages
+        if: ${{ !cancelled() }}
+        run: |
+          python -m pip install lizard==1.26.2
+          python scripts/quality/measure-languages.py --targets
       - name: Prepare repository-relative CodeScene LCOV report
         if: ${{ !cancelled() }}
         run: node scripts/quality/normalize-coverage.mjs target/quality/coverage.lcov target/quality/headless.info
@@ -47,6 +56,7 @@ jobs:
             target/quality/headless.info
             target/quality/quality-checker.info
             target/quality/report.json
+            target/quality/languages.json
           if-no-files-found: error
           retention-days: 7
 
