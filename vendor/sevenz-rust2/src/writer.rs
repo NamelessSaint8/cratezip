@@ -1,22 +1,22 @@
 mod counting_writer;
+mod encoded;
 #[cfg(all(feature = "util", not(target_arch = "wasm32")))]
 mod lazy_file_reader;
 mod pack_info;
+mod raw;
 mod seq_reader;
 mod source_reader;
 mod unpack_info;
 
-use std::{
-    cell::Cell,
-    io::{Read, Seek, Write},
-    rc::Rc,
-    sync::Arc,
-};
 #[cfg(not(target_arch = "wasm32"))]
 use std::{fs::File, path::Path};
+use std::{
+    io::{Read, Seek, Write},
+    sync::Arc,
+};
 
+use self::encoded::{EncodedStream, encode_header, encode_stream};
 pub(crate) use counting_writer::CountingWriter;
-use crc32fast::Hasher;
 
 #[cfg(all(feature = "util", not(target_arch = "wasm32")))]
 pub(crate) use self::lazy_file_reader::LazyFileReader;
@@ -27,7 +27,6 @@ use crate::{
     ArchiveEntry, AutoFinish, AutoFinisher, ByteWriter, Error,
     archive::*,
     bitset::{BitSet, write_bit_set},
-    encoder,
 };
 
 macro_rules! write_times {
@@ -168,76 +167,35 @@ impl<W: Write + Seek> ArchiveWriter<W> {
         entry: ArchiveEntry,
         reader: Option<R>,
     ) -> Result<&ArchiveEntry> {
-        let position = self.output.stream_position()?;
-        if let Err(error) = self.encode_entry(entry, reader) {
-            self.output.seek(std::io::SeekFrom::Start(position))?;
-            return Err(error);
-        }
+        self.with_output_rollback(|writer| writer.encode_entry(entry, reader))?;
         Ok(self.files.last().unwrap())
     }
 
     fn encode_entry<R: Read>(&mut self, mut entry: ArchiveEntry, reader: Option<R>) -> Result<()> {
         if !entry.is_directory
-            && let Some(mut r) = reader
+            && let Some(mut reader) = reader
         {
-            let mut compressed_len = 0;
-            let mut compressed = CompressWrapWriter::new(&mut self.output, &mut compressed_len);
-
-            let mut more_sizes: Vec<Rc<Cell<usize>>> =
-                Vec::with_capacity(self.content_methods.len() - 1);
-
-            let (crc, size) = {
-                let mut w =
-                    Self::create_writer(&self.content_methods, &mut compressed, &mut more_sizes)?;
-                let mut write_len = 0;
-                let mut w = CompressWrapWriter::new(&mut w, &mut write_len);
-                let mut buf = [0u8; 4096];
-                loop {
-                    match r.read(&mut buf) {
-                        Ok(n) => {
-                            if n == 0 {
-                                break;
-                            }
-                            w.write_all(&buf[..n]).map_err(|e| {
-                                Error::io_msg(e, format!("Encode entry:{}", entry.name()))
-                            })?;
-                        }
-                        Err(e) => {
-                            return Err(Error::io_msg(e, format!("Encode entry:{}", entry.name())));
-                        }
-                    }
-                }
-                w.flush()
-                    .map_err(|e| Error::io_msg(e, format!("Encode entry:{}", entry.name())))?;
-                w.write(&[])
-                    .map_err(|e| Error::io_msg(e, format!("Encode entry:{}", entry.name())))?;
-
-                (w.crc_value(), write_len)
-            };
-            let compressed_crc = compressed.crc_value();
+            let encoded =
+                encode_stream(&mut self.output, &self.content_methods, &mut reader, |_| {
+                    format!("Encode entry:{}", entry.name())
+                })?;
+            let size = *encoded.sizes.last().unwrap();
             entry.has_stream = true;
-            entry.size = size as u64;
-            entry.crc = crc as u64;
+            entry.size = size;
+            entry.crc = encoded.crc as u64;
             entry.has_crc = true;
-            entry.compressed_crc = compressed_crc as u64;
-            entry.compressed_size = compressed_len as u64;
+            entry.compressed_crc = encoded.packed_crc as u64;
+            entry.compressed_size = encoded.packed_size;
             self.pack_info
-                .add_stream(compressed_len as u64, Some(compressed_crc));
-
-            let mut sizes = Vec::with_capacity(more_sizes.len() + 1);
-            sizes.extend(more_sizes.iter().map(|s| s.get() as u64));
-            sizes.push(size as u64);
-
+                .add_stream(encoded.packed_size, Some(encoded.packed_crc));
             self.unpack_info
-                .add(self.content_methods.clone(), sizes, crc);
-
-            self.files.push(entry);
-            return Ok(());
+                .add(self.content_methods.clone(), encoded.sizes, encoded.crc);
+        } else {
+            entry.has_stream = false;
+            entry.size = 0;
+            entry.compressed_size = 0;
+            entry.has_crc = false;
         }
-        entry.has_stream = false;
-        entry.size = 0;
-        entry.compressed_size = 0;
-        entry.has_crc = false;
         self.files.push(entry);
         Ok(())
     }
@@ -257,30 +215,20 @@ impl<W: Write + Seek> ArchiveWriter<W> {
 
         let PreparedBlock {
             compressed,
-            compressed_crc,
+            encoded,
             entries,
             methods,
-            sizes,
-            crc,
-            sub_stream_sizes,
-            sub_stream_crcs,
+            substreams,
         } = block;
-
-        let compressed_len = compressed.len() as u64;
-        self.output
-            .write_all(&compressed)
-            .map_err(|e| Error::io_msg(e, "push_prepared_block: write".to_string()))?;
-
+        self.with_output_rollback(|writer| {
+            writer
+                .output
+                .write_all(&compressed)
+                .map_err(|e| Error::io_msg(e, "push_prepared_block: write".to_string()))
+        })?;
         self.pack_info
-            .add_stream(compressed_len, Some(compressed_crc));
-        self.unpack_info.add_multiple(
-            methods,
-            sizes,
-            crc,
-            sub_stream_sizes.len() as u64,
-            sub_stream_sizes,
-            sub_stream_crcs,
-        );
+            .add_stream(encoded.packed_size, Some(encoded.packed_crc));
+        self.unpack_info.add_multiple(methods, encoded, substreams);
         self.files.extend(entries);
         Ok(self)
     }
@@ -311,106 +259,13 @@ impl<W: Write + Seek> ArchiveWriter<W> {
         source: &mut R,
         mut rename: impl FnMut(&ArchiveEntry) -> String,
     ) -> Result<&mut Self> {
-        let block = archive
-            .blocks
-            .get(block_index)
-            .ok_or_else(|| Error::other(format!("push_raw_block: no block {block_index}")))?;
-        let map = &archive.stream_map;
-        // The stream map is only built along with the files, so an archive without a
-        // `FilesInfo` has blocks and no map of them.
-        let unmapped = || {
-            Error::other(format!(
-                "push_raw_block: block {block_index} is missing from the stream map"
-            ))
-        };
-
-        // Its sub-streams, which are its entries' sizes and CRCs.
-        let first_sub_stream = *map
-            .block_first_sub_stream_index
-            .get(block_index)
-            .ok_or_else(unmapped)?;
-        let sub_streams = first_sub_stream..first_sub_stream + block.num_unpack_sub_streams;
-        let info = archive.sub_streams_info.as_ref();
-        let mut sub_stream_sizes = Vec::with_capacity(sub_streams.len());
-        let mut sub_stream_crcs = Vec::with_capacity(sub_streams.len());
-        for index in sub_streams {
-            let crc = match info {
-                Some(info) if info.has_crc.contains(index) => info.crcs[index] as u32,
-                // A lone sub-stream may carry its CRC on the block instead.
-                _ if block.num_unpack_sub_streams == 1 && block.has_crc => block.crc as u32,
-                _ => {
-                    return Err(Error::other(format!(
-                        "push_raw_block: block {block_index} has an entry without a CRC"
-                    )));
-                }
-            };
-            sub_stream_crcs.push(crc);
-            sub_stream_sizes
-                .push(info.map_or(block.get_unpack_size(), |info| info.unpack_sizes[index]));
+        let block = raw::RawBlock::new(archive, block_index, &mut rename)?;
+        self.with_output_rollback(|writer| block.copy_streams(source, &mut writer.output))?;
+        for stream in block.streams {
+            self.pack_info.add_stream(stream.size, stream.crc);
         }
-
-        // Its entries, the files with data in it, in order. An empty entry between two of a
-        // solid block's may be mapped to it too, but it has no sub-stream there.
-        let entries: Vec<ArchiveEntry> = archive
-            .files
-            .iter()
-            .zip(&map.file_block_index)
-            .filter(|(entry, block)| entry.has_stream && **block == Some(block_index))
-            .map(|(entry, _)| ArchiveEntry {
-                name: rename(entry),
-                ..entry.clone()
-            })
-            .collect();
-        if entries.len() != block.num_unpack_sub_streams {
-            return Err(Error::other(format!(
-                "push_raw_block: block {block_index} has {} entries for {} sub-streams",
-                entries.len(),
-                block.num_unpack_sub_streams
-            )));
-        }
-
-        // Its packed streams, copied as they are.
-        let first_pack_stream = *map
-            .block_first_pack_stream_index
-            .get(block_index)
-            .ok_or_else(unmapped)?;
-        for pack_stream in first_pack_stream..first_pack_stream + block.packed_streams.len() {
-            let (Some(&size), Some(&stream_offset)) = (
-                archive.pack_sizes.get(pack_stream),
-                map.pack_stream_offsets.get(pack_stream),
-            ) else {
-                return Err(unmapped());
-            };
-            // The header's offsets are not bounded when it is read.
-            let offset = SIGNATURE_HEADER_SIZE
-                .checked_add(archive.pack_pos)
-                .and_then(|offset| offset.checked_add(stream_offset))
-                .ok_or_else(|| {
-                    Error::other(format!(
-                        "push_raw_block: block {block_index} lies past the end of any file"
-                    ))
-                })?;
-            source.seek(std::io::SeekFrom::Start(offset))?;
-            let copied = std::io::copy(&mut (&mut *source).take(size), &mut self.output)?;
-            if copied != size {
-                return Err(Error::other(format!(
-                    "push_raw_block: block {block_index} is truncated"
-                )));
-            }
-            let crc = archive
-                .pack_crcs_defined
-                .contains(pack_stream)
-                .then(|| archive.pack_crcs[pack_stream] as u32);
-            self.pack_info.add_stream(size, crc);
-        }
-
-        self.unpack_info.add_raw(
-            block,
-            block.num_unpack_sub_streams as u64,
-            sub_stream_sizes,
-            sub_stream_crcs,
-        );
-        self.files.extend(entries);
+        self.unpack_info.add_raw(block.block, block.substreams);
+        self.files.extend(block.entries);
         Ok(self)
     }
 
@@ -424,109 +279,50 @@ impl<W: Write + Seek> ArchiveWriter<W> {
         reader: Vec<SourceReader<R>>,
     ) -> Result<&mut Self> {
         assert_eq!(reader.len(), entries.len());
-        let position = self.output.stream_position()?;
-        if let Err(error) = self.encode_entries(entries, reader) {
-            self.output.seek(std::io::SeekFrom::Start(position))?;
-            return Err(error);
-        }
+        self.with_output_rollback(|writer| writer.encode_entries(entries, reader))?;
         Ok(self)
+    }
+
+    fn with_output_rollback<T>(
+        &mut self,
+        encode: impl FnOnce(&mut Self) -> Result<T>,
+    ) -> Result<T> {
+        let position = self.output.stream_position()?;
+        match encode(self) {
+            Ok(value) => Ok(value),
+            Err(error) => {
+                self.output.seek(std::io::SeekFrom::Start(position))?;
+                Err(error)
+            }
+        }
     }
 
     fn encode_entries<R: Read>(
         &mut self,
-        entries: Vec<ArchiveEntry>,
+        mut entries: Vec<ArchiveEntry>,
         reader: Vec<SourceReader<R>>,
     ) -> Result<()> {
-        let mut entries = entries;
-        let mut r = SeqReader::new(reader);
-        let mut compressed_len = 0;
-        let mut compressed = CompressWrapWriter::new(&mut self.output, &mut compressed_len);
-        let content_methods = &self.content_methods;
-        let mut more_sizes: Vec<Rc<Cell<usize>>> = Vec::with_capacity(content_methods.len() - 1);
-
-        let (crc, size) = {
-            let mut w = Self::create_writer(content_methods, &mut compressed, &mut more_sizes)?;
-            let mut write_len = 0;
-            let mut w = CompressWrapWriter::new(&mut w, &mut write_len);
-            let mut buf = [0u8; 4096];
-
-            loop {
-                match r.read(&mut buf) {
-                    Ok(n) => {
-                        if n == 0 {
-                            break;
-                        }
-                        w.write_all(&buf[..n]).map_err(|e| {
-                            Error::io_msg(e, format!("Encode entries:{}", entries_names(&entries)))
-                        })?;
-                    }
-                    Err(e) => {
-                        return Err(Error::io_msg(
-                            e,
-                            format!("Encode entries:{}", entries_names(&entries)),
-                        ));
-                    }
-                }
-            }
-            w.flush().map_err(|e| {
-                let mut names = String::with_capacity(512);
-                for ele in entries.iter() {
-                    names.push_str(&ele.name);
-                    names.push(';');
-                    if names.len() > 512 {
-                        break;
-                    }
-                }
-                Error::io_msg(e, format!("Encode entry:{names}"))
-            })?;
-            w.write(&[]).map_err(|e| {
-                Error::io_msg(e, format!("Encode entry:{}", entries_names(&entries)))
-            })?;
-
-            (w.crc_value(), write_len)
-        };
-        let compressed_crc = compressed.crc_value();
-        let (sub_stream_sizes, sub_stream_crcs) = sub_streams(&mut entries, &r)?;
-
+        let mut reader = SeqReader::new(reader);
+        let encoded = encode_stream(
+            &mut self.output,
+            &self.content_methods,
+            &mut reader,
+            |phase| {
+                let subject = if matches!(phase, "read source" | "encode") {
+                    "entries"
+                } else {
+                    "entry"
+                };
+                format!("Encode {subject}:{}", entries_names(&entries))
+            },
+        )?;
+        let substreams = sub_streams(&mut entries, &reader)?;
         self.pack_info
-            .add_stream(compressed_len as u64, Some(compressed_crc));
-
-        let mut sizes = Vec::with_capacity(more_sizes.len() + 1);
-        sizes.extend(more_sizes.iter().map(|s| s.get() as u64));
-        sizes.push(size as u64);
-
-        self.unpack_info.add_multiple(
-            content_methods.clone(),
-            sizes,
-            crc,
-            sub_stream_sizes.len() as u64,
-            sub_stream_sizes,
-            sub_stream_crcs,
-        );
-
+            .add_stream(encoded.packed_size, Some(encoded.packed_crc));
+        self.unpack_info
+            .add_multiple(self.content_methods.clone(), encoded, substreams);
         self.files.extend(entries);
         Ok(())
-    }
-
-    fn create_writer<'a, O: Write + 'a>(
-        methods: &[EncoderConfiguration],
-        out: O,
-        more_sized: &mut Vec<Rc<Cell<usize>>>,
-    ) -> Result<Box<dyn Write + 'a>> {
-        let mut encoder: Box<dyn Write> = Box::new(out);
-        let mut first = true;
-        for mc in methods.iter() {
-            if !first {
-                let counting = CountingWriter::new(encoder);
-                more_sized.push(counting.counting());
-                encoder = Box::new(encoder::add_encoder(counting, mc)?);
-            } else {
-                let counting = CountingWriter::new(encoder);
-                encoder = Box::new(encoder::add_encoder(counting, mc)?);
-            }
-            first = false;
-        }
-        Ok(encoder)
     }
 
     /// Finishes the compression.
@@ -570,75 +366,43 @@ impl<W: Write + Seek> ArchiveWriter<W> {
         Ok(())
     }
 
+    fn header_methods(&self) -> (Arc<Vec<EncoderConfiguration>>, bool) {
+        let mut methods = Vec::new();
+        if self.encrypt_header
+            && let Some(config) = self
+                .content_methods
+                .iter()
+                .find(|conf| conf.method.id() == EncoderMethod::AES256_SHA256.id())
+        {
+            methods.push(config.clone());
+        }
+        let encrypted = !methods.is_empty();
+        methods.push(EncoderConfiguration::new(EncoderMethod::LZMA));
+        (Arc::new(methods), encrypted)
+    }
+
     fn write_encoded_header<H: Write>(&mut self, header: &mut H) -> std::io::Result<()> {
         let mut raw_header = Vec::with_capacity(64 * 1024);
         self.write_header(&mut raw_header)?;
-        let mut pack_info = PackInfo::default();
-
+        let (methods, encrypted) = self.header_methods();
+        let (encoded_data, encoded) = encode_header(&raw_header, &methods)?;
+        if !encrypted && encoded.packed_size + 20 >= raw_header.len() as u64 {
+            // Store the raw header when compression increases its size.
+            return header.write_all(&raw_header);
+        }
         let position = self.output.stream_position()?;
-        let pos = position - SIGNATURE_HEADER_SIZE;
-        pack_info.pos = pos;
-
-        let mut more_sizes = vec![];
-        let size = raw_header.len() as u64;
-        let crc32 = crc32fast::hash(&raw_header);
-        let mut methods = vec![];
-
-        let mut must_encrypt_header = false;
-
-        if self.encrypt_header {
-            for conf in self.content_methods.iter() {
-                if conf.method.id() == EncoderMethod::AES256_SHA256.id() {
-                    methods.push(conf.clone());
-                    must_encrypt_header = true;
-                    break;
-                }
-            }
-        }
-
-        methods.push(EncoderConfiguration::new(EncoderMethod::LZMA));
-
-        let methods = Arc::new(methods);
-
-        let mut encoded_data = Vec::with_capacity(size as usize / 2);
-
-        let mut compress_size = 0;
-        let mut compressed = CompressWrapWriter::new(&mut encoded_data, &mut compress_size);
-        {
-            let mut encoder = Self::create_writer(&methods, &mut compressed, &mut more_sizes)
-                .map_err(std::io::Error::other)?;
-            encoder.write_all(&raw_header)?;
-            encoder.flush()?;
-            let _ = encoder.write(&[])?;
-        }
-
-        let compress_crc = compressed.crc_value();
-        let compress_size = *compressed.bytes_written;
-
-        if !must_encrypt_header && compress_size as u64 + 20 >= size {
-            // We have an unencrypted header and the compression made increased the data size,
-            // so we write the raw header data without compressing it to save space.
-            header.write_all(&raw_header)?;
-            return Ok(());
-        }
-        self.output.write_all(&encoded_data[..compress_size])?;
-
-        pack_info.add_stream(compress_size as u64, Some(compress_crc));
+        let mut pack_info = PackInfo::default();
+        pack_info.pos = position - SIGNATURE_HEADER_SIZE;
+        self.output
+            .write_all(&encoded_data[..encoded.packed_size as usize])?;
+        pack_info.add_stream(encoded.packed_size, Some(encoded.packed_crc));
 
         let mut unpack_info = UnpackInfo::default();
-        let mut sizes = Vec::with_capacity(1 + more_sizes.len());
-        sizes.extend(more_sizes.iter().map(|s| s.get() as u64));
-        sizes.push(size);
-        unpack_info.add(methods, sizes, crc32);
-
+        unpack_info.add(methods, encoded.sizes, encoded.crc);
         header.write_u8(K_ENCODED_HEADER)?;
-
         pack_info.write_to(header)?;
         unpack_info.write_to(header, true)?;
-
-        header.write_u8(K_END)?;
-
-        Ok(())
+        header.write_u8(K_END)
     }
 
     fn write_streams_info<H: Write>(&mut self, header: &mut H) -> std::io::Result<()> {
@@ -668,83 +432,41 @@ impl<W: Write + Seek> ArchiveWriter<W> {
     }
 
     fn write_file_empty_streams<H: Write>(&self, header: &mut H) -> std::io::Result<()> {
-        let mut has_empty = false;
-        for entry in self.files.iter() {
-            if !entry.has_stream {
-                has_empty = true;
-                break;
-            }
-        }
-        if has_empty {
-            header.write_u8(K_EMPTY_STREAM)?;
-            let mut bitset = BitSet::with_capacity(self.files.len());
-            for (i, entry) in self.files.iter().enumerate() {
-                if !entry.has_stream {
-                    bitset.insert(i);
-                }
-            }
-            let mut temp: Vec<u8> = Vec::with_capacity(bitset.len() / 8 + 1);
-            write_bit_set(&mut temp, &bitset)?;
-            write_u64(header, temp.len() as u64)?;
-            header.write_all(temp.as_slice())?;
-        }
-        Ok(())
+        write_file_bits(
+            header,
+            K_EMPTY_STREAM,
+            self.files.iter(),
+            self.files.len(),
+            |entry| !entry.has_stream,
+        )
     }
 
     fn empty_stream_count(&self) -> usize {
         self.files.iter().filter(|entry| !entry.has_stream).count()
     }
 
-    fn write_file_empty_files<H: Write>(&self, header: &mut H) -> std::io::Result<()> {
-        let mut has_empty = false;
-        let mut empty_stream_counter = 0;
-        // Readers read one bit for every entry without a stream.
-        let mut bitset = BitSet::with_capacity(self.empty_stream_count());
-        for entry in self.files.iter() {
-            if !entry.has_stream {
-                let is_dir = entry.is_directory();
-                has_empty |= !is_dir;
-                if !is_dir {
-                    bitset.insert(empty_stream_counter);
-                }
-                empty_stream_counter += 1;
-            }
-        }
-        if has_empty {
-            header.write_u8(K_EMPTY_FILE)?;
+    fn empty_streams(&self) -> impl Iterator<Item = &ArchiveEntry> {
+        self.files.iter().filter(|entry| !entry.has_stream)
+    }
 
-            let mut temp: Vec<u8> = Vec::with_capacity(bitset.len() / 8 + 1);
-            write_bit_set(&mut temp, &bitset)?;
-            write_u64(header, temp.len() as u64)?;
-            header.write_all(&temp)?;
-        }
-        Ok(())
+    fn write_file_empty_files<H: Write>(&self, header: &mut H) -> std::io::Result<()> {
+        write_file_bits(
+            header,
+            K_EMPTY_FILE,
+            self.empty_streams(),
+            self.empty_stream_count(),
+            |entry| !entry.is_directory(),
+        )
     }
 
     fn write_file_anti_items<H: Write>(&self, header: &mut H) -> std::io::Result<()> {
-        let mut has_anti = false;
-        let mut counter = 0;
-        // Readers read one bit for every entry without a stream.
-        let mut bitset = BitSet::with_capacity(self.empty_stream_count());
-        for entry in self.files.iter() {
-            if !entry.has_stream {
-                let is_anti = entry.is_anti_item();
-                has_anti |= is_anti;
-                if is_anti {
-                    bitset.insert(counter);
-                }
-                counter += 1;
-            }
-        }
-        if has_anti {
-            header.write_u8(K_ANTI)?;
-
-            let mut temp: Vec<u8> = Vec::with_capacity(bitset.len() / 8 + 1);
-            write_bit_set(&mut temp, &bitset)?;
-            write_u64(header, temp.len() as u64)?;
-            header.write_all(temp.as_slice())?;
-        }
-        Ok(())
+        write_file_bits(
+            header,
+            K_ANTI,
+            self.empty_streams(),
+            self.empty_stream_count(),
+            ArchiveEntry::is_anti_item,
+        )
     }
 
     fn write_file_names<H: Write>(&self, header: &mut H) -> std::io::Result<()> {
@@ -792,6 +514,33 @@ impl<W: Write + Seek> AutoFinish for ArchiveWriter<W> {
     }
 }
 
+// A property is omitted when every bit is false. The bit set retains the full
+// population length even when the final files do not set a bit.
+fn write_file_bits<'a, W: Write>(
+    header: &mut W,
+    property: u8,
+    entries: impl Iterator<Item = &'a ArchiveEntry>,
+    count: usize,
+    is_set: impl Fn(&ArchiveEntry) -> bool,
+) -> std::io::Result<()> {
+    let mut marked = entries
+        .enumerate()
+        .filter_map(|(index, entry)| is_set(entry).then_some(index));
+    let Some(first) = marked.next() else {
+        return Ok(());
+    };
+    let mut bits = BitSet::with_capacity(count);
+    bits.insert(first);
+    for index in marked {
+        bits.insert(index);
+    }
+    header.write_u8(property)?;
+    let mut temp = Vec::with_capacity(count.div_ceil(8));
+    write_bit_set(&mut temp, &bits)?;
+    write_u64(header, temp.len() as u64)?;
+    header.write_all(&temp)
+}
+
 pub(crate) fn write_u64<W: Write>(header: &mut W, mut value: u64) -> std::io::Result<()> {
     let mut first = 0;
     let mut mask = 0x80;
@@ -814,43 +563,6 @@ pub(crate) fn write_u64<W: Write>(header: &mut W, mut value: u64) -> std::io::Re
     Ok(())
 }
 
-struct CompressWrapWriter<'a, W> {
-    writer: W,
-    crc: Hasher,
-    cache: Vec<u8>,
-    bytes_written: &'a mut usize,
-}
-
-impl<'a, W: Write> CompressWrapWriter<'a, W> {
-    pub fn new(writer: W, bytes_written: &'a mut usize) -> Self {
-        Self {
-            writer,
-            crc: Hasher::new(),
-            cache: Vec::with_capacity(8192),
-            bytes_written,
-        }
-    }
-
-    pub fn crc_value(&mut self) -> u32 {
-        let crc = std::mem::replace(&mut self.crc, Hasher::new());
-        crc.finalize()
-    }
-}
-
-impl<W: Write> Write for CompressWrapWriter<'_, W> {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.cache.resize(buf.len(), Default::default());
-        let len = self.writer.write(buf)?;
-        self.crc.update(&buf[..len]);
-        *self.bytes_written += len;
-        Ok(len)
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        self.writer.flush()
-    }
-}
-
 /// A solid block compressed away from any writer, ready to be appended by
 /// [`ArchiveWriter::push_prepared_block`].
 ///
@@ -861,13 +573,10 @@ impl<W: Write> Write for CompressWrapWriter<'_, W> {
 #[derive(Debug)]
 pub struct PreparedBlock {
     compressed: Vec<u8>,
-    compressed_crc: u32,
+    encoded: EncodedStream,
     entries: Vec<ArchiveEntry>,
     methods: Arc<Vec<EncoderConfiguration>>,
-    sizes: Vec<u64>,
-    crc: u32,
-    sub_stream_sizes: Vec<u64>,
-    sub_stream_crcs: Vec<u32>,
+    substreams: SubStreams,
 }
 
 impl PreparedBlock {
@@ -890,10 +599,13 @@ impl PreparedBlock {
 /// Sizes and CRCs of the sub-streams of a solid block, one for each entry with a stream, in
 /// order. Sets the size and CRC of every entry from the data its reader returned. An entry
 /// without a stream has no sub-stream, and its reader must return no data.
-fn sub_streams<R>(
-    entries: &mut [ArchiveEntry],
-    readers: &[SourceReader<R>],
-) -> Result<(Vec<u64>, Vec<u32>)> {
+#[derive(Debug)]
+pub(super) struct SubStreams {
+    sizes: Vec<u64>,
+    crcs: Vec<u32>,
+}
+
+fn sub_streams<R>(entries: &mut [ArchiveEntry], readers: &[SourceReader<R>]) -> Result<SubStreams> {
     let mut sizes = Vec::with_capacity(entries.len());
     let mut crcs = Vec::with_capacity(entries.len());
     for (entry, reader) in entries.iter_mut().zip(readers) {
@@ -916,7 +628,7 @@ fn sub_streams<R>(
         sizes.push(entry.size);
         crcs.push(entry.crc as u32);
     }
-    Ok((sizes, crcs))
+    Ok(SubStreams { sizes, crcs })
 }
 
 /// Compress `entries` into one solid block using `methods`, without a writer.
@@ -945,72 +657,16 @@ pub fn prepare_block<R: Read>(
         )));
     }
 
-    let mut out: Vec<u8> = Vec::new();
-    let mut more_sizes: Vec<Rc<Cell<usize>>> = Vec::with_capacity(methods.len() - 1);
-
-    let (crc, size, compressed_crc) = {
-        // Outer wrapper: the CRC of the compressed bytes, computed as they are produced on this
-        // thread. `push_prepared_block` would otherwise have to make a second pass over the whole
-        // buffer on the serialized side, which is the work this function exists to move off it.
-        let mut compressed_len = 0;
-        let mut compressed = CompressWrapWriter::new(&mut out, &mut compressed_len);
-        let (crc, size) = {
-            let mut w = ArchiveWriter::<std::io::Cursor<Vec<u8>>>::create_writer(
-                &methods,
-                &mut compressed,
-                &mut more_sizes,
-            )?;
-            let mut write_len = 0;
-            let mut w = CompressWrapWriter::new(&mut w, &mut write_len);
-            let mut buf = [0u8; 4096];
-            loop {
-                let n = r.read(&mut buf).map_err(|e| {
-                    Error::io_msg(
-                        e,
-                        format!("prepare_block: read source:{}", entries_names(&entries)),
-                    )
-                })?;
-                if n == 0 {
-                    break;
-                }
-                w.write_all(&buf[..n]).map_err(|e| {
-                    Error::io_msg(
-                        e,
-                        format!("prepare_block: encode:{}", entries_names(&entries)),
-                    )
-                })?;
-            }
-            w.flush().map_err(|e| {
-                Error::io_msg(
-                    e,
-                    format!("prepare_block: flush:{}", entries_names(&entries)),
-                )
-            })?;
-            w.write(&[]).map_err(|e| {
-                Error::io_msg(
-                    e,
-                    format!("prepare_block: finish:{}", entries_names(&entries)),
-                )
-            })?;
-            (w.crc_value(), write_len)
-        };
-        (crc, size, compressed.crc_value())
-    };
-
-    let (sub_stream_sizes, sub_stream_crcs) = sub_streams(&mut entries, &r)?;
-
-    let mut sizes = Vec::with_capacity(more_sizes.len() + 1);
-    sizes.extend(more_sizes.iter().map(|s| s.get() as u64));
-    sizes.push(size as u64);
-
+    let mut compressed = Vec::new();
+    let encoded = encode_stream(&mut compressed, &methods, &mut r, |phase| {
+        format!("prepare_block: {phase}:{}", entries_names(&entries))
+    })?;
+    let substreams = sub_streams(&mut entries, &r)?;
     Ok(PreparedBlock {
-        compressed: out,
-        compressed_crc,
+        compressed,
+        encoded,
         entries,
         methods,
-        sizes,
-        crc,
-        sub_stream_sizes,
-        sub_stream_crcs,
+        substreams,
     })
 }

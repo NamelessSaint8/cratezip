@@ -1,7 +1,7 @@
 use std::{io::Write, sync::Arc};
 
 use super::*;
-use crate::{Block, EncoderConfiguration};
+use crate::{Block, Coder, EncoderConfiguration, encoder};
 #[derive(Debug, Clone, Default)]
 pub(crate) struct UnpackInfo {
     pub(crate) blocks: Vec<BlockInfo>,
@@ -23,42 +23,33 @@ impl UnpackInfo {
         })
     }
 
-    pub(crate) fn add_multiple(
+    pub(super) fn add_multiple(
         &mut self,
         methods: Arc<Vec<EncoderConfiguration>>,
-        sizes: Vec<u64>,
-        crc: u32,
-        num_sub_unpack_streams: u64,
-        sub_stream_sizes: Vec<u64>,
-        sub_stream_crcs: Vec<u32>,
+        encoded: EncodedStream,
+        substreams: SubStreams,
     ) {
         self.blocks.push(BlockInfo {
             methods,
-            sizes,
-            crc,
-            num_sub_unpack_streams,
-            sub_stream_crcs,
-            sub_stream_sizes,
+            sizes: encoded.sizes,
+            crc: encoded.crc,
+            num_sub_unpack_streams: substreams.sizes.len() as u64,
+            sub_stream_crcs: substreams.crcs,
+            sub_stream_sizes: substreams.sizes,
             raw: None,
         })
     }
 
     /// A block copied from another archive by [`ArchiveWriter::push_raw_block`], written back
     /// with the coders it was read with.
-    pub(crate) fn add_raw(
-        &mut self,
-        block: &Block,
-        num_sub_unpack_streams: u64,
-        sub_stream_sizes: Vec<u64>,
-        sub_stream_crcs: Vec<u32>,
-    ) {
+    pub(super) fn add_raw(&mut self, block: &Block, substreams: SubStreams) {
         self.blocks.push(BlockInfo {
             raw: Some(block.clone()),
             sizes: block.unpack_sizes.clone(),
             crc: block.crc as u32,
-            num_sub_unpack_streams,
-            sub_stream_sizes,
-            sub_stream_crcs,
+            num_sub_unpack_streams: substreams.sizes.len() as u64,
+            sub_stream_sizes: substreams.sizes,
+            sub_stream_crcs: substreams.crcs,
             ..Default::default()
         })
     }
@@ -71,8 +62,7 @@ impl UnpackInfo {
         header: &mut H,
         with_block_crcs: bool,
     ) -> std::io::Result<()> {
-        header.write_u8(K_UNPACK_INFO)?;
-        header.write_u8(K_FOLDER)?;
+        header.write_all(&[K_UNPACK_INFO, K_FOLDER])?;
         write_u64(header, self.blocks.len() as u64)?;
         header.write_u8(0)?;
         let mut cache = Vec::with_capacity(32);
@@ -80,17 +70,11 @@ impl UnpackInfo {
             block.write_to(header, &mut cache)?;
         }
         header.write_u8(K_CODERS_UNPACK_SIZE)?;
-        for block in self.blocks.iter() {
-            for size in block.sizes.iter().copied() {
-                write_u64(header, size)?;
-            }
+        for size in self.blocks.iter().flat_map(|block| &block.sizes) {
+            write_u64(header, *size)?;
         }
         if with_block_crcs {
-            header.write_u8(K_CRC)?;
-            header.write_u8(1)?; // all CRCs defined.
-            for block in self.blocks.iter() {
-                header.write_u32(block.crc)?;
-            }
+            write_crcs(header, self.blocks.iter().map(|block| block.crc))?;
         }
         header.write_u8(K_END)?;
         Ok(())
@@ -109,55 +93,46 @@ impl UnpackInfo {
             }
         }
 
-        // Only write K_SIZE if there are folders with > 1 substream.
-        let needs_sizes = self.blocks.iter().any(|f| f.sub_stream_sizes.len() > 1);
-
-        if needs_sizes {
-            header.write_u8(K_SIZE)?;
-            for f in &self.blocks {
-                if f.sub_stream_sizes.len() > 1 {
-                    debug_assert_eq!(f.sub_stream_sizes.len(), f.num_sub_unpack_streams as usize);
-
-                    // Write N-1 sizes (last size is calculated).
-                    for &size in &f.sub_stream_sizes[..f.sub_stream_sizes.len() - 1] {
-                        write_u64(header, size)?;
-                    }
-                }
-            }
-        }
-
-        // We always write the CRC values in the substreams info.
-        let mut crcs_to_write = Vec::new();
-        for f in &self.blocks {
-            if f.num_sub_unpack_streams > 1 {
-                // Multiple substreams - write all CRCs.
-                for &crc in &f.sub_stream_crcs {
-                    crcs_to_write.push(crc);
-                }
-            } else if f.num_sub_unpack_streams == 1 {
-                // Single substream - write CRC here and not in the folder section.
-                match f.sub_stream_crcs.first() {
-                    None => {
-                        crcs_to_write.push(f.crc);
-                    }
-                    Some(crc) => {
-                        crcs_to_write.push(*crc);
-                    }
-                };
-            }
-        }
-
-        if !crcs_to_write.is_empty() {
-            header.write_u8(K_CRC)?;
-            header.write_u8(1)?; // all CRCs defined.
-            for crc in crcs_to_write {
-                header.write_u32(crc)?;
-            }
+        self.write_substream_sizes(header)?;
+        let mut crcs = self
+            .blocks
+            .iter()
+            .flat_map(BlockInfo::substream_crcs)
+            .peekable();
+        if crcs.peek().is_some() {
+            write_crcs(header, crcs.copied())?;
         }
 
         header.write_u8(K_END)?;
         Ok(())
     }
+
+    fn write_substream_sizes<H: Write>(&self, header: &mut H) -> std::io::Result<()> {
+        // Only folders with multiple substreams need explicit sizes. Write N-1;
+        // the reader computes the last size from the folder's unpack size.
+        let folders = self.blocks.iter().filter(|f| f.sub_stream_sizes.len() > 1);
+        if folders.clone().next().is_some() {
+            header.write_u8(K_SIZE)?;
+            for folder in folders {
+                debug_assert_eq!(
+                    folder.sub_stream_sizes.len(),
+                    folder.num_sub_unpack_streams as usize
+                );
+                for size in &folder.sub_stream_sizes[..folder.sub_stream_sizes.len() - 1] {
+                    write_u64(header, *size)?;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn write_crcs(header: &mut impl Write, crcs: impl Iterator<Item = u32>) -> std::io::Result<()> {
+    header.write_all(&[K_CRC, 1])?; // all CRCs defined.
+    for crc in crcs {
+        header.write_u32(crc)?;
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, Default)]
@@ -174,6 +149,17 @@ pub(crate) struct BlockInfo {
 }
 
 impl BlockInfo {
+    fn substream_crcs(&self) -> &[u32] {
+        match self.num_sub_unpack_streams {
+            0 => &[],
+            1 => self
+                .sub_stream_crcs
+                .get(..1)
+                .unwrap_or_else(|| std::slice::from_ref(&self.crc)),
+            _ => &self.sub_stream_crcs,
+        }
+    }
+
     pub(crate) fn write_to<W: Write>(
         &self,
         header: &mut W,
@@ -224,25 +210,7 @@ impl BlockInfo {
 fn write_raw_block<W: Write>(block: &Block, header: &mut W) -> std::io::Result<()> {
     write_u64(header, block.coders.len() as u64)?;
     for coder in &block.coders {
-        let id = coder.encoder_method_id();
-        let simple = coder.num_in_streams == 1 && coder.num_out_streams == 1;
-        let mut flags = id.len() as u8;
-        if !simple {
-            flags |= 0x10;
-        }
-        if !coder.properties.is_empty() {
-            flags |= 0x20;
-        }
-        header.write_u8(flags)?;
-        header.write_all(id)?;
-        if !simple {
-            write_u64(header, coder.num_in_streams)?;
-            write_u64(header, coder.num_out_streams)?;
-        }
-        if !coder.properties.is_empty() {
-            write_u64(header, coder.properties.len() as u64)?;
-            header.write_all(&coder.properties)?;
-        }
+        write_raw_coder(coder, header)?;
     }
     for pair in &block.bind_pairs {
         write_u64(header, pair.in_index)?;
@@ -253,6 +221,29 @@ fn write_raw_block<W: Write>(block: &Block, header: &mut W) -> std::io::Result<(
         for stream in &block.packed_streams {
             write_u64(header, *stream)?;
         }
+    }
+    Ok(())
+}
+
+fn write_raw_coder<W: Write>(coder: &Coder, header: &mut W) -> std::io::Result<()> {
+    let id = coder.encoder_method_id();
+    let simple = coder.num_in_streams == 1 && coder.num_out_streams == 1;
+    let mut flags = id.len() as u8;
+    if !simple {
+        flags |= 0x10;
+    }
+    if !coder.properties.is_empty() {
+        flags |= 0x20;
+    }
+    header.write_u8(flags)?;
+    header.write_all(id)?;
+    if !simple {
+        write_u64(header, coder.num_in_streams)?;
+        write_u64(header, coder.num_out_streams)?;
+    }
+    if !coder.properties.is_empty() {
+        write_u64(header, coder.properties.len() as u64)?;
+        header.write_all(&coder.properties)?;
     }
     Ok(())
 }
