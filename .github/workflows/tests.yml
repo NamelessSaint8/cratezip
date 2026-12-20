@@ -243,6 +243,10 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - run: python -m pip install coverage==7.18.0
       - run: rustup toolchain install 1.99.1 --profile minimal --target x86_64-linux-android
       - name: Prepare Android SDK and dedicated emulator
         shell: bash
@@ -288,10 +292,19 @@ jobs:
           bash mobile/android/test/run-coverage.sh emulator-5580 emulated "$lab"
           mkdir -p target/quality
           cp "$lab/android.info" target/quality/android.info
+          export COVERAGE_FILE="$lab/.coverage-converter"
+          export CRATEZIP_JACOCO_REPORT="$lab/report.xml"
+          python -m coverage run --include='mobile/android/test/jacoco-to-lcov.py' mobile/android/test/jacoco-to-lcov.py "$CRATEZIP_JACOCO_REPORT" > "$lab/replayed.info"
+          cmp "$lab/android.info" "$lab/replayed.info"
+          python -m coverage run --append --include='mobile/android/test/jacoco-to-lcov.py,tests/test_jacoco_quality.py' -m unittest discover -s tests -p test_jacoco_quality.py -v
+          python -m coverage report --include='mobile/android/test/jacoco-to-lcov.py' --fail-under=95
+          python -m coverage lcov -o target/quality/android-converter.info
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: codescene-android
-          path: target/quality/android.info
+          path: |
+            target/quality/android.info
+            target/quality/android-converter.info
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -355,6 +368,7 @@ jobs:
           test -s coverage/codescene-ios/ios.info
           test -s coverage/codescene-ios/xccov-python.info
           test -s coverage/codescene-android/android.info
+          test -s coverage/codescene-android/android-converter.info
           test -s coverage/codescene-python/python.info
           for os in macos-15 windows-2025 ubuntu-24.04; do
             test -s "coverage/codescene-native-$os/native.info"
