@@ -6,6 +6,8 @@ CrateZip is a Rust archive manager with a desktop app and a command-line interfa
 
 **Status:** Early source preview, not a claim of full 7-Zip parity. Windows sparse bundles have an x64 Wine check, not native NTFS acceptance. Android and iOS are prototypes. See the [format matrix](PARITY.md), [test results](PLATFORM-TESTS.md), and [license](LICENSE).
 
+All contributors follow the [engineering quality policy](QUALITY.md), including the measured non-regression gate and existing platform tests.
+
 ## Open the app
 
 On macOS, builds require Apple Silicon (arm64). Intel Macs and Rosetta are not supported by new Mac packages. Windows and Linux targets are unchanged. Open `dist/CrateZip.app` after building. To build it again with Rust 1.95 or later:
