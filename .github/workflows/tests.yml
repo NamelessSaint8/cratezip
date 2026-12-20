@@ -120,6 +120,13 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - run: python -m pip install coverage==7.18.0
       - run: rustup toolchain install 1.99.1 --profile minimal --target aarch64-apple-ios-sim
       - name: Install verified XcodeGen
         timeout-minutes: 3
@@ -151,7 +158,11 @@ jobs:
           lab="$RUNNER_TEMP/cratezip-ios-picker"
           bash mobile/ios/test/run-picker-tests.sh "$DEVICE" "$lab"
           mkdir -p target/quality
-          python3 scripts/quality/xccov-to-lcov.py "$lab" > target/quality/ios.info
+          export COVERAGE_FILE="$lab/.coverage-converter"
+          python -m coverage run --source=scripts/quality,tests scripts/quality/xccov-to-lcov.py "$lab" > target/quality/ios.info
+          CRATEZIP_XCCOV_LAB="$lab" python -m coverage run --append --source=scripts/quality,tests -m unittest discover -s tests -p 'test_xccov_quality.py'
+          python -m coverage lcov --include='scripts/quality/xccov-to-lcov.py,tests/test_xccov_quality.py' -o target/quality/xccov-python.lcov
+          node scripts/quality/normalize-coverage.mjs target/quality/xccov-python.lcov target/quality/xccov-python.info
       - name: Delete dedicated simulator
         if: ${{ always() && steps.ipad.outputs.device != '' }}
         shell: bash
@@ -163,7 +174,63 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: codescene-ios
-          path: target/quality/ios.info
+          path: |
+            target/quality/ios.info
+            target/quality/xccov-python.info
+          if-no-files-found: error
+          retention-days: 7
+
+  python-coverage:
+    name: Python tooling and packaging coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - run: python -m pip install coverage==7.18.0 lizard==1.26.2
+      - run: rustup toolchain install 1.99.1 --profile minimal
+      - run: cargo install rust-code-analysis-cli --version 0.0.25 --locked
+      - run: npm ci --prefix scripts/quality --no-audit --no-fund --ignore-scripts
+      - name: Install verified interoperability references
+        shell: bash
+        run: |
+          set -euo pipefail
+          refs="$RUNNER_TEMP/python-reference"
+          mkdir -p "$refs/7zip"
+          curl --fail --silent --show-error --location https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-x64.tar.xz -o "$refs/7zip.tar.xz"
+          echo "2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e  $refs/7zip.tar.xz" | sha256sum --check --strict
+          tar -xJf "$refs/7zip.tar.xz" -C "$refs/7zip" 7zz
+          curl --fail --silent --show-error --location https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-linux-amd64.tar.gz -o "$refs/age.tar.gz"
+          echo "bdc69c09cbdd6cf8b1f333d372a1f58247b3a33146406333e30c0f26e8f51377  $refs/age.tar.gz" | sha256sum --check --strict
+          tar -xzf "$refs/age.tar.gz" -C "$refs"
+          echo "CRATEZIP_REFERENCE_7ZZ=$refs/7zip/7zz" >> "$GITHUB_ENV"
+          echo "CRATEZIP_AGE_TOOLS=$refs/age" >> "$GITHUB_ENV"
+      - name: Run real tooling workflows and collect Python coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked --no-default-features --bin cratezip
+          export CRATEZIP_TEST_CLI="$GITHUB_WORKSPACE/target/debug/cratezip"
+          export COVERAGE_FILE="$RUNNER_TEMP/.coverage-tooling"
+          mkdir -p target/quality
+          python -m coverage --version
+          python -m coverage run --source=scripts,packaging,tests -m unittest discover -s tests -p 'test_*quality*.py' -v
+          python -m coverage lcov --include='scripts/*.py,scripts/quality/*.py,packaging/*.py,tests/test_*quality*.py' -o target/quality/python.lcov
+          node scripts/quality/normalize-coverage.mjs target/quality/python.lcov target/quality/python.info
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: codescene-python
+          path: target/quality/python.info
           if-no-files-found: error
           retention-days: 7
 
@@ -242,7 +309,7 @@ jobs:
   codescene-coverage:
     name: CodeScene coverage integration
     if: ${{ always() && !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
-    needs: [quality, native-coverage, ios-coverage, android-coverage]
+    needs: [quality, native-coverage, ios-coverage, android-coverage, python-coverage]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -286,7 +353,9 @@ jobs:
           test -s coverage/codescene-headless/quality-checker.info
           test -s coverage/codescene-headless/quality-test.info
           test -s coverage/codescene-ios/ios.info
+          test -s coverage/codescene-ios/xccov-python.info
           test -s coverage/codescene-android/android.info
+          test -s coverage/codescene-python/python.info
           for os in macos-15 windows-2025 ubuntu-24.04; do
             test -s "coverage/codescene-native-$os/native.info"
             test -s "coverage/codescene-native-$os/vendor.info"
