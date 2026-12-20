@@ -11,9 +11,10 @@ import tarfile
 import tempfile
 import zipfile
 
+from fixture_evidence import sha256
+
 
 def manifest(root):
-    rows = []
     for path in sorted(root.rglob("*")):
         name = path.relative_to(root).as_posix()
         details = (
@@ -21,13 +22,7 @@ def manifest(root):
             if path.is_dir()
             else file_metadata(path)
         )
-        rows.append(f"{name}\t{details}")
-    return "\n".join(rows)
-
-
-def sha256(path):
-    with path.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest()
+        yield f"{name}\t{details}"
 
 
 def file_metadata(path):
@@ -76,7 +71,7 @@ def everyday(corpus, seven, scratch):
     (tree / "empty").touch()
     (tree / "first.txt").write_bytes(b"cutover fixture\n" * 43)
     (tree / "second.bin").write_bytes(bytes(range(256)) * 17)
-    expected = manifest(sources)
+    expected = "\n".join(manifest(sources))
     source = tree / "first.txt"
     rar = Path(__file__).resolve().parent.parent / "tests/fixtures/rar/solid.rar"
     # The Phase 3 UnRAR oracle verified the payloads from this fixture.

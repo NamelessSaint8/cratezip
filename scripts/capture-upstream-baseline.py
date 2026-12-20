@@ -10,6 +10,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from fixture_evidence import unique
+
 VERSION = "26.06"
 HEADERS = ("Formats:", "Codecs:", "Hashers:", "<Commands>", "<Switches>")
 BANNER = re.compile(rf"^7-Zip(?: \([^)]*\))? {re.escape(VERSION)} \([^)]+\)", re.MULTILINE)
@@ -126,14 +128,13 @@ def main():
     try:
         reference_data = reference(args.tool)
         info, help_text, _ = reference_data
-        rows = sorted(inventory(info, help_text))
-        keys = [row[:3] for row in rows]
-        if len(set(keys)) != len(keys):
-            raise ValueError("Duplicate capability and operation in the reference")
+        indexed = unique(
+            inventory(info, help_text), lambda row: row[:3], "capability and operation in the reference",
+        )
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
 
-    write_inventory(args.output_dir, reference_data, rows)
+    write_inventory(args.output_dir, reference_data, sorted(indexed.values()))
 
 
 def write_inventory(output_dir, reference_data, rows):

@@ -12,6 +12,8 @@ import subprocess
 import tempfile
 import zipfile
 
+from fixture_evidence import sha256 as digest
+
 
 REFERENCE_VERSION = "v1.3.1"
 STANZA = "mlkem768x25519"
@@ -24,11 +26,6 @@ def run(label, executable, *arguments, success=True):
     if (result.returncode == 0) != success:
         raise RuntimeError(f"{label} returned exit status {result.returncode}")
     return result.stdout.strip()
-
-
-def digest(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def verify_envelope(inspect, envelope):

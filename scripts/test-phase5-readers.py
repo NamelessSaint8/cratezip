@@ -2,12 +2,12 @@
 """Compare CrateZip reader fixes with the 7-Zip 26.06 Phase 5 corpus."""
 
 import argparse
-import hashlib
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
+from fixture_evidence import sha256
 
 FIXTURES = (
     "bench.simg",
@@ -46,8 +46,7 @@ def manifest(directory):
         if member.is_dir():
             directories.add(name)
         else:
-            with member.open("rb") as source:
-                files[name] = hashlib.file_digest(source, "sha256").hexdigest()
+            files[name] = sha256(member)
     return directories, files
 
 
@@ -65,7 +64,7 @@ def compare(candidate, reference, fixtures, work):
         source = fixtures / name
         actual = work / f"cratezip-{name}"
         expected = work / f"reference-{name}"
-        print(f"{name} {hashlib.sha256(source.read_bytes()).hexdigest()}", flush=True)
+        print(f"{name} {sha256(source)}", flush=True)
         print(checked([candidate, "list", source]).rstrip(), flush=True)
         print(checked([candidate, "test", source]).rstrip(), flush=True)
         print(checked([candidate, "extract", source, actual]).rstrip(), flush=True)

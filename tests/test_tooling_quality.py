@@ -29,7 +29,8 @@ def load_script(relative):
     spec = importlib.util.spec_from_file_location(path.stem, path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
+    with patch.object(sys, "path", [str(path.parent), *sys.path]):
+        spec.loader.exec_module(module)
     return module
 
 
@@ -41,7 +42,11 @@ def rows(path):
 def invoke(relative, *args):
     script = ROOT / relative
     output = io.StringIO()
-    with patch.object(sys, "argv", [str(script), *map(str, args)]), contextlib.redirect_stdout(output):
+    with (
+        patch.object(sys, "argv", [str(script), *map(str, args)]),
+        patch.object(sys, "path", [str(script.parent), *sys.path]),
+        contextlib.redirect_stdout(output),
+    ):
         runpy.run_path(str(script), run_name="__main__")
     return output.getvalue()
 

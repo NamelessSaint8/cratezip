@@ -6,6 +6,8 @@ import csv
 from collections import Counter
 from pathlib import Path
 
+from fixture_evidence import unique
+
 
 PLATFORMS = {"macos-arm64": 330, "windows-arm64": 334}
 FIELDS = ("platform", "case_id", "reference", "upstream_evidence",
@@ -16,16 +18,6 @@ ADMITTED = {"verified", "partial", "unsupported", "unverified"}
 def rows(path):
     with path.open(encoding="utf-8", newline="") as source:
         return list(csv.DictReader(source, delimiter="\t"))
-
-
-def unique(records, key):
-    indexed = {}
-    for record in records:
-        identifier = key(record)
-        if identifier in indexed:
-            raise ValueError(f"Duplicate case: {identifier}")
-        indexed[identifier] = record
-    return indexed
 
 
 def build(baseline, receipts):
