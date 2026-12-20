@@ -390,6 +390,44 @@ fn archived_junction_restoration_respects_platform_support() {
 }
 
 #[test]
+fn numbered_wim_link_cannot_resolve_a_target_in_another_image() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let source = root.join("target.txt");
+    fs::write(&source, b"other image data").unwrap();
+    let archive = root.join("numbered-link.wim");
+    write_fixture(
+        &archive,
+        vec![empty_image(), empty_image()],
+        WimCaptureOptions::default(),
+        |writer| {
+            add_fixture_file(writer, 0, &source, entry("target.txt".to_owned(), false, 0));
+            let data =
+                crate::wim_links::encode(Path::new("link.txt"), Path::new("target.txt")).unwrap();
+            let mut record = entry("link.txt".to_owned(), false, 0);
+            record.entry.attributes = burnout_wim::ATTRIBUTE_REPARSE_POINT;
+            record.entry.reparse_tag = Some(crate::wim_links::SYMLINK_TAG);
+            record.entry.hash = writer
+                .store_file(data.as_slice(), data.len() as u64)
+                .unwrap();
+            writer.images[1].insert_member(record, "link.txt").unwrap();
+        },
+    );
+    let output = root.join("out");
+    let error = crate::extract_with_options(
+        &archive,
+        &output,
+        crate::ArchiveReadOptions {
+            wim_links: true,
+            ..Default::default()
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("WIM symbolic link target is absent"));
+    assert!(!output.exists());
+}
+
+#[test]
 fn resource_hashing_writer_forwards_flush_without_changing_digest() {
     let mut bytes = Vec::new();
     let mut buffered = io::BufWriter::new(&mut bytes);
