@@ -6,13 +6,11 @@ use std::num::NonZeroUsize;
 
 impl ArgumentParser<'_> {
     pub(super) fn parse_switch(&mut self, text: &str) -> Result<()> {
-        if self.parse_extract_switch(text) || self.parse_wim_switch(text) {
+        if self.parse_archive_switch(text)? {
             return Ok(());
         }
         let parsers = [
             Self::parse_selection_switch,
-            Self::parse_update_switch,
-            Self::parse_write_switch,
             Self::parse_message_switch,
             Self::parse_value_switch,
             Self::parse_hash_switch,
