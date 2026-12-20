@@ -392,16 +392,16 @@ impl VolumeWalk<'_> {
         loop {
             batch.clear();
             let status = stream.next_batch(batch, 64)?;
-            for child in batch.iter() {
-                self.child(catalogue, child, dir)?;
+            batch
+                .iter()
+                .try_for_each(|child| self.child(catalogue, child, dir))?;
+            if status == DirProgress::Done {
+                return Ok(());
             }
-            match status {
-                DirProgress::Done => return Ok(()),
-                DirProgress::More if batch.is_empty() => {
-                    bail!("Apple image directory reader did not advance")
-                }
-                DirProgress::More => {}
-            }
+            ensure!(
+                !batch.is_empty(),
+                "Apple image directory reader did not advance"
+            );
         }
     }
 

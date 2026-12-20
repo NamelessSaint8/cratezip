@@ -75,11 +75,13 @@ pub(super) fn root(path: &Path) -> io::Result<File> {
 fn child(parent: &File, component: &str, directory: bool) -> io::Result<Option<File>> {
     // Internal callers only use fixed ASCII names or lowercase hexadecimal
     // numbers. Enforce a single component, never an absolute or ADS path.
-    if matches!(component, "" | "." | "..")
-        || !component
+    let valid = match component {
+        "" | "." | ".." => false,
+        _ => component
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'.')
-    {
+            .all(|b| matches!(b, b'.' | b'0'..=b'9' | b'A'..=b'Z' | b'a'..=b'z')),
+    };
+    if !valid {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "Invalid sparse-bundle child name",
@@ -177,4 +179,24 @@ pub(super) fn read_exact_at(file: &File, mut out: &mut [u8], mut offset: u64) ->
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn child_requires_a_single_ascii_component() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join("A9.bZ"), b"band").unwrap();
+        let parent = root(folder.path()).unwrap();
+        assert!(regular(&parent, "A9.bZ").unwrap().is_some());
+        for name in ["", ".", "..", "/file", "a\\b", "a:b", "a\0b", "é"] {
+            assert_eq!(
+                regular(&parent, name).unwrap_err().kind(),
+                io::ErrorKind::InvalidInput,
+                "{name:?}"
+            );
+        }
+    }
 }
