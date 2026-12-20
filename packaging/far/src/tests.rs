@@ -1,5 +1,9 @@
+use super::panel::{DIRECTORY, NORMAL_FILE};
 use super::*;
-use std::path::Path;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 // These repr(C) callback records contain only integers, raw pointers and GUIDs.
 // Zero initializes optional ABI fields, then the required leading size is supplied.
