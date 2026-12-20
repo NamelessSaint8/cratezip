@@ -260,7 +260,9 @@ fn flattened_wim_extract_restores_pre_epoch_file_time() {
     let member = source.join("file.txt");
     fs::write(&member, b"old timestamp").unwrap();
     let modified = UNIX_EPOCH - Duration::from_secs(86_400);
-    fs::File::open(&member)
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&member)
         .unwrap()
         .set_times(FileTimes::new().set_modified(modified))
         .unwrap();
