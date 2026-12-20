@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { checkReport, criticalCoverage, measure, readCoverageLines } from './check.mjs';
-import { normalizeCoverage, normalizeVendorCoverage } from './normalize-coverage.mjs';
+import { mergeCoverage, normalizeCoverage, normalizeVendorCoverage } from './normalize-coverage.mjs';
 
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cratezip-quality-'));
@@ -173,4 +173,22 @@ test('critical coverage retains relocated archive core and WIM production module
   assert.equal(result['src/desktop.rs'], undefined);
   delete byFile['src/archive_read.rs'];
   assert.equal(criticalCoverage(files, byFile)['archive-core'], null);
+});
+
+test('merge of measured platform reports preserves covered and uncovered executable lines', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cratezip-union-coverage-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(root, 'a.rs'), 'one\ntwo\nthree\n');
+  fs.writeFileSync(path.join(root, 'b.rs'), 'one\n');
+  const a = 'SF:a.rs\nDA:1,2\nDA:2,0\nend_of_record\n';
+  const b = 'SF:a.rs\nDA:1,0\nDA:2,7\nDA:3,0\nend_of_record\nSF:b.rs\nDA:1,0\nend_of_record\n';
+  const merged = 'SF:a.rs\nDA:1,2\nDA:2,7\nDA:3,0\nLF:3\nLH:2\nend_of_record\nSF:b.rs\nDA:1,0\nLF:1\nLH:0\nend_of_record\n';
+  assert.equal(mergeCoverage(root, [a, b]), merged);
+  assert.throws(() => mergeCoverage(root, []), /Missing coverage source records/);
+  assert.throws(() => mergeCoverage(root, ['SF:a.rs\nDA:0,1\nend_of_record\n']), /Invalid LCOV line record/);
+  assert.throws(() => mergeCoverage(root, [a + 'SF:b.rs\nend_of_record\n']), /Missing instrumented lines/);
+  const first = path.join(root, 'a.info'); const second = path.join(root, 'b.info'); const output = path.join(root, 'combined.lcov');
+  fs.writeFileSync(first, a); fs.writeFileSync(second, b);
+  execFileSync(process.execPath, [fileURLToPath(new URL('./normalize-coverage.mjs', import.meta.url)), '--merge', output, first, second], { cwd: root });
+  assert.equal(fs.readFileSync(output, 'utf8'), merged);
 });

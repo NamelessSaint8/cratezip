@@ -137,7 +137,9 @@ jobs:
             test -s "coverage/codescene-native-$os/native.info"
             test -s "coverage/codescene-native-$os/vendor.info"
           done
-          "$RUNNER_TEMP/cs-coverage/cs-coverage" check --project-id 89507 --coverage-files "coverage/**/*.info"
+          node scripts/quality/normalize-coverage.mjs --merge coverage/combined.lcov coverage/codescene-*/*.info
+          test -s coverage/combined.lcov
+          "$RUNNER_TEMP/cs-coverage/cs-coverage" check --project-id 89507 --coverage-files "$GITHUB_WORKSPACE/coverage/combined.lcov"
 
   test:
     strategy:

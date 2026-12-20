@@ -30,9 +30,44 @@ export function normalizeVendorCoverage(root, contents) {
   return normalizeCoverage(root, records.map((record) => `${record.trim()}\nend_of_record\n`).join(''));
 }
 
+// CodeScene evaluates line coverage. Merge duplicate platform records by
+// executable line so every real hit and every uncovered line is retained.
+export function mergeCoverage(root, reports) {
+  const sources = new Map();
+  for (const report of reports) {
+    let lines;
+    for (const line of normalizeCoverage(root, report).split('\n')) {
+      if (line.startsWith('SF:')) {
+        const source = line.slice(3);
+        lines = sources.get(source) ?? new Map();
+        sources.set(source, lines);
+      } else if (line === 'end_of_record') {
+        lines = undefined;
+      } else if (lines && line.startsWith('DA:')) {
+        const [number, hits] = line.slice(3).split(',').map(Number);
+        assert.ok(Number.isSafeInteger(number) && number > 0 && Number.isSafeInteger(hits) && hits >= 0, 'Invalid LCOV line record');
+        lines.set(number, Math.max(lines.get(number) ?? 0, hits));
+      }
+    }
+  }
+  assert.ok(sources.size > 0, 'Missing coverage source records');
+  return [...sources].map(([source, lines]) => {
+    assert.ok(lines.size > 0, `Missing instrumented lines: ${source}`);
+    const data = [...lines].sort(([a], [b]) => a - b).map(([number, hits]) => `DA:${number},${hits}`);
+    const covered = [...lines.values()].filter(hits => hits > 0).length;
+    return [`SF:${source}`, ...data, `LF:${lines.size}`, `LH:${covered}`, 'end_of_record'].join('\n');
+  }).join('\n') + '\n';
+}
+
 if (import.meta.main) {
-  const [input, output, scope] = process.argv.slice(2);
-  assert.ok(input && output, 'Usage: node scripts/quality/normalize-coverage.mjs INPUT OUTPUT');
+  const [input, output, ...options] = process.argv.slice(2);
+  assert.ok(input && output, 'Usage: node scripts/quality/normalize-coverage.mjs INPUT OUTPUT or --merge OUTPUT INPUT...');
+  if (input === '--merge') {
+    const reports = options.map(file => fs.readFileSync(file, 'utf8'));
+    fs.writeFileSync(output, mergeCoverage(process.cwd(), reports));
+    process.exit(0);
+  }
+  const [scope] = options;
   const report = fs.readFileSync(input, 'utf8');
   const normalize = scope === '--vendor' ? normalizeVendorCoverage : normalizeCoverage;
   fs.writeFileSync(output, normalize(process.cwd(), report));
