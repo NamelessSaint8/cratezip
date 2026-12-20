@@ -6,9 +6,9 @@ current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
 stopped_at: Phase 9 remediation implemented in dedicated PR #2; remaining quality objectives and remote gates are open.
-last_updated: "2026-12-20T10:33:00Z"
+last_updated: "2026-12-20T10:51:00Z"
 last_activity: 2026-12-20
-last_activity_desc: Substantial CodeScene, complexity, duplication and critical coverage remediation; native CI verification continuing.
+last_activity_desc: Final native CI tests and coverage artifacts pass; CodeScene overall coverage passes. Changed coverage and structural quality targets remain open.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -34,7 +34,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [dra
 
 ## Blockers and Concerns
 
-- CodeScene verified 9.91 mean across 175 scored files at fe4f09f, minimum 9.38 in two first-party files. Native actual-base health remains failing. CodeScene submission succeeded at 624f11b with 78.1% overall and 77.5% changed coverage, both below target. Rust maximum complexity is 15 and measured duplication is zero. Absolute decisions are 3,082, below the 3,121 release ceiling. Mean complexity, MI, LOC and coupling remain open. macOS headless coverage at fe4f09f is 94.51%, all instrumented critical files above 90%; Windows x64 headless coverage at fe4f09f is 93.90% with all instrumented critical files above 90%; physical Android Java coverage is 93.93% with all four measured production classes above 90%; Android/iPad measured coverage and final native gate verification are recorded in the execution report.
+- CodeScene verified 9.91 mean across 175 scored files at ac4879a, minimum 9.38 in two first-party files. Native actual-base health remains failing. CodeScene submission succeeded at ac4879a with 80.5% overall coverage (passing) and 80.2% changed coverage (95% required). All final native test, production coverage, iPad and submission jobs passed. Rust maximum complexity is 15 and measured duplication is zero. Absolute decisions are 3,082, below the 3,121 release ceiling. Mean complexity, MI, LOC and coupling remain open. macOS headless coverage at ac4879a is 94.51%, all instrumented critical files above 90%; Windows x64 headless coverage at ac4879a is 93.90% with all instrumented critical files above 90%; physical Android Java coverage is 93.93% with all four measured production classes above 90%; iPad simulator coverage 94.0% local/94.15% hosted; all eight local and hosted tests passed. Final native gate results are recorded in the execution report.
 
 - The 664-case Phase 5 matrix includes 30 verified, 135 partial, 498 unverified and one unsupported case. The latest receipts cover separate ZIP and 7z update outputs, interruption before extraction publication and native Windows keyboard workflows.
 - Phase 5 archive parser and lockfile security verification passed. Seven transitive dependency warnings are still tracked.

@@ -1,0 +1,11 @@
+{
+  "id": 156181428219,
+  "name": "CodeScene Code Coverage (main)",
+  "head_sha": "ac4879a7f6ba93b4fc1ed653ee47fbe3a60b8582",
+  "status": "completed",
+  "conclusion": "failure",
+  "details_url": "https://codescene.io",
+  "started_at": "2026-12-20T10:50:37Z",
+  "completed_at": "2026-12-20T10:50:37Z",
+  "summary": "**Code Coverage Gates Failed**\n[![](https://codescene.io/imgs/svg/x1.svg)](#) New &amp; Changed Code Coverage: **80.2%** `(required = 95%)`\n\n**Code Coverage Gates Passed**\n[![](https://codescene.io/imgs/svg/pass1.svg)](#) Overall Coverage: **80.5%** `(required = 80%)`\n\n\n<details><summary>Review details by gate</summary>\n\n- **New &amp; Changed Code Coverage**\n  - **Pass/Fail Reason:**\n    New or changed code lacks code coverage: 80.2% covered &lt; threshold = 95%\n  - **Action:**\n    Add tests to: \n    \n    - `src/desktop/browse.rs` \u2014 *uncovered line(s) = [24-32,59-61,63-68,70-73,75,77-82,85-88,90,92-97,99...and 61 more.]*\n    - `packaging/far/src/lib.rs` \u2014 *uncovered line(s) = [26,55-60,63-75,77-78,80-87,89-91,93,95,97-101,103...and 37 more.]*\n    - `mobile/android/MainActivity.java` \u2014 *uncovered line(s) = [40-80,82-93,95-113,115-120,122-127,129-150,152-159,161-171,173-185,187-197...and 6 more.]*\n    - `src/desktop/create.rs` \u2014 *uncovered line(s) = [42-55,57-66,68-76,78-80,82-86,88,90-101,103-106,108-114,117-122...and 20 more.]*\n    - `src/cli_compat.rs` \u2014 *uncovered line(s) = [36-38,41,46-47,54,116-118,120-124,127,149-153,155,249-251...and 44 more.]*\n\n\n- **Overall Coverage**\n  - **Pass/Fail Reason:**\n    The overall coverage gate was checked for all code and meets the goal: 80.5% covered &gt;= threshold = 80%\n  - **Action:**\n    You have 95 files with a sum of 12975 covered and 3153 uncovered lines of code.\n    \n\n</details>"
+}

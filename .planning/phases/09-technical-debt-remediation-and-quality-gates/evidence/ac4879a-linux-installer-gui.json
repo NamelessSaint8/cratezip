@@ -1,0 +1,22 @@
+{
+  "sourceRevision": "ac4879a7f6ba93b4fc1ed653ee47fbe3a60b8582",
+  "platform": "Native Linux ARM64 container on ARM64 host; existing Ubuntu desktop build image, isolated Xvfb and D-Bus, no network",
+  "compiler": "Rust 1.95.0",
+  "build": "cargo build --offline --locked --bins",
+  "binarySha256": {
+    "cratezip": "0a78742dd754aba7dcc7e7ba5402d505869aa83976d4a596743d609f757faafe",
+    "cratezip-gui": "80cbf28794dc073cdc2e037727692719026c80a03ad151fcccc718eda9fb4071"
+  },
+  "installer": "Actual packaging/install-linux.py with fresh compiled debug binaries; isolated XDG_DATA_HOME",
+  "verified": [
+    "Both installed executable byte comparisons",
+    "Installed Nautilus script invoked the GUI extract-here shell action",
+    "ZIP member restored byte-identical to fixture",
+    "Uninstaller removed binaries, launcher and Nautilus script"
+  ],
+  "payloadSha256": "039394a8beff00c41bda79378013301af8393009f240cc5cb4f17eaa212efa64",
+  "scopeLimitations": [
+    "Actual release archive packaging, interactive native file pickers and drag-and-drop are not verified by this run.",
+    "Xvfb used direct local display because the image lacked xauth."
+  ]
+}
