@@ -1,7 +1,20 @@
 use anyhow::{Result, ensure};
-use std::{collections::BTreeMap, path::PathBuf};
 #[cfg(any(windows, test))]
-use std::{ffi::OsString, path::Path};
+use std::ffi::OsString;
+use std::{
+    collections::BTreeMap,
+    fs::Metadata,
+    io,
+    path::{Path, PathBuf},
+};
+
+pub(crate) fn existing_metadata(path: &Path) -> io::Result<Option<Metadata>> {
+    match path.symlink_metadata() {
+        Ok(metadata) => Ok(Some(metadata)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
+}
 
 pub(crate) fn safe_path(name: &str) -> Result<PathBuf> {
     let normalized = name.replace('\\', "/");

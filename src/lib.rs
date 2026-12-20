@@ -48,8 +48,8 @@ mod wim_write;
 mod zip_span;
 
 pub use edit::{
-    ArchiveEdit, ArchiveMemberNotFound, UpdatePolicy, edit_archive, edit_wim_archive,
-    edit_wim_with_capture, write_update_archive,
+    ArchiveEdit, ArchiveMemberNotFound, UpdatePolicy, UpdateRequest, edit_archive,
+    edit_wim_archive, edit_wim_with_capture, write_update_archive,
 };
 pub use extract_overwrite::{OverwriteMode, extract_overwriting, extract_overwriting_controlled};
 pub use manifest::{ArchiveManifestEntry, MemberMetadata, MemberTime, manifest};
@@ -57,10 +57,10 @@ pub use pe_sfx::create_self_extractor;
 pub use selection::Selection;
 
 pub use archive_extract::{
-    ExtractionReport, MOBILE_EXTRACTION_LIMIT, extract, extract_here, extract_here_with_options,
-    extract_here_with_password, extract_here_with_report, extract_selected,
-    extract_selected_controlled, extract_selected_to_writer, extract_with_options,
-    extract_with_output_limit, extract_with_password, extract_with_report,
+    ExtractionReport, ExtractionRequest, MOBILE_EXTRACTION_LIMIT, extract, extract_here,
+    extract_here_with_options, extract_here_with_password, extract_here_with_report,
+    extract_selected, extract_selected_controlled, extract_selected_to_writer,
+    extract_with_options, extract_with_output_limit, extract_with_password, extract_with_report,
 };
 pub use archive_publish::{
     extract_into_directory, extract_into_directory_controlled, suggested_destination,
@@ -70,21 +70,24 @@ pub use archive_query::{
     test_with_options, test_with_password,
 };
 pub use archive_write::{
-    ArchiveWriteOptions, CreateEncryption, WimCaptureOptions, create, create_empty_archive,
-    create_from_reader, create_with_encryption, create_with_options, create_with_relative_paths,
+    ArchiveWriteOptions, CreateEncryption, CreationOptions, WimCaptureOptions, create,
+    create_empty_archive, create_from_reader, create_with_encryption, create_with_options,
+    create_with_relative_paths,
 };
 pub use extraction_control::ExtractionControl;
-pub use numbered_write::{create_numbered, create_numbered_beside, create_numbered_with_options};
+pub use numbered_write::{
+    NumberedDestination, create_numbered, create_numbered_beside, create_numbered_with_options,
+};
 
 #[cfg(any(target_os = "ios", test))]
 pub(crate) use archive_extract::extract_controlled;
 pub(crate) use archive_inputs::{InputEntry, InputPaths};
-pub(crate) use archive_paths::safe_path;
+pub(crate) use archive_paths::{existing_metadata, safe_path};
 pub(crate) use archive_publish::{
     publish_directory, publish_new_entries, publish_staged_entry, require_new_path,
 };
 pub(crate) use archive_read::Archive;
-pub(crate) use archive_staging::{StageRequest, StagedExtraction, stage_extraction};
+pub(crate) use archive_staging::StagedExtraction;
 pub(crate) use extraction_control::ExtractionWriter;
 
 use split::{ArchiveSource, parent_dir};

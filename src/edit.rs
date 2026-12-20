@@ -3,7 +3,7 @@ use crate::{
     WimImageOptions,
     archive_write::CreationOptions,
     edit_time::UpdateTime,
-    require_new_path, seven,
+    existing_metadata, require_new_path, seven,
     split::parent_dir,
     wim_image::{EditDentry, EditMetadata, MAX_WRITE_IMAGES, WimArchive, numbered_member},
     wim_write::{MemberMove, MemberPath, WimWriter, empty_image},
@@ -147,19 +147,18 @@ impl UpdateRequest<'_> {
 }
 
 fn open_update_base(base: &Path) -> Result<Option<(File, [u8; 32])>> {
-    match base.symlink_metadata() {
-        Ok(metadata) => {
-            ensure!(metadata.is_file(), "Choose a regular archive file");
-            let mut file = File::open(base)?;
-            file.try_lock_shared()
-                .context("Archive is already being edited or cannot be locked")?;
-            check_identity(&file, base)?;
-            let digest = fingerprint(&mut file)?;
-            Ok(Some((file, digest)))
-        }
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error).with_context(|| format!("Read {}", base.display())),
-    }
+    let Some(metadata) =
+        existing_metadata(base).with_context(|| format!("Read {}", base.display()))?
+    else {
+        return Ok(None);
+    };
+    ensure!(metadata.is_file(), "Choose a regular archive file");
+    let mut file = File::open(base)?;
+    file.try_lock_shared()
+        .context("Archive is already being edited or cannot be locked")?;
+    check_identity(&file, base)?;
+    let digest = fingerprint(&mut file)?;
+    Ok(Some((file, digest)))
 }
 
 fn stage_update(

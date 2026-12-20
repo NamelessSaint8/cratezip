@@ -269,13 +269,13 @@ fn flattened_wim_extract_restores_pre_epoch_file_time() {
     let archive = root.join("time.wim");
     cratezip::create(&[source], &archive).unwrap();
     let out = root.join("flat");
-    cratezip::extract_selected(
-        &archive,
-        Some(&out),
+    cratezip::ExtractionRequest::new(
         Default::default(),
         &Default::default(),
         true,
+        &Default::default(),
     )
+    .extract(&archive, Some(&out))
     .unwrap();
     let restored = out.join("file.txt");
     assert_eq!(fs::read(&restored).unwrap(), b"old timestamp");

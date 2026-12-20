@@ -76,10 +76,7 @@ impl Archive {
             extraction,
         })?;
         ensure!(
-            (options.wim.is_none()
-                && !options.wim_streams
-                && !options.wim_links
-                && !options.wim_security_enabled())
+            (options.wim.is_none() && !options.wim_streams && !options.wim_links_or_security())
                 || matches!(archive, Self::Wim(_)),
             "These metadata and image options require a WIM archive"
         );

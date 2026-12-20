@@ -218,9 +218,7 @@ impl BrowseState {
             .run(
                 "Extracting archive…",
                 move || {
-                    crate::extract_selected_controlled(
-                        &path,
-                        destination.as_deref(),
+                    crate::ExtractionRequest::new(
                         crate::ArchiveReadOptions {
                             password: password.as_deref(),
                             apple_volume,
@@ -230,6 +228,7 @@ impl BrowseState {
                         false,
                         &control,
                     )
+                    .extract(&path, destination.as_deref())
                 },
                 |(output, count)| {
                     workspace.success(format!("Extracted {count} to {}", output.display()))
@@ -259,7 +258,15 @@ pub(super) fn drop_archive(
     if workspace.working() {
         return;
     }
-    match crate::split::one_archive_selection(dropped_paths(&event)) {
+    enqueue_archive_selection(workspace, dropped_paths(&event), action);
+}
+
+fn enqueue_archive_selection(
+    workspace: Workspace,
+    files: Vec<PathBuf>,
+    action: fn(PathBuf) -> ShellAction,
+) {
+    match crate::split::one_archive_selection(files) {
         Ok(path) => workspace.enqueue(action(path)),
         Err(error) => workspace.error(error),
     }
@@ -272,10 +279,7 @@ pub(super) async fn pick_archive(mut workspace: Workspace) {
         "Open an archive or select parts of one archive",
     );
     if let Some(files) = request.choose().await {
-        match crate::split::one_archive_selection(files) {
-            Ok(path) => workspace.enqueue(ShellAction::Open(path)),
-            Err(error) => workspace.error(error),
-        }
+        enqueue_archive_selection(workspace, files, ShellAction::Open);
     }
     workspace.busy.set(None);
 }

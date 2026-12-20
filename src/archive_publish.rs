@@ -1,9 +1,9 @@
 use crate::{
-    ArchiveReadOptions, ExtractionControl, ExtractionReport, Selection, StageRequest, safe_path,
+    ArchiveReadOptions, ExtractionControl, ExtractionReport, ExtractionRequest, Selection,
+    existing_metadata, safe_path,
     split::{archive_stem, parent_dir},
-    stage_extraction,
 };
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -18,12 +18,11 @@ pub fn suggested_destination(path: &Path) -> Result<PathBuf> {
             format!("{stem} {index}")
         };
         let candidate = parent.join(name);
-        match candidate.symlink_metadata() {
-            Ok(_) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(candidate),
-            Err(error) => {
-                return Err(error).with_context(|| format!("Check {}", candidate.display()));
-            }
+        if existing_metadata(&candidate)
+            .with_context(|| format!("Check {}", candidate.display()))?
+            .is_none()
+        {
+            return Ok(candidate);
         }
     }
     unreachable!()
@@ -60,33 +59,30 @@ pub fn extract_into_directory_controlled(
     member_prefix: Option<&str>,
     control: &ExtractionControl,
 ) -> Result<ExtractionReport> {
-    ensure!(
-        !options.wim_links_or_security(),
-        "WIM links and ACLs require a new extraction directory"
-    );
-    let destination = fs::canonicalize(destination)?;
-    ensure!(
-        destination.is_dir(),
-        "Choose an existing extraction directory"
-    );
-    let (staging, report) = stage_extraction(
+    ExtractionRequest::new(options, selection, flat, control).into_directory(
         path,
-        StageRequest {
-            parent: &destination,
-            destination: None,
-            options,
-            control,
-            selection,
-            flat,
-        },
-    )?;
-    let source = match member_prefix {
-        Some(prefix) => staging.path().join(safe_path(prefix)?),
-        None => staging.path().to_owned(),
-    };
-    control.begin_publication()?;
-    publish_new_entries(&source, &destination)?;
-    Ok(report)
+        destination,
+        member_prefix,
+    )
+}
+
+impl ExtractionRequest<'_> {
+    /// Publish selected new entries into an existing directory.
+    pub fn into_directory(
+        self,
+        path: &Path,
+        destination: &Path,
+        member_prefix: Option<&str>,
+    ) -> Result<ExtractionReport> {
+        let (destination, staging, report) = self.stage_existing(path, destination)?;
+        let source = match member_prefix {
+            Some(prefix) => staging.path().join(safe_path(prefix)?),
+            None => staging.path().to_owned(),
+        };
+        self.control.begin_publication()?;
+        publish_new_entries(&source, &destination)?;
+        Ok(report)
+    }
 }
 
 pub(crate) fn publish_new_entries(source: &Path, destination: &Path) -> Result<()> {
@@ -170,11 +166,14 @@ pub(crate) fn publish_directory(_from: &Path, _to: &Path) -> io::Result<()> {
 }
 
 pub(crate) fn require_new_path(path: &Path) -> Result<()> {
-    match path.symlink_metadata() {
-        Ok(_) => bail!("Destination already exists: {}", path.display()),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(error).with_context(|| format!("Check {}", path.display())),
-    }
+    ensure!(
+        existing_metadata(path)
+            .with_context(|| format!("Check {}", path.display()))?
+            .is_none(),
+        "Destination already exists: {}",
+        path.display()
+    );
+    Ok(())
 }
 
 #[cfg(test)]

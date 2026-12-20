@@ -2,7 +2,8 @@
 use crate::wim_native;
 use crate::{
     Archive, ArchiveMemberNotFound, ArchiveReadOptions, Entry, EntryKind, ExtractionControl,
-    ExtractionReport, ExtractionWriter, Selection, parent_dir, safe_path, streams, wim_restore,
+    ExtractionReport, ExtractionRequest, ExtractionWriter, Selection, parent_dir, safe_path,
+    streams, wim_restore,
 };
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashSet;
@@ -60,6 +61,45 @@ impl StageRequest<'_> {
             .file_name()
             .context("Missing archive member filename")?;
         Ok(Some(PathBuf::from(name)))
+    }
+}
+
+impl ExtractionRequest<'_> {
+    pub(crate) fn stage(
+        self,
+        path: &Path,
+        parent: &Path,
+        destination: Option<&Path>,
+    ) -> Result<(StagedExtraction, ExtractionReport)> {
+        stage_extraction(
+            path,
+            StageRequest {
+                parent,
+                destination,
+                options: self.options,
+                control: self.control,
+                selection: self.selection,
+                flat: self.flat,
+            },
+        )
+    }
+
+    pub(crate) fn stage_existing(
+        self,
+        path: &Path,
+        destination: &Path,
+    ) -> Result<(PathBuf, StagedExtraction, ExtractionReport)> {
+        ensure!(
+            !self.options.wim_links_or_security(),
+            "WIM links and ACLs require a new extraction directory"
+        );
+        let destination = fs::canonicalize(destination)?;
+        ensure!(
+            destination.is_dir(),
+            "Choose an existing extraction directory"
+        );
+        let (staging, report) = self.stage(path, &destination, None)?;
+        Ok((destination, staging, report))
     }
 }
 

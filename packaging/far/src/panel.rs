@@ -153,12 +153,15 @@ pub(super) struct CopyRequest {
 
 impl CopyRequest {
     pub(super) fn execute(self) -> Result<()> {
-        cratezip::extract_into_directory(
-            &self.archive,
-            &self.destination,
+        cratezip::ExtractionRequest::new(
             ArchiveReadOptions::default(),
             &self.selection,
             false,
+            &cratezip::ExtractionControl::default(),
+        )
+        .into_directory(
+            &self.archive,
+            &self.destination,
             (!self.current.is_empty()).then_some(self.current.as_str()),
         )
         .map(|_| ())

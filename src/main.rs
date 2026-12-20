@@ -374,8 +374,13 @@ impl ModernCommand<'_> {
     }
 
     fn extract(&self, destination: Option<&Path>, read: ArchiveReadOptions<'_>) -> Result<()> {
-        let (destination, count) =
-            cratezip::extract_selected(&self.path, destination, read, &self.selection, self.flat)?;
+        let (destination, count) = cratezip::ExtractionRequest::new(
+            read,
+            &self.selection,
+            self.flat,
+            &cratezip::ExtractionControl::default(),
+        )
+        .extract(&self.path, destination)?;
         println!("Extracted {count} to {}", destination.display());
         Ok(())
     }
@@ -440,13 +445,14 @@ impl ModernCommand<'_> {
             .to_str()
             .ok_or_else(|| anyhow::anyhow!("Use a numeric volume size in bytes"))?
             .parse()?;
-        let (items, count) = cratezip::create_numbered_with_options(
+        let (items, count) = cratezip::NumberedDestination {
+            volume_folder: &self.path,
+            archive_name: name,
+            bytes_per_volume: bytes,
+        }
+        .create(
             sources,
-            &self.path,
-            name,
-            bytes,
-            self.encryption(),
-            self.write_options,
+            cratezip::CreationOptions::new(self.encryption(), self.write_options),
         )?;
         println!(
             "Archived {items} entries in {count} numbered volumes: {}",

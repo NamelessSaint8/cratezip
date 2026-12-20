@@ -1,6 +1,6 @@
 use crate::{
-    ArchiveReadOptions, EntryKind, ExtractionControl, Selection, StageRequest, inspect_selected,
-    require_new_path, safe_path, split::parent_dir, stage_extraction, suggested_destination,
+    ArchiveReadOptions, EntryKind, ExtractionControl, Selection, inspect_selected,
+    require_new_path, safe_path, split::parent_dir, suggested_destination,
 };
 use anyhow::{Context, Result, ensure};
 use std::fmt;
@@ -12,6 +12,31 @@ use std::path::{Path, PathBuf};
 pub struct ExtractionReport {
     pub entries: usize,
     pub skipped_special: usize,
+}
+
+/// The selected members and publication control for an extraction.
+#[derive(Clone, Copy)]
+pub struct ExtractionRequest<'a> {
+    pub options: ArchiveReadOptions<'a>,
+    pub selection: &'a Selection,
+    pub flat: bool,
+    pub control: &'a ExtractionControl,
+}
+
+impl<'a> ExtractionRequest<'a> {
+    pub fn new(
+        options: ArchiveReadOptions<'a>,
+        selection: &'a Selection,
+        flat: bool,
+        control: &'a ExtractionControl,
+    ) -> Self {
+        Self {
+            options,
+            selection,
+            flat,
+            control,
+        }
+    }
 }
 
 impl fmt::Display for ExtractionReport {
@@ -83,15 +108,9 @@ pub(crate) fn extract_controlled(
     options: ArchiveReadOptions<'_>,
     control: &ExtractionControl,
 ) -> Result<ExtractionReport> {
-    extract_selected_controlled(
-        path,
-        Some(destination),
-        options,
-        &Selection::default(),
-        false,
-        control,
-    )
-    .map(|(_, report)| report)
+    ExtractionRequest::new(options, &Selection::default(), false, control)
+        .extract(path, Some(destination))
+        .map(|(_, report)| report)
 }
 /// Extract to a new folder alongside the archive, choosing a numbered name on collision.
 pub fn extract_here(path: &Path) -> Result<(PathBuf, usize)> {
@@ -126,7 +145,7 @@ pub(crate) fn extract_here_controlled(
     options: ArchiveReadOptions<'_>,
     control: &ExtractionControl,
 ) -> Result<(PathBuf, ExtractionReport)> {
-    extract_selected_controlled(path, None, options, &Selection::default(), false, control)
+    ExtractionRequest::new(options, &Selection::default(), false, control).extract(path, None)
 }
 
 /// Extract selected members into a new directory, optionally flattening file names.
@@ -156,38 +175,39 @@ pub fn extract_selected_controlled(
     flat: bool,
     control: &ExtractionControl,
 ) -> Result<(PathBuf, ExtractionReport)> {
-    if let Some(destination) = destination {
-        require_new_path(destination)?;
-    }
-    let parent = parent_dir(destination.unwrap_or(path));
-    let (staging, count) = stage_extraction(
-        path,
-        StageRequest {
-            parent,
-            destination,
-            options,
-            control,
-            selection,
-            flat,
-        },
-    )?;
-    loop {
-        let exclusive = destination.is_some();
-        let destination = match destination {
-            Some(destination) => destination.to_owned(),
-            None => suggested_destination(path)?,
-        };
-        match control.publish(staging.path(), &destination) {
-            Ok(()) => {
-                staging.published();
-                return Ok((destination, count));
-            }
-            Err(error) if !exclusive && error.kind() == io::ErrorKind::AlreadyExists => {
-                control.retry_publication();
-            }
-            Err(error) => {
-                return Err(error)
-                    .with_context(|| format!("Save extraction to {}", destination.display()));
+    ExtractionRequest::new(options, selection, flat, control).extract(path, destination)
+}
+
+impl ExtractionRequest<'_> {
+    /// Extract selected members into a new directory, or beside the archive.
+    pub fn extract(
+        self,
+        path: &Path,
+        destination: Option<&Path>,
+    ) -> Result<(PathBuf, ExtractionReport)> {
+        if let Some(destination) = destination {
+            require_new_path(destination)?;
+        }
+        let parent = parent_dir(destination.unwrap_or(path));
+        let (staging, count) = self.stage(path, parent, destination)?;
+        loop {
+            let exclusive = destination.is_some();
+            let destination = match destination {
+                Some(destination) => destination.to_owned(),
+                None => suggested_destination(path)?,
+            };
+            match self.control.publish(staging.path(), &destination) {
+                Ok(()) => {
+                    staging.published();
+                    return Ok((destination, count));
+                }
+                Err(error) if !exclusive && error.kind() == io::ErrorKind::AlreadyExists => {
+                    self.control.retry_publication();
+                }
+                Err(error) => {
+                    return Err(error)
+                        .with_context(|| format!("Save extraction to {}", destination.display()));
+                }
             }
         }
     }
@@ -206,17 +226,12 @@ pub fn extract_selected_to_writer(
     );
     let entries = inspect_selected(archive, options, selection)?.entries;
     let staging = tempfile::tempdir()?;
-    let (extracted, _) = stage_extraction(
-        archive,
-        StageRequest {
-            parent: staging.path(),
-            destination: None,
-            options,
-            control: &ExtractionControl::default(),
-            selection,
-            flat: false,
-        },
-    )?;
+    let (extracted, _) =
+        ExtractionRequest::new(options, selection, false, &ExtractionControl::default()).stage(
+            archive,
+            staging.path(),
+            None,
+        )?;
     for entry in entries.iter().filter(|entry| entry.kind == EntryKind::File) {
         let path = extracted.path().join(safe_path(&entry.name)?);
         io::copy(&mut File::open(path)?, output)?;

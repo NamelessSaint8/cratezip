@@ -1,6 +1,6 @@
 use crate::{
-    ArchiveReadOptions, ExtractionControl, ExtractionReport, Selection, StageRequest,
-    publish_staged_entry, stage_extraction,
+    ArchiveReadOptions, ExtractionControl, ExtractionReport, ExtractionRequest, Selection,
+    existing_metadata, publish_staged_entry,
 };
 use anyhow::{Context, Result, ensure};
 use std::{
@@ -49,50 +49,43 @@ pub fn extract_overwriting_controlled(
     mode: OverwriteMode,
     control: &ExtractionControl,
 ) -> Result<ExtractionReport> {
-    ensure!(
-        !options.wim_links_or_security(),
-        "WIM links and ACLs require a new extraction directory"
-    );
-    let destination = fs::canonicalize(destination)?;
-    ensure!(
-        destination.is_dir(),
-        "Choose an existing extraction directory"
-    );
-    let (staging, mut report) = stage_extraction(
-        path,
-        StageRequest {
-            parent: &destination,
-            destination: None,
-            options,
-            control,
-            selection,
-            flat,
-        },
-    )?;
-    let backup = tempfile::Builder::new()
-        .prefix(".cratezip-overwrite-")
-        .tempdir_in(&destination)?;
-    let mut publication = Publication {
-        mode,
-        backup: backup.path(),
-        archive: &fs::canonicalize(path)?,
-        staging: staging.path(),
-        moves: Vec::new(),
-        skipped: HashSet::new(),
-    };
-    publication.plan(staging.path(), &destination)?;
-    let Publication { moves, skipped, .. } = publication;
-    control.begin_publication()?;
-    publish(&destination, backup, &moves)?;
-    // Count archive members only. Staging also contains directories created
-    // implicitly as parents of members, which never contribute to the report.
-    let skipped_members = staging
-        .member_paths
-        .iter()
-        .filter(|path| path.ancestors().any(|ancestor| skipped.contains(ancestor)))
-        .count();
-    report.entries -= skipped_members;
-    Ok(report)
+    ExtractionRequest::new(options, selection, flat, control).overwriting(path, destination, mode)
+}
+
+impl ExtractionRequest<'_> {
+    /// Merge verified output into an existing directory under the chosen overwrite policy.
+    pub fn overwriting(
+        self,
+        path: &Path,
+        destination: &Path,
+        mode: OverwriteMode,
+    ) -> Result<ExtractionReport> {
+        let (destination, staging, mut report) = self.stage_existing(path, destination)?;
+        let backup = tempfile::Builder::new()
+            .prefix(".cratezip-overwrite-")
+            .tempdir_in(&destination)?;
+        let mut publication = Publication {
+            mode,
+            backup: backup.path(),
+            archive: &fs::canonicalize(path)?,
+            staging: staging.path(),
+            moves: Vec::new(),
+            skipped: HashSet::new(),
+        };
+        publication.plan(staging.path(), &destination)?;
+        let Publication { moves, skipped, .. } = publication;
+        self.control.begin_publication()?;
+        publish(&destination, backup, &moves)?;
+        // Count archive members only. Staging also contains directories created
+        // implicitly as parents of members, which never contribute to the report.
+        let skipped_members = staging
+            .member_paths
+            .iter()
+            .filter(|path| path.ancestors().any(|ancestor| skipped.contains(ancestor)))
+            .count();
+        report.entries -= skipped_members;
+        Ok(report)
+    }
 }
 
 fn publish(root: &Path, backup: tempfile::TempDir, moves: &[(PathBuf, PathBuf)]) -> Result<()> {
@@ -214,7 +207,7 @@ impl Publication<'_> {
         let name = child.file_name();
         let target = destination.join(&name);
         let source_is_dir = child.file_type()?.is_dir();
-        let Some(existing) = existing(&target)? else {
+        let Some(existing) = existing_metadata(&target)? else {
             self.moves.push((from, target));
             return Ok(());
         };
@@ -311,14 +304,6 @@ fn same_numbered_set(left: &Path, right: &Path) -> bool {
         .is_some_and(|(left, right)| left == right)
 }
 
-fn existing(path: &Path) -> io::Result<Option<Metadata>> {
-    match path.symlink_metadata() {
-        Ok(metadata) => Ok(Some(metadata)),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error),
-    }
-}
-
 fn unused_name(
     directory: &Path,
     name: &OsStr,
@@ -335,7 +320,7 @@ fn unused_name(
         }
         let path = directory.join(&candidate);
         let key = name_key(&candidate);
-        if !reserved.contains(&key) && existing(&path)?.is_none() {
+        if !reserved.contains(&key) && existing_metadata(&path)?.is_none() {
             reserved.insert(key);
             return Ok(path);
         }

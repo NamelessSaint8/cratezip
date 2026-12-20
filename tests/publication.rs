@@ -1,6 +1,5 @@
 use cratezip::{
-    ArchiveReadOptions, ExtractionControl, OverwriteMode, Selection, extract_into_directory,
-    extract_into_directory_controlled, extract_overwriting, extract_overwriting_controlled,
+    ArchiveReadOptions, ExtractionControl, ExtractionRequest, OverwriteMode, Selection,
 };
 use std::{
     fs,
@@ -44,14 +43,13 @@ impl Fixture {
     }
 
     fn merge(&self, mode: OverwriteMode) -> anyhow::Result<cratezip::ExtractionReport> {
-        extract_overwriting(
-            &self.archive,
-            &self.output,
+        ExtractionRequest::new(
             ArchiveReadOptions::default(),
             &Selection::default(),
             false,
-            mode,
+            &ExtractionControl::default(),
         )
+        .overwriting(&self.archive, &self.output, mode)
     }
 
     fn file(&self, name: &str, data: &[u8]) {
@@ -163,14 +161,13 @@ fn archive_panel_publishes_folder_contents_only_and_preflights_all_collisions() 
     let fixture = Fixture::new(&[("folder/a.txt", b"a"), ("folder/b.txt", b"b")]);
     fixture.file("b.txt", b"old");
     let transfer = || {
-        extract_into_directory(
-            &fixture.archive,
-            &fixture.output,
+        ExtractionRequest::new(
             ArchiveReadOptions::default(),
             &Selection::default(),
             false,
-            Some("folder"),
+            &ExtractionControl::default(),
         )
+        .into_directory(&fixture.archive, &fixture.output, Some("folder"))
     };
     assert!(transfer().is_err());
     fixture.assert_file("b.txt", b"old");
@@ -201,25 +198,23 @@ fn publication_refuses_invalid_destinations_and_wim_link_options() {
         ),
     ] {
         assert!(
-            extract_into_directory(
-                &fixture.archive,
-                &destination,
+            ExtractionRequest::new(
                 options,
                 &Selection::default(),
                 false,
-                None
+                &ExtractionControl::default(),
             )
+            .into_directory(&fixture.archive, &destination, None)
             .is_err()
         );
         assert!(
-            extract_overwriting(
-                &fixture.archive,
-                &destination,
+            ExtractionRequest::new(
                 options,
                 &Selection::default(),
                 false,
-                OverwriteMode::Replace
+                &ExtractionControl::default(),
             )
+            .overwriting(&fixture.archive, &destination, OverwriteMode::Replace)
             .is_err()
         );
     }
@@ -233,27 +228,23 @@ fn cancellation_prevents_merge_publication() {
     fixture.file("file", b"old");
     let control = ExtractionControl::with_interrupt(Arc::new(AtomicBool::new(true)));
     assert!(
-        extract_into_directory_controlled(
-            &fixture.archive,
-            &fixture.output,
+        ExtractionRequest::new(
             ArchiveReadOptions::default(),
             &Selection::default(),
             false,
-            None,
             &control
         )
+        .into_directory(&fixture.archive, &fixture.output, None)
         .is_err()
     );
     assert!(
-        extract_overwriting_controlled(
-            &fixture.archive,
-            &fixture.output,
+        ExtractionRequest::new(
             ArchiveReadOptions::default(),
             &Selection::default(),
             false,
-            OverwriteMode::Replace,
             &control
         )
+        .overwriting(&fixture.archive, &fixture.output, OverwriteMode::Replace)
         .is_err()
     );
     fixture.assert_file("file", b"old");
@@ -280,20 +271,94 @@ fn overwrite_refuses_to_move_an_input_archive_or_a_sibling_volume() {
     for (input, selected) in [(&archive, "archive.zip"), (&first, "split.zip.002")] {
         let mut selection = Selection::default();
         selection.add("--member", selected).unwrap();
-        let error = extract_overwriting(
-            input,
-            root.path(),
+        let error = ExtractionRequest::new(
             ArchiveReadOptions::default(),
             &selection,
             false,
-            OverwriteMode::RenameExisting,
+            &ExtractionControl::default(),
         )
+        .overwriting(input, root.path(), OverwriteMode::RenameExisting)
         .unwrap_err();
         assert!(format!("{error:#}").contains("Extraction would move an input archive"));
     }
     assert_eq!(fs::read(archive).unwrap(), original);
     assert_eq!(fs::read(first).unwrap(), &original[..split]);
     assert_eq!(fs::read(second).unwrap(), &original[split..]);
+}
+
+#[test]
+fn v1_selected_extraction_wrappers_preserve_payloads() {
+    let fixture = Fixture::new(&[("file", b"payload")]);
+    let first = fixture._temp.path().join("first");
+    let second = fixture._temp.path().join("second");
+    let options = ArchiveReadOptions::default();
+    let selection = Selection::default();
+    cratezip::extract_selected(&fixture.archive, Some(&first), options, &selection, false).unwrap();
+    cratezip::extract_selected_controlled(
+        &fixture.archive,
+        Some(&second),
+        options,
+        &selection,
+        false,
+        &ExtractionControl::default(),
+    )
+    .unwrap();
+    for destination in [first, second] {
+        assert_eq!(fs::read(destination.join("file")).unwrap(), b"payload");
+    }
+}
+
+#[test]
+fn v1_directory_and_overwrite_wrappers_keep_their_publication_contract() {
+    let fixture = Fixture::new(&[("file", b"payload")]);
+    let options = ArchiveReadOptions::default();
+    let selection = Selection::default();
+    cratezip::extract_into_directory(
+        &fixture.archive,
+        &fixture.output,
+        options,
+        &selection,
+        false,
+        None,
+    )
+    .unwrap();
+    fixture.assert_file("file", b"payload");
+    fs::remove_file(fixture.output.join("file")).unwrap();
+    cratezip::extract_into_directory_controlled(
+        &fixture.archive,
+        &fixture.output,
+        options,
+        &selection,
+        false,
+        None,
+        &ExtractionControl::default(),
+    )
+    .unwrap();
+    fixture.assert_file("file", b"payload");
+    fixture.file("file", b"old");
+    cratezip::extract_overwriting(
+        &fixture.archive,
+        &fixture.output,
+        options,
+        &selection,
+        false,
+        OverwriteMode::Replace,
+    )
+    .unwrap();
+    fixture.assert_file("file", b"payload");
+    fixture.file("file", b"old");
+    cratezip::extract_overwriting_controlled(
+        &fixture.archive,
+        &fixture.output,
+        options,
+        &selection,
+        false,
+        OverwriteMode::Replace,
+        &ExtractionControl::default(),
+    )
+    .unwrap();
+    fixture.assert_file("file", b"payload");
+    fixture.assert_no_staging();
 }
 
 #[cfg(unix)]
