@@ -100,8 +100,15 @@ final class PickerTests: XCTestCase {
         app.launch()
         app.buttons["Choose source folder…"].tap()
         openFolder(["complete"], in: app)
-        app.buttons["mobile.zip.002"].tap()
-        app.buttons["Choose destination folder…"].tap()
+        let part = app.buttons["mobile.zip.002"]
+        XCTAssertTrue(part.waitForExistence(timeout: 10))
+        part.tap()
+        XCTAssertTrue(app.staticTexts["Archive selected."].waitForExistence(timeout: 8))
+        let destination = app.buttons["Choose destination folder…"]
+        let ready = NSPredicate(format: "exists == true AND enabled == true AND hittable == true")
+        expectation(for: ready, evaluatedWith: destination)
+        waitForExpectations(timeout: 8)
+        destination.tap()
         let cancel = app.buttons["Cancel"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 8))
         cancel.tap()
