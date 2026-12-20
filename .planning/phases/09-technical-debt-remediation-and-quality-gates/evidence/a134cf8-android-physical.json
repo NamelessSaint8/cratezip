@@ -1,0 +1,68 @@
+{
+  "sourceRevision": "a134cf8c7ae74e98557a90fe1abd8686422fc3b4",
+  "environment": "Physical Android ARM64 tablet; existing isolated instrumentation package",
+  "realProbeRunsPassed": 2,
+  "instrumentationCode": -1,
+  "storage": {
+    "adoptedVolumeMounted": true,
+    "portableVolumeMounted": true,
+    "packageAndPrivateDataOnAdoptedCard": true,
+    "fixtureAndCaptureOnPortableCard": true
+  },
+  "production": {
+    "covered": 370,
+    "count": 374,
+    "percent": 98.93
+  },
+  "classes": {
+    "StreamProbe.java": {
+      "covered": 122,
+      "count": 132
+    },
+    "ArchiveJob.java": {
+      "covered": 77,
+      "count": 77
+    },
+    "CoverageProbe.java": {
+      "covered": 168,
+      "count": 178
+    },
+    "MainActivity.java": {
+      "covered": 179,
+      "count": 181
+    },
+    "MobileStreams.java": {
+      "covered": 14,
+      "count": 14
+    },
+    "FixtureDocuments.java": {
+      "covered": 40,
+      "count": 54
+    },
+    "PipeProvider.java": {
+      "covered": 37,
+      "count": 43
+    },
+    "DocumentStore.java": {
+      "covered": 100,
+      "count": 102
+    },
+    "CoverageActivity.java": {
+      "covered": 23,
+      "count": 24
+    }
+  },
+  "sourceHashes": {
+    "mobile/android/ArchiveJob.java": "1e347ce45ada3c871f1679346f67dcb85105083f8c1f9cb01f318bdad44cfc5d",
+    "mobile/android/DocumentStore.java": "bbe55633cd9a2e7ffcf3a4c313ecbf100009d7af530019abbc576f69c1bccbbe",
+    "mobile/android/MainActivity.java": "788560ea9314a2fa8ea5ea5bb37bfeee2780f099b2adfd2f11711a96f5d2467d",
+    "mobile/android/MobileStreams.java": "1e8f1e32f920a439fae78e9f8a36b33475f9085c953921f439a9b78a863d3d24",
+    "mobile/android/test/CoverageActivity.java": "b7573c7fb758deb656e4e6be7a9e1c42c0026a34ca2deb4c089f8717f88a8242",
+    "mobile/android/test/CoverageInstrumentation.java": "1cc73475c484b3152d9b59a0622d192536b51a854271cc87d4a2443ee4d467c4",
+    "mobile/android/test/CoverageProbe.java": "2643597620cd3008b9e95774be6a16adb2956822e6d594e9691b4f71cf7a0668",
+    "mobile/android/test/FixtureDocuments.java": "90707f12ae9160bfd85ab26fde66f947d4d692e1dcf338230dba1bff8bebaa55",
+    "mobile/android/test/PipeProvider.java": "266d68a77eea2cde8682f72115998bf12406b465a166f98e91e9f22758dc1861",
+    "mobile/android/test/StreamProbe.java": "221624f9b2b7d2281e15e4f5179c313eb63229c979bb0917c513516bd56c21ae"
+  },
+  "reportSha256": "633812c8a83f102fce7e978cf5b6fcbadce7ec573fc7f74acae05ad1ac0faf7c"
+}

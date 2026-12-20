@@ -1,47 +1,40 @@
 ---
 phase: 09-technical-debt-remediation-and-quality-gates
-verified: 2026-12-20T17:16:00Z
+verified: 2026-12-20T19:12:00Z
 status: gaps_found
-score: 4/7 must-haves verified
-behavior_unverified: 3
+score: 5/7 must-haves verified
+behavior_unverified: 2
 overrides_applied: 0
 gaps:
-  - truth: "All scored files meet the floor and the native CodeScene health gate passes."
-    status: failed
-    reason: "7d8aadb direct inventory mean 9.96, one file at 9.38. The native PR check fails on eight new files below 10, with zero critical and nine advisory-rule files."
-    artifacts:
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/7d8aadb-codescene.tsv"
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/7d8aadb-codescene-pr-check.json"
-    missing: ["Owner review of the exact release and platform signature exceptions, then reverify the native check and full direct inventory."]
   - truth: "Comparable production metrics meet the standing complexity, MI, duplication, architecture, LOC and coupling objectives."
     status: failed
-    reason: "First-party Rust max complexity 15, decisions 3023, duplication 0 and architecture violations 0 pass. Mean 3.23 and MI 13.65 fail. Physical/logical LOC and module edges 17445/4676/98 exceed release reference 15007/4666/65. Java, Python and Swift mean complexity targets remain open."
+    reason: "244896d Rust max 15, decisions 2986, logical LOC 4634, duplication and architecture violations 0 pass. Mean 3.18 and MI 13.62 fail. Physical LOC 17421 and edges 98 exceed active reference 15007 and 65. Java, Python and Swift mean CC targets remain open."
     artifacts:
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/d93e2d4-macos-headless.json"
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/d93e2d4-language-metrics.json"
-    missing: ["Further genuine consolidation and owner-reviewed reconciliation of any necessary growth, with measured target compliance."]
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/244896d-macos-headless.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/9b01e9d-language-metrics.json"
+    missing: ["Further genuine shared logic consolidation and measured target compliance."]
   - truth: "Affected behavior and actual CI and native CodeScene gates pass without weakened scope."
     status: failed
-    reason: "Local final full/headless tests passed 209/191. Native Windows ARM64 library and FAR tests passed 59/3. Windows and Linux installed GUI extraction, picker and archive creation workflows passed. Physical Apple-device smoke and native Windows/Linux drag delivery are still unverified. Real CodeScene health and structural checks remain failing."
-    missing: ["Physical Apple-device smoke when available, real Windows/Linux drag delivery, and remaining quality gates before required-check activation."]
+    reason: "Local full/headless tests pass 220/202. The exact a134cf8 native CodeScene health check passes six gates after approved signature-specific suppressions. Physical Android passed two actual runs. The Windows headless report has a single metadata-error coverage deficit; local 8ee71eb tests the real failure. The `a134cf8` hosted coverage passes 96.2%/96.7%; the follow-up candidate, native Windows/Linux drag delivery and owner-deferred physical Apple smoke remain to be verified, and the structural quality gate fails."
+    missing: ["Matching Windows coverage at the new test, exact final hosted checks, physical Apple-device smoke when available, real Windows/Linux drag delivery, and structural target compliance before required-check activation."]
 ---
 
 # Phase 9 verification
 
-Phase goal remains open. The initial independent GSD verifier assessed 3/7 must-haves as verified. The follow-up evidence verifies a fourth must-have through the passing native CodeScene overall and changed-line coverage gates at `6e8162d` and `9c16c17`. The final exact `7d8aadb` candidate passed the same native coverage gates and all hosted platform coverage/test jobs. See the [execution record](09-EXECUTION.md) for comparable baseline and platform details.
+Phase goal remains open. The initial independent GSD verifier assessed 3/7 must-haves as verified. The owner-reviewed typed migration and actual passing native CodeScene health check at `a134cf8` verify a fifth must-have with the exact approved compatibility exceptions. The direct inventory retains the original source scores and the raw actual-base review status. The follow-up evidence verifies a fourth must-have through the passing native CodeScene overall and changed-line coverage gates at `6e8162d` and `9c16c17`. The final exact `7d8aadb` candidate passed the same native coverage gates and all hosted platform coverage/test jobs. See the [execution record](09-EXECUTION.md) for comparable baseline and platform details.
 
 ## Goal achievement
 
 | Requirement | Status | Current evidence |
 |---|---|---|
 | QUAL-01 Versioned quality policy and inventory | Verified | `QUALITY.md`, original frozen reference, release-derived policy, direct file hashes, pinned analyzers, actual Git comparison. |
-| QUAL-02 Direct and native CodeScene | Open | 194 scored files mean 9.96, minimum 9.38 in the Android test provider. The actual-base safeguard at `7d8aadb` reports findings in 46 of 201 eligible files. [Native health result](evidence/7d8aadb-codescene-pr-check.json) fails for eight new files below 10 and nine advisory files, with zero critical findings and 26 improved files. |
-| QUAL-03 Complexity and MI | Open | Rust 3,023 decisions, mean CC 3.23, max 15, MI 13.65. Java 3.02, Python 3.25 and Swift 3.60 remain above the mean target. JavaScript and FAR Rust meet all applicable absolute CC and MI targets. |
-| QUAL-04 Production and native coverage | Verified at `7d8aadb` | Actual CodeScene coverage passed overall 96.0% and changed 96.5%. Windows x64 headless 95.85%, local macOS headless 96.90%, physical/emulated Android Java 97.64%, iPad simulator 94.03% hosted and 93.93% local. Every applicable critical floor passed. [Native coverage receipt](evidence/7d8aadb-codescene-coverage-pr-check.json). |
-| QUAL-05 Duplication, architecture and growth | Open | Zero measured duplicate lines, zero violations of the explicit architecture rule. Rust PLOC/LLOC 17,445/4,676 and 98 detected edges exceed the active release-derived limits. |
-| QUAL-06 Behavioral and gate acceptance | Open | Final local full-feature and instrumented headless tests passed 209/191. Native Windows and Linux installer/GUI and library evidence is recorded. Physical Apple-device smoke and native Windows/Linux drag delivery remain unverified, along with actual quality gates. |
+| QUAL-02 Direct and native CodeScene | Verified with approved exceptions | Published `a134cf8`: 196 scored of 221, mean 9.96255, raw minimum 9.38 for the approved Android provider contract; all others ≥9.50. Native health passes all six gates, 15 exact contract findings in the PR audit, zero declining findings. Raw actual-base and staged safeguard still report 46 of 204 eligible files including vendored and improving findings. [Direct inventory](evidence/a134cf8-codescene.tsv) · [Passing native check](evidence/a134cf8-codescene-pr-after.json). |
+| QUAL-03 Complexity and MI | Open | Rust 2,986 decisions, mean CC 3.18, max 15, MI 13.62. Java 2.45, Python 3.25, Swift 3.31 remain above the mean target. JavaScript and FAR Rust meet applicable absolute CC and MI targets. [Measured languages](evidence/9b01e9d-language-metrics.json). |
+| QUAL-04 Production and native coverage | Verified at `a134cf8`; follow-up validation open | Native CodeScene overall 96.2% and changed 96.7% pass. Follow-up local macOS production 97.21%, Windows 96.13%, physical Android 98.93%, iPad simulator 94.03%. The shared Windows metadata-error arm is below its 100% floor at `a134cf8`; targeted test passes locally at `8ee71eb`. |
+| QUAL-05 Duplication, architecture and growth | Open | Zero measured duplicate lines, zero explicit architecture-rule violations. Rust PLOC 17,421, LLOC 4,634 and 98 detected edges. Logical LOC meets the tightened 4,634 ceiling; physical LOC and module coupling remain over the 15,007 and 65 references. |
+| QUAL-06 Behavioral and gate acceptance | Open | Migrated local full/headless tests passed 220/202. Real physical Android and iPad simulator tests passed. Hosted `a134cf8` platform checks pass, and the next candidate and Windows/Linux native drag delivery remain open, as do the owner-deferred physical Apple smoke and structural gate. |
 
-The verified must-haves include the versioned policy and frozen reference, the direct CodeScene inventory, the checked-in classic spanned-ZIP fixture verified through normal library entry points, and actual coverage gate acceptance at `7d8aadb`. Three broader must-haves remain failing.
+The verified must-haves include the versioned policy and frozen reference, the direct CodeScene inventory, the checked-in classic spanned-ZIP fixture verified through normal library entry points, actual coverage gate acceptance at `7d8aadb`, and the actual owner-reviewed native CodeScene health gate at `a134cf8`. Two broader must-haves remain open.
 
 ## Earlier behavioral and integration evidence
 
@@ -65,4 +58,4 @@ The verified must-haves include the versioned policy and frozen reference, the d
 
 The latest local exact source `d93e2d4` preserves the frozen historical limits and all standing objectives. The JavaScript normalized workspace source selector required a measured reference adjustment for twelve additional production lines, two decisions and MI 23.06 to 22.38, with mean CC improving from 1.83 to 1.81. The new production scope retains actual test and zero-hit source records. The prior language evidence remains available and the change is visible for owner review in the draft PR. Windows and macOS overall floors were tightened to 95.83% and 96.89%, and the Windows WIM restore floor remains 98.90%.
 
-All four native test jobs, three native coverage jobs, Android, iPad, Python tooling and native CodeScene submission passed on the exact `6e8162d`, `9c16c17` and final `7d8aadb` revisions. The structurally failing independent quality check and native CodeScene contract findings prevented overall quality acceptance. The exact required contract exceptions listed in the execution record are awaiting owner review. Native Windows and Linux drag-and-drop has not been verified by actual delivery. Physical Apple-device smoke is deferred. The original quality gates remain active and the protected-branch settings are unchanged. The owner authorized required-check activation conditional on passing actual checks. The actual final source CI run [50653724532](https://github.com/NamelessSaint8/cratezip/actions/runs/50653724532) completed with both CodeScene coverage thresholds passing. [Complete job receipt](evidence/7d8aadb-ci-jobs.json). The Android synchronization change passed four consecutive actual local emulator invocations and the same-head hosted probe and converter. An additional real system-picker synchronization fix passed all eight local iPad simulator tests at `374a405`. The Linux hosted oracle suite passed all 24 tests at `d93e2d4`, and the Windows production coverage measured 95.85%.
+All four native test jobs, three native coverage jobs, Android, iPad, Python tooling and native CodeScene submission passed on the exact `6e8162d`, `9c16c17` and final `7d8aadb` revisions. The structurally failing independent quality check and native CodeScene contract findings prevented overall quality acceptance. At those earlier revisions the exact required contract exceptions were awaiting owner review; the subsequent migrated `a134cf8` review passes after the owner-approved scope was applied. Native Windows and Linux drag-and-drop has not been verified by actual delivery. Physical Apple-device smoke is deferred. The original quality gates remain active and the protected-branch settings are unchanged. The owner authorized required-check activation conditional on passing actual checks. The actual final source CI run [50653724532](https://github.com/NamelessSaint8/cratezip/actions/runs/50653724532) completed with both CodeScene coverage thresholds passing. [Complete job receipt](evidence/7d8aadb-ci-jobs.json). The Android synchronization change passed four consecutive actual local emulator invocations and the same-head hosted probe and converter. An additional real system-picker synchronization fix passed all eight local iPad simulator tests at `374a405`. The Linux hosted oracle suite passed all 24 tests at `d93e2d4`, and the Windows production coverage measured 95.85%.
