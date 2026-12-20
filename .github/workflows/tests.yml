@@ -32,6 +32,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force target/quality
           node --test --experimental-test-coverage --test-coverage-include=scripts/quality/check.mjs --test-coverage-include=scripts/quality/normalize-coverage.mjs --test-coverage-lines=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=target/quality/quality-checker.info scripts/quality/check.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/quality/normalize-coverage.mjs target/quality/quality-checker.info target/quality/quality-checker.info
       - run: node scripts/quality/check.mjs --coverage
         if: ${{ !cancelled() }}
       - name: Prepare repository-relative CodeScene LCOV report
