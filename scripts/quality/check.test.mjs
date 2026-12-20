@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { checkReport, measure, readCoverageLines } from './check.mjs';
-import { normalizeCoverage } from './normalize-coverage.mjs';
+import { normalizeCoverage, normalizeVendorCoverage } from './normalize-coverage.mjs';
 
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cratezip-quality-'));
@@ -150,4 +150,15 @@ test('normalization retains real source records and rejects missing or outside s
   fs.writeFileSync(input, report);
   execFileSync(process.execPath, [fileURLToPath(new URL('./normalize-coverage.mjs', import.meta.url)), input, output], { cwd: root });
   assert.equal(fs.readFileSync(output, 'utf8'), 'SF:source.rs\nDA:1,1\nend_of_record\n');
+});
+
+
+test('vendor report includes local patched dependency records only', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cratezip-vendor-coverage-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, 'vendor/sevenz-rust2/src'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'vendor/sevenz-rust2/src/lib.rs'), 'fn value() {}');
+  const report = `SF:${process.execPath}\nDA:1,0\nend_of_record\nSF:vendor/sevenz-rust2/src/lib.rs\nDA:1,1\nend_of_record\n`;
+  assert.equal(normalizeVendorCoverage(root, report), 'SF:vendor/sevenz-rust2/src/lib.rs\nDA:1,1\nend_of_record\n');
+  assert.throws(() => normalizeVendorCoverage(root, 'SF:unrelated.rs\nDA:1,1\nend_of_record\n'), /Missing instrumented source lines/);
 });

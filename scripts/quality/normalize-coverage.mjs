@@ -16,8 +16,24 @@ export function normalizeCoverage(root, contents) {
   return lines.join('\n');
 }
 
+// Path dependencies need the compiler's unfiltered report. Select only the vendor
+// component here, since first-party production is measured independently.
+export function normalizeVendorCoverage(root, contents) {
+  root = fs.realpathSync(root);
+  const directory = path.join(root, 'vendor', 'sevenz-rust2');
+  const records = contents.split(/^end_of_record\r?$/m).filter((record) => {
+    const source = record.match(/^SF:([^\r\n]+)/m)?.[1];
+    if (!source) return false;
+    const relative = path.relative(directory, path.resolve(root, source));
+    return relative && !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`);
+  });
+  return normalizeCoverage(root, records.map((record) => `${record.trim()}\nend_of_record\n`).join(''));
+}
+
 if (import.meta.main) {
-  const [input, output] = process.argv.slice(2);
+  const [input, output, scope] = process.argv.slice(2);
   assert.ok(input && output, 'Usage: node scripts/quality/normalize-coverage.mjs INPUT OUTPUT');
-  fs.writeFileSync(output, normalizeCoverage(process.cwd(), fs.readFileSync(input, 'utf8')));
+  const report = fs.readFileSync(input, 'utf8');
+  const normalize = scope === '--vendor' ? normalizeVendorCoverage : normalizeCoverage;
+  fs.writeFileSync(output, normalize(process.cwd(), report));
 }

@@ -178,7 +178,7 @@ function measureCoverage(root, reportDir, files) {
   const tool = process.env.CRATEZIP_COVERAGE_TOOL ?? 'cargo';
   assert.equal(run(root, tool, ['llvm-cov', '--version']).trim(), `cargo-llvm-cov ${versions.llvmCov}`);
   const lcov = path.join(reportDir, 'coverage.lcov');
-  execFileSync(tool, ['llvm-cov', '--locked', '--no-default-features', '--lcov', '--output-path', lcov], { cwd: root, stdio: 'inherit', windowsHide: true });
+  execFileSync(tool, ['llvm-cov', '--locked', '--no-default-features', '--no-fail-fast', '--lcov', '--output-path', lcov], { cwd: root, stdio: 'inherit', windowsHide: true });
   const lines = readCoverageLines(root, lcov, files);
   const byFile = Object.fromEntries([...lines].map(([name, values]) => [name, stats([...values.values()])]));
   const production = stats([...lines.values()].flatMap((values) => [...values.values()]));
