@@ -1,7 +1,8 @@
-use anyhow::{Result, bail};
+use anyhow::{Result, bail, ensure};
 use cratezip::{ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, EntryKind, Selection};
+use std::ffi::OsString;
 use std::io::{self, BufRead, IsTerminal, Read};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 mod cli_compat;
 mod cli_hash;
@@ -51,12 +52,20 @@ fn main() {
 fn run() -> Result<()> {
     let mut args = std::env::args_os().skip(1);
     let Some(command) = args.next() else {
-        #[cfg(feature = "desktop")]
-        desktop::launch(None);
-        #[cfg(not(feature = "desktop"))]
-        println!("{HELP}");
-        return Ok(());
+        return launch_default();
     };
+    dispatch(command, args)
+}
+
+fn launch_default() -> Result<()> {
+    #[cfg(feature = "desktop")]
+    desktop::launch(None);
+    #[cfg(not(feature = "desktop"))]
+    println!("{HELP}");
+    Ok(())
+}
+
+fn dispatch(command: OsString, args: impl Iterator<Item = OsString>) -> Result<()> {
     let command = command.to_str().unwrap_or_default();
     if cli_compat::is_command(command) {
         let status = cli_compat::run(command, args);
@@ -73,290 +82,424 @@ fn run() -> Result<()> {
         println!("CrateZip {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
-    let mut next = args.next();
+    ModernCommand::parse(command, args)?.execute()
+}
+
+impl<'a> ModernCommand<'a> {
+    fn parse(name: &'a str, mut args: impl Iterator<Item = OsString>) -> Result<Self> {
+        let mut next = args.next();
+        let (recursive, password, encrypt_names) =
+            take_security_options(name, &mut args, &mut next)?;
+        let apple_volume = take_apple_volume(name, &mut args, &mut next)?;
+        let (selection, flat) = parse_selection(name, &mut args, &mut next)?;
+        let write_options = parse_write_options(name, &mut args, &mut next)?;
+        let Some(path) = next.map(PathBuf::from) else {
+            bail!("{HELP}");
+        };
+        let remaining: Vec<_> = args.map(PathBuf::from).collect();
+        Ok(ModernCommand {
+            name,
+            path,
+            remaining,
+            recursive,
+            password,
+            encrypt_names,
+            apple_volume,
+            selection,
+            flat,
+            write_options,
+        })
+    }
+}
+
+fn take_security_options(
+    command: &str,
+    args: &mut impl Iterator<Item = OsString>,
+    next: &mut Option<OsString>,
+) -> Result<(bool, Option<Vec<u8>>, bool)> {
     let recursive = command == "delete" && next.as_deref() == Some("--recursive".as_ref());
     if recursive {
-        next = args.next();
+        *next = args.next();
     }
-    let password = if matches!(
-        command,
-        "list" | "manifest" | "test" | "extract" | "extract-here" | "create" | "create-split"
-    ) && next.as_deref() == Some(std::ffi::OsStr::new("--password-stdin"))
+    let password = if password_supported(command)
+        && next.as_deref() == Some(std::ffi::OsStr::new("--password-stdin"))
     {
-        next = args.next();
+        *next = args.next();
         Some(read_password()?)
     } else {
         None
     };
-    let password = password.as_deref();
-    let encrypt_names = matches!(command, "create" | "create-split")
-        && next.as_deref() == Some(std::ffi::OsStr::new("--encrypt-names"));
+    let encrypt_names =
+        create_command(command) && next.as_deref() == Some(std::ffi::OsStr::new("--encrypt-names"));
     if encrypt_names {
-        if password.is_none() {
-            bail!("--encrypt-names requires --password-stdin first");
-        }
-        next = args.next();
+        ensure!(
+            password.is_some(),
+            "--encrypt-names requires --password-stdin first"
+        );
+        *next = args.next();
     }
-    let apple_volume = if matches!(
+    Ok((recursive, password, encrypt_names))
+}
+
+fn password_supported(command: &str) -> bool {
+    matches!(
+        command,
+        "list" | "manifest" | "test" | "extract" | "extract-here" | "create" | "create-split"
+    )
+}
+
+fn create_command(command: &str) -> bool {
+    matches!(command, "create" | "create-split")
+}
+
+fn take_apple_volume(
+    command: &str,
+    args: &mut impl Iterator<Item = OsString>,
+    next: &mut Option<OsString>,
+) -> Result<Option<usize>> {
+    if !matches!(
         command,
         "list" | "manifest" | "test" | "extract" | "extract-here"
-    ) && next.as_deref() == Some(std::ffi::OsStr::new("--volume"))
+    ) || next.as_deref() != Some(std::ffi::OsStr::new("--volume"))
     {
-        let value = args
-            .next()
-            .ok_or_else(|| anyhow::anyhow!("Provide a one-based Apple volume number"))?;
-        let value = value
-            .to_str()
-            .and_then(|s| s.parse::<usize>().ok())
-            .filter(|&n| n != 0)
-            .ok_or_else(|| anyhow::anyhow!("Provide a one-based Apple volume number"))?;
-        next = args.next();
-        Some(value)
-    } else {
-        None
-    };
-    let read_options = ArchiveReadOptions {
-        password,
-        apple_volume,
-        ..Default::default()
-    };
+        return Ok(None);
+    }
+    let value = args
+        .next()
+        .and_then(|value| value.to_str()?.parse::<usize>().ok())
+        .filter(|&number| number != 0)
+        .ok_or_else(|| anyhow::anyhow!("Provide a one-based Apple volume number"))?;
+    *next = args.next();
+    Ok(Some(value))
+}
+
+fn parse_selection(
+    command: &str,
+    args: &mut impl Iterator<Item = OsString>,
+    next: &mut Option<OsString>,
+) -> Result<(Selection, bool)> {
     let mut selection = Selection::default();
     let mut flat = false;
-    if matches!(command, "list" | "manifest" | "extract" | "extract-here") {
-        while let Some(flag) = next.as_ref().and_then(|flag| flag.to_str()) {
-            match flag {
-                "--flat" if matches!(command, "extract" | "extract-here") => flat = true,
-                "--member" | "--include" | "--exclude" => {
-                    let value = args
-                        .next()
-                        .and_then(|value| value.into_string().ok())
-                        .ok_or_else(|| anyhow::anyhow!("Provide a UTF-8 value for {flag}"))?;
-                    selection.add(flag, &value)?;
-                }
-                "--" => {
-                    next = args.next();
-                    break;
-                }
-                _ => break,
+    if !matches!(command, "list" | "manifest" | "extract" | "extract-here") {
+        return Ok((selection, flat));
+    }
+    while let Some(flag) = next.as_ref().and_then(|flag| flag.to_str()) {
+        match flag {
+            "--flat" if matches!(command, "extract" | "extract-here") => flat = true,
+            "--member" | "--include" | "--exclude" => {
+                let value = args
+                    .next()
+                    .and_then(|value| value.into_string().ok())
+                    .ok_or_else(|| anyhow::anyhow!("Provide a UTF-8 value for {flag}"))?;
+                selection.add(flag, &value)?;
             }
-            next = args.next();
-        }
-    }
-    let mut write_options = ArchiveWriteOptions::default();
-    if matches!(command, "create" | "create-split") {
-        while let Some(flag) = next.as_ref().and_then(|flag| flag.to_str()) {
-            match flag {
-                "--level" => {
-                    write_options.level = Some(
-                        args.next()
-                            .and_then(|value| value.to_str()?.parse().ok())
-                            .ok_or_else(|| {
-                                anyhow::anyhow!("Provide a numeric compression level")
-                            })?,
-                    );
-                }
-                "--solid" => {
-                    write_options.solid = Some(
-                        match args.next().as_ref().and_then(|value| value.to_str()) {
-                            Some("on") => true,
-                            Some("off") => false,
-                            _ => bail!("Use --solid on or --solid off"),
-                        },
-                    );
-                }
-                "--" => {
-                    next = args.next();
-                    break;
-                }
-                _ => break,
+            "--" => {
+                *next = args.next();
+                break;
             }
-            next = args.next();
+            _ => break,
         }
+        *next = args.next();
     }
-    let Some(path) = next.map(PathBuf::from) else {
-        bail!("{HELP}");
-    };
-    let remaining: Vec<_> = args.map(PathBuf::from).collect();
-    #[cfg(feature = "desktop")]
-    if command == "open" && remaining.is_empty() {
-        desktop::launch(Some(ShellAction::Open(path)));
-        return Ok(());
-    }
-    match (command, remaining.as_slice()) {
-        ("pq-keygen", []) => println!("{}", cratezip::pq::keygen(&path)?),
-        ("pq-seal", [recipient, output]) => {
-            let recipient = recipient
-                .to_str()
-                .ok_or_else(|| anyhow::anyhow!("Expected a text age recipient"))?;
-            cratezip::pq::seal(&path, output, recipient)?;
-        }
-        ("pq-open", [identity, output]) => cratezip::pq::open(&path, output, identity)?,
+    Ok((selection, flat))
+}
 
-        ("list", []) => {
-            let info = cratezip::inspect_selected(&path, read_options, &selection)?;
-            if info.apple_volumes.is_empty() {
-                print!("{} · {} volume(s)", info.format, info.volumes);
-            } else {
-                print!(
-                    "{} · {} APFS volumes · {} archive part(s)",
-                    info.format,
-                    info.apple_volumes.len(),
-                    info.volumes
+fn parse_write_options(
+    command: &str,
+    args: &mut impl Iterator<Item = OsString>,
+    next: &mut Option<OsString>,
+) -> Result<ArchiveWriteOptions> {
+    let mut options = ArchiveWriteOptions::default();
+    if !matches!(command, "create" | "create-split") {
+        return Ok(options);
+    }
+    while let Some(flag) = next.as_ref().and_then(|flag| flag.to_str()) {
+        match flag {
+            "--level" => {
+                options.level = Some(
+                    args.next()
+                        .and_then(|value| value.to_str()?.parse().ok())
+                        .ok_or_else(|| anyhow::anyhow!("Provide a numeric compression level"))?,
                 );
             }
-            if info.packed_size != 0 {
-                print!(" · {} packed bytes", info.packed_size);
-            }
-            if info.password_protected && password.is_none() && info.entries.is_empty() {
-                print!(" · Password required to list encrypted contents");
-            }
-            println!();
-            for (index, name) in info.apple_volumes.iter().enumerate() {
-                if apple_volume.is_none_or(|n| n == index + 1) {
-                    println!("Volume {}: {}", index + 1, name.escape_debug());
-                }
-            }
-            for entry in info.entries {
-                let kind = match entry.kind {
-                    EntryKind::File => "file",
-                    EntryKind::Directory => "folder",
-                    EntryKind::Special => "special",
-                };
-                println!("{kind:7} {:>12}  {}", entry.size, entry.name.escape_debug());
-            }
-        }
-        ("manifest", []) => {
-            for row in cratezip::manifest(&path, read_options, &selection)? {
-                let kind = match row.kind {
-                    EntryKind::File => "file",
-                    EntryKind::Directory => "directory",
-                    EntryKind::Special => "special",
-                };
-                let mtime = row
-                    .metadata
-                    .mtime
-                    .map_or_else(|| "-".into(), |value| value.to_string());
-                let mode = row
-                    .metadata
-                    .mode
-                    .map_or_else(|| "-".into(), |value| format!("{value:03o}"));
-                println!(
-                    "{kind}\t{}\t{}\t{mtime}\t{mode}\t{}",
-                    row.size,
-                    row.sha256.as_deref().unwrap_or("-"),
-                    row.name.escape_debug()
+            "--solid" => {
+                options.solid = Some(
+                    match args.next().as_ref().and_then(|value| value.to_str()) {
+                        Some("on") => true,
+                        Some("off") => false,
+                        _ => bail!("Use --solid on or --solid off"),
+                    },
                 );
             }
+            "--" => {
+                *next = args.next();
+                break;
+            }
+            _ => break,
         }
-        ("test", []) => println!(
-            "Verified {} entries",
-            cratezip::test_with_options(&path, read_options)?
-        ),
-        #[cfg(target_os = "android")]
-        ("mobile-extract", [destination]) => {
-            let report = cratezip::extract_with_output_limit(
-                &path,
-                destination,
-                read_options,
-                cratezip::MOBILE_EXTRACTION_LIMIT,
-            )?;
-            println!("Extracted {report} to {}", destination.display());
+        *next = args.next();
+    }
+    Ok(options)
+}
+
+struct ModernCommand<'a> {
+    name: &'a str,
+    path: PathBuf,
+    remaining: Vec<PathBuf>,
+    recursive: bool,
+    password: Option<Vec<u8>>,
+    encrypt_names: bool,
+    apple_volume: Option<usize>,
+    selection: Selection,
+    flat: bool,
+    write_options: ArchiveWriteOptions,
+}
+
+impl ModernCommand<'_> {
+    fn execute(&self) -> Result<()> {
+        #[cfg(feature = "desktop")]
+        if self.name == "open" && self.remaining.is_empty() {
+            desktop::launch(Some(ShellAction::Open(self.path.clone())));
+            return Ok(());
         }
-        ("extract" | "extract-here", []) => {
-            let (destination, count) =
-                cratezip::extract_selected(&path, None, read_options, &selection, flat)?;
-            println!("Extracted {count} to {}", destination.display());
+        if let Some(result) = self.execute_pq() {
+            return result;
         }
-        ("extract", [destination]) => {
-            let (_, count) = cratezip::extract_selected(
-                &path,
-                Some(destination),
-                read_options,
-                &selection,
-                flat,
-            )?;
-            println!("Extracted {count} to {}", destination.display());
+        if let Some(result) = self.execute_read() {
+            return result;
         }
-        ("add", [_, ..]) => {
-            cratezip::edit_archive(&path, ArchiveEdit::Add(&remaining))?;
-            println!("Edited {}", path.display());
+        if let Some(result) = self.execute_edit() {
+            return result;
         }
-        ("update", [member, input]) => {
-            cratezip::edit_archive(
-                &path,
-                ArchiveEdit::Update {
-                    member: member_name(member)?,
-                    input,
-                },
-            )?;
-            println!("Edited {}", path.display());
+        if let Some(result) = self.execute_create() {
+            return result;
         }
-        ("delete", [member]) => {
-            cratezip::edit_archive(
-                &path,
-                ArchiveEdit::Delete {
-                    member: member_name(member)?,
-                    recursive,
-                },
-            )?;
-            println!("Edited {}", path.display());
+        bail!("{HELP}")
+    }
+
+    fn read_options(&self) -> ArchiveReadOptions<'_> {
+        ArchiveReadOptions {
+            password: self.password.as_deref(),
+            apple_volume: self.apple_volume,
+            ..Default::default()
         }
-        ("wim-delete-image", [number]) => {
-            let number = member_name(number)?.parse::<std::num::NonZeroUsize>()?;
-            cratezip::edit_archive(&path, ArchiveEdit::DeleteWimImage(number))?;
-            println!("Edited {}", path.display());
+    }
+
+    fn execute_pq(&self) -> Option<Result<()>> {
+        match (self.name, self.remaining.as_slice()) {
+            ("pq-keygen", []) => {
+                Some(cratezip::pq::keygen(&self.path).map(|path| println!("{path}")))
+            }
+            ("pq-seal", [recipient, output]) => Some(self.pq_seal(recipient, output)),
+            ("pq-open", [identity, output]) => {
+                Some(cratezip::pq::open(&self.path, output, identity))
+            }
+            _ => None,
         }
-        ("rename", [from, to]) => {
-            cratezip::edit_archive(
-                &path,
-                ArchiveEdit::Rename {
-                    from: member_name(from)?,
-                    to: member_name(to)?,
-                },
-            )?;
-            println!("Edited {}", path.display());
+    }
+
+    fn pq_seal(&self, recipient: &Path, output: &Path) -> Result<()> {
+        let recipient = recipient
+            .to_str()
+            .ok_or_else(|| anyhow::anyhow!("Expected a text age recipient"))?;
+        cratezip::pq::seal(&self.path, output, recipient)
+    }
+
+    fn execute_read(&self) -> Option<Result<()>> {
+        let read = self.read_options();
+        match (self.name, self.remaining.as_slice()) {
+            ("list", []) => Some(self.list(read)),
+            ("manifest", []) => Some(self.manifest(read)),
+            ("test", []) => Some(cratezip::test_with_options(&self.path, read).map(|count| {
+                println!("Verified {count} entries");
+            })),
+            #[cfg(target_os = "android")]
+            ("mobile-extract", [destination]) => Some(self.mobile_extract(destination, read)),
+            ("extract" | "extract-here", []) => Some(self.extract(None, read)),
+            ("extract", [destination]) => Some(self.extract(Some(destination), read)),
+            _ => None,
         }
-        ("create-split", [name, bytes, sources @ ..]) if !sources.is_empty() => {
-            let encryption = password.map_or(cratezip::CreateEncryption::None, |password| {
-                cratezip::CreateEncryption::Password {
-                    password,
-                    hide_names: encrypt_names,
-                }
-            });
-            let name = name
-                .to_str()
-                .ok_or_else(|| anyhow::anyhow!("Use a Unicode archive name"))?;
-            let bytes = bytes
-                .to_str()
-                .ok_or_else(|| anyhow::anyhow!("Use a numeric volume size in bytes"))?
-                .parse()?;
-            let (items, count) = cratezip::create_numbered_with_options(
-                sources,
-                &path,
-                name,
-                bytes,
-                encryption,
-                write_options,
-            )?;
+    }
+
+    fn list(&self, read: ArchiveReadOptions<'_>) -> Result<()> {
+        let info = cratezip::inspect_selected(&self.path, read, &self.selection)?;
+        print_archive_summary(&info, self.password.is_none());
+        for (index, name) in info.apple_volumes.iter().enumerate() {
+            if self.apple_volume.is_none_or(|number| number == index + 1) {
+                println!("Volume {}: {}", index + 1, name.escape_debug());
+            }
+        }
+        for entry in info.entries {
             println!(
-                "Archived {items} entries in {count} numbered volumes: {}",
-                path.display()
+                "{:7} {:>12}  {}",
+                entry_kind_label(entry.kind, "folder"),
+                entry.size,
+                entry.name.escape_debug()
             );
         }
-        ("create", [_, ..]) => {
-            let encryption = password.map_or(cratezip::CreateEncryption::None, |password| {
+        Ok(())
+    }
+
+    fn manifest(&self, read: ArchiveReadOptions<'_>) -> Result<()> {
+        for row in cratezip::manifest(&self.path, read, &self.selection)? {
+            let mtime = row
+                .metadata
+                .mtime
+                .map_or_else(|| "-".into(), |value| value.to_string());
+            let mode = row
+                .metadata
+                .mode
+                .map_or_else(|| "-".into(), |value| format!("{value:03o}"));
+            println!(
+                "{}\t{}\t{}\t{mtime}\t{mode}\t{}",
+                entry_kind_label(row.kind, "directory"),
+                row.size,
+                row.sha256.as_deref().unwrap_or("-"),
+                row.name.escape_debug()
+            );
+        }
+        Ok(())
+    }
+
+    #[cfg(target_os = "android")]
+    fn mobile_extract(&self, destination: &Path, read: ArchiveReadOptions<'_>) -> Result<()> {
+        let report = cratezip::extract_with_output_limit(
+            &self.path,
+            destination,
+            read,
+            cratezip::MOBILE_EXTRACTION_LIMIT,
+        )?;
+        println!("Extracted {report} to {}", destination.display());
+        Ok(())
+    }
+
+    fn extract(&self, destination: Option<&Path>, read: ArchiveReadOptions<'_>) -> Result<()> {
+        let (destination, count) =
+            cratezip::extract_selected(&self.path, destination, read, &self.selection, self.flat)?;
+        println!("Extracted {count} to {}", destination.display());
+        Ok(())
+    }
+
+    fn execute_edit(&self) -> Option<Result<()>> {
+        match (self.name, self.remaining.as_slice()) {
+            ("add", [_, ..]) => Some(self.edit(ArchiveEdit::Add(&self.remaining))),
+            ("update", [member, input]) => Some(
+                member_name(member)
+                    .and_then(|member| self.edit(ArchiveEdit::Update { member, input })),
+            ),
+            ("delete", [member]) => Some(member_name(member).and_then(|member| {
+                self.edit(ArchiveEdit::Delete {
+                    member,
+                    recursive: self.recursive,
+                })
+            })),
+            ("wim-delete-image", [number]) => Some(
+                member_name(number)
+                    .and_then(|number| number.parse::<std::num::NonZeroUsize>().map_err(Into::into))
+                    .and_then(|number| self.edit(ArchiveEdit::DeleteWimImage(number))),
+            ),
+            ("rename", [from, to]) => Some(member_name(from).and_then(|from| {
+                member_name(to).and_then(|to| self.edit(ArchiveEdit::Rename { from, to }))
+            })),
+            _ => None,
+        }
+    }
+
+    fn edit(&self, edit: ArchiveEdit<'_>) -> Result<()> {
+        cratezip::edit_archive(&self.path, edit)?;
+        println!("Edited {}", self.path.display());
+        Ok(())
+    }
+
+    fn execute_create(&self) -> Option<Result<()>> {
+        match (self.name, self.remaining.as_slice()) {
+            ("create-split", [name, bytes, sources @ ..]) if !sources.is_empty() => {
+                Some(self.create_split(name, bytes, sources))
+            }
+            ("create", [_, ..]) => Some(self.create()),
+            _ => None,
+        }
+    }
+
+    fn encryption(&self) -> cratezip::CreateEncryption<'_> {
+        self.password
+            .as_deref()
+            .map_or(cratezip::CreateEncryption::None, |password| {
                 cratezip::CreateEncryption::Password {
                     password,
-                    hide_names: encrypt_names,
+                    hide_names: self.encrypt_names,
                 }
-            });
-            let count =
-                cratezip::create_with_options(&remaining, &path, encryption, write_options)?;
-            println!("Archived {count} entries in {}", path.display());
-        }
-        _ => bail!("{HELP}"),
+            })
     }
-    Ok(())
+
+    fn create_split(&self, name: &Path, bytes: &Path, sources: &[PathBuf]) -> Result<()> {
+        let name = name
+            .to_str()
+            .ok_or_else(|| anyhow::anyhow!("Use a Unicode archive name"))?;
+        let bytes = bytes
+            .to_str()
+            .ok_or_else(|| anyhow::anyhow!("Use a numeric volume size in bytes"))?
+            .parse()?;
+        let (items, count) = cratezip::create_numbered_with_options(
+            sources,
+            &self.path,
+            name,
+            bytes,
+            self.encryption(),
+            self.write_options,
+        )?;
+        println!(
+            "Archived {items} entries in {count} numbered volumes: {}",
+            self.path.display()
+        );
+        Ok(())
+    }
+
+    fn create(&self) -> Result<()> {
+        let count = cratezip::create_with_options(
+            &self.remaining,
+            &self.path,
+            self.encryption(),
+            self.write_options,
+        )?;
+        println!("Archived {count} entries in {}", self.path.display());
+        Ok(())
+    }
+}
+
+fn print_archive_summary(info: &cratezip::ArchiveInfo, password_missing: bool) {
+    if info.apple_volumes.is_empty() {
+        print!("{} · {} volume(s)", info.format, info.volumes);
+    } else {
+        print!(
+            "{} · {} APFS volumes · {} archive part(s)",
+            info.format,
+            info.apple_volumes.len(),
+            info.volumes
+        );
+    }
+    if info.packed_size != 0 {
+        print!(" · {} packed bytes", info.packed_size);
+    }
+    if matches!(
+        (
+            info.password_protected,
+            password_missing,
+            info.entries.is_empty()
+        ),
+        (true, true, true)
+    ) {
+        print!(" · Password required to list encrypted contents");
+    }
+    println!();
+}
+
+fn entry_kind_label(kind: EntryKind, directory: &'static str) -> &'static str {
+    match kind {
+        EntryKind::File => "file",
+        EntryKind::Directory => directory,
+        EntryKind::Special => "special",
+    }
 }
 
 fn member_name(path: &std::path::Path) -> Result<&str> {
