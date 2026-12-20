@@ -76,16 +76,28 @@ impl Listing {
         })
     }
 
-    fn read_streamed(archive: Archive) -> Result<Self> {
-        Ok(match archive {
-            Archive::Basic(mut archive) => Self::new(archive.format, archive.inspect()?),
-            Archive::Debian(mut archive) => Self::new(Format::Debian, archive.inspect()?),
-            Archive::Rpm(mut archive) => Self::new(Format::Rpm, archive.inspect()?),
-            Archive::Initramfs(mut archive) => Self::new(Format::Initramfs, archive.inspect()?),
-            Archive::Nsis(archive) => Self::new(Format::Nsis, archive.inspect()?),
-            Archive::Stream(mut archive) => Self::new(archive.format, archive.inspect()?),
+    fn read_streamed(mut archive: Archive) -> Result<Self> {
+        let format = match &mut archive {
+            Archive::Nsis(archive) => return Ok(Self::new(Format::Nsis, archive.inspect()?)),
+            Archive::Stream(archive) => return Ok(Self::new(archive.format, archive.inspect()?)),
+            Archive::Basic(archive) => archive.format,
+            Archive::Debian(_) => Format::Debian,
+            Archive::Rpm(_) => Format::Rpm,
+            Archive::Initramfs(_) => Format::Initramfs,
             _ => unreachable!(),
-        })
+        };
+        let mut entries = Vec::new();
+        archive.process(None, |entry, _| {
+            entries.push(Entry {
+                name: entry.name.clone(),
+                kind: entry.kind,
+                size: entry.size,
+                has_stream: entry.has_stream,
+                metadata: Default::default(),
+            });
+            Ok(())
+        })?;
+        Ok(Self::new(format, entries))
     }
 }
 

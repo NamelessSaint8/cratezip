@@ -112,6 +112,12 @@ impl ArgumentParser<'_> {
             "-ms=on" => self.parsed.write.solid = Some(true),
             "-ms=off" => self.parsed.write.solid = Some(false),
             "-sfx" => self.parsed.sfx = Some(std::env::current_exe()?.with_file_name("7z.sfx")),
+            _ => return self.parse_write_value(text),
+        }
+        Ok(true)
+    }
+    fn parse_write_value(&mut self, text: &str) -> Result<bool> {
+        match text {
             _ if text.starts_with("-mx") => {
                 let level = text[3..].strip_prefix('=').unwrap_or(&text[3..]);
                 self.parsed.write.level =

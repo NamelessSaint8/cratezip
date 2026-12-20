@@ -51,21 +51,6 @@ impl Initramfs {
         Self { source }
     }
 
-    pub(super) fn inspect(&mut self) -> Result<Vec<Entry>> {
-        let mut all = Vec::new();
-        self.process(|entry, _| {
-            all.push(Entry {
-                name: entry.name.clone(),
-                kind: entry.kind,
-                size: entry.size,
-                has_stream: entry.has_stream,
-                metadata: Default::default(),
-            });
-            Ok(())
-        })?;
-        Ok(all)
-    }
-
     pub(crate) fn process(
         &mut self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
@@ -101,18 +86,13 @@ impl Initramfs {
             visit(entry, data)
         };
         while skip_zeros(&mut physical)? {
-            let offset = physical.stream_position()?;
-            let mut header = [0; 6];
-            physical
-                .read_exact(&mut header)
-                .context("Incomplete initramfs member")?;
-            physical.seek(SeekFrom::Start(offset))?;
+            let format = read_member_format(&mut physical)?;
             let mut admit = |input: &mut dyn Read| {
                 chunks += 1;
                 ensure!(chunks <= MAX_MEMBERS, "Too many CPIO members in initramfs");
                 ar_cpio::cpio_member(input, &mut emit)
             };
-            match encoding(&header) {
+            match format {
                 Some(Format::Cpio) => {
                     admit(&mut physical)?;
                 }
@@ -134,6 +114,16 @@ impl Initramfs {
         ensure!(chunks > 0, "No CPIO members in initramfs");
         Ok(count)
     }
+}
+
+fn read_member_format(physical: &mut (impl Read + Seek)) -> Result<Option<Format>> {
+    let offset = physical.stream_position()?;
+    let mut header = [0; 6];
+    physical
+        .read_exact(&mut header)
+        .context("Incomplete initramfs member")?;
+    physical.seek(SeekFrom::Start(offset))?;
+    Ok(encoding(&header))
 }
 
 fn read_decoded(

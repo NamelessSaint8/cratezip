@@ -231,10 +231,14 @@ pub(super) fn process_tar(
         count += 1;
     }
 
+    verify_tar_tail(tar.into_inner())?;
+    Ok(count)
+}
+
+fn verify_tar_tail(mut decoded: impl Read) -> Result<()> {
     // tar-rs stops after the first end marker and also accepts early EOF.
     // Require the second marker and consume the whole stream (including its
     // CRC/trailer). Never publish a partially verified compressed TAR.
-    let mut decoded = tar.into_inner();
     let mut block = [0; 512];
     decoded
         .read_exact(&mut block)
@@ -255,7 +259,7 @@ pub(super) fn process_tar(
             }
         }
     }
-    Ok(count)
+    Ok(())
 }
 
 fn looks_like_tar(mut source: impl Read, allow_empty: bool) -> Result<bool> {
@@ -297,43 +301,52 @@ pub(super) fn create(
     }
     let out = BufWriter::with_capacity(128 * 1024, output);
     let mut out = match format {
-        Format::Tar => write_tar(entries, out)?,
+        Format::Tar => write_tar(entries, out),
         Format::Gzip | Format::TarGzip => {
             let mut builder = flate2::GzBuilder::new();
             if !format.tar() {
                 builder = builder.filename(entries[0].name.as_bytes());
             }
-            let mut writer =
-                builder.write(out, level.map_or_else(GzipLevel::default, GzipLevel::new));
-            write_payload(format, entries, &mut writer)?;
-            writer.finish()?
+            let writer = builder.write(out, level.map_or_else(GzipLevel::default, GzipLevel::new));
+            write_compressed(format, entries, writer, |writer| Ok(writer.finish()?))
         }
-        Format::Bzip2 | Format::TarBzip2 => {
-            let mut writer =
-                BzEncoder::new(out, level.map_or_else(BzipLevel::default, BzipLevel::new));
-            write_payload(format, entries, &mut writer)?;
-            writer.finish()?
-        }
-        Format::Xz | Format::TarXz => {
-            let mut writer = liblzma::write::XzEncoder::new(out, level.unwrap_or(3));
-            write_payload(format, entries, &mut writer)?;
-            writer.finish()?
-        }
+        Format::Bzip2 | Format::TarBzip2 => write_compressed(
+            format,
+            entries,
+            BzEncoder::new(out, level.map_or_else(BzipLevel::default, BzipLevel::new)),
+            |writer| Ok(writer.finish()?),
+        ),
+        Format::Xz | Format::TarXz => write_compressed(
+            format,
+            entries,
+            liblzma::write::XzEncoder::new(out, level.unwrap_or(3)),
+            |writer| Ok(writer.finish()?),
+        ),
         Format::Zstd | Format::TarZstd => {
             let mut writer = zstd::stream::write::Encoder::new(out, 3)?;
             writer.include_checksum(true)?;
-            write_payload(format, entries, &mut writer)?;
-            writer.finish()?
+            write_compressed(format, entries, writer, |writer| Ok(writer.finish()?))
         }
-        Format::Lzip | Format::TarLzip => {
-            let mut writer = LzipWriter::new(out, LzipOptions::with_preset(3));
-            write_payload(format, entries, &mut writer)?;
-            writer.finish()?
-        }
+        Format::Lzip | Format::TarLzip => write_compressed(
+            format,
+            entries,
+            LzipWriter::new(out, LzipOptions::with_preset(3)),
+            |writer| Ok(writer.finish()?),
+        ),
         _ => bail!("Not a streaming format"),
-    };
+    }?;
     out.flush()?;
     Ok(())
+}
+
+fn write_compressed<W: Write, O>(
+    format: Format,
+    entries: &[InputEntry],
+    mut writer: W,
+    finish: impl FnOnce(W) -> Result<O>,
+) -> Result<O> {
+    write_payload(format, entries, &mut writer)?;
+    finish(writer)
 }
 
 fn write_payload(format: Format, entries: &[InputEntry], output: &mut dyn Write) -> Result<()> {

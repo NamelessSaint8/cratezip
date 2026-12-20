@@ -98,18 +98,7 @@ pub fn write_update_archive(
     let staged = if let Some((file, _)) = &mut original {
         stage_update(file, &destination, format, edit)?
     } else {
-        let entries = if sources.is_empty() || !policy.adds_new_files() {
-            Vec::new()
-        } else {
-            InputPaths::Relative(sources).entries(false)?
-        };
-        stage_archive_entries(
-            &entries,
-            &destination,
-            format,
-            CreateEncryption::None,
-            Default::default(),
-        )?
+        stage_new_update(sources, &destination, format, policy)?
     };
     crate::test(staged.path()).context("Verify the alternate update archive")?;
     staged.as_file().sync_all()?;
@@ -122,6 +111,26 @@ pub fn write_update_archive(
         .persist_noclobber(&destination)
         .with_context(|| format!("Save archive to {}", destination.display()))?;
     Ok(destination)
+}
+
+fn stage_new_update(
+    sources: &[PathBuf],
+    destination: &Path,
+    format: Format,
+    policy: UpdatePolicy,
+) -> Result<tempfile::NamedTempFile> {
+    let entries = if sources.is_empty() || !policy.adds_new_files() {
+        Vec::new()
+    } else {
+        InputPaths::Relative(sources).entries(false)?
+    };
+    stage_archive_entries(
+        &entries,
+        destination,
+        format,
+        CreateEncryption::None,
+        Default::default(),
+    )
 }
 
 fn open_update_base(base: &Path) -> Result<Option<(File, [u8; 32])>> {
@@ -228,15 +237,7 @@ fn edit_before_publish(
     request: EditRequest<'_>,
     before_publish: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
-    ensure!(
-        path.symlink_metadata()?.is_file(),
-        "Choose a regular archive file"
-    );
     let mut original = open_edit_source(path)?;
-    original
-        .try_lock()
-        .context("Archive is already being edited or cannot be locked")?;
-    check_identity(&original, path)?;
     let permissions = original.metadata()?.permissions();
     let format = edit_format(&mut original, path, request)?;
     let snapshot = fingerprint(&mut original)?;
@@ -257,11 +258,20 @@ fn edit_before_publish(
 }
 
 fn open_edit_source(path: &Path) -> Result<File> {
-    OpenOptions::new()
+    ensure!(
+        path.symlink_metadata()?.is_file(),
+        "Choose a regular archive file"
+    );
+    let original = OpenOptions::new()
         .read(true)
         .write(true)
         .open(path)
-        .with_context(|| format!("Open {} for editing", path.display()))
+        .with_context(|| format!("Open {} for editing", path.display()))?;
+    original
+        .try_lock()
+        .context("Archive is already being edited or cannot be locked")?;
+    check_identity(&original, path)?;
+    Ok(original)
 }
 
 fn edit_format(original: &mut File, path: &Path, request: EditRequest<'_>) -> Result<EditFormat> {

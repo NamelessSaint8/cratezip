@@ -201,39 +201,66 @@ pub(crate) fn create(
 
     for item in items {
         if item.directory || item.size == 0 {
-            let mut entry = entry_for_input(item);
-            entry.has_stream = false;
-            if !item.directory {
-                ensure!(
-                    File::open(&item.path)?.metadata()?.len() == 0,
-                    "Source changed: {}",
-                    item.name
-                );
-            }
-            writer.push_archive_entry::<io::Empty>(entry, None)?;
+            push_empty_entry(&mut writer, item)?;
             continue;
         }
-        if let Some((key, salt)) = key.as_ref().zip(salt) {
-            // Share a salt for content in this archive only; each block has a fresh IV.
-            writer.set_content_methods(encrypted_methods(key, salt, settings.level)?);
-        }
-        let input = BufReader::with_capacity(128 * 1024, File::open(&item.path)?);
-        let result = writer.push_archive_entry(entry_for_input(item), Some(input))?;
-        ensure!(result.size == item.size, "Source changed: {}", item.name);
+        push_file_entry(&mut writer, item, key.as_ref().zip(salt), settings.level)?;
     }
     // Header encryption uses this final coder configuration, irrespective of
     // whether the archive contained any nonempty file. Give it independent salt and IV.
     if hide_names {
-        writer.set_content_methods(encrypted_methods(
+        encrypt_header(
+            &mut writer,
             key.as_ref().context("Missing header password")?,
-            random_block()?,
             settings.level,
-        )?);
+        )?;
     }
     writer
         .finish()?
         .into_inner()
         .map_err(|error| error.into_error())?;
+    Ok(())
+}
+
+fn encrypt_header<W: io::Write + Seek>(
+    writer: &mut ArchiveWriter<W>,
+    key: &Password,
+    level: Option<u32>,
+) -> Result<()> {
+    writer.set_content_methods(encrypted_methods(key, random_block()?, level)?);
+    Ok(())
+}
+
+fn push_file_entry<W: io::Write + Seek>(
+    writer: &mut ArchiveWriter<W>,
+    item: &InputEntry,
+    encryption: Option<(&Password, [u8; 16])>,
+    level: Option<u32>,
+) -> Result<()> {
+    if let Some((key, salt)) = encryption {
+        // Share a salt for content in this archive only; each block has a fresh IV.
+        writer.set_content_methods(encrypted_methods(key, salt, level)?);
+    }
+    let input = BufReader::with_capacity(128 * 1024, File::open(&item.path)?);
+    let result = writer.push_archive_entry(entry_for_input(item), Some(input))?;
+    ensure!(result.size == item.size, "Source changed: {}", item.name);
+    Ok(())
+}
+
+fn push_empty_entry<W: io::Write + Seek>(
+    writer: &mut ArchiveWriter<W>,
+    item: &InputEntry,
+) -> Result<()> {
+    if !item.directory {
+        ensure!(
+            File::open(&item.path)?.metadata()?.len() == 0,
+            "Source changed: {}",
+            item.name
+        );
+    }
+    let mut entry = entry_for_input(item);
+    entry.has_stream = false;
+    writer.push_archive_entry::<io::Empty>(entry, None)?;
     Ok(())
 }
 
@@ -244,16 +271,7 @@ fn write_solid<W: io::Write + Seek>(
     const MAX_GROUP_BYTES: u64 = 32 * 1024 * 1024;
     while let Some(first) = items.first() {
         if first.directory || first.size == 0 {
-            if !first.directory {
-                ensure!(
-                    File::open(&first.path)?.metadata()?.len() == 0,
-                    "Source changed: {}",
-                    first.name
-                );
-            }
-            let mut entry = entry_for_input(first);
-            entry.has_stream = false;
-            writer.push_archive_entry::<io::Empty>(entry, None)?;
+            push_empty_entry(&mut writer, first)?;
             items = &items[1..];
             continue;
         }

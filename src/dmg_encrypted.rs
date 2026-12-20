@@ -1,13 +1,10 @@
-use super::ArchiveSource;
+use super::{ArchiveSource, dmg_image::ImageSource};
 use anyhow::{Context, Result, ensure};
-use atlas_fs_core::{
-    error::{Error, IoContext},
-    io::block::{BlockSource, check_range},
-};
-use dsk_dmg::dmg_crypto::{EncryptedDmgReader, open_encrypted_dmg};
+use atlas_fs_core::io::block::BlockSource;
+use dsk_dmg::dmg_crypto::open_encrypted_dmg;
 use std::{
     io::{Read, Seek, SeekFrom},
-    sync::{Arc, Mutex},
+    sync::Arc,
 };
 
 const MAGIC: &[u8; 8] = b"encrcdsa";
@@ -22,41 +19,6 @@ pub(crate) fn detects(source: &mut ArchiveSource) -> Result<bool> {
     source.read_exact(&mut magic)?;
     source.seek(SeekFrom::Start(0))?;
     Ok(&magic == MAGIC)
-}
-
-struct EncryptedImage {
-    reader: Mutex<EncryptedDmgReader<ArchiveSource>>,
-    len: u64,
-}
-
-impl BlockSource for EncryptedImage {
-    fn len(&self) -> u64 {
-        self.len
-    }
-
-    fn sector_size(&self) -> u32 {
-        512
-    }
-
-    fn read_at(&self, offset: u64, buf: &mut [u8]) -> atlas_fs_core::error::Result<()> {
-        check_range(offset, buf.len(), self.len)?;
-        let mut reader = self
-            .reader
-            .lock()
-            .map_err(|_| Error::unsupported("unavailable encrypted DMG reader"))?;
-        reader
-            .seek(SeekFrom::Start(offset))
-            .and_then(|_| reader.read_exact(buf))
-            .map_err(|e| {
-                Error::io(
-                    IoContext::Read {
-                        offset,
-                        len: buf.len() as u64,
-                    },
-                    e,
-                )
-            })
-    }
 }
 
 pub(crate) fn open(mut source: ArchiveSource, password: &[u8]) -> Result<Arc<dyn BlockSource>> {
@@ -75,10 +37,11 @@ pub(crate) fn open(mut source: ArchiveSource, password: &[u8]) -> Result<Arc<dyn
     let reader = open_encrypted_dmg(source, password)
         .context("Could not unlock encrypted DMG (incorrect password or invalid image)")?;
     let len = reader.total_size();
-    Ok(Arc::new(EncryptedImage {
-        reader: Mutex::new(reader),
+    Ok(Arc::new(ImageSource::new(
+        reader,
         len,
-    }))
+        "unavailable encrypted DMG reader",
+    )))
 }
 
 fn check_header(header: &[u8], len: u64) -> Result<()> {

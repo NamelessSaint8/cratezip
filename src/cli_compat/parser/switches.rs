@@ -51,19 +51,19 @@ impl ArgumentParser<'_> {
     }
 
     fn parse_message_switch(&mut self, text: &str) -> Result<bool> {
-        match text {
-            "-slt" if self.mode.name == "l" => self.parsed.technical = true,
-            "-ba" if self.mode.name == "l" => self.parsed.quiet_banner = true,
-            "-bd" => self.quiet_progress = true,
-            "-y" => {}
+        match (text, self.mode.name) {
+            ("-slt", "l") => self.parsed.technical = true,
+            ("-ba", "l") => self.parsed.quiet_banner = true,
+            ("-bd", _) => self.quiet_progress = true,
+            ("-y", _) => {}
             _ if text.starts_with("-bs") => self.set_message_stream(text)?,
-            _ if text.starts_with("-bb") && (self.mode.log) => {
+            _ if text.starts_with("-bb") && self.mode.log => {
                 self.parsed.log_level = text[3..]
                     .parse()
                     .context("Expected log level 0 through 3")?;
                 ensure!(self.parsed.log_level <= 3, "Choose log level 0 through 3");
             }
-            "--password-stdin" if self.mode.password => {
+            ("--password-stdin", _) if self.mode.password => {
                 self.password_stdin = true;
             }
             _ => return Ok(false),

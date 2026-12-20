@@ -18,21 +18,6 @@ impl Archive {
         Self { source, format }
     }
 
-    pub(crate) fn inspect(&mut self) -> Result<Vec<Entry>> {
-        let mut entries = Vec::new();
-        self.process(|entry, _| {
-            entries.push(Entry {
-                name: entry.name.clone(),
-                kind: entry.kind,
-                size: entry.size,
-                has_stream: entry.has_stream,
-                metadata: Default::default(),
-            });
-            Ok(())
-        })?;
-        Ok(entries)
-    }
-
     pub(crate) fn process(
         &mut self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,

@@ -22,12 +22,23 @@ const MAX_PATH_BYTES: usize = 32 << 20;
 const MAX_DEPTH: usize = 64;
 const MAX_VOLUMES: usize = 32;
 
-struct ImageSource {
-    source: Mutex<ArchiveSource>,
+pub(super) struct ImageSource<R> {
+    reader: Mutex<R>,
     len: u64,
+    unavailable: &'static str,
 }
 
-impl BlockSource for ImageSource {
+impl<R> ImageSource<R> {
+    pub(super) fn new(reader: R, len: u64, unavailable: &'static str) -> Self {
+        Self {
+            reader: Mutex::new(reader),
+            len,
+            unavailable,
+        }
+    }
+}
+
+impl<R: Read + Seek + Send> BlockSource for ImageSource<R> {
     fn len(&self) -> u64 {
         self.len
     }
@@ -39,9 +50,9 @@ impl BlockSource for ImageSource {
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> atlas_fs_core::error::Result<()> {
         check_range(offset, buf.len(), self.len)?;
         let mut source = self
-            .source
+            .reader
             .lock()
-            .map_err(|_| Error::unsupported("unavailable DMG reader"))?;
+            .map_err(|_| Error::unsupported(self.unavailable))?;
         source
             .seek(SeekFrom::Start(offset))
             .and_then(|_| source.read_exact(buf))
@@ -196,10 +207,7 @@ pub(crate) struct DmgArchive {
 impl DmgArchive {
     pub(crate) fn open(source: ArchiveSource) -> Result<Self> {
         let len = source.length();
-        let file = Arc::new(ImageSource {
-            source: Mutex::new(source),
-            len,
-        });
+        let file = Arc::new(ImageSource::new(source, len, "unavailable DMG reader"));
         Self::from_disk(read_udif(file)?, Format::Dmg)
     }
 

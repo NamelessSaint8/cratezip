@@ -762,18 +762,8 @@ impl Arguments {
             ..self.write
         };
         if let Some(name) = &self.stdin_name {
-            let name = if name.is_empty() {
-                path.file_stem()
-                    .and_then(|name| name.to_str())
-                    .context("Choose a Unicode name for the archived data")?
-            } else {
-                name
-            };
-            cratezip::create_from_reader(name, io::stdin().lock(), &path, encryption, write)?;
-            write_save_status(&mut out, warnings, path.display())?;
-            return Ok(());
-        }
-        if let Some(bytes) = self.volumes {
+            self.create_stdin(path, name, write)?;
+        } else if let Some(bytes) = self.volumes {
             let (items, volumes) =
                 cratezip::create_numbered_beside(sources, &path, bytes, encryption, self.write)?;
             write_save_status(
@@ -782,8 +772,7 @@ impl Arguments {
                 format_args!("{items} entries in {volumes} volumes"),
             )?;
             return Ok(());
-        }
-        if exists {
+        } else if exists {
             self.edit_sources(path, sources, only_newer)?;
         } else if sources.is_empty()
             || self
@@ -797,6 +786,18 @@ impl Arguments {
         write_save_status(&mut out, warnings, path.display())?;
         Ok(())
     }
+    fn create_stdin(&self, path: &Path, name: &str, write: ArchiveWriteOptions) -> Result<()> {
+        let name = if name.is_empty() {
+            path.file_stem()
+                .and_then(|name| name.to_str())
+                .context("Choose a Unicode name for the archived data")?
+        } else {
+            name
+        };
+        cratezip::create_from_reader(name, io::stdin().lock(), path, self.encryption(), write)?;
+        Ok(())
+    }
+
     fn validate_creation_format(&self, path: &Path) -> Result<()> {
         if self.update_policy.is_some() {
             ensure!(
