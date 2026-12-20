@@ -28,17 +28,17 @@
     "rust": {
       "files": 41,
       "ploc": 15007,
-      "lloc": 4666,
+      "lloc": 4634,
       "functions": 940,
-      "decisionPoints": 3023,
+      "decisionPoints": 2986,
       "meanCC": 4.32,
       "maxCC": 15,
       "above15": 0,
       "meanMI": 13.7,
       "meanReference": {
-        "functions": 1357,
-        "decisionPoints": 3023,
-        "sourceRevision": "89f8dd8554111e50a3bcccc9f1af5d4762efbbf0"
+        "functions": 1367,
+        "decisionPoints": 2986,
+        "sourceRevision": "9b01e9db61c82635635cec04835b2a34c586f790"
       }
     },
     "duplicateLines": 0,
@@ -313,22 +313,22 @@
     "above15": 0,
     "meanMI": 13.7,
     "duplicateLines": 0,
-    "absoluteDecisionsRevision": "89f8dd8554111e50a3bcccc9f1af5d4762efbbf0",
-    "decisionPoints": 3023
+    "absoluteDecisionsRevision": "9b01e9db61c82635635cec04835b2a34c586f790",
+    "decisionPoints": 2986
   },
   "languageRatchet": {
-    "measurementParentRevision": "7a3ba9ba7fcdb96969ee5abfd48cdd738bb59a8b",
+    "measurementParentRevision": "9b01e9db61c82635635cec04835b2a34c586f790",
     "measurementScriptSha256": "23fde0f9bdc11f783c85776624a61baec6df861c93bb60a713680a442cff871e",
     "profiles": {
       "Java": {
         "analyzer": "rust-code-analysis-cli 0.0.25",
-        "functions": 50,
-        "decisionPoints": 101.0,
-        "maxCC": 8.0,
+        "functions": 55,
+        "decisionPoints": 80.0,
+        "maxCC": 7.0,
         "above15": 0,
-        "meanMI": 21.34,
-        "ploc": 612.0,
-        "lloc": 348.0
+        "meanMI": 21.57,
+        "ploc": 608.0,
+        "lloc": 326.0
       },
       "Python": {
         "analyzer": "rust-code-analysis-cli 0.0.25",
@@ -356,15 +356,15 @@
         "decisionPoints": 55,
         "maxCC": 9,
         "above15": 0,
-        "meanMI": 23.79,
-        "ploc": 551,
-        "lloc": 111
+        "meanMI": 23.82,
+        "ploc": 550,
+        "lloc": 110
       },
       "Swift": {
         "analyzer": "lizard 1.26.2",
-        "functions": 30,
-        "decisionPoints": 78,
-        "maxCC": 12,
+        "functions": 32,
+        "decisionPoints": 74,
+        "maxCC": 10,
         "above15": 0,
         "meanMI": null
       }

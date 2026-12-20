@@ -71,7 +71,7 @@ The owner opened and unlocked UTM and authorized continuing the simulator and ot
 
 The full native desktop drag-and-drop interaction remains unverified. The mounted desktop event tests cover the application-side drop handling, but the UTM and noVNC mouse automation selected files without delivering a verified native drop. Manual Windows drag acceptance was requested. The test assets and windows are isolated from the existing installation.
 
-### Contract-specific CodeScene exceptions requiring owner review
+### Contract-specific CodeScene exceptions
 
 All thirteen Rust/C functions below are public in the v1.0.0 release source. Their full signatures, including parameter types, order and return type, compare identically after whitespace normalization. The native CodeScene advisory rule flags existing signatures, in several cases because source was relocated to a new file relative to main. Internal excessive-argument findings in the archive writer and numbered writer were addressed with cohesive creation options, and the internal CLI string-argument finding was addressed by typed WIM switches and update actions. No exception is needed for those internal findings.
 
@@ -84,10 +84,10 @@ All thirteen Rust/C functions below are public in the v1.0.0 release source. The
 | `src/extract_overwrite.rs` | `extract_overwriting`, `extract_overwriting_controlled` | Excess Number of Function Arguments | Existing public overwrite policy and cancellation APIs. |
 | `src/edit.rs` | `write_update_archive` | Excess Number of Function Arguments | Existing public editing and alternate-output API. |
 | `src/pe_sfx.rs` | `create_self_extractor` | Excess Number of Function Arguments | Existing public self-extracting archive creation API. |
-| `src/ios_bridge.rs` | `seven_ios_run` | Excess Number of Function Arguments | Existing exported C ABI invoked by Swift, including the extraction control handle. |
+| `src/ios_bridge.rs` | `seven_ios_run` | Excess Number of Function Arguments | Existing exported C ABI, including the extraction control handle; the Swift caller migrates to the typed C request. |
 | `mobile/android/test/PipeProvider.java` | Android `DocumentsProvider` framework overrides | Primitive Obsession; String Heavy Function Arguments | Android-defined primitive/String argument signatures, verified by compiled instrumentation and actual provider tests. Direct score 9.38 must be recorded as an explicit file-specific exception if the owner approves. |
 
-These are proposals for exact method/category or required class-level review only. Any approved exception must be scoped to the listed contract, with the original direct score retained in reports and default scoring, all other findings and standing quality objectives kept active. The owner has not yet approved any exception or remote suppression; no exception has been applied. A strict minimum of 9.50 and native threshold 10.00 remain enforced.
+On 2026-12-20 the owner approved migrating repository callers to cohesive typed requests, preserving the v1.0 compatibility wrappers, and approving the narrow legacy-wrapper and framework exceptions listed above. This permits only the listed method/category and required framework class-level PR findings. The original direct scores and default scoring remain recorded, the standing 9.50 file floor and native 10.00 threshold remain in force, and all other findings require remediation. The approved Android provider finding explains the direct score of 9.38. The native PR suppression must be verified on the migrated candidate.
 
 
 ### Final source measurement at `6e8162d`
@@ -173,3 +173,34 @@ The actual `9c16c17` hosted run passed all four native test jobs, all three nati
 The final exact [GitHub run 50653724532](https://github.com/NamelessSaint8/cratezip/actions/runs/50653724532) completed. All four native test jobs, three native production coverage jobs, Android emulator, iPad simulator, Python tooling and CodeScene coverage integration passed. The native CodeScene coverage check passed **96.0% overall** (16,363/17,038) and **96.5% new/changed** (14,686 changed executable lines covered). Android produced 373/382 production lines hit and all six actual report converter tests passed. The actual iPad run passed all eight tests and measured 331/352 Swift production executable lines (94.03%). Windows independent production coverage measured 10,895/11,367 (95.85%), with every applicable critical floor passing. Linux instrumented native workspace and oracles measured 19,494/19,989 (97.52%), including the 24 additional pinned interoperability tests with zero failures. The final hosted native Rust C ABI coverage remains 69/70. All 71 measured first-party Rust production file hashes agree with the final local `d93e2d4` report. [Final CI jobs](evidence/7d8aadb-ci-jobs.json) · [Passing native coverage gate](evidence/7d8aadb-codescene-coverage-pr-check.json) · [Windows production](evidence/7d8aadb-windows-headless.json) · [Linux oracles](evidence/7d8aadb-ci-linux-oracles.json) · [Android](evidence/7d8aadb-ci-android.json) · [iPad](evidence/7d8aadb-ci-ios.json).
 
 The final exact independent quality job failed only the remaining original structural quality objectives. Rust mean CC 3.23, MI 13.65, PLOC/LLOC 17,445/4,676 and 98 detected module edges exceed the specified targets or release references. Java, Python and Swift mean complexity still fail. The Rust maximum of 15, zero above 15, exact decision ratchet 3,023, measured duplication zero, explicit architecture compliance and all matching production/critical coverage checks pass. The direct file inventory and native CodeScene health continue to require owner disposition of the enumerated mandatory API and framework signature findings. No owner approval of those exact exceptions has been received. Branch-protection activation remains pending successful structural and native CodeScene health statuses under the previously approved condition. Phase 9 remains executing with 09-01 through 09-04 complete and 09-05/09-06 open. The new/changed coverage must-have is verified. Pending platform acceptance includes native Windows/Linux drag delivery and the owner-deferred physical Apple device smoke test.
+
+### Typed request migration and structural follow-up
+
+The owner approved the compatibility-preserving port and the exact CodeScene exceptions described above. The source at `9b01e9d` moves the repository's normal Rust creation, numbered-volume, selected extraction, publication, overwrite, and update callers to `CreationOptions`, `NumberedDestination`, `ExtractionRequest`, and `UpdateRequest`. Swift uses the imported C request structure and new `seven_ios_run_request` function. The thirteen original signatures remain callable through thin wrappers, and focused tests replay the original signatures and payload outcomes. The Android provider overrides retain their required framework signatures. No global scoring rule changed.
+
+| Production measurement | Prior verified source | Migrated source | Standing objective |
+|---|---:|---:|---:|
+| Rust absolute decisions | 3,023 | 2,986 | Real reduction |
+| Rust mean CC | 3.23 | 3.18 | <2 |
+| Rust maximum CC / above 15 | 15 / 0 | 15 / 0 | ≤15 / 0 |
+| Rust mean MI | 13.65 | 13.62 | ≥20 |
+| Rust physical / logical LOC | 17,445 / 4,676 | 17,438 / 4,634 | 15,007 / 4,634 active ceilings |
+| Rust measured duplicates / architecture violations | 0 / 0 | 0 / 0 | 0 / 0 |
+| Detected module edges | 98 | 98 | 65 active ceiling |
+| Java decisions / mean CC | 101 / 3.02 | 80 / 2.45 | <2 mean |
+| Java MI / maximum CC | 21.34 / 8 | 21.57 / 7 | ≥20 / ≤15 |
+| Swift decisions / mean CC | 78 / 3.60 | 74 / 3.31 | <2 mean |
+| Swift maximum CC | 12 | 10 | ≤15 |
+| FAR Rust MI / physical LOC | 23.79 / 551 | 23.82 / 550 | ≥20, controlled LOC |
+| Python mean CC / MI | 3.25 / 27.14 | 3.25 / 27.14 | <2 / ≥20 |
+| JavaScript mean CC / MI | 1.81 / 22.38 | 1.81 / 22.38 | <2 / ≥20 |
+
+The exact measured Rust decision ratio is 2,986/1,367. Tighten the active absolute and exact-ratio decision references, the achieved logical LOC limit, and the verified Java, Swift, and FAR language references. The compatibility request types, stable wrappers and C header add deliberate interface code. Independent structural consolidation offsets that growth and reduces net first-party Rust physical and logical LOC. The reported size-sensitive Rust MI decreases 0.03 and remains within the existing 0.1 tolerance of the 13.70 reference. The physical LOC and coupling ceilings, all absolute objectives, the original frozen reference, and the coverage floors remain active. [Comparable language report](evidence/9b01e9d-language-metrics.json).
+
+- CLI operation-state and digest consolidation removes 16 decisions and 101 production lines, with 792 archive and 330 switch differential cases matching prior behavior. The ten multi-buffer digest cases match pinned upstream 7-Zip.
+- WIM move/capture consolidation removes three decisions and 21 lines. Actual 7-Zip 26.06 independently extracts the moved cross-image payload. The typed creation/update APIs retain legacy compatibility tests.
+- The stream/split readers share codec detection and ZIP naming, removing four decisions and four physical lines within the three-file scope. All 26 focused tests passed, including actual pinned 7-Zip and Info-ZIP interop. The bounded AR/Debian and CPIO package-reader batch separately removes four decisions and eight physical lines from its four-file scope. All nine package-reader tests, actual AR/CPIO/TAR/RPM fixture comparisons, and malformed-input rejection checks passed.
+- Local Android emulator production coverage after lifecycle, provider and picker consolidation reached 370/374 (98.93%). All 97 changed executable lines in that batch were hit, and actual cancellation/cleanup during Activity destruction passed.
+- Typed iOS ABI tests passed six native tests, preserving all old exported entry points and validating a null request. The normal Clang header import, compiled Swift archive link and six exported symbols were verified. Dedicated iPad simulator passed all eight tests and achieved 331/352 (94.03%) Swift production line coverage. The migration hit all 99 changed executable Swift, Rust bridge and ABI test lines. Bridge production coverage measured 85/86 (98.84%).
+- FAR uses the typed extraction API with its existing callback validation and wide-string conversion reused across listing/navigation. The pinned Windows ARM64 MSVC test cross-check passed. Actual hosted Windows ABI test execution is required on the migrated source.
+- The exact combined local full-feature workspace tests passed 220 with 13 intentional ignores. Rustfmt, all seven checker fixtures (98.90% measured JavaScript production line coverage) and three Python language-ratchet tests passed. [Test receipt](evidence/9b01e9d-full-tests.json).
