@@ -1,0 +1,101 @@
+path	code_health	git_commits_touching_path	sha256	findings_or_unscored_reason
+src/cli_compat.rs	3.90	8	e92ac7974949566d17a2f62d50c0c8bf224fd7a8554a29ffdedf6953f9a512a6	Lines of Code in a Single File; Bumpy Road Ahead; Deep, Nested Complexity; Overall Code Complexity; Complex Method; Complex Conditional; Large Method; Excess Number of Function Arguments
+src/edit.rs	3.96	11	494e9c0b28a731ffa96ba88d0a1121d965883424a6b305d52242ec11aa0d6436	Low Cohesion; Bumpy Road Ahead; Deep, Nested Complexity; Overall Code Complexity; Complex Method; Complex Conditional; Large Method; Excess Number of Function Arguments
+src/desktop.rs	5.23	13	7eb832ecdb411a0fea5cf53461965947c8e5effffc4db995bea53dc6abd60e5b	Bumpy Road Ahead; Overall Code Complexity; Complex Method; Complex Conditional; Large Method
+src/lib.rs	5.29	24	e1ca11490140db4ff235923a89566e785c60d58385f096cade8c80870d6fb813	Low Cohesion; Number of Functions in a Single Module; Bumpy Road Ahead; Complex Method; Complex Conditional; Code Duplication; Large Method; Excess Number of Function Arguments
+mobile/android/MainActivity.java	5.80	4	6ccbb4012d48ca3fd1f8b67f1bf364ff8927dbeb469bff940cd7e34db69078c1	Bumpy Road Ahead; Deep, Nested Complexity; Overall Code Complexity; Complex Method; Complex Conditional; Large Method; Primitive Obsession
+src/wim_image.rs	6.27	7	c7ca7b582ed53af26b9f5a01eec65798e97b8d11d27b02ad43fdf61dacfbd986	Bumpy Road Ahead; Deep, Nested Complexity; Overall Code Complexity; Complex Method; Large Method; Excess Number of Function Arguments
+src/main.rs	7.20	14	9a60384ca325f0edcfc60ec59aede1adc842c8306b43316001d1c787fdebfb24	Bumpy Road Ahead; Deep, Nested Complexity; Complex Method; Complex Conditional; Large Method
+src/cabinet.rs	7.32	3	ca1f42c01dcb5ad622f84dd8ab967626dadb305e9321b629cd48a23a36ae8ffd	Bumpy Road Ahead; Overall Code Complexity; Complex Method; Large Method
+src/wim_write.rs	7.45	5	eaf73f4fba3f72230649dc4030615c35ce17cd9e879736fa9c28e57c830da15b	Bumpy Road Ahead; Deep, Nested Complexity; Complex Method; Large Method; Excess Number of Function Arguments
+tests/everyday_formats.rs	7.59	2	a23eaf4cb596b26512a2e30f62882b9feb7aab63631f0fbaac8ed52211db74c2	Bumpy Road Ahead; Complex Method; Large Method; Excess Number of Function Arguments
+src/wim_restore.rs	7.78	3	f9b75cfb5d7316ddaadb0c02f6b2d56ced31dd0ad1a16427e05423c30ce9dc42	Bumpy Road Ahead; Overall Code Complexity; Complex Method; Complex Conditional; Large Method; Excess Number of Function Arguments
+src/iso_image.rs	8.02	2	3921c1dc7982016845a075551c6ab2b3914294bb7b4b05f284811ac6f5567c93	Bumpy Road Ahead; Deep, Nested Complexity; Overall Code Complexity; Complex Method; Large Method
+src/wim_native.rs	8.03	2	3fcff27075800685d3d27a7779bc019590047c7d1c45e56c7d2e2d263a212955	Low Cohesion; Bumpy Road Ahead; Complex Method; Primitive Obsession
+mobile/ios/ArchiveWorkflow.swift	8.07	1	8a08a05b16f1ef6c57176b698fbd95fe8bdd9fc1a2f65bb5ad6da813d85f3465	Bumpy Road Ahead; Overall Code Complexity; Complex Method; Complex Conditional; Large Method
+src/rar.rs	8.22	3	df86a88eee9d0048a4ee697eb42a830ecde0bba02bc5f1bd4cd1f4a05be52aef	Bumpy Road Ahead; Overall Code Complexity; Complex Method; Complex Conditional; Large Method
+src/debian.rs	8.40	2	f687aa1a609b0f08a6f8983e89ce2802c6054fb5134bc18a62c0e503b5b3deef	Complex Method; Complex Conditional; Large Method
+tests/native_encryption.rs	8.47	3	7e7f68e512cf8444de0550483a3e8212e8e0c4067f29f5b3f6320d5a0b73ebbb	Bumpy Road Ahead; Complex Method; Large Method
+src/squash_image.rs	8.53	2	fe96d2db04601e383202c786920fefc4cefe92737104ececce2357316bb2f1ba	Overall Code Complexity; Complex Method; Complex Conditional; Large Method
+src/android_sparse.rs	8.54	1	36c9510935cfbf58e7644d2be7e6aedd419c3b17e605f7b419ace6bde4d56467	Bumpy Road Ahead; Overall Code Complexity; Complex Method; Complex Conditional
+src/ar_cpio.rs	8.57	4	f5c583e2aa579fdff5f060b1a8ad8f042e7a6cd75d639a7d7c218aabd1be0f3e	Bumpy Road Ahead; Complex Method; Large Method; Excess Number of Function Arguments
+src/zip_span.rs	8.60	1	319dd041fb1412fd976f363e6af0937d48cd7fdcec053402cac0f7b2c707fb26	Overall Code Complexity; Complex Method; Large Method
+src/pe_sfx.rs	8.67	4	4f9ca783e30975218cc16037ded650b7a31458084d3e803dfcc773a08a0d53f3	Complex Method; Complex Conditional; Excess Number of Function Arguments
+src/dmg_image.rs	8.71	4	ebeb2651a72181f625a691cfe09c3f819f6ccd189cb8f4b516bb582fe7ca164a	Bumpy Road Ahead; Deep, Nested Complexity; Complex Method; Large Method
+src/apple_sparse/windows.rs	8.74	1	49e076f20a7ee3b98f0949c080c197c7f0c213b41ba8ad05aa841db1b14f6ab9	Complex Method; Complex Conditional; Large Method
+tests/compatibility.rs	8.76	2	e6598645825586b9f5af728afd488a6876852ee6b33e98f0581bcd101d7c0450	Large Method; Excess Number of Function Arguments
+src/desktop_pq.rs	8.80	3	223e9457497a7144f2b35107face7690ec6f83a82d1ba2b0ea593bc3c0839517	Bumpy Road Ahead; Complex Method; Large Method
+tests/compression_settings.rs	8.90	1	fe1862e5eec70bd32d2c50b088559f2ffcd8b4a4b3b79d5824ceb63e030de466	Large Method; Excess Number of Function Arguments
+src/extract_overwrite.rs	8.95	4	e56dfb1a021a0cc6ecfcfc09cedc525cbe8c20dd04afcef9ed3b4f9c60aed4c6	Bumpy Road Ahead; Complex Method; Complex Conditional; Excess Number of Function Arguments
+packaging/far/src/lib.rs	8.95	1	3e188432c9d8bf6a4f383cc8d799c2cca686ff48842fdb01255b52836e5fb7c1	Complex Method; Complex Conditional
+scripts/phase5-compatibility.py	8.95	1	5b091cac8cd821077a4bebe4227caec3e4a836b14fb94b20b3dda3d87ae9d94f	Bumpy Road Ahead; Complex Method; Complex Conditional
+tests/archive_selection.rs	8.95	1	2b8e7453dd2a97702541a986f030545508943ddab55aaf385d06704ff8a96a2f	Large Method
+tests/numbered_writes.rs	8.98	3	71b4f432d4f39ea3b96645b6abfae965ed71b6d39cbc8a4c043c38243edd8b16	Bumpy Road Ahead; Complex Method; Large Method
+tests/phase2_failures.rs	9.00	1	e7a66e0957852a825e2cf797249dbb8f143b15c62c6780e62a8a272aaa395f01	Bumpy Road Ahead; Complex Method; Large Method
+scripts/capture-upstream-baseline.py	9.06	1	84b540025517e6d36ed1c100e453c75fbeb2a61f8373663fee29006717ffeab1	Bumpy Road Ahead; Complex Method
+tests/dmg_images.rs	9.09	4	064d7e25df4cce6e5a81539c111766839725dd40b9fec31f33a139bae8508702	Large Assertion Blocks
+mobile/android/test/StreamProbe.java	9.09	2	b24fff460bcd4009b6e0336e9c876b714e2e33454e6362eb0840ea4532d3e937	Excess Number of Function Arguments; Primitive Obsession; String Heavy Function Arguments
+src/initramfs.rs	9.09	2	b3b4c78efae903498408c8121ed482be0e42c9de78f609a27b34b346a375decf	Complex Method; Complex Conditional
+src/selection.rs	9.09	2	b7eec46d54a1bf232bb4647adfcc0eaf702085cef6d0b8afd3136b0b05d2482d	Overall Code Complexity; String Heavy Function Arguments
+src/split.rs	9.21	6	8e23c59031a5c6ced2444e0968ea35b8aa98504de587f4913fa6db261270d63c	Complex Method; Large Method
+scripts/verify-age-interop.py	9.24	1	2cd38fdfaa5393f656a771bdff2252639d7063af4ac3833614db60908f3a1f21	Bumpy Road Ahead; Complex Method; Complex Conditional
+packaging/install-linux.py	9.27	4	a4e2a123d4d6b1199c6303b5dae0de23bacdf0b0d1d476da66ca0296d6bff6bd	Bumpy Road Ahead; Complex Method; Large Method
+src/dmg_encrypted.rs	9.31	1	e9d9861ddaad4d88baefd0ce479b1c29f20b1c70575b5fb830774b1c36405217	Complex Method; Large Method
+tests/wim_writes.rs	9.38	6	5d44e22a70d3163739a2616a46408ed8db9991023b72ec2808fcc71d1419aa90	Large Assertion Blocks
+tests/apple_sparse_images.rs	9.38	3	6c0f660efef6a542fbf03f04ca1de048113108421385b48ad70bf172d29cd34d	Code Duplication
+tests/archive_editing.rs	9.45	1	ce2e6732fa0131160476ee25908fe52fa1f78e6e5f8518a9a7120950d0681c76	Large Method
+tests/post_quantum.rs	9.46	2	dd42b824df33c0f9cfa1ed41740df6b7c8c1e65db8f82b9b4afcb8aceb9c5071	Large Method
+src/streams.rs	9.53	8	c8618d681e581870466cefd543ed011e3ebb0b1dcf7c77b3dfa4d8b6faa9c48b	Bumpy Road Ahead; Complex Method
+src/manifest.rs	9.53	4	29f47fe18a3454a6d60212c51a50750b2993f7bbfb10d14fdd39f35c4e4a55d0	Bumpy Road Ahead; Complex Method
+tests/zip_span_infozip.rs	9.54	3	b6f10ed9b0815334e4c0989778f5d9e544ef0eed21284104f862b1557ad0bed0	Complex Method; Large Method
+tests/desktop_cutover.rs	9.54	1	3f460671fce96478041ffdcd836e77c37608f26879232dc8bb101d564e3aef12	Large Method
+src/ios_bridge.rs	9.68	3	367a58aff7e63a279ff8c3dd47f64b5b5159f9b0cebdb15bc7aeba44d3d72cd8	Excess Number of Function Arguments
+tests/ar_cpio_formats.rs	9.68	3	add2090abae93dafb9f5108d5db0aae093db64e66efc669015568996b9bf6320	Excess Number of Function Arguments
+src/wim_links.rs	9.68	2	631318fa145c2d9bd695657d502995d9fe0e79ffe4df0feb5e3d8c165698e4f3	Complex Method
+tests/initramfs_archives.rs	9.68	2	b505b4debd195afe09fc9311a42bb1505eb7cf637a4cb0a3e237c9efcbfd5cf2	Excess Number of Function Arguments
+mobile/android/MobileStreams.java	9.68	1	a8b62342a155c13f2476e00283baf57ac12b9f34a7714526a74b40a34f2a4864	Complex Method
+src/wim_integrity.rs	9.68	1	99f8309fd7258979471b5dadc6a6d7408bdb9a00fd1bb6470cfcf83e11ddd241	Excess Number of Function Arguments
+src/cli_hash.rs	9.84	2	70bbca13ef8d16d1af9839f8f8b918ef88591bfade05cced752c00598926938f	Bumpy Road Ahead
+src/seven/mod.rs	10.00	4	8b6b68594b233261dfd1372bc23dd6fc0168371ca64edd07b00cd9169838282b	
+tests/cli_compat.rs	10.00	4	eb6af3ebf6e3a9f3515623c273d38632b343758c81e294440d20fb60b54a0743	
+tests/cabinet_archives.rs	10.00	3	1d5ca94f93a423817bbaf61698a100dfa1b0426eb35b2d35c26c67e35ec5eb22	
+tests/sfx_archives.rs	10.00	3	2ea616270ad5776ac693b8b58695db30d2444729c8bdf183a0a2fc505748f632	
+tests/support/phase2.rs	10.00	3	22e20496712cc29cc7b3045f740add37a0e5a670cb788982c71aa7846fdba49c	
+tests/support/phase3.rs	10.00	3	f598ec9b2295116385f16cbbded9cb23bba9211e284cb5c8eccd709f2ee93fb5	
+mobile/ios/test/PickerTests.swift	10.00	2	08861a45fb34c4b644697c4a4e2bc4cb81cbf903671ce6249d0ff56a40ed0afb	
+src/apple_sparse.rs	10.00	2	9b4ab76dded6c8d2ccc33b28157cf63f5d27d14c763ab7d135beaef3f55137f2	
+src/cli_listfile.rs	10.00	2	fd79f01ceff89e0a06784724ab1847af141340e0dd6e20c7691b68e1cdcd2ecb	
+src/mac_services.rs	10.00	2	6d33a3c30eddfc00dbe04e79475ec010726c4d0173d089913bc0589c832d3188	
+src/pq.rs	10.00	2	d967e14456a88c44501ef7319711dc958a7d2625389aec709867c392777a04eb	
+src/rpm_archive.rs	10.00	2	eae5bf03ddf7003adbef2e57b8bec57893e5ffe33291b1f264a1fd1f3265d341	
+tests/archive.rs	10.00	2	c5b3fb5123d6a675fd9c7ff50332538981bfc214429428cdeab543e872de5b6a	
+tests/debian_packages.rs	10.00	2	1b272f8921e6807c52484b20ac98e424fa02ff322396260bf15e85d45249600f	
+tests/dmg_encrypted_images.rs	10.00	2	af6ec929f0b265548d8bc34cd07fd8b5ab54e51224ab64efce9a7bdba51fcfa4	
+tests/mobile_extraction.rs	10.00	2	cd51a2b148f843ca10fd7fd2fbdf67085f351209fdbaa316e1d5483789120882	
+tests/rar_archives.rs	10.00	2	c89a67580886802f9cd598cd8a4f23063428739b8420fed35d1fd3eb72f787d2	
+tests/rpm_archives.rs	10.00	2	96badd58aaf7ed78a2d55a9f6b4ac5ca8c98f03dbc14363f585d739fea0b3233	
+tests/squash_images.rs	10.00	2	ac82f07f368026479fd5e064ffef67ebdce8564c36df4b198619372355f1ca34	
+tests/stream_archives.rs	10.00	2	561e912a4a87bdf74c5bff895391eb7cb81d0c7cf0bf3ae1d2c30207eacbcb98	
+mobile/ios/CrateZipApp.swift	10.00	1	980fa66c41346e7f86759238a55be2578ceef2f74b49ed3bda75b2b19f4f81eb	
+scripts/generate-cutover-fixture.py	10.00	1	e9f193c4685e97b69022bed9b99b56a927bf00469a6d4e8ae96f5787d1830a33	
+scripts/generate-mobile-fixture.py	10.00	1	952ac65c9c76a8c492f955fb5ae7425c898f2134269848f69afff2fd71ea28a8	
+scripts/test-phase5-readers.py	10.00	1	e3c1ad772bd7a4e1de146cf074e3aaea6fa205dc2af7c92ef9a33603a984e3a9	
+src/bin/cratezip-gui.rs	10.00	1	56da74d1192d62b0929c2060630b0bde092c5437ff775136b85846795a9c61ba	
+src/edit_time.rs	10.00	1	8fa2c43dcbc4b0ea786c7216961919e617a49c40dd803b15cc5d7132a1980fe1	
+src/nsis_archive.rs	10.00	1	bdb1b1fffe40561a6cedaf6640e2a40dee7fb2543fbb76da751dd417a013be0e	
+tests/android_sparse.rs	10.00	1	cb8ad893baa9442580e3212cb3bb8dde359cd772dc3ae5be036bebbb7e7b77e0	
+scripts/bundle-macos.sh		6	bfad948f650dea34c32894c6ced8dc21842ad8859503ff3f52534453fe69e08a	"Unsupported file type "".sh""."
+mobile/android/build-preview.sh		5	c555daf1cd2f7acc618317900b0bcf997ccaaf40c4a67dba6beb1cd9d28f8ff7	"Unsupported file type "".sh""."
+mobile/ios/build-simulator.sh		5	5d264f7b688489c06b63de61d194b5e51b820080ff5e753756b5ea860baac9b7	"Unsupported file type "".sh""."
+scripts/package-macos.sh		5	fd2024de8a132d98effe74789ac2e5374ed2bed6ee763acb7304abe48aa8da22	"Unsupported file type "".sh""."
+scripts/package-windows.ps1		5	a5b8e6e671269fcbed97eb395d75b18a460c47b8b81651a14a36d28d3bd3b6cc	No numerical score returned
+scripts/package-linux.sh		4	8e67e6d6d930112cb4f22746f6826adca6773f9a49a04d398e89fefd5b3ccfb8	"Unsupported file type "".sh""."
+assets/style.css		3	8f13dbd6e4225c9c2754ffaa271cff1fcb081c6cc9b7da2d805c1a2065523b81	"Unsupported file type "".css""."
+mobile/android/test/build-stream-probe.sh		2	ec063f96bcf885c26568d4805adc6ba82b685518693a051432ce40dc4aa35cfb	"Unsupported file type "".sh""."
+mobile/ios/test/run-picker-tests.sh		2	6b3cdb85bd2d8d9998198616b8d93819e0ea2b78c26b9b435bb81d4c7b8b7254	"Unsupported file type "".sh""."
+scripts/test-codec-interoperability.sh		2	3d67a2b50730f7583659d72cc8b0d282814a10244cffd593b20f8e4dd6b5836c	"Unsupported file type "".sh""."
+packaging/far/src/abi.rs		1	5b870fd3c7ff51ff7fad4e82c6366a993549d1dd216d554ff7c5ee9ed2684d43	No numerical score returned
+tests/debian_interop.sh		1	7513eb5b4f6b1a155892ff7f4bdcca191738efe212df699411ba846afbe63d82	"Unsupported file type "".sh""."
+tests/iso_image_interop.sh		1	6ecae0668b586717427ee3f270ce626b225985a1482aad18511aab825082f362	"Unsupported file type "".sh""."
+mobile/android/build-play.sh		0	81de62b78e1e32f4c16eacd42c13da2b8a25f723297aafc4a3b8e6c6689334dc	"Unsupported file type "".sh""."
+mobile/android/compile-android.sh		0	82ba39b1d15168a0b21e0e695bbca0d247d056a876f0523aa5625b3a9221add3	"Unsupported file type "".sh""."

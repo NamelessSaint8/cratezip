@@ -1,57 +1,99 @@
-use std::{fs, process::Command};
+use std::{fs, path::Path};
+
+const VOLUMES: [(&str, &[u8]); 3] = [
+    ("span.z01", include_bytes!("fixtures/zip_span/span.z01")),
+    ("span.z02", include_bytes!("fixtures/zip_span/span.z02")),
+    ("span.zip", include_bytes!("fixtures/zip_span/span.zip")),
+];
+
+fn write_span(root: &Path) {
+    for (name, bytes) in VOLUMES {
+        fs::write(root.join(name), bytes).unwrap();
+    }
+}
 
 #[test]
 fn infozip_physical_volumes_extract_from_first_later_and_final_disk() {
-    // Info-ZIP is a test fixture producer, never a runtime dependency.
-    if Command::new("zip").arg("-v").output().is_err() {
-        return;
-    }
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
-    let bytes: Vec<u8> = (0..180_000).map(|n| (n % 251) as u8).collect();
-    fs::write(root.join("payload.bin"), &bytes).unwrap();
-    let status = Command::new("zip")
-        .current_dir(root)
-        .args(["-q", "-0", "-s", "64k", "span.zip", "payload.bin"])
-        .status()
-        .unwrap();
-    assert!(status.success(), "Info-ZIP split fixture generation failed");
-    let app = env!("CARGO_BIN_EXE_cratezip");
-    for (n, name) in ["span.z01", "span.z02", "span.zip"].into_iter().enumerate() {
-        let output = Command::new(app)
-            .current_dir(root)
-            .args(["list", name])
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert!(String::from_utf8_lossy(&output.stdout).contains("3 volume(s)"));
+    write_span(root);
+    let bytes: Vec<u8> = (0..131_200).map(|n| (n % 251) as u8).collect();
+    for (n, (name, _)) in VOLUMES.into_iter().enumerate() {
+        let selected = root.join(name);
+        let info = cratezip::inspect(&selected).unwrap();
+        assert_eq!(info.format, cratezip::Format::Zip);
+        assert_eq!(info.volumes, 3);
+        assert_eq!(info.entries.len(), 1);
+        assert_eq!(info.entries[0].name, "payload.bin");
+        assert_eq!(cratezip::test(&selected).unwrap(), 1);
+        let listed = phase2::cli(root, &["list", name], None);
+        phase2::pass(&listed, "classic list");
+        assert!(phase2::has_text(&listed, "3 volume(s)"));
         let out = format!("output-{n}");
-        let output = Command::new(app)
-            .current_dir(root)
-            .args(["extract", name, &out])
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
+        assert_eq!(cratezip::extract(&selected, &root.join(&out)).unwrap(), 1);
         assert_eq!(
             fs::read(root.join(&out).join("payload.bin")).unwrap(),
             bytes
         );
+        let cli_out = format!("cli-{n}");
+        phase2::pass(
+            &phase2::cli(root, &["extract", name, &cli_out], None),
+            "classic extract",
+        );
+        assert_eq!(
+            fs::read(root.join(&cli_out).join("payload.bin")).unwrap(),
+            bytes
+        );
     }
-    fs::remove_file(root.join("span.z01")).unwrap();
-    let output = Command::new(app)
-        .current_dir(root)
-        .args(["extract", "span.z02", "must-not-publish"])
-        .output()
-        .unwrap();
-    assert!(!output.status.success() && !root.join("must-not-publish").exists());
+    for (name, original) in VOLUMES {
+        assert_eq!(fs::read(root.join(name)).unwrap(), original);
+    }
+}
+
+#[test]
+fn classic_span_invalid_volume_rolls_back_extraction() {
+    for (disk, length) in [
+        ("span.z01", None),
+        ("span.z02", Some(64)),
+        ("span.zip", Some(251)),
+    ] {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        write_span(root);
+        let path = root.join(disk);
+        match length {
+            Some(length) => fs::File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_len(length)
+                .unwrap(),
+            None => fs::remove_file(path).unwrap(),
+        }
+        let output = root.join("must-not-publish");
+        assert!(
+            cratezip::extract(&root.join("span.z02"), &output).is_err(),
+            "{disk}"
+        );
+        let cli = phase2::cli(root, &["extract", "span.z02", "must-not-publish"], None);
+        assert!(!cli.status.success(), "{disk}");
+        assert!(!output.exists());
+        phase2::no_staging(root);
+    }
+}
+
+#[test]
+fn classic_span_occupied_destination_is_preserved() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    write_span(root);
+    let output = root.join("occupied");
+    fs::create_dir(&output).unwrap();
+    fs::write(output.join("keep"), b"sentinel").unwrap();
+    assert!(cratezip::extract(&root.join("span.zip"), &output).is_err());
+    assert_eq!(fs::read(output.join("keep")).unwrap(), b"sentinel");
+    assert_eq!(fs::read_dir(output).unwrap().count(), 1);
+    phase2::no_staging(root);
 }
 
 #[path = "support/phase2.rs"]

@@ -22,21 +22,76 @@ struct Disk {
     end: u64,
 }
 
+struct EndRecord {
+    disk: u16,
+    cd_disk: u16,
+    cd_entries: u16,
+    cd_size: u32,
+    cd_offset: u32,
+    position: u64,
+}
+
+impl EndRecord {
+    fn read(path: &Path, selected: Option<u16>) -> Result<Option<Self>> {
+        let mut tail = File::open(path)?;
+        let last_size = tail.metadata()?.len();
+        let len = last_size.min(65_557);
+        let tail_start = last_size - len;
+        tail.seek(SeekFrom::Start(tail_start))?;
+        let mut bytes = vec![0; len as usize];
+        tail.read_exact(&mut bytes)?;
+        let end = (0..bytes.len().saturating_sub(21)).rev().find(|&i| {
+            bytes[i..].starts_with(END) && i + 22 + u16_at(&bytes[i..], 20) as usize == bytes.len()
+        });
+        let Some(end) = end else {
+            ensure!(
+                selected.is_none(),
+                "Cannot find classic ZIP end record in final disk"
+            );
+            return Ok(None);
+        };
+        let data = &bytes[end..];
+        let record = Self {
+            disk: u16_at(data, 4),
+            cd_disk: u16_at(data, 6),
+            cd_entries: u16_at(data, 10),
+            cd_size: u32_at(data, 12),
+            cd_offset: u32_at(data, 16),
+            position: tail_start + end as u64,
+        };
+        if record.disk == 0 && selected.is_none() {
+            return Ok(None);
+        }
+        ensure!(
+            ![record.disk, record.cd_disk, record.cd_entries].contains(&u16::MAX)
+                && ![record.cd_size, record.cd_offset].contains(&u32::MAX),
+            "Spanned ZIP64 is not supported"
+        );
+        ensure!(
+            (1..=4096).contains(&record.disk) && record.cd_disk <= record.disk,
+            "Invalid classic ZIP disk metadata"
+        );
+        ensure!(
+            selected.is_none_or(|n| n <= record.disk),
+            "Selected part is outside the ZIP disk set"
+        );
+        Ok(Some(record))
+    }
+}
+
 impl Span {
     pub(crate) fn open(path: &Path) -> Result<Option<(Self, usize, u64)>> {
-        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        let Some((stem, suffix)) = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(|name| name.rsplit_once('.'))
+        else {
             return Ok(None);
         };
-        let Some((stem, suffix)) = name.rsplit_once('.') else {
+        let selected = disk_number(suffix);
+        if selected.is_none() && !suffix.eq_ignore_ascii_case("zip") {
             return Ok(None);
-        };
-        let selected = match suffix {
-            suffix if suffix.eq_ignore_ascii_case("zip") => None,
-            suffix => match disk_number(suffix) {
-                Some(number) => Some(number),
-                None => return Ok(None),
-            },
-        };
+        }
         let (final_path, mut parts) = if let Some(number) = selected {
             let (parts, mut finals) = siblings(path, stem)?;
             ensure!(finals.len() == 1, "Expected one final .zip disk for {stem}");
@@ -50,46 +105,9 @@ impl Span {
         } else {
             (path.to_owned(), BTreeMap::new())
         };
-        let mut tail = File::open(&final_path)?;
-        let last_size = tail.metadata()?.len();
-        let len = last_size.min(65_557);
-        let tail_start = last_size - len;
-        tail.seek(SeekFrom::Start(tail_start))?;
-        let mut bytes = vec![0; len as usize];
-        tail.read_exact(&mut bytes)?;
-        let end = (0..bytes.len().saturating_sub(21)).rev().find(|&i| {
-            bytes[i..].starts_with(END) && i + 22 + u16_at(&bytes[i..], 20) as usize == bytes.len()
-        });
-        let end = match end {
-            Some(end) => end,
-            None if selected.is_none() => return Ok(None),
-            None => anyhow::bail!("Cannot find classic ZIP end record in final disk"),
-        };
-        let end_data = &bytes[end..];
-        let disk = u16_at(end_data, 4);
-        let cd_disk = u16_at(end_data, 6);
-        let cd_entries = u16_at(end_data, 10);
-        let cd_size = u32_at(end_data, 12);
-        let cd_offset = u32_at(end_data, 16);
-        if disk == 0 && selected.is_none() {
+        let Some(end) = EndRecord::read(&final_path, selected)? else {
             return Ok(None);
-        }
-        ensure!(
-            disk != u16::MAX
-                && cd_disk != u16::MAX
-                && cd_entries != u16::MAX
-                && cd_size != u32::MAX
-                && cd_offset != u32::MAX,
-            "Spanned ZIP64 is not supported"
-        );
-        ensure!(
-            disk > 0 && disk <= 4096 && cd_disk <= disk,
-            "Invalid classic ZIP disk metadata"
-        );
-        ensure!(
-            selected.is_none_or(|n| n <= disk),
-            "Selected part is outside the ZIP disk set"
-        );
+        };
         if selected.is_none() {
             parts = siblings(path, stem)?.0;
         }
@@ -100,7 +118,7 @@ impl Span {
             position: 0,
             patches: BTreeMap::new(),
         };
-        for number in 1..=disk {
+        for number in 1..=end.disk {
             let part = parts
                 .remove(&number)
                 .with_context(|| format!("Missing ZIP disk .z{number:02}"))?;
@@ -108,59 +126,33 @@ impl Span {
         }
         ensure!(parts.is_empty(), "Unexpected extra ZIP disk");
         span.append(final_path)?;
+        span.normalize_directory(&end)?;
+        span.position = 0;
+        let length = span.length;
+        Ok(Some((span, usize::from(end.disk) + 1, length)))
+    }
+
+    fn normalize_directory(&mut self, end: &EndRecord) -> Result<()> {
         // The locator can be present even when all classic fields fit.
-        let end_pos = span.disks[disk as usize].start + tail_start + end as u64;
+        let end_pos = self.disks[end.disk as usize].start + end.position;
         if end_pos >= 20 {
-            span.seek(SeekFrom::Start(end_pos - 20))?;
+            self.seek(SeekFrom::Start(end_pos - 20))?;
             let mut marker = [0; 4];
-            span.read_exact(&mut marker)?;
+            self.read_exact(&mut marker)?;
             ensure!(&marker != b"PK\x06\x07", "Spanned ZIP64 is not supported");
         }
-        let cd_start = span.absolute(cd_disk, cd_offset)?;
+        let cd_start = self.absolute(end.cd_disk, end.cd_offset)?;
         ensure!(
-            cd_start.checked_add(cd_size.into()) == Some(end_pos),
+            cd_start.checked_add(end.cd_size.into()) == Some(end_pos),
             "Unexpected classic ZIP central directory layout"
         );
         let mut pos = cd_start;
-        for _ in 0..cd_entries {
+        for _ in 0..end.cd_entries {
             ensure!(
                 pos.checked_add(46).is_some_and(|v| v <= end_pos),
                 "Truncated ZIP directory"
             );
-            span.seek(SeekFrom::Start(pos))?;
-            let mut header = [0; 46];
-            span.read_exact(&mut header)?;
-            ensure!(header.starts_with(CENTRAL), "Invalid ZIP central header");
-            let local_offset = u32_at(&header, 42);
-            let local_disk = u16_at(&header, 34);
-            ensure!(
-                local_offset != u32::MAX
-                    && local_disk != u16::MAX
-                    && u32_at(&header, 20) != u32::MAX
-                    && u32_at(&header, 24) != u32::MAX,
-                "Spanned ZIP64 is not supported"
-            );
-            let local_pos = span.absolute(local_disk, local_offset)?;
-            ensure!(
-                local_pos.checked_add(4).is_some_and(|v| v <= cd_start),
-                "ZIP local header is outside the data area"
-            );
-            span.seek(SeekFrom::Start(local_pos))?;
-            let mut local = [0; 4];
-            span.read_exact(&mut local)?;
-            ensure!(
-                local.starts_with(LOCAL),
-                "ZIP disk or member offset does not match"
-            );
-            let normalized = u32::try_from(local_pos)
-                .context("Classic ZIP spans larger than 4 GiB require ZIP64 support")?;
-            span.patches.insert(pos + 34, 0u16.to_le_bytes().to_vec());
-            span.patches
-                .insert(pos + 42, normalized.to_le_bytes().to_vec());
-            pos += 46
-                + u64::from(u16_at(&header, 28))
-                + u64::from(u16_at(&header, 30))
-                + u64::from(u16_at(&header, 32));
+            pos = self.normalize_member(pos, cd_start)?;
         }
         ensure!(
             pos == end_pos,
@@ -169,14 +161,48 @@ impl Span {
         let dir_offset = u32::try_from(cd_start)
             .context("Classic ZIP spans larger than 4 GiB require ZIP64 support")?;
         let mut end_patch = vec![0; 4];
-        end_patch.extend_from_slice(&cd_entries.to_le_bytes());
-        end_patch.extend_from_slice(&cd_entries.to_le_bytes());
-        end_patch.extend_from_slice(&cd_size.to_le_bytes());
+        end_patch.extend_from_slice(&end.cd_entries.to_le_bytes());
+        end_patch.extend_from_slice(&end.cd_entries.to_le_bytes());
+        end_patch.extend_from_slice(&end.cd_size.to_le_bytes());
         end_patch.extend_from_slice(&dir_offset.to_le_bytes());
-        span.patches.insert(end_pos + 4, end_patch);
-        span.position = 0;
-        let length = span.length;
-        Ok(Some((span, usize::from(disk) + 1, length)))
+        self.patches.insert(end_pos + 4, end_patch);
+        Ok(())
+    }
+
+    fn normalize_member(&mut self, pos: u64, cd_start: u64) -> Result<u64> {
+        self.seek(SeekFrom::Start(pos))?;
+        let mut header = [0; 46];
+        self.read_exact(&mut header)?;
+        ensure!(header.starts_with(CENTRAL), "Invalid ZIP central header");
+        let local_offset = u32_at(&header, 42);
+        let local_disk = u16_at(&header, 34);
+        ensure!(
+            local_disk != u16::MAX
+                && ![local_offset, u32_at(&header, 20), u32_at(&header, 24)].contains(&u32::MAX),
+            "Spanned ZIP64 is not supported"
+        );
+        let local_pos = self.absolute(local_disk, local_offset)?;
+        ensure!(
+            local_pos.checked_add(4).is_some_and(|v| v <= cd_start),
+            "ZIP local header is outside the data area"
+        );
+        self.seek(SeekFrom::Start(local_pos))?;
+        let mut local = [0; 4];
+        self.read_exact(&mut local)?;
+        ensure!(
+            local.starts_with(LOCAL),
+            "ZIP disk or member offset does not match"
+        );
+        let normalized = u32::try_from(local_pos)
+            .context("Classic ZIP spans larger than 4 GiB require ZIP64 support")?;
+        self.patches.insert(pos + 34, 0u16.to_le_bytes().to_vec());
+        self.patches
+            .insert(pos + 42, normalized.to_le_bytes().to_vec());
+        Ok(pos
+            + 46
+            + u64::from(u16_at(&header, 28))
+            + u64::from(u16_at(&header, 30))
+            + u64::from(u16_at(&header, 32)))
     }
 
     fn append(&mut self, path: PathBuf) -> Result<()> {

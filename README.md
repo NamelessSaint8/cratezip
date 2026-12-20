@@ -8,6 +8,8 @@ CrateZip is a Rust archive manager with a desktop app and a command-line interfa
 
 CrateZip is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Earlier releases retain their [MIT license](LICENSE-MIT). Third-party components carry their own licenses.
 
+All contributors follow the [engineering quality policy](QUALITY.md) and [technical debt remediation plan](.planning/phases/09-technical-debt-remediation-and-quality-gates/09-01-PLAN.md).
+
 ## Open the app
 
 On macOS, builds require Apple Silicon (arm64). Intel Macs and Rosetta are not supported by new Mac packages. Windows and Linux targets are unchanged. Open `dist/CrateZip.app` after building. To build it again with Rust 1.95 or later:

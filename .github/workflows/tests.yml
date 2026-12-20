@@ -10,6 +10,93 @@ permissions:
   contents: read
 
 jobs:
+  quality:
+    name: Code quality non-regression
+    runs-on: windows-2025
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: rustup toolchain install 1.99.1 --profile minimal --component llvm-tools-preview
+      - run: cargo install rust-code-analysis-cli --version 0.0.25 --locked
+      - run: cargo install cargo-llvm-cov --version 0.9.4 --locked
+      - run: npm ci --prefix scripts/quality --no-audit --no-fund --ignore-scripts
+      - run: node scripts/quality/check.mjs --coverage
+      - name: Prepare repository-relative CodeScene LCOV report
+        shell: pwsh
+        run: |
+          $lines = Get-Content -LiteralPath target/quality/coverage.lcov
+          $report = foreach ($line in $lines) {
+            if ($line.StartsWith('SF:')) {
+              $relative = [IO.Path]::GetRelativePath($env:GITHUB_WORKSPACE, $line.Substring(3))
+              if ([IO.Path]::IsPathRooted($relative) -or $relative -eq '..' -or $relative.StartsWith('..\')) {
+                throw 'Unexpected coverage source outside repository'
+              }
+              'SF:' + $relative.Replace('\', '/')
+            } else {
+              $line
+            }
+          }
+          if (-not ($report -match '^SF:src/') -or -not ($report -match '^DA:')) {
+            throw 'Missing instrumented source lines'
+          }
+          $report | Set-Content -LiteralPath target/quality/codescene.info -Encoding utf8NoBOM
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: codescene-lcov
+          path: target/quality/codescene.info
+          if-no-files-found: error
+          retention-days: 7
+
+  codescene-coverage:
+    name: CodeScene coverage integration
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: codescene-lcov
+          path: coverage/
+      - name: Require CodeScene credential
+        shell: bash
+        env:
+          CS_ACCESS_TOKEN: ${{ secrets.CS_ACCESS_TOKEN }}
+        run: |
+          if [[ -z "$CS_ACCESS_TOKEN" ]]; then
+            echo "::error::Configure the CS_ACCESS_TOKEN repository secret before running CodeScene coverage."
+            exit 1
+          fi
+      - name: Install verified CodeScene coverage CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip="$RUNNER_TEMP/cs-coverage.zip"
+          curl --fail --silent --show-error --location "https://downloads.codescene.io/enterprise/cli/cs-coverage-linux-amd64-latest.zip" -o "$zip"
+          echo "9537b418a06fceccdde7cde1960f06762fc8237ed62207de8a99fbef7d127c94  $zip" | sha256sum --check --strict
+          unzip -q "$zip" -d "$RUNNER_TEMP/cs-coverage"
+          chmod +x "$RUNNER_TEMP/cs-coverage/cs-coverage"
+          "$RUNNER_TEMP/cs-coverage/cs-coverage" version
+      - name: Submit pull request coverage result to CodeScene
+        shell: bash
+        env:
+          CS_ACCESS_TOKEN: ${{ secrets.CS_ACCESS_TOKEN }}
+        run: |
+          test -s coverage/codescene.info
+          "$RUNNER_TEMP/cs-coverage/cs-coverage" check --project-id 89507 --coverage-files "coverage/codescene.info"
+
   test:
     strategy:
       fail-fast: false
