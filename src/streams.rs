@@ -364,13 +364,7 @@ fn write_compressed<W: Write, O>(
     if tar {
         write_tar(entries, &mut writer)?;
     } else {
-        let item = &entries[0];
-        let bytes = io::copy(&mut BufReader::new(File::open(&item.path)?), &mut writer)?;
-        ensure!(
-            bytes == item.size,
-            "Source file changed during compression: {}",
-            item.name
-        );
+        entries[0].copy_to(&mut writer)?;
     }
     finish(writer)
 }

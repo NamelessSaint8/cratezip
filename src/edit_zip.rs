@@ -1,9 +1,6 @@
 use super::edit_members::no_update_changes;
 use super::{ArchiveEdit, ExistingMember, canonical_member, member_plan};
-use crate::{
-    EntryKind,
-    edit_time::{zip_update_time, zip_write_options},
-};
+use crate::{EntryKind, archive_write::write_zip_input, edit_time::zip_update_time};
 use anyhow::{Context, Result, ensure};
 use std::{
     fs::File,
@@ -130,21 +127,10 @@ fn add_zip_members(
     additions: Vec<crate::InputEntry>,
 ) -> Result<()> {
     for item in additions {
-        let options = zip_write_options(SimpleFileOptions::default(), item.modified)?;
-        if item.directory {
-            writer.add_directory(item.name, options)?;
-        } else {
-            writer.start_file(
-                item.name,
-                options
-                    .compression_method(CompressionMethod::Deflated)
-                    .large_file(true),
-            )?;
-            ensure!(
-                io::copy(&mut File::open(item.path)?, writer)? == item.size,
-                "Edit input changed size"
-            );
-        }
+        let options = SimpleFileOptions::default()
+            .compression_method(CompressionMethod::Deflated)
+            .large_file(!item.directory);
+        write_zip_input(writer, &item, options, None)?;
     }
     Ok(())
 }

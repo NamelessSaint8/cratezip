@@ -2,7 +2,7 @@ use crate::{archive_paths::validate_layout, safe_path, selection};
 use anyhow::{Context, Result, ensure};
 use std::collections::HashSet;
 use std::fs;
-use std::io;
+use std::io::{self, BufReader, Write};
 use std::path::{Path, PathBuf};
 
 pub(crate) struct InputEntry {
@@ -12,6 +12,18 @@ pub(crate) struct InputEntry {
     pub(crate) symlink: bool,
     pub(crate) size: u64,
     pub(crate) modified: Option<std::time::SystemTime>,
+}
+
+impl InputEntry {
+    pub(crate) fn copy_to(&self, output: &mut impl Write) -> Result<()> {
+        let bytes = io::copy(&mut BufReader::new(fs::File::open(&self.path)?), output)?;
+        ensure!(
+            bytes == self.size,
+            "Source file changed during compression: {}",
+            self.path.display()
+        );
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -130,4 +142,26 @@ fn collect_input(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn copying_input_rejects_changes_to_the_collected_size() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("source");
+        fs::write(&source, b"abc").unwrap();
+        let entries = InputPaths::Basenames(std::slice::from_ref(&source))
+            .entries(false)
+            .unwrap();
+        let mut output = Vec::new();
+        entries[0].copy_to(&mut output).unwrap();
+        assert_eq!(output, b"abc");
+        for bytes in [b"ab".as_slice(), b"abcd".as_slice()] {
+            fs::write(&source, bytes).unwrap();
+            assert!(entries[0].copy_to(&mut io::sink()).is_err());
+        }
+    }
 }

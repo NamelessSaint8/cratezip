@@ -289,26 +289,30 @@ fn create_zip(
             .compression_level(level.map(i64::from))
     };
     for item in items {
-        let options = edit_time::zip_write_options(options, item.modified)?;
-        if item.directory {
-            zip.add_directory(&item.name, options)?;
-        } else {
-            let options = match password {
-                Some(password) => options.with_aes_encryption_bytes(zip::AesMode::Aes256, password),
-                None => options,
-            };
-            zip.start_file(&item.name, options)?;
-            let mut source = File::open(&item.path)?;
-            let bytes = io::copy(&mut source, &mut zip)?;
-            ensure!(
-                bytes == item.size,
-                "Source file changed during compression: {}",
-                item.path.display()
-            );
-        }
+        write_zip_input(&mut zip, item, options, password)?;
     }
     zip.finish()?
         .into_inner()
         .map(|_| ())
         .map_err(|error| error.into_error().into())
+}
+
+pub(crate) fn write_zip_input(
+    zip: &mut ZipWriter<io::BufWriter<&mut File>>,
+    item: &InputEntry,
+    options: SimpleFileOptions,
+    password: Option<&[u8]>,
+) -> Result<()> {
+    let options = edit_time::zip_write_options(options, item.modified)?;
+    if item.directory {
+        zip.add_directory(&item.name, options)?;
+    } else {
+        let options = match password {
+            Some(password) => options.with_aes_encryption_bytes(zip::AesMode::Aes256, password),
+            None => options,
+        };
+        zip.start_file(&item.name, options)?;
+        item.copy_to(zip)?;
+    }
+    Ok(())
 }
