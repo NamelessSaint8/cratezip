@@ -46,7 +46,7 @@ function testModule(file, child, attributes, excluded) {
   }
 }
 
-function testRanges(file, syntax, excluded) {
+function testRanges(file, syntax, excluded, children) {
   const ranges = [];
   visit(syntax, (parent) => {
     let attributes = [];
@@ -56,6 +56,7 @@ function testRanges(file, syntax, excluded) {
         continue;
       }
       if (['line_comment', 'block_comment'].includes(child.kind())) continue;
+      testModule(file, child, attributes, children);
       if (attributes.some((attribute) => testAttribute.test(attribute.text()))) {
         ranges.push({ start: attributes[0].range().start, end: child.range().end });
         testModule(file, child, attributes, excluded);
@@ -68,11 +69,14 @@ function testRanges(file, syntax, excluded) {
 
 function productionFiles(root) {
   const excluded = new Set();
+  const modules = new Map();
   const files = walk(path.join(root, 'src')).map((file) => {
     const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     const syntax = ast.parse('rust', source).root();
     assert.equal(syntax.findAll({ rule: { kind: 'ERROR' } }).length, 0, `Rust AST parse failed: ${rel(root, file)}`);
-    const ranges = testRanges(file, syntax, excluded);
+    const children = new Set();
+    const ranges = testRanges(file, syntax, excluded, children);
+    modules.set(file, children);
     const masked = source.split('');
     for (const range of ranges) {
       for (let index = range.start.index; index < range.end.index; index++) {
@@ -81,6 +85,10 @@ function productionFiles(root) {
     }
     return { file, name: rel(root, file), text: masked.join(''), testLines: ranges.map(({ start, end }) => [start.line + 1, end.line + (end.column ? 1 : 0)]), sha256: crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') };
   });
+  // Out-of-line children inherit their enclosing test-only module's scope.
+  for (const file of excluded) {
+    modules.get(file)?.forEach((child) => excluded.add(child));
+  }
   return files.filter(({ file }) => !excluded.has(file));
 }
 

@@ -22,6 +22,8 @@ mod helper;
 mod test_only;
 #[cfg(test)]
 mod excluded;
+#[cfg(test)]
+mod nested;
 pub fn value(n: i32) -> i32 {
     worker::value(n)
 }
@@ -55,6 +57,9 @@ pub fn summarize(values: &[i32]) -> (i32, usize) {
   fs.writeFileSync(path.join(root, 'src/desktop.rs'), 'use crate::{helper, worker};\npub fn display(n: i32) -> i32 { helper::increment(worker::value(n)) }\n');
   fs.writeFileSync(path.join(root, 'src/test_only.rs'), '#[test]\nfn test_display() { assert_eq!(crate::desktop::display(1), 3); assert_eq!(crate::worker::summarize(&[1, -1]), (1, 1)); }\n');
   fs.writeFileSync(path.join(root, 'src/excluded.rs'), '#[test]\nfn excluded() { assert_eq!(crate::value(0), 0); }\n');
+  fs.mkdirSync(path.join(root, 'src/nested'));
+  fs.writeFileSync(path.join(root, 'src/nested.rs'), 'mod deeper;\n');
+  fs.writeFileSync(path.join(root, 'src/nested/deeper.rs'), '#[test]\nfn nested_test() { assert_eq!(crate::value(1), 2); }\n');
   execFileSync('cargo', ['generate-lockfile', '--offline'], { cwd: root });
   return root;
 }
