@@ -1,6 +1,8 @@
-use super::super::{cli_hash, member_filter};
+use super::super::{
+    ARCHIVE, EXTRACTION, LISTFILES, LOG, MEMBER_SELECTION, PASSWORD, cli_hash, member_filter,
+};
 use super::Charset;
-use super::{ArgumentParser, MessageStream, Recursion};
+use super::{Action, ArgumentParser, MessageStream, Recursion};
 use anyhow::{Context, Result, bail, ensure};
 use std::num::NonZeroUsize;
 
@@ -21,7 +23,7 @@ impl ArgumentParser<'_> {
     }
 
     fn parse_selection_switch(&mut self, text: &str) -> Result<bool> {
-        if self.mode.listfiles {
+        if self.mode.supports(LISTFILES) {
             match text {
                 "-spd" => self.parsed.matching.literal = true,
                 "-r" => self.parsed.matching.recursion = Recursion::All,
@@ -33,7 +35,7 @@ impl ArgumentParser<'_> {
                 {
                     self.charset = Charset::parse(&text[4..])?;
                 }
-                _ if self.mode.member_selection
+                _ if self.mode.supports(MEMBER_SELECTION)
                     && let Some(filter) = member_filter(text) =>
                 {
                     self.filters.push(filter);
@@ -46,19 +48,19 @@ impl ArgumentParser<'_> {
     }
 
     fn parse_message_switch(&mut self, text: &str) -> Result<bool> {
-        match (text.as_bytes(), self.mode.name) {
-            (b"-slt", "l") => self.parsed.technical = true,
-            (b"-ba", "l") => self.parsed.quiet_banner = true,
+        match (text.as_bytes(), self.mode.action) {
+            (b"-slt", Action::List) => self.parsed.technical = true,
+            (b"-ba", Action::List) => self.parsed.quiet_banner = true,
             (b"-bd", _) => self.quiet_progress = true,
             (b"-y", _) => {}
             ([b'-', b'b', b's', ..], _) => self.set_message_stream(text)?,
-            ([b'-', b'b', b'b', ..], _) if self.mode.log => {
+            ([b'-', b'b', b'b', ..], _) if self.mode.supports(LOG) => {
                 self.parsed.log_level = text[3..]
                     .parse()
                     .context("Expected log level 0 through 3")?;
                 ensure!(self.parsed.log_level <= 3, "Choose log level 0 through 3");
             }
-            (b"--password-stdin", _) if self.mode.password => {
+            (b"--password-stdin", _) if self.mode.supports(PASSWORD) => {
                 self.password_stdin = true;
             }
             _ => return Ok(false),
@@ -88,20 +90,23 @@ impl ArgumentParser<'_> {
     fn parse_value_switch(&mut self, text: &str) -> Result<bool> {
         // Matching the complete ASCII prefixes keeps the original UTF-8 suffix intact.
         match text.as_bytes() {
-            [b'-', b'o', _, ..] if self.mode.extraction => {
+            [b'-', b'o', _, ..] if self.mode.supports(EXTRACTION) => {
                 self.parsed.destination = Some((&text[2..]).into());
             }
-            [b'-', b'p', _, ..] if self.mode.password => {
+            [b'-', b'p', _, ..] if self.mode.supports(PASSWORD) => {
                 let password = &text.as_bytes()[2..];
                 ensure!(password.len() <= 4096, "Password exceeds 4096 bytes");
                 self.parsed.password = Some(password.to_vec());
             }
-            [b'-', b'm', b'i', b'm', b'=', ..] if self.mode.archive => {
+            [b'-', b'm', b'i', b'm', b'=', ..] if self.mode.supports(ARCHIVE) => {
                 let number: u32 = text[5..].parse().context("Expected a WIM image number")?;
-                self.parsed.wim.get_or_insert_with(Default::default).number =
-                    NonZeroUsize::new(number as usize);
+                self.parsed
+                    .write
+                    .wim
+                    .get_or_insert_with(Default::default)
+                    .number = NonZeroUsize::new(number as usize);
             }
-            [b'-', b's', b'c', b'r', b'c', ..] if self.mode.name == "h" => {
+            [b'-', b's', b'c', b'r', b'c', ..] if self.mode.action == Action::Hash => {
                 self.parsed.method = Some(cli_hash::Methods::parse(&text[5..])?);
             }
             _ => return Ok(false),

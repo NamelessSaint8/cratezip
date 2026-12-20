@@ -3,7 +3,7 @@ use anyhow::{Context, Result, ensure};
 use cratezip::{
     ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, CreateEncryption, CreationOptions,
     EntryKind, ExtractionControl, ExtractionRequest, Format, OverwriteMode, Selection,
-    UpdatePolicy, UpdateRequest, WimImageOptions,
+    UpdatePolicy, UpdateRequest,
 };
 
 mod parser;
@@ -16,54 +16,113 @@ use std::{
     time::Instant,
 };
 
-pub fn is_command(command: &str) -> bool {
-    matches!(
-        command,
-        "a" | "b" | "d" | "e" | "h" | "i" | "l" | "rn" | "t" | "u" | "x"
-    )
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Action {
+    Add { only_newer: bool },
+    Extract { flat: bool },
+    Benchmark,
+    Delete,
+    Hash,
+    Info,
+    List,
+    Rename,
+    Test,
 }
 
-pub fn run(command: &str, args: impl Iterator<Item = OsString>) -> i32 {
-    let mut messages = MessageRoutes::default();
-    let options = match Arguments::parse(command, args, &mut messages) {
-        Ok(options) => options,
-        Err(error) => {
-            let _ = writeln!(messages.errors, "Command line error: {error:#}");
-            return 7;
-        }
-    };
-    let control = match extraction_control(command, options.stdout) {
-        Ok(control) => control,
-        Err(error) => {
-            let _ = writeln!(
-                messages.errors,
-                "Error: Set up extraction cancellation: {error}"
-            );
-            return 2;
-        }
-    };
-    let result = options.execute(command, &control);
-    if control.interrupted() {
-        let _ = writeln!(messages.errors, "Extraction cancelled");
-        return 255;
+const EXTRACTION: u8 = 1 << 0;
+const WRITES: u8 = 1 << 1;
+const ARCHIVE: u8 = 1 << 2;
+const MEMBER_SELECTION: u8 = 1 << 3;
+const LISTFILES: u8 = 1 << 4;
+const PASSWORD: u8 = 1 << 5;
+const LOG: u8 = 1 << 6;
+const READ_ARCHIVE: u8 = ARCHIVE | MEMBER_SELECTION | LISTFILES | PASSWORD;
+const WRITE_ARCHIVE: u8 = ARCHIVE | WRITES | LISTFILES | PASSWORD;
+const EXTRACT_ARCHIVE: u8 = READ_ARCHIVE | EXTRACTION | LOG;
+
+#[derive(Clone, Copy)]
+pub(super) struct Command {
+    name: &'static str,
+    action: Action,
+    capabilities: u8,
+    min_operands: usize,
+    max_operands: usize,
+}
+
+impl Command {
+    pub(super) fn parse(text: &str) -> Option<Self> {
+        use Action::*;
+        const MANY: usize = usize::MAX;
+        let (name, action, capabilities, min_operands, max_operands) = [
+            ("a", Add { only_newer: false }, WRITE_ARCHIVE, 2, MANY),
+            ("b", Benchmark, 0, 0, 1),
+            ("d", Delete, ARCHIVE | MEMBER_SELECTION | LISTFILES, 2, MANY),
+            ("e", Extract { flat: true }, EXTRACT_ARCHIVE, 1, MANY),
+            ("h", Hash, LISTFILES, 1, MANY),
+            ("i", Info, 0, 0, 0),
+            ("l", List, READ_ARCHIVE, 1, MANY),
+            ("rn", Rename, ARCHIVE, 3, 3),
+            ("t", Test, READ_ARCHIVE | LOG, 1, MANY),
+            ("u", Add { only_newer: true }, WRITE_ARCHIVE, 2, MANY),
+            ("x", Extract { flat: false }, EXTRACT_ARCHIVE, 1, MANY),
+        ]
+        .into_iter()
+        .find(|(name, ..)| *name == text)?;
+        Some(Self {
+            name,
+            action,
+            capabilities,
+            min_operands,
+            max_operands,
+        })
     }
-    match result {
-        Ok(warnings) => i32::from(warnings),
-        Err(error) if error.is::<cratezip::ArchiveMemberNotFound>() => {
-            match writeln!(messages.output, "Nothing to do") {
-                Ok(()) => 0,
-                Err(_) => 2,
+
+    fn supports(self, capability: u8) -> bool {
+        self.capabilities & capability != 0
+    }
+
+    pub(super) fn run(self, args: impl Iterator<Item = OsString>) -> i32 {
+        let mut messages = MessageRoutes::default();
+        let options = match Arguments::parse(self, args, &mut messages) {
+            Ok(options) => options,
+            Err(error) => {
+                let _ = writeln!(messages.errors, "Command line error: {error:#}");
+                return 7;
+            }
+        };
+        let control = match extraction_control(self, options.stdout) {
+            Ok(control) => control,
+            Err(error) => {
+                let _ = writeln!(
+                    messages.errors,
+                    "Error: Set up extraction cancellation: {error}"
+                );
+                return 2;
+            }
+        };
+        let result = options.execute(self.action, &control);
+        if control.interrupted() {
+            let _ = writeln!(messages.errors, "Extraction cancelled");
+            return 255;
+        }
+        match result {
+            Ok(warnings) => i32::from(warnings),
+            Err(error) if error.is::<cratezip::ArchiveMemberNotFound>() => {
+                match writeln!(messages.output, "Nothing to do") {
+                    Ok(()) => 0,
+                    Err(_) => 2,
+                }
+            }
+            Err(error) => {
+                let _ = writeln!(messages.errors, "Error: {error:#}");
+                failure_status(&error)
             }
         }
-        Err(error) => {
-            let _ = writeln!(messages.errors, "Error: {error:#}");
-            failure_status(&error)
-        }
     }
 }
 
-fn extraction_control(command: &str, stdout: bool) -> io::Result<ExtractionControl> {
-    if matches!(command, "e" | "x") && !stdout {
+fn extraction_control(command: Command, stdout: bool) -> io::Result<ExtractionControl> {
+    if command.supports(EXTRACTION) && !stdout {
         console_interrupt().map(ExtractionControl::with_interrupt)
     } else {
         Ok(ExtractionControl::default())
@@ -138,21 +197,23 @@ enum MessageStream {
     Stderr,
 }
 
+impl MessageStream {
+    fn with_writer<T>(self, write: impl FnOnce(&mut dyn Write) -> io::Result<T>) -> io::Result<T> {
+        match self {
+            Self::Off => write(&mut io::sink()),
+            Self::Stdout => write(&mut io::stdout()),
+            Self::Stderr => write(&mut io::stderr()),
+        }
+    }
+}
+
 impl Write for MessageStream {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        match self {
-            Self::Off => Ok(bytes.len()),
-            Self::Stdout => io::stdout().write(bytes),
-            Self::Stderr => io::stderr().write(bytes),
-        }
+        self.with_writer(|writer| writer.write(bytes))
     }
 
     fn flush(&mut self) -> io::Result<()> {
-        match self {
-            Self::Off => Ok(()),
-            Self::Stdout => io::stdout().flush(),
-            Self::Stderr => io::stderr().flush(),
-        }
+        self.with_writer(|writer| writer.flush())
     }
 }
 
@@ -191,17 +252,16 @@ struct Arguments {
     stdout: bool,
     stdin_name: Option<String>,
     overwrite: Option<OverwriteMode>,
-    wim: Option<WimImageOptions>,
-    wim_streams: bool,
-    wim_links: bool,
-    wim_security: bool,
     wim_full_security: bool,
     messages: MessageRoutes,
     log_level: u8,
-    update_policy: Option<UpdatePolicy>,
-    update_output: Option<(UpdatePolicy, PathBuf)>,
-    skip_base_update: bool,
-    update_scope: Selection,
+    update: Option<UpdateIntent>,
+}
+
+struct UpdateIntent {
+    policy: UpdatePolicy,
+    output: Option<PathBuf>,
+    scope: Selection,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -300,7 +360,7 @@ struct ExtractionTarget<'a> {
 
 impl Arguments {
     fn parse(
-        command: &str,
+        command: Command,
         args: impl Iterator<Item = OsString>,
         messages: &mut MessageRoutes,
     ) -> Result<Self> {
@@ -311,42 +371,33 @@ impl Arguments {
         parser.finish()
     }
 
-    fn execute(&self, command: &str, control: &ExtractionControl) -> Result<bool> {
-        if let Some(result) = self.execute_utility(command) {
-            return result;
-        }
-        let [path, ..] = self.paths.as_slice() else {
-            unreachable!("the parser checked the operand count");
-        };
-        self.execute_archive(command, path, control)
-    }
-
-    fn execute_utility(&self, command: &str) -> Option<Result<bool>> {
+    fn execute(&self, command: Action, control: &ExtractionControl) -> Result<bool> {
         let mut out = self.messages.output;
         match command {
-            "i" => Some(print_formats(&mut out).map(|()| false)),
-            "b" => {
-                Some(benchmark(self.paths.first().map(PathBuf::as_path), &mut out).map(|()| false))
+            Action::Info => print_formats(&mut out)?,
+            Action::Benchmark => benchmark(self.paths.first().map(PathBuf::as_path), &mut out)?,
+            Action::Hash => {
+                let paths = self.expand_sources(&self.paths)?;
+                cli_hash::files(&paths, self.method.unwrap_or_default(), &mut out)?;
             }
-            "h" => Some(
-                self.expand_sources(&self.paths)
-                    .and_then(|paths| {
-                        cli_hash::files(&paths, self.method.unwrap_or_default(), &mut out)
-                    })
-                    .map(|()| false),
-            ),
-            _ => None,
+            _ => {
+                let [path, ..] = self.paths.as_slice() else {
+                    unreachable!("the parser checked the operand count");
+                };
+                return self.execute_archive(command, path, control);
+            }
         }
+        Ok(false)
     }
 
     fn read_options(&self) -> ArchiveReadOptions<'_> {
         ArchiveReadOptions {
             password: self.password.as_deref(),
-            wim: self.wim,
+            wim: self.write.wim,
             wim_xml: true,
-            wim_streams: self.wim_streams,
-            wim_links: self.wim_links,
-            wim_security: self.wim_security,
+            wim_streams: self.write.wim_capture.streams,
+            wim_links: self.write.wim_capture.symlinks,
+            wim_security: self.write.wim_capture.security,
             wim_full_security: self.wim_full_security,
             ..Default::default()
         }
@@ -354,19 +405,19 @@ impl Arguments {
 
     fn execute_archive(
         &self,
-        command: &str,
+        command: Action,
         path: &Path,
         control: &ExtractionControl,
     ) -> Result<bool> {
         let rest = &self.paths[1..];
         let read = self.read_options();
         match command {
-            "l" => self.list(path, read)?,
-            "t" => self.test_archive(path, read)?,
-            "e" | "x" => return self.extract(path, command == "e", control),
-            "d" => self.delete(path)?,
-            "rn" => self.rename(path, rest)?,
-            "a" | "u" => return self.add_sources(path, rest, command == "u"),
+            Action::List => self.list(path, read)?,
+            Action::Test => self.test_archive(path, read)?,
+            Action::Extract { flat } => self.extract(path, flat, control)?,
+            Action::Delete => self.delete(path)?,
+            Action::Rename => self.rename(path, rest)?,
+            Action::Add { only_newer } => return self.add_sources(path, rest, only_newer),
             _ => unreachable!("only short commands are dispatched here"),
         }
         Ok(false)
@@ -386,7 +437,7 @@ impl Arguments {
         Ok(())
     }
 
-    fn extract(&self, path: &Path, flat: bool, control: &ExtractionControl) -> Result<bool> {
+    fn extract(&self, path: &Path, flat: bool, control: &ExtractionControl) -> Result<()> {
         let read = self.read_options();
         let mut out = self.messages.output;
         let mut progress = self.messages.progress;
@@ -394,18 +445,18 @@ impl Arguments {
         self.log_members(path, read, '-')?;
         if self.stdout {
             self.extract_to_stdout(path, read, &mut out)?;
-            return Ok(false);
+            return Ok(());
         }
         let output = self
             .destination
             .clone()
             .map_or_else(std::env::current_dir, Ok)?;
         let exists = output.try_exists()?;
-        if self.wim.is_some() && !exists {
+        if self.write.wim.is_some() && !exists {
             let info = cratezip::inspect_selected(path, read, &self.selection)?;
             if info.entries.is_empty() {
                 writeln!(out, "Everything is Ok\nNothing to do")?;
-                return Ok(false);
+                return Ok(());
             }
         }
         let count = self.extract_to_directory(ExtractionTarget {
@@ -419,7 +470,7 @@ impl Arguments {
             "Everything is Ok\nExtracted {count} to {}",
             output.display()
         )?;
-        Ok(false)
+        Ok(())
     }
 
     fn extract_to_stdout(
@@ -476,14 +527,7 @@ impl Arguments {
         if path.try_exists()? {
             return self.edit_if_matched(&path, ArchiveEdit::DeleteSelected(&self.selection));
         }
-        cratezip::create_empty_archive(
-            &path,
-            CreateEncryption::None,
-            ArchiveWriteOptions {
-                wim: self.wim,
-                ..self.write
-            },
-        )
+        cratezip::create_empty_archive(&path, CreateEncryption::None, self.write)
     }
 
     fn rename(&self, path: &Path, rest: &[PathBuf]) -> Result<()> {
@@ -507,11 +551,11 @@ impl Arguments {
     }
 
     fn edit(&self, path: &Path, edit: ArchiveEdit<'_>) -> Result<()> {
-        if self.wim.is_some() || self.write.wim_capture.enabled() {
+        if self.has_wim_options() {
             cratezip::edit_wim_with_capture(
                 path,
                 edit,
-                self.wim.unwrap_or_default(),
+                self.write.wim.unwrap_or_default(),
                 self.write.wim_capture,
             )
         } else {
@@ -634,10 +678,15 @@ impl Arguments {
         }
         let path = self.archive_destination(path)?;
         self.validate_archive_destination(&path)?;
-        if let Some((policy, output)) = &self.update_output {
+        if let Some(UpdateIntent {
+            policy,
+            output: Some(output),
+            scope,
+        }) = &self.update
+        {
             let destination = UpdateRequest {
                 sources,
-                scope: &self.update_scope,
+                scope,
                 policy: *policy,
             }
             .write_archive(&path, output)?;
@@ -646,10 +695,17 @@ impl Arguments {
         self.create_or_edit(&path, sources, only_newer)
     }
 
+    fn has_wim_options(&self) -> bool {
+        self.write.wim.is_some() || self.write.wim_capture.enabled()
+    }
+
+    fn has_write_overrides(&self) -> bool {
+        self.password.is_some() || self.write.level.is_some() || self.write.solid.is_some()
+    }
+
     fn validate_add_options(&self) -> Result<()> {
         ensure!(
-            (self.wim.is_none() && !self.write.wim_capture.enabled())
-                || (self.sfx.is_none() && self.volumes.is_none()),
+            !self.has_wim_options() || (self.sfx.is_none() && self.volumes.is_none()),
             "WIM metadata and image options require a single-file WIM archive"
         );
         Ok(())
@@ -709,11 +765,7 @@ impl Arguments {
         let encryption = self.encryption();
         let exists = path.try_exists()?;
         self.validate_creation_format(path)?;
-        let write = ArchiveWriteOptions {
-            wim: self.wim,
-            ..self.write
-        };
-        let creation = CreationOptions::new(encryption, write);
+        let creation = CreationOptions::new(encryption, self.write);
         if let Some(name) = &self.stdin_name {
             Self::create_stdin(path, name, creation)?;
         } else if let Some(bytes) = self.volumes {
@@ -723,12 +775,13 @@ impl Arguments {
             self.edit_sources(path, sources, only_newer)?;
         } else if sources.is_empty()
             || self
-                .update_policy
-                .is_some_and(|policy| !policy.adds_new_files())
+                .update
+                .as_ref()
+                .is_some_and(|update| !update.policy.adds_new_files())
         {
-            cratezip::create_empty_archive(&path, encryption, write)?;
+            cratezip::create_empty_archive(&path, encryption, self.write)?;
         } else {
-            cratezip::create_with_relative_paths(sources, &path, encryption, write)?;
+            cratezip::create_with_relative_paths(sources, &path, encryption, self.write)?;
         }
         Ok(path.display().to_string())
     }
@@ -745,7 +798,7 @@ impl Arguments {
     }
 
     fn validate_creation_format(&self, path: &Path) -> Result<()> {
-        if self.update_policy.is_some() {
+        if self.update.is_some() {
             ensure!(
                 matches!(
                     Format::from_output_path(path),
@@ -754,7 +807,7 @@ impl Arguments {
                 "Custom update actions require a ZIP or 7z archive"
             );
         }
-        if self.wim.is_some() {
+        if self.write.wim.is_some() {
             ensure!(
                 Format::from_output_path(path) == Some(Format::Wim),
                 "Image selection requires a WIM archive"
@@ -765,14 +818,14 @@ impl Arguments {
 
     fn edit_sources(&self, path: &Path, sources: &[PathBuf], only_newer: bool) -> Result<()> {
         ensure!(
-            self.password.is_none() && self.write.level.is_none() && self.write.solid.is_none(),
+            !self.has_write_overrides(),
             "Editing with a password or compression override is unsupported"
         );
-        let edit = if let Some(policy) = self.update_policy {
+        let edit = if let Some(update) = &self.update {
             ArchiveEdit::ApplyUpdate {
                 sources,
-                scope: &self.update_scope,
-                policy,
+                scope: &update.scope,
+                policy: update.policy,
             }
         } else if sources.is_empty() {
             return Ok(());

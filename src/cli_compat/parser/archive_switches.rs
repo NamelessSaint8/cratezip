@@ -1,5 +1,6 @@
 use super::super::source;
-use super::ArgumentParser;
+use super::super::{ARCHIVE, EXTRACTION, WRITES};
+use super::{Action, ArgumentParser};
 use anyhow::{Context, Result, ensure};
 use cratezip::{Format, OverwriteMode, UpdatePolicy};
 use std::path::{Path, PathBuf};
@@ -39,10 +40,10 @@ impl ArgumentParser<'_> {
         if let Some((_, switch)) = WIM_SWITCHES.iter().find(|(names, _)| names.contains(&text)) {
             return Ok(self.apply_wim_switch(*switch));
         }
-        if self.mode.extraction {
+        if self.mode.supports(EXTRACTION) {
             return Ok(self.parse_extract_switch(text));
         }
-        if self.mode.writes {
+        if self.mode.supports(WRITES) {
             return self.parse_write_switch(text);
         }
         Ok(false)
@@ -50,16 +51,15 @@ impl ArgumentParser<'_> {
 
     fn apply_wim_switch(&mut self, switch: WimSwitch) -> bool {
         let capture = &mut self.parsed.write.wim_capture;
-        match (switch, self.mode.writes, self.mode.extraction) {
-            (HardLinks(enabled), true, _) => capture.hard_links = enabled,
-            (Links(enabled), true, _) => capture.symlinks = enabled,
-            (Streams(enabled), true, _) => capture.streams = enabled,
-            (Security(enabled), true, _) => capture.security = enabled,
-            (Links(enabled), _, true) => self.parsed.wim_links = enabled,
-            (Streams(enabled), _, true) => self.parsed.wim_streams = enabled,
-            (Security(enabled), _, true) => self.parsed.wim_security = enabled,
-            (ImageNumbers(visible), _, _) if self.mode.archive => {
+        let metadata = self.mode.supports(WRITES | EXTRACTION);
+        match (switch, metadata) {
+            (HardLinks(enabled), _) if self.mode.supports(WRITES) => capture.hard_links = enabled,
+            (Links(enabled), true) => capture.symlinks = enabled,
+            (Streams(enabled), true) => capture.streams = enabled,
+            (Security(enabled), true) => capture.security = enabled,
+            (ImageNumbers(visible), _) if self.mode.supports(ARCHIVE) => {
                 self.parsed
+                    .write
                     .wim
                     .get_or_insert_with(Default::default)
                     .show_number = visible;
@@ -86,7 +86,7 @@ impl ArgumentParser<'_> {
         match text {
             "-mhe=on" => self.parsed.hide_names = true,
             "-mhe=off" => self.parsed.hide_names = false,
-            "-u-" => self.parsed.skip_base_update = true,
+            "-u-" => self.skip_base_update = true,
             "-ms=on" => self.parsed.write.solid = Some(true),
             "-ms=off" => self.parsed.write.solid = Some(false),
             "-sfx" => self.parsed.sfx = Some(std::env::current_exe()?.with_file_name("7z.sfx")),
@@ -132,24 +132,25 @@ impl ArgumentParser<'_> {
     }
 
     fn apply_update_actions(&mut self, request: UpdateActions<'_>) -> Result<()> {
+        let default =
+            UpdatePolicy::new(matches!(self.mode.action, Action::Add { only_newer: true }));
         if let Some(output) = request.output {
             ensure!(
                 output.file_name().is_some(),
                 "Provide an update output file name"
             );
             ensure!(
-                self.parsed.update_output.is_none(),
+                self.update_output.is_none(),
                 "Choose one alternate update output"
             );
-            let mut policy = UpdatePolicy::new(self.mode.name == "u");
+            let mut policy = default;
             if !request.actions.is_empty() {
                 policy.apply(request.actions)?;
             }
-            self.parsed.update_output = Some((policy, output.to_path_buf()));
+            self.update_output = Some((policy, output.to_path_buf()));
         } else {
-            self.parsed
-                .update_policy
-                .get_or_insert_with(|| UpdatePolicy::new(self.mode.name == "u"))
+            self.update_policy
+                .get_or_insert(default)
                 .apply(request.actions)?;
         }
         Ok(())

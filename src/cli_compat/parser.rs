@@ -1,44 +1,17 @@
 use super::super::{cli_listfile::Charset, read_password};
-use super::{Arguments, MessageRoutes, MessageStream, Operand, PathMatching, Recursion};
+use super::{
+    ARCHIVE, Action, Arguments, Command, LISTFILES, MEMBER_SELECTION, MessageRoutes, MessageStream,
+    Operand, PathMatching, Recursion, UpdateIntent,
+};
 mod archive_switches;
 mod switches;
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Result, bail, ensure};
+use cratezip::{Selection, UpdatePolicy};
 
 use std::{ffi::OsString, path::PathBuf};
 
-#[derive(Clone, Copy)]
-struct CommandMode<'a> {
-    name: &'a str,
-    extraction: bool,
-    writes: bool,
-    archive: bool,
-    member_selection: bool,
-    listfiles: bool,
-    password: bool,
-    log: bool,
-}
-
-impl<'a> CommandMode<'a> {
-    fn new(name: &'a str) -> Self {
-        let reads = matches!(name, "e" | "l" | "t" | "x");
-        let extraction = matches!(name, "e" | "x");
-        let writes = matches!(name, "a" | "u");
-        let member_selection = reads || name == "d";
-        Self {
-            name,
-            extraction,
-            writes,
-            archive: member_selection || writes || name == "rn",
-            listfiles: member_selection || writes || name == "h",
-            password: reads || writes,
-            log: extraction || name == "t",
-            member_selection,
-        }
-    }
-}
-
 pub(super) struct ArgumentParser<'a> {
-    mode: CommandMode<'a>,
+    mode: Command,
     parsed: Arguments,
     messages: &'a mut MessageRoutes,
     charset: Charset,
@@ -48,12 +21,15 @@ pub(super) struct ArgumentParser<'a> {
     password_stdin: bool,
     output_explicit: bool,
     quiet_progress: bool,
+    update_policy: Option<UpdatePolicy>,
+    update_output: Option<(UpdatePolicy, PathBuf)>,
+    skip_base_update: bool,
 }
 
 impl<'a> ArgumentParser<'a> {
-    pub(super) fn new(command: &'a str, messages: &'a mut MessageRoutes) -> Self {
+    pub(super) fn new(command: Command, messages: &'a mut MessageRoutes) -> Self {
         Self {
-            mode: CommandMode::new(command),
+            mode: command,
             parsed: Arguments::default(),
             messages,
             charset: Charset::default(),
@@ -63,6 +39,9 @@ impl<'a> ArgumentParser<'a> {
             password_stdin: false,
             output_explicit: false,
             quiet_progress: false,
+            update_policy: None,
+            update_output: None,
+            skip_base_update: false,
         }
     }
 
@@ -82,13 +61,16 @@ impl<'a> ArgumentParser<'a> {
     }
 
     fn push_operand(&mut self, arg: OsString) {
-        let list_path = (self.switches && self.mode.listfiles)
+        let list_path = (self.switches && self.mode.supports(LISTFILES))
             .then(|| arg.to_str().and_then(|arg| arg.strip_prefix('@')))
             .flatten();
-        self.operands.push(match list_path {
-            Some(path) => Operand::Listfile(path.into()),
-            None => Operand::Path(arg.into()),
-        });
+        match list_path {
+            Some(path) => self.operands.push(Operand::Listfile(path.into())),
+            None if self.mode.supports(ARCHIVE) && self.parsed.paths.is_empty() => {
+                self.parsed.paths.push(arg.into());
+            }
+            None => self.operands.push(Operand::Path(arg.into())),
+        }
     }
 
     pub(super) fn finish(mut self) -> Result<Arguments> {
@@ -103,17 +85,10 @@ impl<'a> ArgumentParser<'a> {
     }
 
     fn assign_operands(&mut self) -> Result<()> {
-        if self.mode.archive {
-            let index = self
-                .operands
-                .iter()
-                .position(|arg| matches!(arg, Operand::Path(_)))
-                .context("Provide an archive name")?;
-            let Operand::Path(archive) = self.operands.remove(index) else {
-                unreachable!("the index refers to a path")
-            };
-            self.parsed.paths.push(archive);
-        }
+        ensure!(
+            !self.mode.supports(ARCHIVE) || !self.parsed.paths.is_empty(),
+            "Provide an archive name"
+        );
         for operand in self.operands.drain(..) {
             let paths = operand.paths(self.charset)?;
             ensure!(
@@ -149,16 +124,15 @@ impl<'a> ArgumentParser<'a> {
         Ok(includes)
     }
 
-    fn validate_arguments(&self, includes: usize) -> Result<()> {
+    fn validate_arguments(&mut self, includes: usize) -> Result<()> {
         let count = self.parsed.paths.len();
-        let valid = match self.mode.name {
-            "i" => count == 0,
-            "b" => count <= 1,
-            "d" => count >= 2 || includes > 0,
-            "rn" => count == 3,
-            "a" | "u" => count >= 2 || self.parsed.stdin_name.is_some(),
-            _ => count >= 1,
+        let additional = match self.mode.action {
+            Action::Delete => usize::from(includes > 0),
+            Action::Add { .. } => usize::from(self.parsed.stdin_name.is_some()),
+            _ => 0,
         };
+        let valid =
+            (self.mode.min_operands..=self.mode.max_operands).contains(&(count + additional));
         ensure!(
             valid,
             "Invalid number of arguments for {:?}",
@@ -186,72 +160,49 @@ impl<'a> ArgumentParser<'a> {
         Ok(())
     }
 
-    fn validate_update_options(&self) -> Result<()> {
-        if self.uses_alternate_update() {
-            self.validate_alternate_update()?;
-        }
-        if self.has_update_actions() {
-            self.validate_update_inputs()?;
-        }
-        Ok(())
-    }
-
-    fn uses_alternate_update(&self) -> bool {
-        self.parsed.skip_base_update || self.parsed.update_output.is_some()
-    }
-
-    fn has_update_actions(&self) -> bool {
-        self.parsed.update_policy.is_some() || self.parsed.update_output.is_some()
-    }
-
-    fn validate_alternate_update(&self) -> Result<()> {
-        ensure!(
-            self.has_complete_alternate_update(),
-            "Use -u- with one -uACTION!OUTPUT switch to preserve the base archive"
-        );
-        ensure!(
-            self.uses_default_alternate_settings(),
-            "Alternate update outputs use default ZIP or 7z settings"
-        );
-        Ok(())
-    }
-
-    fn has_complete_alternate_update(&self) -> bool {
-        self.parsed.skip_base_update
-            && self.parsed.update_output.is_some()
-            && self.parsed.update_policy.is_none()
-    }
-
-    fn uses_default_alternate_settings(&self) -> bool {
-        !self.password_stdin
-            && self.parsed.password.is_none()
-            && !self.parsed.hide_names
-            && self.parsed.write.level.is_none()
-            && self.parsed.write.solid.is_none()
-            && self.parsed.wim.is_none()
-            && !self.parsed.write.wim_capture.enabled()
-    }
-
-    fn validate_update_inputs(&self) -> Result<()> {
+    fn validate_update_options(&mut self) -> Result<()> {
+        let (policy, output) = match (
+            self.skip_base_update,
+            self.update_policy,
+            self.update_output.take(),
+        ) {
+            (false, None, None) => return Ok(()),
+            (false, Some(policy), None) => (policy, None),
+            (true, None, Some((policy, output))) => {
+                ensure!(
+                    self.uses_default_alternate_settings(),
+                    "Alternate update outputs use default ZIP or 7z settings"
+                );
+                (policy, Some(output))
+            }
+            _ => bail!("Use -u- with one -uACTION!OUTPUT switch to preserve the base archive"),
+        };
         ensure!(
             self.parsed.stdin_name.is_none()
                 && self.parsed.sfx.is_none()
                 && self.parsed.volumes.is_none(),
             "Custom update actions require a single-file ZIP or 7z archive and disk inputs"
         );
+        self.parsed.update = Some(UpdateIntent {
+            policy,
+            output,
+            scope: Selection::default(),
+        });
         Ok(())
     }
 
+    fn uses_default_alternate_settings(&self) -> bool {
+        !self.password_stdin
+            && !self.parsed.hide_names
+            && !self.parsed.has_write_overrides()
+            && !self.parsed.has_wim_options()
+    }
+
     fn configure_update_scope(&mut self) -> Result<()> {
-        let Some(policy) = self.parsed.update_policy.or(self
-            .parsed
-            .update_output
-            .as_ref()
-            .map(|(policy, _)| *policy))
-        else {
+        let Some(update) = &mut self.parsed.update else {
             return Ok(());
         };
-        if !policy.needs_scope() {
+        if !update.policy.needs_scope() {
             return Ok(());
         }
         for source in &self.parsed.paths[1..] {
@@ -268,7 +219,7 @@ impl<'a> ArgumentParser<'a> {
             );
             self.parsed
                 .matching
-                .add_filter(&mut self.parsed.update_scope, &relative, false)?;
+                .add_filter(&mut update.scope, &relative, false)?;
         }
         Ok(())
     }
@@ -312,7 +263,7 @@ impl<'a> ArgumentParser<'a> {
     }
 
     fn add_positional_selection(&mut self) -> Result<()> {
-        if !self.mode.member_selection {
+        if !self.mode.supports(MEMBER_SELECTION) {
             return Ok(());
         }
         for path in &self.parsed.paths[1..] {

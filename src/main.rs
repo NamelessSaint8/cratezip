@@ -73,8 +73,8 @@ fn dispatch(command: OsString, args: impl Iterator<Item = OsString>) -> Result<(
     if command == "mobile-worker" {
         return android_worker::run(args);
     }
-    if cli_compat::is_command(command) {
-        let status = cli_compat::run(command, args);
+    if let Some(command) = cli_compat::Command::parse(command) {
+        let status = command.run(args);
         if status != 0 {
             std::process::exit(status);
         }

@@ -86,6 +86,50 @@ fn short_commands_create_list_update_and_extract_with_native_paths() {
 }
 
 #[test]
+fn short_command_catalogue_preserves_operand_roles_and_switch_admission() {
+    let lab = tempfile::tempdir().unwrap();
+    let root = lab.path();
+    fs::write(root.join("member.txt"), b"payload").unwrap();
+    let list = "member.txt\r\n"
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect::<Vec<_>>();
+    fs::write(root.join("sources.txt"), list).unwrap();
+    // The first ordinary path is the archive even after listfile operands and --.
+    succeed(
+        root,
+        &["a", "@sources.txt", "-scsUTF-16LE", "--", "-archive.zip"],
+    );
+    assert_eq!(
+        succeed(root, &["x", "-so", "--", "-archive.zip"]),
+        "payload"
+    );
+    let original = fs::read(root.join("-archive.zip")).unwrap();
+    let invalid: &[&[&str]] = &[
+        &["i", "member.txt"],
+        &["b", "1", "2"],
+        &["h"],
+        &["l"],
+        &["t", "-slt", "--", "-archive.zip"],
+        &["l", "-aoa", "--", "-archive.zip"],
+        &["d", "--", "-archive.zip"],
+        &["rn", "--", "-archive.zip", "member.txt"],
+        &["rn", "-r", "--", "-archive.zip", "member.txt", "new.txt"],
+        &["a", "@sources.txt", "-scsUTF-16LE"],
+        &["u", "--", "-archive.zip"],
+    ];
+    for args in invalid {
+        let result = cli(root, args);
+        assert_eq!(result.status.code(), Some(7), "{args:?}");
+        assert!(String::from_utf8_lossy(&result.stderr).contains("Command line error:"));
+    }
+    assert_eq!(fs::read(root.join("-archive.zip")).unwrap(), original);
+    // A delete include switch satisfies the member operand requirement.
+    succeed(root, &["d", "-i!member.txt", "--", "-archive.zip"]);
+    assert!(!succeed(root, &["l", "--", "-archive.zip"]).contains("member.txt"));
+}
+
+#[test]
 fn short_cli_reports_scan_warnings_and_leaves_unmatched_operations_as_noops() {
     let lab = tempfile::tempdir().unwrap();
     let path = lab.path();
@@ -200,7 +244,7 @@ fn short_cli_writes_alternate_update_archives_without_replacing_existing_files()
             "new member"
         );
 
-        succeed(&work, &["u", &base, "stable.txt", "-u-", "-u!copy.backup"]);
+        succeed(&work, &["u", &base, "stable.txt", "-u!copy.backup", "-u-"]);
         assert_eq!(fs::read(work.join("copy.backup")).unwrap(), original);
         let missing = format!("missing.{format}");
         succeed(
@@ -227,8 +271,13 @@ fn short_cli_writes_alternate_update_archives_without_replacing_existing_files()
         assert_eq!(fs::read(work.join(&delta)).unwrap(), occupied);
         for switches in [
             vec!["-u!invalid"],
+            vec!["-u-"],
             vec!["-u-", "-ur1!invalid"],
             vec!["-u-", "-u!invalid", "-u!double"],
+            vec!["-u-", "-u!invalid", "-ur0"],
+            vec!["-ur0", "-u-", "-u!invalid"],
+            vec!["-u-", "-u!invalid", "-mx0"],
+            vec!["-u-", "-u!invalid", "-v1k"],
         ] {
             let args = [vec!["u", base.as_str(), "*.txt"], switches].concat();
             assert_eq!(cli(&work, &args).status.code(), Some(7));
