@@ -27,6 +27,7 @@ fn phase3_zip_update_transaction() {
     let zip = fs::File::create(root.join("source.zip")).unwrap();
     let mut writer = zip::ZipWriter::new(zip);
     let options = zip::write::SimpleFileOptions::default()
+        .system(zip::System::Unix)
         .unix_permissions(0o640)
         .last_modified_time(zip::DateTime::from_date_and_time(2020, 1, 2, 3, 4, 6).unwrap());
     writer.start_file("unchanged", options).unwrap();
@@ -58,6 +59,12 @@ fn phase3_zip_update_transaction() {
     verify(root, &tool, "source.zip", "out");
     assert_eq!(fs::read(root.join("out/change")).unwrap(), b"edited");
     assert_eq!(manifest(), before);
+    let mut edited = zip::ZipArchive::new(fs::File::open(root.join("source.zip")).unwrap()).unwrap();
+    assert_eq!(
+        edited.by_name("unchanged").unwrap().unix_mode().map(|mode| mode & 0o777),
+        Some(0o640),
+        "retained ZIP members keep their Unix permissions"
+    );
 
     // 7-Zip writes an NTFS mtime extra field in ordinary ZIPs.
     fs::write(root.join("known.txt"), b"reference payload").unwrap();
