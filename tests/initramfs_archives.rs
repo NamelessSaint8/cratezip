@@ -59,6 +59,18 @@ fn walks_raw_gzip_and_zstd_members_without_running_any_payload() {
     let out = root.path().join("not-published");
     assert!(extract_with_report(&archive, &out, None).is_err());
     assert!(!out.exists());
+
+    // A valid XZ-encoded CPIO is supported by RPM, but not by this member format.
+    let mut unsupported = single("early.txt", b"early file", true);
+    let mut xz = liblzma::write::XzEncoder::new(Vec::new(), 1);
+    xz.write_all(&single("late.txt", b"unsupported XZ member", false))
+        .unwrap();
+    unsupported.extend(xz.finish().unwrap());
+    fs::write(&archive, unsupported).unwrap();
+    let out = root.path().join("unsupported-member");
+    let error = extract_with_report(&archive, &out, None).unwrap_err();
+    assert!(format!("{error:#}").contains("Unsupported member in initramfs"));
+    assert!(!out.exists());
 }
 
 #[test]

@@ -1,6 +1,6 @@
 //! Read RPM package payloads without invoking the package manager or scripts.
-use super::{ArchiveSource, Entry, Format, streams};
-use anyhow::{Context, Result, bail, ensure};
+use super::{ArchiveSource, Entry, Format, ar_cpio, streams};
+use anyhow::{Context, Result, ensure};
 use std::io::{Read, Seek, SeekFrom};
 
 pub(super) struct RpmArchive {
@@ -73,15 +73,12 @@ impl RpmArchive {
         let mut magic = [0; 6];
         self.source.read_exact(&mut magic)?;
         self.source.seek(SeekFrom::Start(self.payload))?;
-        let format = match &magic {
-            b"070701" | b"070702" => Format::Cpio,
-            [0x1f, 0x8b, 8, ..] => Format::Gzip,
-            b"\xfd7zXZ\x00" => Format::Xz,
-            [0x28, 0xb5, 0x2f, 0xfd, ..] => Format::Zstd,
-            [b'B', b'Z', b'h', b'1'..=b'9', ..] => Format::Bzip2,
-            _ => bail!("Unsupported RPM payload compression"),
+        let format = match streams::compression_format(&magic) {
+            Some(format @ (Format::Gzip | Format::Xz | Format::Zstd | Format::Bzip2)) => format,
+            None if ar_cpio::is_newc(&magic) => Format::Cpio,
+            _ => anyhow::bail!("Unsupported RPM payload compression"),
         };
         let mut reader = streams::reader(format, &mut self.source)?;
-        super::ar_cpio::cpio(&mut reader, &mut visit).context("Read ordinary newc/CRC RPM payload")
+        ar_cpio::cpio(&mut reader, &mut visit).context("Read ordinary newc/CRC RPM payload")
     }
 }

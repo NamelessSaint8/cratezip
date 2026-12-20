@@ -1,14 +1,11 @@
 use super::{
     ArchiveSource, Entry, EntryKind, Format,
-    ar_cpio::{AR_SIGNATURE, ArHeader},
+    ar_cpio::{AR_SIGNATURE, ArEnvelope, EntryBudget},
     safe_path, streams,
 };
 use anyhow::{Context, Result, bail, ensure};
 use std::io::{self, Read, Seek, SeekFrom};
 
-const MAX_OUTER_MEMBERS: usize = 256;
-const MAX_ENTRIES: usize = 200_000;
-const MAX_NAME_BYTES: usize = 64 << 20;
 const CONTROL_LIMIT: u64 = 128 << 20;
 const DATA_LIMIT: u64 = 64 << 30;
 
@@ -46,41 +43,22 @@ impl DebianArchive {
         &mut self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
-        let input = &mut self.source;
-        input.seek(SeekFrom::Start(0))?;
-        let mut signature = [0; 8];
-        input.read_exact(&mut signature)?;
-        ensure!(
-            &signature == AR_SIGNATURE,
-            "Invalid Debian package signature"
-        );
-
         let mut package = Package {
-            count: 0,
-            names: 0,
+            budget: EntryBudget::default(),
             control_found: false,
             stage: Stage::Version,
             visit: &mut visit,
         };
-        let mut members = 0;
-        while input.stream_position()? < input.length() {
-            members += 1;
-            ensure!(
-                members <= MAX_OUTER_MEMBERS,
-                "Debian package member limit exceeded"
-            );
-            let mut bytes = [0; 60];
-            let header = ArHeader::read(input, &mut bytes)?;
+        ArEnvelope::DEBIAN.walk(&mut self.source, |header, input| {
             let name = header.tag.trim_ascii_end();
             let name = name.strip_suffix('/').unwrap_or(name);
-            package.member(name, header.size, &mut (&mut *input).take(header.size))?;
-            header.finish(input)?;
-        }
+            package.member(name, header.size, &mut (&mut *input).take(header.size))
+        })?;
         ensure!(
             package.stage == Stage::Complete && package.control_found,
             "Debian package needs control metadata and data archives"
         );
-        Ok(package.count)
+        Ok(package.budget.entries)
     }
 }
 
@@ -93,8 +71,7 @@ enum Stage {
 }
 
 struct Package<'a, V> {
-    count: usize,
-    names: usize,
+    budget: EntryBudget,
     control_found: bool,
     stage: Stage,
     visit: &'a mut V,
@@ -104,7 +81,8 @@ impl<V: FnMut(&Entry, &mut dyn Read) -> Result<()>> Package<'_, V> {
     fn member(&mut self, name: &str, len: u64, input: &mut dyn Read) -> Result<()> {
         if self.stage == Stage::Version {
             read_version(name, len, input, self.visit)?;
-            self.count += 1;
+            self.budget
+                .record(0, "Debian package metadata limit exceeded")?;
             self.stage = Stage::Control;
             return Ok(());
         }
@@ -174,12 +152,8 @@ impl<V: FnMut(&Entry, &mut dyn Read) -> Result<()>> Package<'_, V> {
         }
         let relative = entry.name.replace('\\', "/");
         let name = format!("{prefix}/{relative}");
-        self.count += 1;
-        self.names += name.len();
-        ensure!(
-            self.count <= MAX_ENTRIES && self.names <= MAX_NAME_BYTES,
-            "Debian package metadata limit exceeded"
-        );
+        self.budget
+            .record(name.len(), "Debian package metadata limit exceeded")?;
         (self.visit)(
             &Entry {
                 name,

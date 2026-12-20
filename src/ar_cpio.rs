@@ -24,10 +24,12 @@ impl Archive {
         &mut self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
-        self.source.seek(SeekFrom::Start(0))?;
         match self.format {
             Format::Ar => ar(&mut self.source, &mut visit),
-            Format::Cpio => cpio(&mut self.source, &mut visit),
+            Format::Cpio => {
+                self.source.rewind()?;
+                cpio(&mut self.source, &mut visit)
+            }
             _ => bail!("Unsupported archive format"),
         }
     }
@@ -43,23 +45,28 @@ fn number(bytes: &[u8], radix: u32) -> Result<u64> {
 }
 
 #[derive(Default)]
-struct EntryBudget {
-    entries: usize,
+pub(super) struct EntryBudget {
+    pub(super) entries: usize,
     names: usize,
 }
 
 impl EntryBudget {
+    pub(super) fn record(&mut self, name_bytes: usize, message: &'static str) -> Result<()> {
+        self.entries += 1;
+        self.names += name_bytes;
+        ensure!(
+            self.entries <= MAX_ENTRIES && self.names <= MAX_NAMES,
+            "{message}"
+        );
+        Ok(())
+    }
+
     fn entry(&mut self, name: &[u8], kind: EntryKind, size: u64) -> Result<Entry> {
         ensure!(
             !name.is_empty() && name.len() <= MAX_NAME,
             "Invalid archive member name length"
         );
-        self.entries += 1;
-        self.names += name.len();
-        ensure!(
-            self.entries <= MAX_ENTRIES && self.names <= MAX_NAMES,
-            "Archive metadata limit exceeded"
-        );
+        self.record(name.len(), "Archive metadata limit exceeded")?;
         Ok(Entry {
             name: std::str::from_utf8(name)
                 .context("Archive member name is not UTF-8")?
@@ -80,7 +87,7 @@ pub(super) struct ArHeader<'a> {
 }
 
 impl<'a> ArHeader<'a> {
-    pub(super) fn read(input: &mut ArchiveSource, header: &'a mut [u8; 60]) -> Result<Self> {
+    fn read(input: &mut ArchiveSource, header: &'a mut [u8; 60]) -> Result<Self> {
         input.read_exact(header).context("Truncated AR header")?;
         ensure!(&header[58..] == b"`\n", "Invalid AR header terminator");
         let size = number(&header[48..58], 10)?;
@@ -101,7 +108,7 @@ impl<'a> ArHeader<'a> {
         })
     }
 
-    pub(super) fn finish(&self, input: &mut ArchiveSource) -> Result<()> {
+    fn finish(&self, input: &mut ArchiveSource) -> Result<()> {
         ensure!(
             input.stream_position()? == self.end,
             "Invalid AR member boundary"
@@ -139,24 +146,53 @@ impl<'a> ArHeader<'a> {
     }
 }
 
+pub(super) struct ArEnvelope {
+    max_headers: usize,
+    signature_error: &'static str,
+    count_error: &'static str,
+}
+
+impl ArEnvelope {
+    const ARCHIVE: Self = Self {
+        max_headers: MAX_ENTRIES + 32,
+        signature_error: "Unsupported AR signature",
+        count_error: "AR header count limit exceeded",
+    };
+    pub(super) const DEBIAN: Self = Self {
+        max_headers: 256,
+        signature_error: "Invalid Debian package signature",
+        count_error: "Debian package member limit exceeded",
+    };
+
+    pub(super) fn walk(
+        self,
+        input: &mut ArchiveSource,
+        mut visit: impl FnMut(&ArHeader<'_>, &mut ArchiveSource) -> Result<()>,
+    ) -> Result<()> {
+        input.rewind()?;
+        let mut signature = [0; 8];
+        input.read_exact(&mut signature)?;
+        ensure!(&signature == AR_SIGNATURE, "{}", self.signature_error);
+        let mut headers = 0;
+        while input.stream_position()? < input.length() {
+            headers += 1;
+            ensure!(headers <= self.max_headers, "{}", self.count_error);
+            let mut bytes = [0; 60];
+            let header = ArHeader::read(input, &mut bytes)?;
+            visit(&header, input)?;
+            header.finish(input)?;
+        }
+        Ok(())
+    }
+}
+
 fn ar(
     input: &mut ArchiveSource,
     visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
 ) -> Result<usize> {
-    let mut signature = [0; 8];
-    input.read_exact(&mut signature)?;
-    ensure!(&signature == AR_SIGNATURE, "Unsupported AR signature");
     let mut table = None;
     let mut budget = EntryBudget::default();
-    let mut headers = 0;
-    while input.stream_position()? < input.length() {
-        headers += 1;
-        ensure!(
-            headers <= MAX_ENTRIES + 32,
-            "AR header count limit exceeded"
-        );
-        let mut bytes = [0; 60];
-        let header = ArHeader::read(input, &mut bytes)?;
+    ArEnvelope::ARCHIVE.walk(input, |header, input| {
         match header.tag {
             "//" => {
                 ensure!(
@@ -167,7 +203,7 @@ fn ar(
                 input.read_exact(&mut names)?;
                 table = Some(names);
             }
-            "/" | "/SYM64/" | "__.SYMDEF" | "__.SYMDEF SORTED" | "__.SYMDEF_64" => {
+            "/" | "/SYM64/" => {
                 input.seek(SeekFrom::Start(header.end))?;
             }
             _ => {
@@ -178,8 +214,8 @@ fn ar(
                 }
             }
         }
-        header.finish(input)?;
-    }
+        Ok(())
+    })?;
     Ok(budget.entries)
 }
 
@@ -268,19 +304,11 @@ impl CpioLayout {
         }
     }
 
-    fn header_length(self) -> usize {
+    fn dimensions(self) -> (usize, u64) {
         match self {
-            Self::Newc => 110,
-            Self::Odc => 76,
-            Self::BinaryLe | Self::BinaryBe => 26,
-        }
-    }
-
-    fn alignment(self) -> u64 {
-        match self {
-            Self::Newc => 4,
-            Self::Odc => 1,
-            Self::BinaryLe | Self::BinaryBe => 2,
+            Self::Newc => (110, 4),
+            Self::Odc => (76, 1),
+            Self::BinaryLe | Self::BinaryBe => (26, 2),
         }
     }
 
@@ -331,6 +359,10 @@ struct CpioFields {
 
 pub(crate) fn is_cpio(magic: &[u8; 6]) -> bool {
     CpioLayout::detect(magic).is_some()
+}
+
+pub(super) fn is_newc(magic: &[u8]) -> bool {
+    magic.first_chunk::<6>().and_then(CpioLayout::detect) == Some(CpioLayout::Newc)
 }
 
 pub(super) fn cpio(
@@ -413,7 +445,7 @@ fn cpio_header(
         *expected_layout.get_or_insert(layout) == layout,
         "Unexpected CPIO header layout"
     );
-    let header_length = layout.header_length();
+    let (header_length, boundary) = layout.dimensions();
     input
         .read_exact(&mut header[6..header_length])
         .context("Incomplete CPIO header")?;
@@ -430,7 +462,6 @@ fn cpio_header(
         name.pop() == Some(0) && !name.contains(&0),
         "Invalid CPIO name terminator"
     );
-    let boundary = layout.alignment();
     align(input, header_length as u64 + length, boundary)?;
     Ok((fields, name, boundary, crc))
 }

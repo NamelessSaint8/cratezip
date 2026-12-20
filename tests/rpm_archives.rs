@@ -49,6 +49,8 @@ fn rpm_payload_is_read_only_and_verified_before_publish() {
     gz.write_all(&payload).unwrap();
     let gzip = gz.finish().unwrap();
     let zstandard = zstd::stream::encode_all(payload.as_slice(), 1).unwrap();
+    let mut skippable = vec![0x50, 0x2a, 0x4d, 0x18, 0, 0, 0, 0];
+    skippable.extend_from_slice(&zstandard);
     let mut xz = liblzma::write::XzEncoder::new(Vec::new(), 1);
     xz.write_all(&payload).unwrap();
     let xz = xz.finish().unwrap();
@@ -70,6 +72,11 @@ fn rpm_payload_is_read_only_and_verified_before_publish() {
         assert!(cratezip::extract(&file, &refused).is_err());
         assert!(!refused.exists());
     }
+    fs::write(&file, package(&skippable)).unwrap();
+    let refused = root.join("skippable-prefix");
+    let error = cratezip::extract(&file, &refused).unwrap_err();
+    assert!(format!("{error:#}").contains("Unsupported RPM payload compression"));
+    assert!(!refused.exists());
 }
 
 #[test]

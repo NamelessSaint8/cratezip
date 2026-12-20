@@ -15,17 +15,10 @@ pub(super) struct Initramfs {
 }
 
 fn encoding(magic: &[u8]) -> Option<Format> {
-    if magic.starts_with(&[0x1f, 0x8b, 8]) {
-        Some(Format::Gzip)
-    } else if magic.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]) {
-        Some(Format::Zstd)
-    } else if [b"070701", b"070702"]
-        .iter()
-        .any(|signature| magic.starts_with(*signature))
-    {
-        Some(Format::Cpio)
-    } else {
-        None
+    match streams::compression_format(magic) {
+        Some(format @ (Format::Gzip | Format::Zstd)) => Some(format),
+        None if ar_cpio::is_newc(magic) => Some(Format::Cpio),
+        _ => None,
     }
 }
 
@@ -42,7 +35,7 @@ impl Initramfs {
         let mut first = [0; 6];
         let result = streams::reader(format, &mut *source)?.read_exact(&mut first);
         source.seek(SeekFrom::Start(0))?;
-        Ok(result.is_ok() && encoding(&first) == Some(Format::Cpio))
+        Ok(result.is_ok() && ar_cpio::is_newc(&first))
     }
 
     pub(crate) fn open(source: ArchiveSource) -> Self {

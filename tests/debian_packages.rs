@@ -72,3 +72,42 @@ fn deb_opens_both_layers_without_running_maintainer_scripts() {
     assert!(extract(&path, &incomplete).is_err());
     assert!(!incomplete.exists());
 }
+
+#[test]
+fn deb_rejects_invalid_ar_padding_and_excess_outer_members() {
+    let scratch = tempfile::tempdir().unwrap();
+    let path = scratch.path().join("fixture.deb");
+    let mut package = b"!<arch>\n".to_vec();
+    member(&mut package, "debian-binary", b"2.0\n");
+    member(
+        &mut package,
+        "control.tar",
+        &tar_payload("control", b"Package: synthetic\n"),
+    );
+    member(
+        &mut package,
+        "data.tar",
+        &tar_payload("file.txt", b"preserve payload"),
+    );
+    member(&mut package, "_extra", b"x");
+
+    let mut malformed = package.clone();
+    *malformed.last_mut().unwrap() = 0;
+    fs::write(&path, malformed).unwrap();
+    let output = scratch.path().join("bad-padding");
+    let error = extract(&path, &output).unwrap_err();
+    assert!(format!("{error:#}").contains("Invalid AR alignment padding"));
+    assert!(!output.exists());
+
+    for _ in 4..256 {
+        member(&mut package, "_extra", b"");
+    }
+    fs::write(&path, &package).unwrap();
+    assert_eq!(test(&path).unwrap(), 3);
+    member(&mut package, "_extra", b"");
+    fs::write(&path, package).unwrap();
+    let output = scratch.path().join("too-many-members");
+    let error = extract(&path, &output).unwrap_err();
+    assert!(format!("{error:#}").contains("Debian package member limit exceeded"));
+    assert!(!output.exists());
+}

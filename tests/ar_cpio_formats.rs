@@ -27,6 +27,11 @@ fn ar_supports_common_bsd_and_gnu_names() {
     let dir = tempfile::tempdir().unwrap();
     let mut data = b"!<arch>\n".to_vec();
     ar_member(&mut data, "/", b"symbols");
+    ar_member(&mut data, "__.SYMDEF SORTED", b"BSD symbols");
+    let mut extended_symbols = b"__.SYMDEF_64 SORTED".to_vec();
+    let extended_tag = format!("#1/{}", extended_symbols.len());
+    extended_symbols.extend_from_slice(b"extended BSD symbols");
+    ar_member(&mut data, &extended_tag, &extended_symbols);
     ar_member(&mut data, "//", b"gnu long entry.txt/\n");
     ar_member(&mut data, "/0", b"GNU data");
     ar_member(&mut data, "short.txt/", b"short");
