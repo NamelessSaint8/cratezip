@@ -92,3 +92,41 @@ fn native_wim_captures_and_restores_ntfs_streams_hard_links_and_permissions() {
     fs::write(&alias, b"modified through hard link").unwrap();
     assert_eq!(fs::read(file).unwrap(), b"modified through hard link");
 }
+
+#[test]
+fn native_wim_captures_and_restores_relative_symbolic_links() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let tree = root.join("tree");
+    fs::create_dir(&tree).unwrap();
+    fs::write(tree.join("file.txt"), b"link target").unwrap();
+    std::os::windows::fs::symlink_file("file.txt", tree.join("link.txt")).unwrap();
+
+    let archive = root.join("links.wim");
+    crate::create_with_options(
+        &[tree],
+        &archive,
+        crate::CreateEncryption::None,
+        crate::ArchiveWriteOptions {
+            wim_capture: WimCaptureOptions {
+                symlinks: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let output = root.join("out");
+    crate::extract_with_options(
+        &archive,
+        &output,
+        crate::ArchiveReadOptions {
+            wim_links: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let link = output.join("tree/link.txt");
+    assert_eq!(fs::read_link(&link).unwrap(), Path::new("file.txt"));
+    assert_eq!(fs::read(link).unwrap(), b"link target");
+}
