@@ -188,18 +188,32 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
           sudo chmod a+rw /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
-          "$tools/avdmanager" create avd --force --name cratezip-ci --package 'system-images;android-35;google_apis;x86_64' --device pixel_6 </dev/null
+          export ANDROID_USER_HOME="$RUNNER_TEMP/cratezip-android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          "$tools/avdmanager" create avd --force --name cratezip-ci --package 'system-images;android-35;google_apis;x86_64' --device pixel_6 --path "$ANDROID_AVD_HOME/cratezip-ci.avd" </dev/null
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx cratezip-ci
       - name: Run real Android Activity and native-engine coverage
         shell: bash
         run: |
           set -euo pipefail
           lab="$RUNNER_TEMP/cratezip-android"
           mkdir -p "$lab"
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx cratezip-ci
           "$ANDROID_HOME/emulator/emulator" -avd cratezip-ci -port 5580 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 2048 > "$lab/emulator.log" 2>&1 &
           emulator_pid=$!
-          trap 'adb -s emulator-5580 emu kill || kill "$emulator_pid" || true' EXIT
-          timeout 180 adb -s emulator-5580 wait-for-device
-          timeout 300 bash -c 'until [[ "$(adb -s emulator-5580 shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'
+          trap 'timeout 5 adb -s emulator-5580 emu kill || kill "$emulator_pid" 2>/dev/null || true' EXIT
+          deadline=$((SECONDS + 480))
+          until [[ "$(timeout 5 adb -s emulator-5580 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || (( SECONDS >= deadline )); then
+              cat "$lab/emulator.log"
+              exit 1
+            fi
+            sleep 2
+          done
           adb -s emulator-5580 shell input keyevent 82
           for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
             adb -s emulator-5580 shell settings put global "$setting" 0
