@@ -10,6 +10,7 @@ fn make_zip(path: &Path, members: &[(&str, &[u8])]) {
     let options = SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Stored)
         .last_modified_time(DateTime::from_date_and_time(2024, 6, 5, 1, 2, 4).unwrap())
+        .system(zip::System::Unix)
         .unix_permissions(0o640);
     for (member, data) in members {
         writer.start_file(member, options).unwrap();
