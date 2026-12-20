@@ -3,6 +3,7 @@ package dev.seven.prototype;
 import android.net.Uri;
 import android.provider.DocumentsContract.Document;
 import java.io.BufferedReader;
+import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -54,9 +55,23 @@ final class ArchiveJob {
     }
 
     private static void closeInput(InputStream stream) {
-        new Thread(() -> {
-            try { stream.close(); } catch (IOException ignored) {}
-        }, "cratezip-close-input").start();
+        new Thread(() -> close(stream), "cratezip-close-input").start();
+    }
+
+    private static void close(Closeable stream) {
+        try { stream.close(); } catch (IOException ignored) {}
+    }
+
+    static void reapWorker(Process worker) throws InterruptedException {
+        InterruptedException interrupted = null;
+        for (;;) {
+            try { worker.waitFor(); break; }
+            catch (InterruptedException failure) { interrupted = failure; }
+        }
+        if (interrupted != null) {
+            Thread.currentThread().interrupt();
+            throw interrupted;
+        }
     }
 
     void check() throws IOException {
@@ -109,9 +124,11 @@ final class ArchiveJob {
         check();
         List<String> command = new ArrayList<>();
         command.add(executable);
+        command.add("mobile-worker");
         command.addAll(arguments);
         Process worker = new ProcessBuilder(command).redirectErrorStream(true).start();
-        interrupt = worker::destroyForcibly;
+        // The native supervisor owns the actual worker and reaps it on EOF.
+        interrupt = () -> close(worker.getOutputStream());
         try {
             check();
             StringBuilder output = new StringBuilder();
@@ -129,7 +146,8 @@ final class ArchiveJob {
             return output.toString();
         } finally {
             try {
-                worker.destroyForcibly().waitFor();
+                close(worker.getOutputStream());
+                reapWorker(worker);
             } finally {
                 interrupt = null;
             }

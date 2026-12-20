@@ -99,7 +99,10 @@ final class FixtureDocuments {
         } catch (IOException error) { throw new FileNotFoundException(error.toString()); }
     }
 
-    boolean blocked() { return blockedWriter != null; }
+    boolean blocked() {
+        ParcelFileDescriptor writer = blockedWriter;
+        return writer != null && writer.getFileDescriptor().valid();
+    }
     void release() throws IOException {
         ParcelFileDescriptor writer = blockedWriter;
         blockedWriter = null;

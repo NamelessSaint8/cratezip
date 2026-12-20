@@ -4,6 +4,8 @@ use std::ffi::OsString;
 use std::io::{self, BufRead, IsTerminal, Read};
 use std::path::{Path, PathBuf};
 
+#[cfg(any(target_os = "android", all(test, unix)))]
+mod android_worker;
 mod cli_compat;
 mod cli_hash;
 mod cli_listfile;
@@ -67,6 +69,10 @@ fn launch_default() -> Result<()> {
 
 fn dispatch(command: OsString, args: impl Iterator<Item = OsString>) -> Result<()> {
     let command = command.to_str().unwrap_or_default();
+    #[cfg(target_os = "android")]
+    if command == "mobile-worker" {
+        return android_worker::run(args);
+    }
     if cli_compat::is_command(command) {
         let status = cli_compat::run(command, args);
         if status != 0 {

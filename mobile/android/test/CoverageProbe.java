@@ -9,23 +9,35 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.OsConstants;
 import android.text.TextUtils;
 import android.util.Base64;
 import dev.seven.prototype.CoverageActivity.Picker;
 import dev.seven.prototype.ArchiveJob.Operation;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import org.jacoco.agent.rt.RT;
 
 public class CoverageProbe extends StreamProbe {
@@ -54,6 +66,7 @@ public class CoverageProbe extends StreamProbe {
             createAndRestore();
             checkFolderAndSelection();
             cancelActiveCopy();
+            cancelNativeWorker();
             closeActiveCopy();
         } finally {
             documents.release();
@@ -66,7 +79,7 @@ public class CoverageProbe extends StreamProbe {
         Files.write(coverage.toPath(), executionData);
         results.putString("coverageFile", coverage.getAbsolutePath());
         results.putString("coverageData", Base64.encodeToString(executionData, Base64.NO_WRAP));
-        results.putString("activity", "Real archive browse, compression, extraction, multipart folder, picker and active-copy cancellation verified.");
+        results.putString("activity", "Real archive browse, compression, extraction, multipart folder, picker, held-provider and paused-worker cancellation verified.");
     }
 
     private File fixtureStorage() throws IOException {
@@ -145,22 +158,148 @@ public class CoverageProbe extends StreamProbe {
     private void startBlockedCopy() throws Exception {
         files(new File(input, "hold.bin"));
         choose(Operation.BROWSE, Picker.FILES);
-        await(documents::blocked, "Provider did not open the blocked stream.");
+        await(() -> documents.blocked() && workerReading(MobileStreams.class, "copy"),
+            "Archive worker did not block reading the held provider pipe.");
     }
 
     private void cancelActiveCopy() throws Exception {
         startBlockedCopy();
-        clickButton("Cancel");
-        documents.release();
-        awaitStatus("Cancelled.");
-        require(!new File(output, "Archive 3.zip").exists(), "Cancelled operation published output.");
+        try {
+            clickButton("Cancel");
+            awaitStatus("Cancelled.");
+            await(this::noStagedJobs, "Cancelled copy left a staged archive job.");
+            require(documents.blocked(), "Provider writer was released before copy cancellation completed.");
+            require(!new File(output, "Archive 3.zip").exists(), "Cancelled operation published output.");
+        } finally { documents.release(); }
     }
 
     private void closeActiveCopy() throws Exception {
         startBlockedCopy();
-        finishActivity();
-        documents.release();
-        await(this::noStagedJobs, "Closing the activity left a staged archive job.");
+        try {
+            finishActivity();
+            await(this::noStagedJobs, "Closing the activity left a staged archive job.");
+            require(documents.blocked(), "Provider writer was released before activity cancellation completed.");
+        } finally { documents.release(); }
+    }
+
+    private void cancelNativeWorker() throws Exception {
+        File source = new File(input, "native-cancel.bin");
+        Set<String> before = new HashSet<>(Arrays.asList(output.list()));
+        NativeWorker paused = null;
+        try {
+            writeCompressionFixture(source);
+            files(source);
+            folder(output, Picker.DESTINATION);
+            clickOperation(Operation.COMPRESS);
+            paused = pauseNativeWorker();
+            NativeWorker observed = paused;
+            await(() -> nativeWorkerStopped(observed), "Native compression worker did not stop.");
+            clickButton("Cancel");
+            awaitStatus("Cancelled.");
+            await(this::noStagedJobs, "Cancelled native compression left a staged archive job.");
+            require(currentNativeWorker(paused) == null, "Cancelled native compression process is still present.");
+            require(before.equals(new HashSet<>(Arrays.asList(output.list()))), "Cancelled native compression changed the destination.");
+        } finally {
+            try { resumeNativeWorker(paused); }
+            finally { Files.deleteIfExists(source.toPath()); }
+        }
+    }
+
+    private static void writeCompressionFixture(File source) throws IOException {
+        Random random = new Random(71);
+        byte[] bytes = new byte[64 * 1024];
+        try (OutputStream stream = Files.newOutputStream(source.toPath())) {
+            for (int block = 0; block < 1536; block++) {
+                random.nextBytes(bytes);
+                stream.write(bytes);
+            }
+        }
+    }
+
+    private NativeWorker pauseNativeWorker() throws IOException {
+        AtomicReference<NativeWorker> paused = new AtomicReference<>();
+        await(() -> {
+            if (!workerReading(ArchiveJob.class, "run")) return false;
+            NativeWorker worker = nativeWorker();
+            if (worker == null) return false;
+            try { Os.kill(worker.pid, OsConstants.SIGSTOP); }
+            catch (ErrnoException error) {
+                if (error.errno == OsConstants.ESRCH) return false;
+                throw new IllegalStateException("Cannot pause the fixture native worker.", error);
+            }
+            paused.set(worker);
+            return true;
+        }, "Archive worker did not enter native compression.");
+        return paused.get();
+    }
+
+    private boolean nativeWorkerStopped(NativeWorker observed) {
+        NativeWorker worker = currentNativeWorker(observed);
+        return worker != null && worker.state.startsWith("T");
+    }
+
+    private void resumeNativeWorker(NativeWorker paused) throws ErrnoException {
+        if (paused == null) return;
+        NativeWorker worker = currentNativeWorker(paused);
+        if (worker != null) {
+            try { Os.kill(worker.pid, OsConstants.SIGCONT); }
+            catch (ErrnoException error) { if (error.errno != OsConstants.ESRCH) throw error; }
+        }
+    }
+
+    private NativeWorker nativeWorker() {
+        String parent = Integer.toString(android.os.Process.myPid());
+        NativeWorker supervisor = findNativeWorker("-P " + parent, worker -> worker.compressionChild(parent, "mobile-worker create "));
+        if (supervisor == null) return null;
+        String supervisorPid = Integer.toString(supervisor.pid);
+        return findNativeWorker("-P " + supervisorPid, worker -> worker.compressionChild(supervisorPid, "create "));
+    }
+
+    private NativeWorker currentNativeWorker(NativeWorker expected) {
+        return findNativeWorker("-p " + expected.pid, worker -> worker.pid == expected.pid && worker.arguments.equals(expected.arguments));
+    }
+
+    private NativeWorker findNativeWorker(String selector, Predicate<NativeWorker> matches) {
+        // Select only this application's supervisor/worker or the previously
+        // identified fixture child. The test itself sends stop/resume signals.
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                new ParcelFileDescriptor.AutoCloseInputStream(getUiAutomation().executeShellCommand("ps " + selector + " -w -o PID,PPID,STAT,ARGS"))))) {
+            for (String line; (line = reader.readLine()) != null; ) {
+                NativeWorker worker = NativeWorker.parse(line);
+                if (worker != null && matches.test(worker)) return worker;
+            }
+            return null;
+        } catch (IOException error) { throw new UncheckedIOException(error); }
+    }
+
+    private static final class NativeWorker {
+        final int pid;
+        final String parent, state, arguments;
+        private NativeWorker(String[] fields) {
+            pid = Integer.parseInt(fields[0]);
+            parent = fields[1];
+            state = fields[2];
+            arguments = fields[4];
+        }
+
+        static NativeWorker parse(String line) {
+            String[] fields = line.trim().split("\\s+", 5);
+            if (fields.length != 5) return null;
+            if (!"libcratezip_cli.so".equals(new File(fields[3]).getName())) return null;
+            return new NativeWorker(fields);
+        }
+
+        boolean compressionChild(String parent, String command) {
+            return this.parent.equals(parent) && arguments.startsWith(command) && arguments.endsWith("/input/native-cancel.bin");
+        }
+    }
+
+    private boolean workerReading(Class<?> phase, String method) {
+        return Thread.getAllStackTraces().entrySet().stream()
+            .filter(entry -> entry.getKey().getName().equals("cratezip-archive"))
+            .map(entry -> Arrays.asList(entry.getValue()))
+            .anyMatch(stack -> stack.stream().anyMatch(frame -> phase.getName().equals(frame.getClassName()) && method.equals(frame.getMethodName()))
+                && stack.stream().anyMatch(frame -> "read".equals(frame.getMethodName())));
     }
 
     private boolean noStagedJobs() {

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Instrumentation;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -13,6 +14,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class StreamProbe extends Instrumentation {
@@ -38,9 +41,44 @@ public class StreamProbe extends Instrumentation {
         checkProviderStream();
         checkArchiveEngine();
         checkWorkflowFailures();
+        checkInterruptedWorkerReap();
         results.putString("stream", "Android provider pipe has unknown length; bounded copy and cancellation passed.");
         results.putString("archive", "Native Android ZIP create, multipart browse and extraction, payload and missing-part cleanup passed.");
         results.putString("workflow", "Input validation, cancellation and provider staging failures passed.");
+    }
+
+    private void checkInterruptedWorkerReap() throws Exception {
+        // A real owned process remains blocked on stdin until the test takes
+        // its interrupted waiter through the original exception and reap.
+        Process worker = new ProcessBuilder("/system/bin/cat").start();
+        CountDownLatch ready = new CountDownLatch(1);
+        AtomicBoolean restored = new AtomicBoolean();
+        Thread reaper = new Thread(() -> {
+            Thread.currentThread().interrupt();
+            ready.countDown();
+            try { ArchiveJob.reapWorker(worker); }
+            catch (InterruptedException expected) {
+                restored.set(Thread.currentThread().isInterrupted() && !worker.isAlive());
+            }
+        }, "fixture-worker-reaper");
+        try {
+            reaper.start();
+            awaitInterruptedWait(reaper, worker, ready);
+            worker.getOutputStream().close();
+            reaper.join(5000);
+            require(!reaper.isAlive() && restored.get(), "Worker was not reaped before restoring the interrupt.");
+        } finally {
+            worker.getOutputStream().close();
+            if (worker.isAlive()) worker.destroyForcibly().waitFor();
+            reaper.join(5000);
+        }
+    }
+
+    private static void awaitInterruptedWait(Thread reaper, Process worker, CountDownLatch ready) throws Exception {
+        require(ready.await(5, TimeUnit.SECONDS), "Interrupted worker waiter did not start.");
+        long deadline = SystemClock.elapsedRealtime() + 5000;
+        while (reaper.isInterrupted() && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(10);
+        require(reaper.isAlive() && worker.isAlive() && !reaper.isInterrupted(), "Interrupted waiter did not continue reaping the held worker.");
     }
 
     private void checkProviderStream() throws Exception {
