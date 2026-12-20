@@ -12,7 +12,7 @@ use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs::{File, OpenOptions},
+    fs::{File, OpenOptions, Permissions},
     io::{self, Read, Seek},
     num::NonZeroUsize,
     path::{Path, PathBuf},
@@ -100,8 +100,7 @@ pub fn write_update_archive(
     } else {
         stage_new_update(sources, &destination, format, policy)?
     };
-    crate::test(staged.path()).context("Verify the alternate update archive")?;
-    staged.as_file().sync_all()?;
+    verify_staged(&staged, None, "Verify the alternate update archive")?;
     if let Some((file, digest)) = &mut original {
         verify_snapshot(file, base, *digest)?;
     } else {
@@ -253,21 +252,28 @@ fn edit_before_publish(
             original: &mut original,
             path,
             target: staged.as_file_mut(),
-            edit: request.edit,
-            options: request.wim_options,
-            capture: request.capture,
+            operation: request,
         }),
     }?;
     if !changed {
         return Ok(());
     }
-    crate::test(staged.path()).context("Verify the replacement archive")?;
-    staged.as_file().set_permissions(permissions)?;
-    staged.as_file().sync_all()?;
+    verify_staged(&staged, Some(permissions), "Verify the replacement archive")?;
     before_publish()?;
     verify_snapshot(&mut original, path, snapshot)?;
-    publish(staged, path).with_context(|| format!("Replace {}", path.display()))?;
-    Ok(())
+    publish(staged, path).with_context(|| format!("Replace {}", path.display()))
+}
+
+fn verify_staged(
+    staged: &tempfile::NamedTempFile,
+    permissions: Option<Permissions>,
+    context: &'static str,
+) -> Result<()> {
+    crate::test(staged.path()).context(context)?;
+    if let Some(permissions) = permissions {
+        staged.as_file().set_permissions(permissions)?;
+    }
+    staged.as_file().sync_all().map_err(Into::into)
 }
 
 fn open_edit_source(path: &Path) -> Result<File> {
@@ -300,20 +306,20 @@ fn edit_format(original: &mut File, path: &Path, request: EditRequest<'_>) -> Re
         ("wim", b"MSWIM\0") => EditFormat::Wim,
         _ => anyhow::bail!("Editing requires a single-file ZIP, 7z or WIM archive"),
     };
-    request
-        .capture
-        .validate(matches!(format, EditFormat::Wim))?;
-    let requires_wim =
-        request.wim_options.is_some() || matches!(request.edit, ArchiveEdit::DeleteWimImage(_));
-    ensure!(
-        !requires_wim || matches!(format, EditFormat::Wim),
-        "Image selection requires a WIM archive"
-    );
-    ensure!(
-        !matches!(format, EditFormat::Wim)
-            || !matches!(request.edit, ArchiveEdit::ApplyUpdate { .. }),
-        "Custom update actions require a ZIP or 7z archive"
-    );
+    let is_wim = matches!(format, EditFormat::Wim);
+    request.capture.validate(is_wim)?;
+    if is_wim {
+        ensure!(
+            !matches!(request.edit, ArchiveEdit::ApplyUpdate { .. }),
+            "Custom update actions require a ZIP or 7z archive"
+        );
+    } else {
+        ensure!(
+            request.wim_options.is_none()
+                && !matches!(request.edit, ArchiveEdit::DeleteWimImage(_)),
+            "Image selection requires a WIM archive"
+        );
+    }
     Ok(format)
 }
 
@@ -432,25 +438,18 @@ struct WimRewriteRequest<'a> {
     original: &'a File,
     path: &'a Path,
     target: &'a mut File,
-    edit: ArchiveEdit<'a>,
-    options: Option<WimImageOptions>,
-    capture: WimCaptureOptions,
+    operation: EditRequest<'a>,
 }
 
 fn rewrite_wim(request: WimRewriteRequest<'_>) -> Result<bool> {
+    let operation = request.operation;
     let source = ArchiveSource::from_file(request.original.try_clone()?, request.path)?;
     let (mut archive, mut metadata) = WimArchive::open_for_edit(source, request.path)?;
     let attributes = take_wim_attributes(&mut metadata);
     let entries = wim_entries(&archive, &attributes)?;
-    let compact = deleted_wim_image(request.edit, metadata.images.len())?;
-    let plan_request = WimPlanRequest {
-        edit: request.edit,
-        options: request.options,
-        capture: request.capture,
-        image_count: metadata.images.len(),
-    };
-    let plan = wim_plan(&entries, plan_request, compact)?;
-    if matches!(request.edit, ArchiveEdit::AddNewer(_)) && plan.additions.is_empty() {
+    let compact = deleted_wim_image(operation.edit, metadata.images.len())?;
+    let plan = wim_plan(&entries, operation, metadata.images.len(), compact)?;
+    if matches!(operation.edit, ArchiveEdit::AddNewer(_)) && plan.additions.is_empty() {
         return Ok(false);
     }
     let mut state = WimEditState {
@@ -458,11 +457,11 @@ fn rewrite_wim(request: WimRewriteRequest<'_>) -> Result<bool> {
         plan,
         attributes,
         compact,
-        capture: request.capture,
-        deletes_members: WimEditState::deletes_wim_members(request.edit),
+        capture: operation.capture,
+        deletes_members: WimEditState::deletes_wim_members(operation.edit),
     };
     state.apply_metadata(&mut metadata)?;
-    let mut writer = WimWriter::new(request.target, metadata, request.capture)?;
+    let mut writer = WimWriter::new(request.target, metadata, operation.capture)?;
     writer.retain_roots(&mut archive, &state.replacing_root_streams()?)?;
     state.write_members(&mut writer, &mut archive)?;
     writer.finish()?;
@@ -476,14 +475,6 @@ struct WimEditState {
     compact: Option<usize>,
     capture: WimCaptureOptions,
     deletes_members: bool,
-}
-
-#[derive(Clone, Copy)]
-struct WimPlanRequest<'a> {
-    edit: ArchiveEdit<'a>,
-    options: Option<WimImageOptions>,
-    capture: WimCaptureOptions,
-    image_count: usize,
 }
 
 fn take_wim_attributes(metadata: &mut EditMetadata) -> BTreeMap<String, EditDentry> {
@@ -533,12 +524,13 @@ fn deleted_wim_image(edit: ArchiveEdit<'_>, image_count: usize) -> Result<Option
 
 fn wim_plan(
     entries: &[ExistingMember],
-    request: WimPlanRequest<'_>,
+    request: EditRequest<'_>,
+    image_count: usize,
     compact: Option<usize>,
 ) -> Result<EditMembers> {
     match compact {
         Some(deleted) => compacted_wim_plan(entries, deleted),
-        None => wim_edit_plan(entries, request),
+        None => wim_edit_plan(entries, request, image_count),
     }
 }
 
@@ -763,28 +755,32 @@ fn add_wim_members(
     Ok(())
 }
 
-fn wim_edit_plan(entries: &[ExistingMember], request: WimPlanRequest<'_>) -> Result<EditMembers> {
-    let options = request.options.unwrap_or_default();
+fn wim_edit_plan(
+    entries: &[ExistingMember],
+    request: EditRequest<'_>,
+    image_count: usize,
+) -> Result<EditMembers> {
+    let options = request.wim_options.unwrap_or_default();
     let Some(image) = options
         .number
         .map(|number| number.get())
-        .or_else(|| (request.image_count == 1 && !options.show_number).then_some(1))
+        .or_else(|| (image_count == 1 && !options.show_number).then_some(1))
     else {
         return member_plan(entries, request.edit, request.capture.symlinks);
     };
-    validate_wim_image(image, request)?;
+    validate_wim_image(image, request.edit, image_count)?;
     let view = WimView::new(entries, image, options.show_number);
     let plan = member_plan(&view.visible, request.edit, request.capture.symlinks)?;
     view.translate(entries, plan)
 }
 
-fn validate_wim_image(image: usize, request: WimPlanRequest<'_>) -> Result<()> {
+fn validate_wim_image(image: usize, edit: ArchiveEdit<'_>, image_count: usize) -> Result<()> {
     let adds = matches!(
-        request.edit,
+        edit,
         ArchiveEdit::Add(_) | ArchiveEdit::AddOrReplace(_) | ArchiveEdit::AddNewer(_)
     );
     ensure!(
-        image <= MAX_WRITE_IMAGES && (adds || image <= request.image_count),
+        image <= MAX_WRITE_IMAGES && (adds || image <= image_count),
         "Choose an existing WIM image number for edits or a supported number for additions"
     );
     Ok(())

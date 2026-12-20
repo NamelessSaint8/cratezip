@@ -239,15 +239,15 @@ fn plan_edit(
     allow_symlinks: bool,
 ) -> Result<Vec<InputEntry>> {
     match edit {
-        ArchiveEdit::Add(paths) => InputPaths::Basenames(paths).entries(allow_symlinks),
+        ArchiveEdit::Add(paths) => return InputPaths::Basenames(paths).entries(allow_symlinks),
         ArchiveEdit::AddOrReplace(paths) | ArchiveEdit::AddNewer(paths) => {
             let inputs = InputPaths::Relative(paths).entries(allow_symlinks)?;
-            replace_existing_inputs(
+            return replace_existing_inputs(
                 entries,
                 retained,
                 inputs,
                 matches!(edit, ArchiveEdit::AddNewer(_)),
-            )
+            );
         }
         ArchiveEdit::ApplyUpdate {
             sources,
@@ -258,23 +258,21 @@ fn plan_edit(
             let inputs = update_inputs(sources)?;
             let additions = select_update_inputs(&mut existing, retained, inputs, policy)?;
             omit_missing_updates(existing, retained, scope, policy)?;
-            Ok(additions)
+            return Ok(additions);
         }
-        ArchiveEdit::Update { member, input } => plan_replacement(entries, retained, member, input),
+        ArchiveEdit::Update { member, input } => {
+            return plan_replacement(entries, retained, member, input);
+        }
         ArchiveEdit::Delete { member, recursive } => {
-            plan_deletion(entries, retained, member, recursive)?;
-            Ok(Vec::new())
+            plan_deletion(entries, retained, member, recursive)
         }
         ArchiveEdit::DeleteSelected(selection) => {
-            plan_selection_deletion(entries, retained, selection)?;
-            Ok(Vec::new())
+            plan_selection_deletion(entries, retained, selection)
         }
-        ArchiveEdit::Rename { from, to } => {
-            plan_rename(entries, retained, from, to)?;
-            Ok(Vec::new())
-        }
+        ArchiveEdit::Rename { from, to } => plan_rename(entries, retained, from, to),
         ArchiveEdit::DeleteWimImage(_) => anyhow::bail!("Image deletion requires a WIM archive"),
-    }
+    }?;
+    Ok(Vec::new())
 }
 
 fn replace_existing_inputs(

@@ -4,6 +4,41 @@ mod support;
 use std::{fs, io::Write, path::Path};
 use support::*;
 
+#[test]
+fn update_without_disk_sources_creates_only_the_requested_output() {
+    let temp = tempfile::tempdir().unwrap();
+    let base = temp.path().join("absent.zip");
+    let output = temp.path().join("empty.zip");
+    let mut policy = cratezip::UpdatePolicy::new(false);
+    policy.apply("p1").unwrap();
+    assert!(policy.apply("p2").is_err());
+    assert!(policy.apply("x9").is_err());
+    assert_eq!(
+        cratezip::write_update_archive(
+            &base,
+            &output,
+            &[],
+            &cratezip::Selection::default(),
+            policy,
+        )
+        .unwrap(),
+        output
+    );
+    assert!(!base.exists());
+    assert_eq!(cratezip::test(&output).unwrap(), 0);
+}
+
+#[test]
+fn edit_rejects_a_zip_name_without_an_archive_signature() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("invalid.zip");
+    let contents = b"not an archive";
+    fs::write(&path, contents).unwrap();
+    let error = cratezip::edit_archive(&path, cratezip::ArchiveEdit::Add(&[])).unwrap_err();
+    assert!(format!("{error:#}").contains("Editing requires a single-file ZIP, 7z or WIM archive"));
+    assert_eq!(fs::read(&path).unwrap(), contents);
+}
+
 fn verify(root: &Path, tool: &Path, archive: &str, out: &str) {
     pass(&cli(root, &["test", archive], None), "edit integrity");
     let extracted = cli(root, &["extract", archive, out], None);
@@ -112,8 +147,8 @@ fn phase3_editing_acceptance() {
     fs::write(root.join("new"), b"replacement").unwrap();
     fs::create_dir(root.join("folder")).unwrap();
     fs::write(root.join("folder/child"), b"child").unwrap();
-    for (id, ext) in [("ZIP", "zip"), ("7Z", "7z")] {
-        verify_mutable_archive(root, &tool, id, ext);
+    for format in [cratezip::Format::Zip, cratezip::Format::SevenZip] {
+        verify_mutable_archive(root, &tool, format);
     }
 
     pass(
@@ -146,7 +181,9 @@ fn phase3_editing_acceptance() {
     }));
 }
 
-fn verify_mutable_archive(root: &Path, tool: &Path, id: &str, ext: &str) {
+fn verify_mutable_archive(root: &Path, tool: &Path, format: cratezip::Format) {
+    let ext = format.extension();
+    let id = ext.to_ascii_uppercase();
     let archive = format!("mutable.{ext}");
     let archive_path = root.join(&archive);
     pass(
