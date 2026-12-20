@@ -1,6 +1,9 @@
 use std::fs;
 
-use cratezip::{CreateEncryption, Format, create, create_self_extractor, extract, inspect, test};
+use cratezip::{
+    CreateEncryption, CreationOptions, Format, create, create_self_extractor, extract, inspect,
+    test,
+};
 
 fn pe_stub(pe32_plus: bool) -> Vec<u8> {
     let mut data = vec![0; 1024];
@@ -28,29 +31,29 @@ fn sfx_writes_a_valid_archive_and_preserves_an_occupied_destination() {
     let output = dir.path().join("archive.exe");
     fs::write(&stub, pe_stub(true)).unwrap();
     fs::write(&payload, b"archive payload").unwrap();
+    let options = CreationOptions::new(CreateEncryption::None, Default::default());
+    assert_eq!(
+        options
+            .self_extractor(std::slice::from_ref(&payload), &output, &stub)
+            .unwrap(),
+        1
+    );
+    let legacy = dir.path().join("legacy.exe");
     assert_eq!(
         create_self_extractor(
             std::slice::from_ref(&payload),
-            &output,
-            &stub,
-            CreateEncryption::None,
-            Default::default(),
-        )
-        .unwrap(),
-        1
-    );
-    let original = fs::read(&output).unwrap();
-    assert!(original.starts_with(&pe_stub(true)));
-    assert!(
-        create_self_extractor(
-            &[payload],
-            &output,
+            &legacy,
             &stub,
             CreateEncryption::None,
             Default::default()
         )
-        .is_err()
+        .unwrap(),
+        1
     );
+    assert_eq!(test(&legacy).unwrap(), 1);
+    let original = fs::read(&output).unwrap();
+    assert!(original.starts_with(&pe_stub(true)));
+    assert!(options.self_extractor(&[payload], &output, &stub).is_err());
     assert_eq!(fs::read(&output).unwrap(), original);
 }
 

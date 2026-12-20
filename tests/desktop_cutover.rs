@@ -215,15 +215,20 @@ fn cli_replay_checks_generated_zip_and_protected_numbered_archive() {
     cratezip::create(&[data.clone()], &archive).unwrap();
     write_fixture_metadata(&zip, "test.zip", &expected, &[archive]);
     let scale = corpus.join("SCALE");
-    cratezip::create_numbered(
+    cratezip::NumberedDestination {
+        volume_folder: &scale,
+        archive_name: "Cutover Scale.7z",
+        bytes_per_volume: 1024,
+    }
+    .create(
         &[data],
-        &scale,
-        "Cutover Scale.7z",
-        1024,
-        cratezip::CreateEncryption::Password {
-            password: SCALE_PASSWORD.as_bytes(),
-            hide_names: true,
-        },
+        cratezip::CreationOptions::new(
+            cratezip::CreateEncryption::Password {
+                password: SCALE_PASSWORD.as_bytes(),
+                hide_names: true,
+            },
+            Default::default(),
+        ),
     )
     .unwrap();
     let mut parts = fs::read_dir(&scale)

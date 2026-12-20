@@ -27,8 +27,9 @@ pub struct ArchiveWriteOptions {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct CreationOptions<'a> {
-    encryption: CreateEncryption<'a>,
+/// Shared encryption and output settings for archive creation.
+pub struct CreationOptions<'a> {
+    pub(crate) encryption: CreateEncryption<'a>,
     settings: ArchiveWriteOptions,
 }
 
@@ -150,34 +151,44 @@ pub fn create_empty_archive(
 /// Write one named file from a stream through the normal archive creation path.
 pub fn create_from_reader(
     name: &str,
-    mut input: impl Read,
+    input: impl Read,
     destination: &Path,
     encryption: CreateEncryption<'_>,
     settings: ArchiveWriteOptions,
 ) -> Result<usize> {
-    require_new_path(destination)?;
-    let name = selection::slash_path(&safe_path(name)?);
-    ensure!(!name.is_empty(), "Provide an archive member name for stdin");
-    let mut source = tempfile::NamedTempFile::new_in(parent_dir(destination))?;
-    let size = io::copy(&mut input, &mut source).context("Read archive data from stdin")?;
-    source.flush()?;
-    let entry = InputEntry {
-        path: source.path().to_owned(),
-        name,
-        directory: false,
-        symlink: false,
-        size,
-        modified: None,
-    };
-    CreationOptions::new(encryption, settings).write(&[entry], destination)
+    CreationOptions::new(encryption, settings).from_reader(name, input, destination)
 }
 
 impl<'a> CreationOptions<'a> {
-    pub(crate) fn new(encryption: CreateEncryption<'a>, settings: ArchiveWriteOptions) -> Self {
+    pub fn new(encryption: CreateEncryption<'a>, settings: ArchiveWriteOptions) -> Self {
         Self {
             encryption,
             settings,
         }
+    }
+
+    /// Write one named file from a stream through the normal archive creation path.
+    pub fn from_reader(
+        self,
+        name: &str,
+        mut input: impl Read,
+        destination: &Path,
+    ) -> Result<usize> {
+        require_new_path(destination)?;
+        let name = selection::slash_path(&safe_path(name)?);
+        ensure!(!name.is_empty(), "Provide an archive member name for stdin");
+        let mut source = tempfile::NamedTempFile::new_in(parent_dir(destination))?;
+        let size = io::copy(&mut input, &mut source).context("Read archive data from stdin")?;
+        source.flush()?;
+        let entry = InputEntry {
+            path: source.path().to_owned(),
+            name,
+            directory: false,
+            symlink: false,
+            size,
+            modified: None,
+        };
+        self.write(&[entry], destination)
     }
 
     pub(crate) fn create(self, paths: InputPaths<'_>, destination: &Path) -> Result<usize> {

@@ -79,54 +79,71 @@ pub fn write_update_archive(
     scope: &Selection,
     policy: UpdatePolicy,
 ) -> Result<PathBuf> {
-    let format = Format::from_output_path(base)
-        .filter(|format| matches!(format, Format::Zip | Format::SevenZip))
-        .context("Alternate update outputs require a ZIP or 7z base archive name")?;
-    let destination = if output.extension().is_none() {
-        output.with_added_extension(format.extension())
-    } else {
-        output.to_owned()
-    };
-    require_new_path(&destination)?;
-    let mut original = open_update_base(base)?;
-    let edit = ArchiveEdit::ApplyUpdate {
+    UpdateRequest {
         sources,
         scope,
         policy,
-    };
-    let staged = if let Some((file, _)) = &mut original {
-        stage_update(file, &destination, format, edit)?
-    } else {
-        stage_new_update(sources, &destination, format, policy)?
-    };
-    verify_staged(&staged, None, "Verify the alternate update archive")?;
-    if let Some((file, digest)) = &mut original {
-        verify_snapshot(file, base, *digest)?;
-    } else {
-        require_new_path(base).context("Base archive appeared during update")?;
     }
-    staged
-        .persist_noclobber(&destination)
-        .with_context(|| format!("Save archive to {}", destination.display()))?;
-    Ok(destination)
+    .write_archive(base, output)
 }
 
-fn stage_new_update(
-    sources: &[PathBuf],
-    destination: &Path,
-    format: Format,
-    policy: UpdatePolicy,
-) -> Result<tempfile::NamedTempFile> {
-    let entries = if sources.is_empty() || !policy.adds_new_files() {
-        Vec::new()
-    } else {
-        InputPaths::Relative(sources).entries(false)?
-    };
-    CreationOptions::new(CreateEncryption::None, Default::default()).stage(
-        &entries,
-        destination,
-        format,
-    )
+/// Source selection and update rules for a separate output archive.
+pub struct UpdateRequest<'a> {
+    pub sources: &'a [PathBuf],
+    pub scope: &'a Selection,
+    pub policy: UpdatePolicy,
+}
+
+impl UpdateRequest<'_> {
+    /// Write a separate update archive and return its actual output path.
+    pub fn write_archive(self, base: &Path, output: &Path) -> Result<PathBuf> {
+        let format = Format::from_output_path(base)
+            .filter(|format| matches!(format, Format::Zip | Format::SevenZip))
+            .context("Alternate update outputs require a ZIP or 7z base archive name")?;
+        let destination = if output.extension().is_none() {
+            output.with_added_extension(format.extension())
+        } else {
+            output.to_owned()
+        };
+        require_new_path(&destination)?;
+        let mut original = open_update_base(base)?;
+        let edit = ArchiveEdit::ApplyUpdate {
+            sources: self.sources,
+            scope: self.scope,
+            policy: self.policy,
+        };
+        let staged = if let Some((file, _)) = &mut original {
+            stage_update(file, &destination, format, edit)?
+        } else {
+            self.stage_new_update(&destination, format)?
+        };
+        verify_staged(&staged, None, "Verify the alternate update archive")?;
+        if let Some((file, digest)) = &mut original {
+            verify_snapshot(file, base, *digest)?;
+        } else {
+            require_new_path(base).context("Base archive appeared during update")?;
+        }
+        staged
+            .persist_noclobber(&destination)
+            .with_context(|| format!("Save archive to {}", destination.display()))?;
+        Ok(destination)
+    }
+    fn stage_new_update(
+        self,
+        destination: &Path,
+        format: Format,
+    ) -> Result<tempfile::NamedTempFile> {
+        let entries = if self.sources.is_empty() || !self.policy.adds_new_files() {
+            Vec::new()
+        } else {
+            InputPaths::Relative(self.sources).entries(false)?
+        };
+        CreationOptions::new(CreateEncryption::None, Default::default()).stage(
+            &entries,
+            destination,
+            format,
+        )
+    }
 }
 
 fn open_update_base(base: &Path) -> Result<Option<(File, [u8; 32])>> {

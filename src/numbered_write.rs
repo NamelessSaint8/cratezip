@@ -17,14 +17,12 @@ pub fn create_numbered(
     bytes_per_volume: u64,
     encryption: CreateEncryption<'_>,
 ) -> Result<(usize, usize)> {
-    create_numbered_with_options(
-        paths,
+    NumberedDestination {
         volume_folder,
         archive_name,
         bytes_per_volume,
-        encryption,
-        ArchiveWriteOptions::default(),
-    )
+    }
+    .create(paths, CreationOptions::new(encryption, Default::default()))
 }
 
 pub fn create_numbered_with_options(
@@ -40,20 +38,27 @@ pub fn create_numbered_with_options(
         archive_name,
         bytes_per_volume,
     }
-    .create(
-        InputPaths::Basenames(paths),
-        CreationOptions::new(encryption, settings),
-    )
+    .create(paths, CreationOptions::new(encryption, settings))
 }
 
-struct NumberedDestination<'a> {
-    volume_folder: &'a Path,
-    archive_name: &'a str,
-    bytes_per_volume: u64,
+#[derive(Clone, Copy)]
+/// Destination folder, archive name and maximum size of each numbered volume.
+pub struct NumberedDestination<'a> {
+    pub volume_folder: &'a Path,
+    pub archive_name: &'a str,
+    pub bytes_per_volume: u64,
 }
 
 impl NumberedDestination<'_> {
-    fn create(self, paths: InputPaths<'_>, options: CreationOptions<'_>) -> Result<(usize, usize)> {
+    pub fn create(self, paths: &[PathBuf], options: CreationOptions<'_>) -> Result<(usize, usize)> {
+        self.create_from_paths(InputPaths::Basenames(paths), options)
+    }
+
+    fn create_from_paths(
+        self,
+        paths: InputPaths<'_>,
+        options: CreationOptions<'_>,
+    ) -> Result<(usize, usize)> {
         let Self {
             volume_folder,
             archive_name,
@@ -119,33 +124,42 @@ pub fn create_numbered_beside(
     encryption: CreateEncryption<'_>,
     options: ArchiveWriteOptions,
 ) -> Result<(usize, usize)> {
-    require_new_path(archive)?;
-    let name = archive
-        .file_name()
-        .and_then(|name| name.to_str())
-        .context("Choose a Unicode archive name")?;
-    let parent = fs::canonicalize(parent_dir(archive))?;
-    for sibling in fs::read_dir(&parent)? {
-        let sibling = sibling?;
-        ensure!(
-            !sibling
-                .file_name()
-                .to_str()
-                .and_then(split::numbered_name)
-                .is_some_and(|(base, _)| base.eq_ignore_ascii_case(name)),
-            "A numbered volume already exists for {name:?}"
-        );
+    CreationOptions::new(encryption, options).numbered_beside(paths, archive, bytes_per_volume)
+}
+
+impl CreationOptions<'_> {
+    /// Create numbered volumes beside a requested archive path, preserving relative paths.
+    pub fn numbered_beside(
+        self,
+        paths: &[PathBuf],
+        archive: &Path,
+        bytes_per_volume: u64,
+    ) -> Result<(usize, usize)> {
+        require_new_path(archive)?;
+        let name = archive
+            .file_name()
+            .and_then(|name| name.to_str())
+            .context("Choose a Unicode archive name")?;
+        let parent = fs::canonicalize(parent_dir(archive))?;
+        for sibling in fs::read_dir(&parent)? {
+            let sibling = sibling?;
+            ensure!(
+                !sibling
+                    .file_name()
+                    .to_str()
+                    .and_then(split::numbered_name)
+                    .is_some_and(|(base, _)| base.eq_ignore_ascii_case(name)),
+                "A numbered volume already exists for {name:?}"
+            );
+        }
+        let staging = tempfile::tempdir_in(&parent)?;
+        let volumes = staging.path().join("volumes");
+        let result = NumberedDestination {
+            volume_folder: &volumes,
+            archive_name: name,
+            bytes_per_volume,
+        }
+        .create_from_paths(InputPaths::Relative(paths), self)?;
+        publish_new_entries(&volumes, &parent).map(|()| result)
     }
-    let staging = tempfile::tempdir_in(&parent)?;
-    let volumes = staging.path().join("volumes");
-    let result = NumberedDestination {
-        volume_folder: &volumes,
-        archive_name: name,
-        bytes_per_volume,
-    }
-    .create(
-        InputPaths::Relative(paths),
-        CreationOptions::new(encryption, options),
-    )?;
-    publish_new_entries(&volumes, &parent).map(|()| result)
 }

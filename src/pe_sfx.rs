@@ -6,7 +6,10 @@ use std::{
 
 use anyhow::{Context, Result, ensure};
 
-use crate::{ArchiveSource, ArchiveWriteOptions, CreateEncryption, seven, split::parent_dir};
+use crate::{
+    ArchiveSource, ArchiveWriteOptions, CreateEncryption, InputPaths,
+    archive_write::CreationOptions, seven, split::parent_dir,
+};
 
 const DOS_HEADER_LEN: u64 = 64;
 const COFF_HEADER_LEN: u64 = 24;
@@ -111,39 +114,51 @@ pub fn create_self_extractor(
     encryption: CreateEncryption<'_>,
     options: ArchiveWriteOptions,
 ) -> Result<usize> {
-    crate::require_new_path(destination)?;
-    ensure!(
-        stub.symlink_metadata()?.is_file(),
-        "Choose a regular Windows 7-Zip SFX module"
-    );
-    let mut source = ArchiveSource::from_file(File::open(stub)?, stub)?;
-    let length = source.length();
-    ensure!(
-        length <= 16 * 1024 * 1024 && overlay_start(&mut source)? == Some(length),
-        "Choose a Windows SFX module without an existing payload or signature overlay"
-    );
-    let parent = parent_dir(destination);
-    let staging = tempfile::tempdir_in(parent)?;
-    let payload = staging.path().join("payload.7z");
-    let count = crate::create_with_relative_paths(inputs, &payload, encryption, options)?;
-    let mut output = tempfile::NamedTempFile::new_in(parent)?;
-    source.rewind()?;
-    ensure!(
-        std::io::copy(&mut source, &mut output)? == length,
-        "The SFX module changed size"
-    );
-    std::io::copy(&mut File::open(payload)?, &mut output)?;
-    let password = match encryption {
-        CreateEncryption::None => None,
-        CreateEncryption::Password { password, .. } => Some(password),
-    };
-    crate::test_with_password(output.path(), password)
-        .context("Verify the self-extracting archive")?;
-    output.as_file().sync_all()?;
-    output
-        .persist_noclobber(destination)
-        .with_context(|| format!("Save {}", destination.display()))?;
-    Ok(count)
+    CreationOptions::new(encryption, options).self_extractor(inputs, destination, stub)
+}
+
+impl CreationOptions<'_> {
+    /// Create a self-extracting 7z archive using a validated Windows SFX module.
+    pub fn self_extractor(
+        self,
+        inputs: &[PathBuf],
+        destination: &Path,
+        stub: &Path,
+    ) -> Result<usize> {
+        crate::require_new_path(destination)?;
+        ensure!(
+            stub.symlink_metadata()?.is_file(),
+            "Choose a regular Windows 7-Zip SFX module"
+        );
+        let mut source = ArchiveSource::from_file(File::open(stub)?, stub)?;
+        let length = source.length();
+        ensure!(
+            length <= 16 * 1024 * 1024 && overlay_start(&mut source)? == Some(length),
+            "Choose a Windows SFX module without an existing payload or signature overlay"
+        );
+        let parent = parent_dir(destination);
+        let staging = tempfile::tempdir_in(parent)?;
+        let payload = staging.path().join("payload.7z");
+        let count = self.create(InputPaths::Relative(inputs), &payload)?;
+        let mut output = tempfile::NamedTempFile::new_in(parent)?;
+        source.rewind()?;
+        ensure!(
+            std::io::copy(&mut source, &mut output)? == length,
+            "The SFX module changed size"
+        );
+        std::io::copy(&mut File::open(payload)?, &mut output)?;
+        let password = match self.encryption {
+            CreateEncryption::None => None,
+            CreateEncryption::Password { password, .. } => Some(password),
+        };
+        crate::test_with_password(output.path(), password)
+            .context("Verify the self-extracting archive")?;
+        output.as_file().sync_all()?;
+        output
+            .persist_noclobber(destination)
+            .with_context(|| format!("Save {}", destination.display()))?;
+        Ok(count)
+    }
 }
 
 pub(crate) fn has_7z_payload(source: &mut ArchiveSource, overlay: u64) -> Result<bool> {

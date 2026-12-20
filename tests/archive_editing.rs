@@ -13,17 +13,23 @@ fn update_without_disk_sources_creates_only_the_requested_output() {
     policy.apply("p1").unwrap();
     assert!(policy.apply("p2").is_err());
     assert!(policy.apply("x9").is_err());
+    let scope = cratezip::Selection::default();
     assert_eq!(
-        cratezip::write_update_archive(
-            &base,
-            &output,
-            &[],
-            &cratezip::Selection::default(),
-            policy,
-        )
+        cratezip::UpdateRequest {
+            sources: &[],
+            scope: &scope,
+            policy
+        }
+        .write_archive(&base, &output)
         .unwrap(),
         output
     );
+    let legacy = temp.path().join("legacy.zip");
+    assert_eq!(
+        cratezip::write_update_archive(&base, &legacy, &[], &scope, policy).unwrap(),
+        legacy
+    );
+    assert_eq!(cratezip::test(&legacy).unwrap(), 0);
     assert!(!base.exists());
     assert_eq!(cratezip::test(&output).unwrap(), 0);
 }

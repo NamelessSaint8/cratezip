@@ -1,4 +1,6 @@
-use cratezip::{CreateEncryption, create_numbered, extract_with_password, inspect};
+use cratezip::{
+    CreateEncryption, CreationOptions, NumberedDestination, extract_with_password, inspect,
+};
 use std::{fs, path::Path, process::Command};
 
 #[test]
@@ -15,12 +17,23 @@ fn creates_complete_numbered_sets_and_can_open_later_volumes() {
             password: pass,
             hide_names,
         };
-        let (count, volumes) =
-            create_numbered(&[source.clone()], &output, name, 1500, encryption).unwrap();
+        let destination = NumberedDestination {
+            volume_folder: &output,
+            archive_name: name,
+            bytes_per_volume: 1500,
+        };
+        let options = CreationOptions::new(encryption, Default::default());
+        let (count, volumes) = destination
+            .create(std::slice::from_ref(&source), options)
+            .unwrap();
         assert_eq!(count, 1);
         assert!(volumes > 2);
         assert_eq!(fs::read_dir(&output).unwrap().count(), volumes);
-        assert!(create_numbered(&[source.clone()], &output, name, 1500, encryption).is_err());
+        assert!(
+            destination
+                .create(std::slice::from_ref(&source), options)
+                .is_err()
+        );
         if let Ok(tool) = std::env::var("CRATEZIP_REFERENCE_7ZZ") {
             let first = output.join(format!("{name}.001"));
             let result = Command::new(tool)
@@ -43,7 +56,19 @@ fn creates_complete_numbered_sets_and_can_open_later_volumes() {
         assert_eq!(fs::read(extracted.join("source")).unwrap(), bytes);
     }
     let missing = root.join("not-created");
-    assert!(create_numbered(&[source], &missing, "any.7z", 1, CreateEncryption::None).is_err());
+    let destination = NumberedDestination {
+        volume_folder: &missing,
+        archive_name: "any.7z",
+        bytes_per_volume: 1,
+    };
+    assert!(
+        destination
+            .create(
+                &[source],
+                CreationOptions::new(CreateEncryption::None, Default::default())
+            )
+            .is_err()
+    );
     assert!(!missing.exists());
 }
 
@@ -62,15 +87,16 @@ fn rejects_numbered_outputs_with_nonleaf_archive_names() {
         ".",
         "",
     ] {
+        let destination = NumberedDestination {
+            volume_folder: &output,
+            archive_name: name,
+            bytes_per_volume: 1024,
+        };
+        let options = CreationOptions::new(CreateEncryption::None, Default::default());
         assert!(
-            create_numbered(
-                std::slice::from_ref(&source),
-                &output,
-                name,
-                1024,
-                CreateEncryption::None
-            )
-            .is_err(),
+            destination
+                .create(std::slice::from_ref(&source), options)
+                .is_err(),
             "{name:?}"
         );
         assert!(!output.exists());

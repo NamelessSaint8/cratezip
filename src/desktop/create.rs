@@ -166,7 +166,15 @@ impl Settings {
                 .and_then(|name| name.to_str())
                 .context("Use a Unicode file name for the split archive")?;
             let folder = path.with_added_extension("parts");
-            let (count, _) = crate::create_numbered(&items, &folder, name, bytes, encryption)?;
+            let (count, _) = crate::NumberedDestination {
+                volume_folder: &folder,
+                archive_name: name,
+                bytes_per_volume: bytes,
+            }
+            .create(
+                &items,
+                crate::CreationOptions::new(encryption, Default::default()),
+            )?;
             (count, folder.join(format!("{name}.001")))
         } else {
             (
