@@ -35,6 +35,69 @@ fn update_without_disk_sources_creates_only_the_requested_output() {
 }
 
 #[test]
+fn update_plans_reject_type_and_name_collisions_without_publication() {
+    let temp = tempfile::tempdir().unwrap();
+    for extension in ["zip", "7z", "wim"] {
+        let root = temp.path().join(extension);
+        fs::create_dir(&root).unwrap();
+        let source = root.join("member.txt");
+        fs::write(&source, b"original bytes").unwrap();
+        let archive = root.join(format!("archive.{extension}"));
+        cratezip::create(std::slice::from_ref(&source), &archive).unwrap();
+        let original = fs::read(&archive).unwrap();
+        reject_update(
+            &archive,
+            &[source.clone(), source.clone()],
+            &original,
+            "Multiple sources have the same name",
+        );
+        fs::remove_file(&source).unwrap();
+        fs::create_dir(&source).unwrap();
+        reject_update(
+            &archive,
+            std::slice::from_ref(&source),
+            &original,
+            "Archive member type changed",
+        );
+        fs::remove_dir(&source).unwrap();
+        let uppercase = root.join("MEMBER.TXT");
+        fs::write(&uppercase, b"collision").unwrap();
+        reject_update(
+            &archive,
+            &[uppercase],
+            &original,
+            "Archive member collision",
+        );
+    }
+}
+
+fn reject_update(
+    archive: &Path,
+    sources: &[std::path::PathBuf],
+    original: &[u8],
+    diagnostic: &str,
+) {
+    use cratezip::{ArchiveEdit, Selection, UpdatePolicy};
+    let scope = Selection::default();
+    let mut operations = vec![
+        ArchiveEdit::AddOrReplace(sources),
+        ArchiveEdit::AddNewer(sources),
+    ];
+    if archive.extension().unwrap() != "wim" {
+        operations.push(ArchiveEdit::ApplyUpdate {
+            sources,
+            scope: &scope,
+            policy: UpdatePolicy::new(true),
+        });
+    }
+    for edit in operations {
+        let error = cratezip::edit_archive(archive, edit).unwrap_err();
+        assert!(format!("{error:#}").contains(diagnostic), "{error:#}");
+        assert_eq!(fs::read(archive).unwrap(), original);
+    }
+}
+
+#[test]
 fn edit_rejects_a_zip_name_without_an_archive_signature() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("invalid.zip");

@@ -102,14 +102,6 @@ impl ExistingMember {
             .zip(source.modified)
             .and_then(|(old, new)| old.compare(new))
     }
-
-    fn accepts_update(&self, source: &InputEntry) -> bool {
-        match self.compare_source(source) {
-            Some(Ordering::Equal) => !self.directory && self.size != source.size,
-            Some(Ordering::Less) => false,
-            Some(Ordering::Greater) | None => true,
-        }
-    }
 }
 
 fn indexed_entries(entries: &[ExistingMember]) -> BTreeMap<&str, (usize, &ExistingMember)> {
@@ -243,12 +235,8 @@ fn plan_edit(
         ArchiveEdit::Add(paths) => return InputPaths::Basenames(paths).entries(allow_symlinks),
         ArchiveEdit::AddOrReplace(paths) | ArchiveEdit::AddNewer(paths) => {
             let inputs = InputPaths::Relative(paths).entries(allow_symlinks)?;
-            return replace_existing_inputs(
-                entries,
-                retained,
-                inputs,
-                matches!(edit, ArchiveEdit::AddNewer(_)),
-            );
+            let policy = UpdatePolicy::new(matches!(edit, ArchiveEdit::AddNewer(_)));
+            return select_update_inputs(&mut indexed_entries(entries), retained, inputs, policy);
         }
         ArchiveEdit::ApplyUpdate {
             sources,
@@ -274,31 +262,6 @@ fn plan_edit(
         ArchiveEdit::DeleteWimImage(_) => anyhow::bail!("Image deletion requires a WIM archive"),
     }?;
     Ok(Vec::new())
-}
-
-fn replace_existing_inputs(
-    entries: &[ExistingMember],
-    retained: &mut [Option<String>],
-    inputs: Vec<InputEntry>,
-    only_newer: bool,
-) -> Result<Vec<InputEntry>> {
-    let existing = indexed_entries(entries);
-    let mut selected = Vec::with_capacity(inputs.len());
-    for item in inputs {
-        if let Some(&(index, entry)) = existing.get(item.name.as_str()) {
-            ensure!(
-                item.directory == entry.directory,
-                "Archive member type changed: {}",
-                item.name
-            );
-            if only_newer && !entry.accepts_update(&item) {
-                continue;
-            }
-            retained[index] = None;
-        }
-        selected.push(item);
-    }
-    Ok(selected)
 }
 
 fn plan_replacement(
@@ -442,4 +405,50 @@ pub(crate) fn no_update_changes(edit: ArchiveEdit<'_>, plan: &EditMembers) -> bo
 fn descendant(name: &str, parent: &str) -> bool {
     name.strip_prefix(parent)
         .is_some_and(|tail| tail.starts_with('/'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{Duration, UNIX_EPOCH};
+
+    #[test]
+    fn default_update_plans_cover_timestamp_and_size_states() {
+        for (label, directory, modified, source_time, source_size, replace) in [
+            ("older", false, Some(100), Some(99), 8, false),
+            ("newer", false, Some(100), Some(101), 8, true),
+            ("unchanged", false, Some(100), Some(100), 8, false),
+            ("changed size", false, Some(100), Some(100), 9, true),
+            ("directory", true, Some(100), Some(100), 9, false),
+            ("unknown stored time", false, None, Some(100), 8, true),
+            ("unknown source time", false, Some(100), None, 8, true),
+        ] {
+            let entries = [ExistingMember {
+                name: "member".into(),
+                directory,
+                size: 8,
+                modified: modified.map(UpdateTime::Unix),
+            }];
+            for (only_newer, should_replace) in [(false, true), (true, replace)] {
+                let input = InputEntry {
+                    path: "member".into(),
+                    name: "member".into(),
+                    directory,
+                    symlink: false,
+                    size: source_size,
+                    modified: source_time.map(|seconds| UNIX_EPOCH + Duration::from_secs(seconds)),
+                };
+                let mut retained = [Some("member".into())];
+                let additions = select_update_inputs(
+                    &mut indexed_entries(&entries),
+                    &mut retained,
+                    vec![input],
+                    UpdatePolicy::new(only_newer),
+                )
+                .unwrap();
+                assert_eq!(additions.len(), usize::from(should_replace), "{label}");
+                assert_eq!(retained[0].is_none(), should_replace, "{label}");
+            }
+        }
+    }
 }
