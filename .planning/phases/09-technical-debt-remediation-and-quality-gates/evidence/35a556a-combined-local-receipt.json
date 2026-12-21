@@ -1,0 +1,84 @@
+{
+  "sourceRevision": "35a556a130e4c620cfa624afd03bf33e85391ba6",
+  "base": "5272306",
+  "packages": {
+    "2a0f069": "a37b3f24890bcb926372fd27fff639c545728e70",
+    "edc3c4b": "65b725182769fa4e2adb06b9b8589a2660441c12",
+    "c8604e9": "588b2b1fc3dcacdf4031203d04911e1721e5509e",
+    "35a556a": "78b70d98fc0c69a2c9d7f8b927cde9579f04a9bf"
+  },
+  "exactSourceAndTestBlobs": {
+    "2a0f069": [
+      "src/cli_compat.rs",
+      "src/cli_compat/parser.rs",
+      "src/cli_listfile.rs",
+      "tests/cli_compat.rs"
+    ],
+    "edc3c4b": [
+      "src/desktop.rs",
+      "src/desktop/create.rs",
+      "src/desktop/ui_tests.rs",
+      "src/desktop_pq.rs"
+    ],
+    "c8604e9": [
+      "src/rar.rs",
+      "src/split.rs",
+      "src/wim_image/part.rs",
+      "src/zip_span.rs",
+      "tests/zip_span_infozip.rs"
+    ],
+    "35a556a": [
+      "src/main.rs",
+      "tests/modern_cli.rs"
+    ]
+  },
+  "all72ProductionHashesMatch": true,
+  "static": {
+    "files": 72,
+    "ploc": 17228,
+    "lloc": 4491,
+    "functions": 1413,
+    "decisionPoints": 2841,
+    "meanCC": 3.01,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 14.01
+  },
+  "exactMean": 3.010615711252654,
+  "fixedFunctionMeanGap": 16,
+  "edgeCount": 94,
+  "duplicate": {
+    "lines": 0,
+    "percent": 0,
+    "clones": 0
+  },
+  "fullTests": {
+    "passed": 281,
+    "ignored": 14
+  },
+  "headlessTests": {
+    "passed": 260,
+    "ignored": 14
+  },
+  "localMacProductionCoverage": {
+    "count": 10275,
+    "covered": 10062,
+    "percent": 97.93
+  },
+  "changedHeadlessProductionCoverage": {
+    "covered": 198,
+    "total": 198
+  },
+  "separateExactMountedProductionCoverage": {
+    "covered": 99,
+    "total": 99
+  },
+  "criticalFloorsPassed": true,
+  "retainedStructuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet"
+  ],
+  "scope": "Four package combined qualification before independent archive path/stream/WIM candidates."
+}

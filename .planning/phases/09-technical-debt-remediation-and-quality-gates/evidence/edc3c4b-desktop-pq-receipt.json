@@ -1,0 +1,342 @@
+{
+  "base": "52723066a1674f0024e313364964813dc4ec880b",
+  "commit": "65b725182769fa4e2adb06b9b8589a2660441c12",
+  "platform": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131",
+  "arch": "arm64",
+  "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+  "metrics": {
+    "before": {
+      "files": 72,
+      "ploc": 17249,
+      "lloc": 4512,
+      "functions": 1407,
+      "decisionPoints": 2858,
+      "meanCC": 3.03,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.97,
+      "exactMeanCC": 3.031272210376688,
+      "architectureEdges": 95,
+      "architectureViolations": 0,
+      "duplicate": {
+        "lines": 0,
+        "percent": 0,
+        "clones": 0
+      }
+    },
+    "after": {
+      "files": 72,
+      "ploc": 17241,
+      "lloc": 4510,
+      "functions": 1408,
+      "decisionPoints": 2853,
+      "meanCC": 3.03,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.98,
+      "exactMeanCC": 3.026278409090909,
+      "architectureEdges": 95,
+      "architectureViolations": 0,
+      "duplicate": {
+        "lines": 0,
+        "percent": 0,
+        "clones": 0
+      }
+    }
+  },
+  "architectureEdgesEqual": true,
+  "health": {
+    "before": {
+      "src/desktop.rs": {
+        "review": {
+          "path": "src/desktop.rs",
+          "review": [],
+          "score": 10.0
+        },
+        "score": "Code Health score: 10"
+      },
+      "src/desktop/browse.rs": {
+        "review": {
+          "path": "src/desktop/browse.rs",
+          "review": [],
+          "score": 10.0
+        },
+        "score": "Code Health score: 10"
+      },
+      "src/desktop/create.rs": {
+        "review": {
+          "path": "src/desktop/create.rs",
+          "review": [],
+          "score": 10.0
+        },
+        "score": "Code Health score: 10"
+      },
+      "src/desktop_pq.rs": {
+        "review": {
+          "path": "src/desktop_pq.rs",
+          "review": [],
+          "score": 10.0
+        },
+        "score": "Code Health score: 10"
+      },
+      "src/desktop/ui_tests.rs": {
+        "review": {
+          "path": "src/desktop/ui_tests.rs",
+          "review": [],
+          "score": 10.0
+        },
+        "score": "Code Health score: 10"
+      }
+    },
+    "after": {
+      "src/desktop.rs": {
+        "path": "src/desktop.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/desktop/create.rs": {
+        "path": "src/desktop/create.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/desktop_pq.rs": {
+        "path": "src/desktop_pq.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/desktop/ui_tests.rs": {
+        "path": "src/desktop/ui_tests.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "safeguard": {
+      "metadata": {
+        "checked-file-count": 4,
+        "code-health-eligible-file-count": 4,
+        "status": "no-issues-found",
+        "total-modified-file-count": 4
+      },
+      "quality_gates": "passed",
+      "results": []
+    }
+  },
+  "mounted_tests": {
+    "passed": 21,
+    "failed": 0,
+    "changed_coverage": {
+      "src/desktop.rs": {
+        "source_covered": 209,
+        "source_executable": 228,
+        "changed_covered": 11,
+        "changed_executable": 11,
+        "changed_missed": []
+      },
+      "src/desktop/create.rs": {
+        "source_covered": 179,
+        "source_executable": 181,
+        "changed_covered": 6,
+        "changed_executable": 6,
+        "changed_missed": []
+      },
+      "src/desktop_pq.rs": {
+        "source_covered": 189,
+        "source_executable": 192,
+        "changed_covered": 82,
+        "changed_executable": 82,
+        "changed_missed": []
+      },
+      "src/desktop/ui_tests.rs": {
+        "source_covered": 781,
+        "source_executable": 787,
+        "changed_covered": 64,
+        "changed_executable": 64,
+        "changed_missed": []
+      }
+    },
+    "changed_covered": 163,
+    "changed_executable": 163,
+    "log": "/tmp/cratezip-desktop-5272306-mounted-cov.log",
+    "lcov": "/tmp/cratezip-desktop-5272306-mounted.info"
+  },
+  "performance": {
+    "fixture": {
+      "path": "/tmp/cratezip-desktop-5272306-bench.zip",
+      "bytes": 50331768,
+      "sha256": "4ef37ecd9566b79859fc94eeae4d1162ece90fe2cfaef6b9946b0cd49d94f791"
+    },
+    "binaries": {
+      "baseline": "367965a3ce0e5c4261071fcd45a22a7a2d632793911fdbec35b9bffcf1965b9f",
+      "candidate": "11b467bc85f66080cc67193236418abf7c2369bef05f710ab169e536d9478303"
+    },
+    "samples": {
+      "baseline": [
+        {
+          "ns": {
+            "picker": 3712916,
+            "generate": 9563708,
+            "seal": 82069333,
+            "restore": 84311917
+          },
+          "rss": 113836032,
+          "stdout": "\nrunning 1 test\ntest desktop::ui_tests::mounted_picker_and_pq_benchmark ... BENCH picker 3712916\nBENCH generate 9563708\nBENCH seal 82069333\nBENCH restore 84311917\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.19s\n\n        0.19 real         0.13 user         0.04 sys\n           113836032  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7204  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  20  voluntary context switches\n                 155  involuntary context switches\n          2087271279  instructions retired\n           686658336  cycles elapsed\n           104727104  peak memory footprint\n"
+        },
+        {
+          "ns": {
+            "picker": 3825750,
+            "generate": 7642792,
+            "seal": 82765792,
+            "restore": 81390375
+          },
+          "rss": 113672192,
+          "stdout": "\nrunning 1 test\ntest desktop::ui_tests::mounted_picker_and_pq_benchmark ... BENCH picker 3825750\nBENCH generate 7642792\nBENCH seal 82765792\nBENCH restore 81390375\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.19s\n\n        0.19 real         0.13 user         0.04 sys\n           113672192  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7194  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  17  voluntary context switches\n                 103  involuntary context switches\n          2088130249  instructions retired\n           684036490  cycles elapsed\n           104563264  peak memory footprint\n"
+        },
+        {
+          "ns": {
+            "picker": 3687250,
+            "generate": 7614750,
+            "seal": 82268167,
+            "restore": 80227916
+          },
+          "rss": 113623040,
+          "stdout": "\nrunning 1 test\ntest desktop::ui_tests::mounted_picker_and_pq_benchmark ... BENCH picker 3687250\nBENCH generate 7614750\nBENCH seal 82268167\nBENCH restore 80227916\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.19s\n\n        0.19 real         0.12 user         0.03 sys\n           113623040  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7191  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  19  voluntary context switches\n                  98  involuntary context switches\n          2085883423  instructions retired\n           679098370  cycles elapsed\n           104514112  peak memory footprint\n"
+        },
+        {
+          "ns": {
+            "picker": 3662041,
+            "generate": 7194750,
+            "seal": 81245000,
+            "restore": 80633958
+          },
+          "rss": 113803264,
+          "stdout": "\nrunning 1 test\ntest desktop::ui_tests::mounted_picker_and_pq_benchmark ... BENCH picker 3662041\nBENCH generate 7194750\nBENCH seal 81245000\nBENCH restore 80633958\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.19s\n\n        0.19 real         0.13 user         0.04 sys\n           113803264  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7202  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  21  voluntary context switches\n                 105  involuntary context switches\n          2087390640  instructions retired\n           682679048  cycles elapsed\n           104710744  peak memory footprint\n"
+        },
+        {
+          "ns": {
+            "picker": 3680959,
+            "generate": 7616916,
+            "seal": 82516084,
+            "restore": 80139083
+          },
+          "rss": 113639424,
+          "stdout": "\nrunning 1 test\ntest desktop::ui_tests::mounted_picker_and_pq_benchmark ... BENCH picker 3680959\nBENCH generate 7616916\nBENCH seal 82516084\nBENCH restore 80139083\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.19s\n\n        0.19 real         0.12 user         0.03 sys\n           113639424  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7192  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  19  voluntary context switches\n                  98  involuntary context switches\n          2085449753  instructions retired\n           677486109  cycles elapsed\n           104546904  peak memory footprint\n"
+        }
+      ],
+      "candidate": [
+        {
+          "ns": {
+            "picker": 3654458,
+            "generate": 7630917,
+            "seal": 85498125,
+            "restore": 82067916
+          },
+          "rss": 113639424,
+          "stdout": "\nrunning 1 test\ntest desktop::ui_tests::mounted_picker_and_pq_benchmark ... BENCH picker 3654458\nBENCH generate 7630917\nBENCH seal 85498125\nBENCH restore 82067916\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 98 filtered out; finished in 0.19s\n\n        0.19 real         0.13 user         0.04 sys\n           113639424  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7196  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  18  voluntary context switches\n                 120  involuntary context switches\n          2087676268  instructions retired\n           684730812  cycles elapsed\n           104530496  peak memory footprint\n"
+        },
+        {
+          "ns": {
+            "picker": 3700833,
+            "generate": 12674833,
+            "seal": 83685583,
+            "restore": 82695584
+          },
+          "rss": 113508352,
+          "stdout": "\nrunning 1 test\ntest desktop::ui_tests::mounted_picker_and_pq_benchmark ... BENCH picker 3700833\nBENCH generate 12674833\nBENCH seal 83685583\nBENCH restore 82695584\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 98 filtered out; finished in 0.20s\n\n        0.20 real         0.13 user         0.04 sys\n           113508352  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7186  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  17  voluntary context switches\n                 108  involuntary context switches\n          2085668652  instructions retired\n           682430310  cycles elapsed\n           104415832  peak memory footprint\n"
+        },
+        {
+          "ns": {
+            "picker": 3564375,
+            "generate": 7633167,
+            "seal": 84173875,
+            "restore": 80462000
+          },
+          "rss": 113688576,
+          "stdout": "\nrunning 1 test\ntest desktop::ui_tests::mounted_picker_and_pq_benchmark ... BENCH picker 3564375\nBENCH generate 7633167\nBENCH seal 84173875\nBENCH restore 80462000\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 98 filtered out; finished in 0.19s\n\n        0.19 real         0.13 user         0.04 sys\n           113688576  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7198  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  18  voluntary context switches\n                 105  involuntary context switches\n          2087657375  instructions retired\n           684138187  cycles elapsed\n           104596056  peak memory footprint\n"
+        },
+        {
+          "ns": {
+            "picker": 3620791,
+            "generate": 7675333,
+            "seal": 84052709,
+            "restore": 81922250
+          },
+          "rss": 113672192,
+          "stdout": "\nrunning 1 test\ntest desktop::ui_tests::mounted_picker_and_pq_benchmark ... BENCH picker 3620791\nBENCH generate 7675333\nBENCH seal 84052709\nBENCH restore 81922250\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 98 filtered out; finished in 0.19s\n\n        0.19 real         0.13 user         0.03 sys\n           113672192  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7196  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  17  voluntary context switches\n                 126  involuntary context switches\n          2086358616  instructions retired\n           678528061  cycles elapsed\n           104563264  peak memory footprint\n"
+        },
+        {
+          "ns": {
+            "picker": 3523417,
+            "generate": 7654417,
+            "seal": 80415208,
+            "restore": 83235750
+          },
+          "rss": 113590272,
+          "stdout": "\nrunning 1 test\ntest desktop::ui_tests::mounted_picker_and_pq_benchmark ... BENCH picker 3523417\nBENCH generate 7654417\nBENCH seal 80415208\nBENCH restore 83235750\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 98 filtered out; finished in 0.19s\n\n        0.19 real         0.12 user         0.03 sys\n           113590272  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7191  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  18  voluntary context switches\n                 122  involuntary context switches\n          2088086126  instructions retired\n           683961028  cycles elapsed\n           104481344  peak memory footprint\n"
+        }
+      ]
+    },
+    "summary": {
+      "picker": {
+        "median_ms": {
+          "baseline": 3.68725,
+          "candidate": 3.620791
+        },
+        "median_ratio": 0.981975998372771,
+        "paired_ratios": [
+          0.984255501605746,
+          0.9673483630660655,
+          0.9666757068275815,
+          0.9887357896866802,
+          0.9572008272844115
+        ]
+      },
+      "generate": {
+        "median_ms": {
+          "baseline": 7.616916,
+          "candidate": 7.654417
+        },
+        "median_ratio": 1.0049233836896718,
+        "paired_ratios": [
+          0.7979035955510143,
+          1.6584034996634738,
+          1.0024185954890181,
+          1.066796344556795,
+          1.0049233836896718
+        ]
+      },
+      "seal": {
+        "median_ms": {
+          "baseline": 82.268167,
+          "candidate": 84.052709
+        },
+        "median_ratio": 1.0216917680929976,
+        "paired_ratios": [
+          1.0417792112432545,
+          1.0111131782560603,
+          1.023164585641005,
+          1.0345585451412396,
+          0.9745398000225023
+        ]
+      },
+      "restore": {
+        "median_ms": {
+          "baseline": 80.633958,
+          "candidate": 82.067916
+        },
+        "median_ratio": 1.0177835497049519,
+        "paired_ratios": [
+          0.9733845335292282,
+          1.0160364047960218,
+          1.002917737511716,
+          1.0159770403432262,
+          1.0386411583970832
+        ]
+      },
+      "rss": {
+        "baseline": 113672192,
+        "candidate": 113639424
+      }
+    }
+  },
+  "scope": "Mounted release timing five alternating pairs, two warmups. Actual 48 MiB stored ZIP independently produced and verified by Python zipfile. All seal/restore pairs compare exact restored bytes against input. 160 mounted picker accept/cancel events per process. Native picker responses are scripted in the existing mounted VirtualDom test service. Whole process RSS includes byte comparison. Temporary test-only benchmark harness same on both production revisions, removed from source before commit. Final test-only changes add invalid recipient coverage after timing; production blobs are unchanged. The shared generation worker creates an unused cancellation control handle (one Arc allocation), but never exposes transfer cancellation for identity generation. The native archive engine is untouched."
+}

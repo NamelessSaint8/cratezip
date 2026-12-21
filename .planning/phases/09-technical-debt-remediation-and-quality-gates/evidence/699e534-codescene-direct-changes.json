@@ -1,0 +1,128 @@
+{
+  "mobile/android/test/build-stream-probe.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "src/archive_inputs.rs": {
+    "path": "src/archive_inputs.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/archive_inputs/tests.rs": {
+    "path": "src/archive_inputs/tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_compat.rs": {
+    "path": "src/cli_compat.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_compat/parser.rs": {
+    "path": "src/cli_compat/parser.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_listfile.rs": {
+    "path": "src/cli_listfile.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/desktop.rs": {
+    "path": "src/desktop.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/desktop/create.rs": {
+    "path": "src/desktop/create.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/desktop/ui_tests.rs": {
+    "path": "src/desktop/ui_tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/desktop_pq.rs": {
+    "path": "src/desktop_pq.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/initramfs.rs": {
+    "path": "src/initramfs.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/main.rs": {
+    "path": "src/main.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/rar.rs": {
+    "path": "src/rar.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/split.rs": {
+    "path": "src/split.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/streams.rs": {
+    "path": "src/streams.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_image.rs": {
+    "path": "src/wim_image.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_image/part.rs": {
+    "path": "src/wim_image/part.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_write/xml.rs": {
+    "path": "src/wim_write/xml.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_write/xml/selection_tests.rs": {
+    "path": "src/wim_write/xml/selection_tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/zip_span.rs": {
+    "path": "src/zip_span.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/cli_compat.rs": {
+    "path": "tests/cli_compat.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/initramfs_archives.rs": {
+    "path": "tests/initramfs_archives.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/modern_cli.rs": {
+    "path": "tests/modern_cli.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/stream_archives.rs": {
+    "path": "tests/stream_archives.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/wim_writes.rs": {
+    "path": "tests/wim_writes.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/zip_span_infozip.rs": {
+    "path": "tests/zip_span_infozip.rs",
+    "review": [],
+    "score": 10.0
+  }
+}

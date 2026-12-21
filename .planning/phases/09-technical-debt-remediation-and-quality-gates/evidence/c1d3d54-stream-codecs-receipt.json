@@ -1,0 +1,469 @@
+{
+  "source": {
+    "base": "35a556a130e4c620cfa624afd03bf33e85391ba6",
+    "candidate": "ff2f647c015b1fa3d740ef993d82092dccb1ec76",
+    "tree": "b884f8efda4b179fec9db4f71dd20e6cd969a3f7",
+    "worktree": "/Volumes/Data/Dev/cratezip/cratezip-phase9-stream-codecs-next",
+    "branch": "quality/phase9-stream-codecs-next",
+    "changed": {
+      "src/initramfs.rs": "edf29e6f5bdf845a6d9d165c61402a0f69278e2da278c892b1a5547e8a8734c9",
+      "src/streams.rs": "e1b6197dcb5f9ba83a17cae935d1ab967c1a42595fd89381beeda6579e275b2b",
+      "tests/initramfs_archives.rs": "dea73e665974d2fb7e058c34a3a5579b63336f20aec9bd12038f3c5a73a34532",
+      "tests/stream_archives.rs": "f0912ebe50ba923bc9b8a383b57b1a2c92cf251cdcb580ce0810f0da99c98280"
+    },
+    "production_sourceHashes_verified": 72
+  },
+  "changes": [
+    "One actual liblzma stream wrapper and 128MiB bound for XZ/LZIP/LZMA; retain concatenation flags only on XZ/LZIP.",
+    "One bounded Zstandard constructor retaining ordinary concatenation and initramfs per-frame termination, checksums and 128MiB history limit.",
+    "Borrow case-insensitive suffixes and initramfs name prefixes without lowercase allocations; delete actual initramfs-to-split dependency.",
+    "Five encoder finalizers use their existing io::Result signatures through a common checked completion boundary."
+  ],
+  "metrics": {
+    "base": {
+      "files": 72,
+      "ploc": 17228,
+      "lloc": 4491,
+      "functions": 1413,
+      "decisionPoints": 2841,
+      "meanCC": 3.01,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 14.01,
+      "exactMeanCC": 3.010615711252654,
+      "edges": 94,
+      "duplicateLines": 0
+    },
+    "candidate": {
+      "files": 72,
+      "ploc": 17226,
+      "lloc": 4491,
+      "functions": 1412,
+      "decisionPoints": 2834,
+      "meanCC": 3.01,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 14.01,
+      "exactMeanCC": 3.007082152974504,
+      "edges": 93,
+      "duplicateLines": 0
+    },
+    "removedEdges": [
+      "initramfs -> split"
+    ],
+    "versions": {
+      "rca": "0.0.25",
+      "astGrep": "0.51.4",
+      "rustGrammar": "0.0.8",
+      "jscpd": "5.4.4",
+      "llvmCov": "0.9.4"
+    },
+    "sourceCodeHealthBefore": {
+      "src/streams.rs": {
+        "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/baseline-src/src/streams.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/initramfs.rs": {
+        "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/baseline-src/src/initramfs.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/stream_archives.rs": {
+        "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/baseline-src/tests/stream_archives.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/initramfs_archives.rs": {
+        "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/baseline-src/tests/initramfs_archives.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "sourceCodeHealthAfter": {
+      "src/streams.rs": {
+        "path": "src/streams.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/initramfs.rs": {
+        "path": "src/initramfs.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/stream_archives.rs": {
+        "path": "tests/stream_archives.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/initramfs_archives.rs": {
+        "path": "tests/initramfs_archives.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "stagedSafeguard": {
+      "metadata": {
+        "checked-file-count": 4,
+        "code-health-eligible-file-count": 4,
+        "status": "no-issues-found",
+        "total-modified-file-count": 4
+      },
+      "quality_gates": "passed",
+      "results": []
+    }
+  },
+  "coverage": {
+    "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "host": "aarch64-apple-darwin",
+    "production": {
+      "covered": 10063,
+      "count": 10275,
+      "percent": 97.94
+    },
+    "changedProduction": {
+      "covered": 38,
+      "count": 39,
+      "percent": 97.44
+    },
+    "changedFiles": {
+      "src/streams.rs": {
+        "covered": 273,
+        "count": 277,
+        "percent": 98.56
+      },
+      "src/initramfs.rs": {
+        "covered": 101,
+        "count": 103,
+        "percent": 98.06
+      }
+    },
+    "uncoveredChanged": [
+      {
+        "file": "src/streams.rs",
+        "line": 153,
+        "covered": false
+      }
+    ],
+    "uncoveredRationale": "Retained invalid internal format defensive arm (only supported codecs supplied by normal format dispatch).",
+    "criticalFailures": [],
+    "suite": {
+      "passed": 262,
+      "failed": 0,
+      "ignored": 14,
+      "binaries": 37
+    },
+    "realNewTests": [
+      "Oversized advertised Zstandard window rejected through ordinary and named initramfs extraction, zero publication.",
+      "Upper/mixed-case, leading-zero-padding named initramfs recognized from either physical volume.",
+      "Hidden uppercase LZMA file preserved."
+    ],
+    "LinuxOnlyPending": "Actual Linux non-UTF8 initramfs filename case is conditional on Linux because local APFS rejects invalid UTF-8 filenames, included for hosted run."
+  },
+  "verification": {
+    "candidateReleaseSha256": "73c110358d2d27cae076b44986240d0c4e6165b7cb5e454981f67f8a866cf9d1",
+    "baselineReleaseSha256": "bcec446066e9e28e98d7dd97a4c74b4a23122916e1d22d19ae0909d7de999636",
+    "creationCodecCount": 11,
+    "allCreationBytesExact": true,
+    "allListTestManifestAndExtractResultsExact": true,
+    "independentProducers": [
+      "Apple gzip",
+      "bzip2",
+      "XZ Utils",
+      "zstd",
+      "Python raw LZMA1 with checked LZIP header/CRC/size trailer",
+      "bsdtar direct compressed TAR parse"
+    ],
+    "allTruncatedArchivesSameDiagnosticAndNoPublication": true,
+    "phase3OraclePassed": true,
+    "phase3OracleCases": 12,
+    "reference7zz": {
+      "path": "/opt/homebrew/bin/7zz",
+      "sha256": "668981aaf4830543bffa59ad4d3bcfb2605ba6d010b1db55dbef495c433d14a5",
+      "version": "26.06"
+    },
+    "producerVersions": {
+      "python": "Python 3.15.3",
+      "xz": "xz (XZ Utils) 5.8.5",
+      "zstd": "*** Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***",
+      "bsdtar": "bsdtar 3.5.3 - libarchive 3.7.4 zlib/1.2.12 liblzma/5.4.3 bz2lib/1.0.8"
+    }
+  },
+  "performance": {
+    "environment": {
+      "os": "27.2.1",
+      "architecture": "arm64",
+      "cpu": "Apple M4 Max",
+      "filesystem": "APFS Data volume",
+      "compiler": "rustc 1.99.1; locked release no-default-features",
+      "normalUiAndIndexerLoad": "Present; no concurrent rustc/cargo observed during timing"
+    },
+    "fixtures": {
+      "seed": 20261221,
+      "payloadBytes": 8388608,
+      "sourceFiles": 1027,
+      "type": "8MiB seeded mixed compressible/random payload, TAR tree with 1024 small files, Unicode and empty entries",
+      "recipe": "verify_and_time.py verify"
+    },
+    "cases": 44,
+    "pairs": 198,
+    "elapsedPairedPercent": {
+      "median": 0.044639034983706694,
+      "min": -7.255200060695477,
+      "max": 4.655289661502859
+    },
+    "rssPairedPercent": {
+      "median": 0.0,
+      "min": -1.5452538631346546,
+      "max": 0.47961630695443347
+    },
+    "repeatCases": [
+      {
+        "suffix": "gz",
+        "operation": "list",
+        "summary": {
+          "elapsed_s": {
+            "baseline": 0.009109540958888829,
+            "candidate": 0.009511625044979155,
+            "paired_change_pct": 4.413878678463856
+          },
+          "user_s": {
+            "baseline": 0.0,
+            "candidate": 0.0
+          },
+          "sys_s": {
+            "baseline": 0.0,
+            "candidate": 0.0
+          },
+          "max_rss_bytes": {
+            "baseline": 6881280,
+            "candidate": 6897664,
+            "paired_change_pct": 0.23809523809523725
+          }
+        },
+        "pairs": 11
+      },
+      {
+        "suffix": "zst",
+        "operation": "list",
+        "summary": {
+          "elapsed_s": {
+            "baseline": 0.008308042073622346,
+            "candidate": 0.008139749988913536,
+            "paired_change_pct": -1.1618836797217202
+          },
+          "user_s": {
+            "baseline": 0.0,
+            "candidate": 0.0
+          },
+          "sys_s": {
+            "baseline": 0.0,
+            "candidate": 0.0
+          },
+          "max_rss_bytes": {
+            "baseline": 9404416,
+            "candidate": 9404416,
+            "paired_change_pct": 0.0
+          }
+        },
+        "pairs": 11
+      },
+      {
+        "suffix": "tar",
+        "operation": "extract",
+        "summary": {
+          "elapsed_s": {
+            "baseline": 0.08001149992924184,
+            "candidate": 0.08035366598051041,
+            "paired_change_pct": -0.8178408338580634
+          },
+          "user_s": {
+            "baseline": 0.0,
+            "candidate": 0.0
+          },
+          "sys_s": {
+            "baseline": 0.06,
+            "candidate": 0.06
+          },
+          "max_rss_bytes": {
+            "baseline": 7487488,
+            "candidate": 7323648,
+            "paired_change_pct": -1.541850220264318
+          }
+        },
+        "pairs": 11
+      }
+    ],
+    "largeGzipChecks": [
+      {
+        "path": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.bin.gz",
+        "compressed_sha256": "f42d1fc86c495251aef2548c6fd0acd92b60d15fbc33812d13d981fbb969ad0b",
+        "compressed_bytes": 260657,
+        "list_stdout": "GZIP \u00b7 1 volume(s) \u00b7 260657 packed bytes\nfile        67108864  large.bin\n",
+        "paired_change_pct": -0.5610707553564298,
+        "elapsed_medians": {
+          "baseline": 0.016945249983109534,
+          "candidate": 0.016926374984905124
+        },
+        "rss_medians": {
+          "baseline": 6848512,
+          "candidate": 6848512
+        }
+      },
+      {
+        "path": "/Volumes/Data/Dev/cratezip/stdout-spike-lab.7O8S50/fixtures/large/a.bin.gz",
+        "compressed_sha256": "6f4fa855bcd71d923b884da48da35a9d708ddc3e72eb6a983809e55d56a39b4a",
+        "compressed_bytes": 134258691,
+        "list_stdout": "GZIP \u00b7 1 volume(s) \u00b7 134258691 packed bytes\nfile       134217728  a.bin\n",
+        "paired_change_pct": -0.06874552609835716,
+        "elapsed_medians": {
+          "baseline": 0.0335954170441255,
+          "candidate": 0.033509708009660244
+        },
+        "rss_medians": {
+          "baseline": 6864896,
+          "candidate": 6864896
+        }
+      }
+    ],
+    "formatResolutionMicro": {
+      "pairs": 9,
+      "baselineMedianNs": 97438625,
+      "candidateMedianNs": 83802125,
+      "pairedPercent": -13.507265948546099,
+      "lookupsPerRun": 2500000,
+      "identityChecksum": 43300000,
+      "allocationsPerSet": {
+        "baseline": 25,
+        "candidate": 0
+      },
+      "bytesPerSet": {
+        "baseline": 339,
+        "candidate": 0
+      }
+    },
+    "caveat": "Short 8MiB gzip list repeated +0.402ms (+4.41% paired), retained despite larger Gzip list 64MiB compressible -0.56% and 128MiB random -0.07% with equal RSS; no sustained large decode throughput regression measured."
+  },
+  "evidence": {
+    "metric-baseline.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/metric-baseline.json",
+      "sha256": "7859258c9f4eba22d20c1216d83a1f0ed1414118e86c601320c773a3f9762563"
+    },
+    "metric-decoder.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/metric-decoder.json",
+      "sha256": "269829ed9141b849191a8b4805e3ba8b15c9bf652befd9c4d12409e4dcba93cd"
+    },
+    "metric-decoder-writer.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/metric-decoder-writer.json",
+      "sha256": "d76ac33864fc65e4bb69706b920e5e5064b7f22edf77a133e6e5560b96408049"
+    },
+    "metric-all-borrowed.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/metric-all-borrowed.json",
+      "sha256": "d6dbea5e917e3eef067dc6b0c0a627aaefbc10b09626c8d54bf46b48b47898a3"
+    },
+    "metric-qualified-final.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/metric-qualified-final.json",
+      "sha256": "5c32e6c0fffb3820cde906dad679e05ed2640b2f1f71f79b466d001ad4b6245d"
+    },
+    "qualified-macos-headless.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/qualified-macos-headless.json",
+      "sha256": "9b18edb899e89883f1b609b60d26a2beba726ca910675e8837a396d1c623d222"
+    },
+    "coverage.lcov": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/coverage.lcov",
+      "sha256": "2ef58f6b470a08ea909d5f829862cfd9f07d7aecc6ac779e4818ef084f01ad42"
+    },
+    "coverage.log": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/coverage.log",
+      "sha256": "284b415e8f832181bc3dcd96c5e58ec5e8013602a7792f98578f439d45e61628"
+    },
+    "coverage-summary.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/coverage-summary.json",
+      "sha256": "c3628f192c91490f98305f3e303fcea7cc764cd67ad56f2801b9e01170f473eb"
+    },
+    "health-before-exact.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/health-before-exact.json",
+      "sha256": "d8138d33a027b4ec391232c0d59f16e9f8790f698361504adfe11166e4b43037"
+    },
+    "health-after.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/health-after.json",
+      "sha256": "2de31e651c516811857d32ee3c1840c07cf5ebaf4562f328a5967fb36042b81d"
+    },
+    "safeguard.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/safeguard.json",
+      "sha256": "37090824fffeba5083402f48b5521ce9e5a8c39aa45b0907f39d4c49f7a1c616"
+    },
+    "qualified.patch": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/qualified.patch",
+      "sha256": "bd6da7c5bb4d523dcd806a787777cf94a63bd1691f3add44d07e39142359ea96"
+    },
+    "build-baseline.log": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/build-baseline.log",
+      "sha256": "48988d8553ab5426cb94f2b419e25cdeb8f7142faaa3687a767171224bae6421"
+    },
+    "build-candidate-final.log": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/build-candidate-final.log",
+      "sha256": "77db33f9a328fa26dd31ad590b2ab742077bb97585ec917e7f73416655ca52d1"
+    },
+    "binaries.sha256": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/binaries.sha256",
+      "sha256": "4b8e1148431dbfaea1aa0d0fd0df75a6e71ca981a124759de9f8126319f4e7d2"
+    },
+    "fixture-oracle.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/fixture-oracle.json",
+      "sha256": "26bf7de7017b04d9ec92f58e042b11b31dc7fafb7c7edb1d4a34dc3de8909dfc"
+    },
+    "oracle.log": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/oracle.log",
+      "sha256": "a7dbe88976eb249c8d13b2173fcb3d181404bf401271515372d41bbea83aa6ed"
+    },
+    "verify_and_time.py": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/verify_and_time.py",
+      "sha256": "e0400ef84cb04e23c5945cc1ef2b220c940c53f18657211f3a9084e84579e87c"
+    },
+    "benchmark.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/benchmark.json",
+      "sha256": "695347346b7aeee9abad9d18d0431c9126bde2079893dd0e9fb85aef44609858"
+    },
+    "benchmark.log": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/benchmark.log",
+      "sha256": "7224b73d53d7b83b74bb24f057ca98d18bb85478ffe75e5454c16b8e8667f1e3"
+    },
+    "benchmark-retime.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/benchmark-retime.json",
+      "sha256": "4d6cc487d4f6fb0fea88487732b7340351338a08a24840519f4e2b552ea553bb"
+    },
+    "benchmark-retime.log": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/benchmark-retime.log",
+      "sha256": "195d356a3b1b9fc15ea9a3079d98066703bc23782edef0e7cb2866d61d98cd32"
+    },
+    "gzip_retime.py": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/gzip_retime.py",
+      "sha256": "793006697587a54b4159059f6f98d8ba05cf6fad1230417d67cbfd6e29aa9bc7"
+    },
+    "gzip-large-retime.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/gzip-large-retime.json",
+      "sha256": "b6954b07afcda1f5f7a8f96119bca88220c576a740f7139f404bda92b5fae2d8"
+    },
+    "gzip-large-retime.log": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/gzip-large-retime.log",
+      "sha256": "6471022e2dcb74fd86fab03d58719ab24a8c9b618cf234873677d58b91f05ce3"
+    },
+    "format_benchmark.rs": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/format_benchmark.rs",
+      "sha256": "79c7ecbcfda9084503beb8e9f609f5cb5251736282efa78bc1a18e17ead18a68"
+    },
+    "format_time.py": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/format_time.py",
+      "sha256": "87c14ddeaffcc67ec0539084176ceee67adab93a96fb34ebb96fb4acdbe3fa98"
+    },
+    "format-benchmark.json": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/format-benchmark.json",
+      "sha256": "e59f22524bdce6d2c287521c2fb74f26fa0583d51eea3458217737ce530275e9"
+    },
+    "phase3-oracle.log": {
+      "path": "/Volumes/Data/Dev/cratezip/stream-codecs-lab.oOzUN1/phase3-oracle.log",
+      "sha256": "f3428505ee470024a24b09e737181e8098b042e5ffc4ae5f0298d8f113159e0f"
+    }
+  }
+}

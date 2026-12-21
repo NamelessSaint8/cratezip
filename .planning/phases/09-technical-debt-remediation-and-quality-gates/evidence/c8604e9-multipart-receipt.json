@@ -1,0 +1,922 @@
+{
+  "base": "52723066a1674f0024e313364964813dc4ec880b",
+  "commit": "588b2b1fc3dcacdf4031203d04911e1721e5509e",
+  "branch": "quality/phase9-multipart-family-next",
+  "scope": [
+    "src/split.rs",
+    "src/rar.rs",
+    "src/wim_image/part.rs",
+    "src/zip_span.rs",
+    "tests/zip_span_infozip.rs"
+  ],
+  "changes": [
+    "One typed family classifier admits the first and later picker paths, preserving invalid numbered first-part diagnostics, exact parent checks before subsequent SWM probes, case/extension/zero/overflow and non-Unicode lexical behavior.",
+    "Allocation-free ASCII RAR .part suffix recognition in shared low-level naming policy preserves original tag casing and digit limits; legacy RAR first volume remains separate.",
+    "One sibling set scanner/duplicate membership check for byte-numbered and actual InfoZIP physical disks. Preserve separate ordinal widths, unnumbered ZIP final member, selected existence and missing/extra diagnostics and scan order.",
+    "Header-only SWM identity uses the same checked WIM Header::parse and resource range admission as full Part, regular-file and fixed original length snapshot, direct 208-byte read, borrowed diagnostic name; avoid building ArchiveSource/BlobReader/cache for picker. WIM open sibling path formatting no longer allocates intermediate decimal suffix."
+  ],
+  "static": {
+    "baseline": {
+      "rust": {
+        "files": 72,
+        "ploc": 17249,
+        "lloc": 4512,
+        "functions": 1407,
+        "decisionPoints": 2858,
+        "meanCC": 3.03,
+        "maxCC": 15,
+        "above15": 0,
+        "meanMI": 13.97
+      },
+      "exactMean": 3.031272210376688,
+      "edges": 95,
+      "duplication": 0
+    },
+    "familyOnly": {
+      "rust": {
+        "files": 72,
+        "ploc": 17242,
+        "lloc": 4495,
+        "functions": 1407,
+        "decisionPoints": 2849,
+        "meanCC": 3.02,
+        "maxCC": 15,
+        "above15": 0,
+        "meanMI": 14.02
+      },
+      "exactMean": 3.0248756218905473,
+      "edges": 94,
+      "duplication": 0
+    },
+    "final": {
+      "rust": {
+        "files": 72,
+        "ploc": 17247,
+        "lloc": 4499,
+        "functions": 1408,
+        "decisionPoints": 2852,
+        "meanCC": 3.03,
+        "maxCC": 15,
+        "above15": 0,
+        "meanMI": 14
+      },
+      "exactMean": 3.0255681818181817,
+      "edges": 94,
+      "duplication": 0
+    },
+    "removedEdges": [
+      "split -> rar"
+    ],
+    "addedEdges": [],
+    "versions": {
+      "rca": "0.0.25",
+      "astGrep": "0.51.4",
+      "rustGrammar": "0.0.8",
+      "jscpd": "5.4.4",
+      "llvmCov": "0.9.4"
+    },
+    "sourceHashesVerified": 72,
+    "fixedFunctionDecisionGapToMeanBelow3": 37,
+    "remainingFrozenDeficits": [
+      "PLOC ceiling15007",
+      "Coupling ceiling65",
+      "Standing Rust mean<3 and MI20"
+    ]
+  },
+  "coverage": {
+    "production": {
+      "covered": 10062,
+      "count": 10280,
+      "percent": 97.88
+    },
+    "changed": {
+      "covered": 134,
+      "count": 134,
+      "percent": 100
+    },
+    "changedFiles": {
+      "src/split.rs": {
+        "covered": 297,
+        "count": 298,
+        "percent": 99.66
+      },
+      "src/rar.rs": {
+        "covered": 213,
+        "count": 227,
+        "percent": 93.83
+      },
+      "src/wim_image/part.rs": {
+        "covered": 260,
+        "count": 261,
+        "percent": 99.62
+      },
+      "src/zip_span.rs": {
+        "covered": 159,
+        "count": 161,
+        "percent": 98.76
+      }
+    },
+    "criticalFailures": [],
+    "testsPassed": 260,
+    "testsFailed": 0,
+    "testsIgnored": 14,
+    "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "host": "aarch64-apple-darwin"
+  },
+  "codeScene": {
+    "before": {
+      "src/split.rs": {
+        "path": "src/split.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/rar.rs": {
+        "path": "src/rar.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/wim_image/part.rs": {
+        "path": "src/wim_image/part.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/wim_image.rs": {
+        "path": "src/wim_image.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/zip_span.rs": {
+        "path": "src/zip_span.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/rar_archives.rs": {
+        "path": "tests/rar_archives.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/wim_parts.rs": {
+        "path": "tests/wim_parts.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/zip_span_infozip.rs": {
+        "path": "tests/zip_span_infozip.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "after": {
+      "src/split.rs": {
+        "path": "src/split.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/rar.rs": {
+        "path": "src/rar.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/wim_image/part.rs": {
+        "path": "src/wim_image/part.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/zip_span.rs": {
+        "path": "src/zip_span.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/zip_span_infozip.rs": {
+        "path": "tests/zip_span_infozip.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "safeguard": {
+      "metadata": {
+        "checked-file-count": 5,
+        "code-health-eligible-file-count": 5,
+        "status": "no-issues-found",
+        "total-modified-file-count": 5
+      },
+      "quality_gates": "passed",
+      "results": []
+    }
+  },
+  "correctness": {
+    "validDifferentials": 10,
+    "invalidDifferentials": 11,
+    "fixtures": {
+      "numbered": 1025,
+      "zip": 129,
+      "swm": 96
+    },
+    "physicalOracle": "Real 7-Zip26.06 tests 1025-part byte-split, 129-disk physical ZIP and encrypted five-part RAR, independently extracts selected ZIP payload SHA; WIMLIB1.13.5 actual capture/split/verify 96 parts, every WIM manifest data hash matches 96 independently generated source files. Two actual optional 7-Zip numbered and InfoZIP3.0 span oracle suite tests pass with candidate release binary. InfoZIP3.0 optional joined-copy command produced CRC-invalid 129-disk output; independent 7-Zip direct physical span supported and verified correctly.",
+    "negative": "Missing, duplicate, corrupt, extraction no-publication status/stdout/stderr compare exact across base/family/full. New focused picker invalid UTF8 lexical on Mac, actual Linux filesystem behavior covered by cfg Linux/Android test and pending combined platform check."
+  },
+  "performance": {
+    "build": "Rust1.99.1 --release --locked --no-default-features, forced package-clean in separate immutable snapshots, same production source variants. Identical private test-only harness files are lab-only and excluded from checked-in production. Count requested allocation calls/bytes on owned picker selection input (exclude constructing/cloning path list); separate elapsed runs do not count allocations. Six rotating three-way picker and actual seek trials, six balanced CLI pairs, 12-pair and 12-round three-way SWM-list retime.",
+    "binaries": {
+      "baseline": "607564eeb3d18db215616d4021cf4c76142a84e993e1b16e318f5b34a2a25a0a",
+      "family": "3a9248376f4d12fce4c5e49203137e692e17b2838a2611c9a3a1839f3be059b8",
+      "candidate": "eca7b29d01aec064578bbcf9810c3e6d9f03ae644365307b67599d6bac495612"
+    },
+    "harnessBinaries": {
+      "baseline": "b2a99eea146588e90698bcf5ddd65f688a1f26c1d635e115e3bb70a5df8ce320",
+      "family": "67f972dcfea43f489b897815e20fbbcc1116d161afa8ab748d62b786a700bf41",
+      "candidate": "5bb8ed00890f40d1ef3f3bf11218530a9fba8d0005c5e3ecac05b08e423cb43e"
+    },
+    "summary": {
+      "picker-numbered": {
+        "medians": {
+          "baseline": {
+            "wallNs": 18964459.0,
+            "parts": 1025.0,
+            "repeats": 150.0,
+            "allocations": 0.0,
+            "requestedBytes": 0.0
+          },
+          "family": {
+            "wallNs": 21755224.5,
+            "parts": 1025.0,
+            "repeats": 150.0,
+            "allocations": 0.0,
+            "requestedBytes": 0.0
+          },
+          "candidate": {
+            "wallNs": 19351436.0,
+            "parts": 1025.0,
+            "repeats": 150.0,
+            "allocations": 0.0,
+            "requestedBytes": 0.0
+          }
+        },
+        "pairedPercent": {
+          "family": 2.207218798555266,
+          "candidate": -0.1803904543419277
+        },
+        "rangesNs": {
+          "baseline": [
+            18288830,
+            29880873
+          ],
+          "family": [
+            18909132,
+            56322250
+          ],
+          "candidate": [
+            17846829,
+            28694506
+          ]
+        }
+      },
+      "picker-rar": {
+        "medians": {
+          "baseline": {
+            "wallNs": 120422562.0,
+            "parts": 4096.0,
+            "repeats": 150.0,
+            "allocations": 4097.0,
+            "requestedBytes": 102425.0
+          },
+          "family": {
+            "wallNs": 101238955.0,
+            "parts": 4096.0,
+            "repeats": 150.0,
+            "allocations": 0.0,
+            "requestedBytes": 0.0
+          },
+          "candidate": {
+            "wallNs": 101272746.0,
+            "parts": 4096.0,
+            "repeats": 150.0,
+            "allocations": 0.0,
+            "requestedBytes": 0.0
+          }
+        },
+        "pairedPercent": {
+          "family": -15.904218770006763,
+          "candidate": -15.599508836161174
+        },
+        "rangesNs": {
+          "baseline": [
+            118325874,
+            124971072
+          ],
+          "family": [
+            100161251,
+            102664502
+          ],
+          "candidate": [
+            99779581,
+            102368123
+          ]
+        }
+      },
+      "picker-zip": {
+        "medians": {
+          "baseline": {
+            "wallNs": 2046581.5,
+            "parts": 129.0,
+            "repeats": 150.0,
+            "allocations": 0.0,
+            "requestedBytes": 0.0
+          },
+          "family": {
+            "wallNs": 2099645.0,
+            "parts": 129.0,
+            "repeats": 150.0,
+            "allocations": 0.0,
+            "requestedBytes": 0.0
+          },
+          "candidate": {
+            "wallNs": 2086996.0,
+            "parts": 129.0,
+            "repeats": 150.0,
+            "allocations": 0.0,
+            "requestedBytes": 0.0
+          }
+        },
+        "pairedPercent": {
+          "family": 1.6383280986348225,
+          "candidate": 1.4358340477788167
+        },
+        "rangesNs": {
+          "baseline": [
+            1920127,
+            2180413
+          ],
+          "family": [
+            2030209,
+            2140162
+          ],
+          "candidate": [
+            1974036,
+            2138456
+          ]
+        }
+      },
+      "picker-swm": {
+        "medians": {
+          "baseline": {
+            "wallNs": 55604126.5,
+            "parts": 96.0,
+            "repeats": 30.0,
+            "allocations": 575.0,
+            "requestedBytes": 12604770.0
+          },
+          "family": {
+            "wallNs": 54765353.5,
+            "parts": 96.0,
+            "repeats": 30.0,
+            "allocations": 575.0,
+            "requestedBytes": 12604770.0
+          },
+          "candidate": {
+            "wallNs": 34279647.0,
+            "parts": 96.0,
+            "repeats": 30.0,
+            "allocations": 95.0,
+            "requestedBytes": 182.0
+          }
+        },
+        "pairedPercent": {
+          "family": -2.617508971344429,
+          "candidate": -38.48810922366138
+        },
+        "rangesNs": {
+          "baseline": [
+            52713458,
+            62690961
+          ],
+          "family": [
+            51495167,
+            61961374
+          ],
+          "candidate": [
+            32830750,
+            35816582
+          ]
+        }
+      },
+      "picker-seek": {
+        "medians": {
+          "baseline": {
+            "wallNs": 9600978.5,
+            "volumes": 1025.0,
+            "checksum": 8341488.0
+          },
+          "family": {
+            "wallNs": 9431146.0,
+            "volumes": 1025.0,
+            "checksum": 8341488.0
+          },
+          "candidate": {
+            "wallNs": 9719520.5,
+            "volumes": 1025.0,
+            "checksum": 8341488.0
+          }
+        },
+        "pairedPercent": {
+          "family": -0.07106741688651663,
+          "candidate": 1.6265120728538862
+        },
+        "rangesNs": {
+          "baseline": [
+            9001625,
+            9751666
+          ],
+          "family": [
+            8822292,
+            9749875
+          ],
+          "candidate": [
+            8351250,
+            10242125
+          ]
+        }
+      },
+      "numbered-list": {
+        "medians": {
+          "baseline": {
+            "wallNs": 10313667.0,
+            "rss": 7159808.0,
+            "user": 0.0,
+            "sys": 0.0,
+            "instructions": 68122152.0
+          },
+          "candidate": {
+            "wallNs": 10143062.5,
+            "rss": 7249920.0,
+            "user": 0.0,
+            "sys": 0.0,
+            "instructions": 68112245.5
+          }
+        },
+        "pairedPercent": {
+          "candidate": -2.8476173012336297
+        },
+        "rangesNs": {
+          "baseline": [
+            9184167,
+            11209584
+          ],
+          "candidate": [
+            9492959,
+            10914084
+          ]
+        }
+      },
+      "numbered-test": {
+        "medians": {
+          "baseline": {
+            "wallNs": 25695916.5,
+            "rss": 7364608.0,
+            "user": 0.0,
+            "sys": 0.01,
+            "instructions": 272465783.0
+          },
+          "candidate": {
+            "wallNs": 26371749.5,
+            "rss": 7487488.0,
+            "user": 0.0,
+            "sys": 0.01,
+            "instructions": 271351080.0
+          }
+        },
+        "pairedPercent": {
+          "candidate": -0.053613163718874146
+        },
+        "rangesNs": {
+          "baseline": [
+            24421583,
+            39680375
+          ],
+          "candidate": [
+            24563333,
+            34928500
+          ]
+        }
+      },
+      "numbered-partial": {
+        "medians": {
+          "baseline": {
+            "wallNs": 37795812.5,
+            "rss": 7749632.0,
+            "user": 0.0,
+            "sys": 0.02,
+            "instructions": 460790315.0
+          },
+          "candidate": {
+            "wallNs": 37404354.5,
+            "rss": 7839744.0,
+            "user": 0.0,
+            "sys": 0.02,
+            "instructions": 460604042.0
+          }
+        },
+        "pairedPercent": {
+          "candidate": -1.2998930789834662
+        },
+        "rangesNs": {
+          "baseline": [
+            37119208,
+            41152500
+          ],
+          "candidate": [
+            36342500,
+            40460417
+          ]
+        }
+      },
+      "zip-list": {
+        "medians": {
+          "baseline": {
+            "wallNs": 8635083.5,
+            "rss": 7110656.0,
+            "user": 0.0,
+            "sys": 0.0,
+            "instructions": 50645162.0
+          },
+          "candidate": {
+            "wallNs": 8568791.5,
+            "rss": 7143424.0,
+            "user": 0.0,
+            "sys": 0.0,
+            "instructions": 49821474.0
+          }
+        },
+        "pairedPercent": {
+          "candidate": 0.045514524126821776
+        },
+        "rangesNs": {
+          "baseline": [
+            8024958,
+            8879625
+          ],
+          "candidate": [
+            7843292,
+            9180583
+          ]
+        }
+      },
+      "zip-test": {
+        "medians": {
+          "baseline": {
+            "wallNs": 10852667.0,
+            "rss": 7143424.0,
+            "user": 0.0,
+            "sys": 0.0,
+            "instructions": 80606502.0
+          },
+          "candidate": {
+            "wallNs": 10999395.5,
+            "rss": 7159808.0,
+            "user": 0.0,
+            "sys": 0.0,
+            "instructions": 79854207.0
+          }
+        },
+        "pairedPercent": {
+          "candidate": -0.15205754478829214
+        },
+        "rangesNs": {
+          "baseline": [
+            9721792,
+            12616375
+          ],
+          "candidate": [
+            9848292,
+            11733583
+          ]
+        }
+      },
+      "zip-partial": {
+        "medians": {
+          "baseline": {
+            "wallNs": 18230958.0,
+            "rss": 7462912.0,
+            "user": 0.0,
+            "sys": 0.01,
+            "instructions": 194867150.5
+          },
+          "candidate": {
+            "wallNs": 17994416.5,
+            "rss": 7544832.0,
+            "user": 0.0,
+            "sys": 0.01,
+            "instructions": 193450080.5
+          }
+        },
+        "pairedPercent": {
+          "candidate": -1.5590410162410806
+        },
+        "rangesNs": {
+          "baseline": [
+            18009292,
+            19694084
+          ],
+          "candidate": [
+            17549375,
+            20345292
+          ]
+        }
+      },
+      "swm-list": {
+        "medians": {
+          "baseline": {
+            "wallNs": 10643583.5,
+            "rss": 20488192.0,
+            "user": 0.0,
+            "sys": 0.0,
+            "instructions": 64215800.5
+          },
+          "candidate": {
+            "wallNs": 11121583.0,
+            "rss": 20529152.0,
+            "user": 0.0,
+            "sys": 0.0,
+            "instructions": 64238860.0
+          }
+        },
+        "pairedPercent": {
+          "candidate": 4.50298233312213
+        },
+        "rangesNs": {
+          "baseline": [
+            10105250,
+            11043667
+          ],
+          "candidate": [
+            10178875,
+            11317292
+          ]
+        }
+      },
+      "swm-test": {
+        "medians": {
+          "baseline": {
+            "wallNs": 422952542.0,
+            "rss": 20496384.0,
+            "user": 0.39,
+            "sys": 0.02,
+            "instructions": 9739776582.0
+          },
+          "candidate": {
+            "wallNs": 425803896.0,
+            "rss": 20627456.0,
+            "user": 0.395,
+            "sys": 0.02,
+            "instructions": 9739036739.5
+          }
+        },
+        "pairedPercent": {
+          "candidate": 0.632912970851951
+        },
+        "rangesNs": {
+          "baseline": [
+            416378042,
+            431063083
+          ],
+          "candidate": [
+            420940875,
+            430997500
+          ]
+        }
+      },
+      "swm-manifest": {
+        "medians": {
+          "baseline": {
+            "wallNs": 440382792.0,
+            "rss": 20889600.0,
+            "user": 0.575,
+            "sys": 0.03,
+            "instructions": 12513190324.0
+          },
+          "candidate": {
+            "wallNs": 441592666.5,
+            "rss": 20955136.0,
+            "user": 0.57,
+            "sys": 0.035,
+            "instructions": 12524653366.0
+          }
+        },
+        "pairedPercent": {
+          "candidate": -0.022485093080576446
+        },
+        "rangesNs": {
+          "baseline": [
+            433458750,
+            455555625
+          ],
+          "candidate": [
+            435112125,
+            446207666
+          ]
+        }
+      }
+    },
+    "repeatSwmList": {
+      "medians": {
+        "baseline": {
+          "wallNs": 9931250.0,
+          "rss": 20463616.0,
+          "user": 0.0,
+          "sys": 0.0,
+          "instructions": 64177852.5
+        },
+        "candidate": {
+          "wallNs": 10403646.0,
+          "rss": 20512768.0,
+          "user": 0.0,
+          "sys": 0.0,
+          "instructions": 64124099.0
+        }
+      },
+      "pairedPercent": {
+        "candidate": 4.523752005020853
+      },
+      "rangesNs": {
+        "baseline": [
+          9657583,
+          10916458
+        ],
+        "candidate": [
+          9579125,
+          10957750
+        ]
+      }
+    },
+    "threeWaySwmList": {
+      "medians": {
+        "baseline": {
+          "wallNs": 13773187.5,
+          "rss": 20480000.0,
+          "user": 0.0,
+          "sys": 0.0,
+          "instructions": 65157476.5
+        },
+        "family": {
+          "wallNs": 14907291.5,
+          "rss": 20529152.0,
+          "user": 0.0,
+          "sys": 0.0,
+          "instructions": 65195247.5
+        },
+        "candidate": {
+          "wallNs": 14020687.0,
+          "rss": 20504576.0,
+          "user": 0.0,
+          "sys": 0.0,
+          "instructions": 65151208.5
+        }
+      },
+      "pairedPercent": {
+        "family": 7.5169840062597535,
+        "candidate": -5.165786433718855
+      },
+      "rangesNs": {
+        "baseline": [
+          10951333,
+          21156000
+        ],
+        "family": [
+          11039542,
+          18823167
+        ],
+        "candidate": [
+          10668542,
+          18488125
+        ]
+      }
+    },
+    "caveat": "SWM list CLI startup paired+4.50% and +4.52% repeated (absolute ~0.47ms, same instructions/CPU), then 12-round balanced three-way full\u22125.17% and family-only+7.52%, overlapping 10.7\u201321.2ms runs. Preserve raw dispersion; SWM picker\u221238.49% and 12,604,770\u2192182 requested bytes, RAR picker\u221215.60% and 4097\u21920 calls are robust actual gains. ZIP picker+1.44% on ~14us per batch (~0.2us), numbered\u22120.18%, seek+1.63%, no additional picker allocations. Retain absolute times and CPU/peak RSS."
+  },
+  "discarded": "Initial family identity alone removed 9 decisions and 8 functions, worsening exact mean. Shared sibling discovery restored same function count with net code/difference removal. Moving header admission to split to invert decoder dependency grew source above exact base, discarded. Instead shared read-only header admission stays in cohesive existing WIM part and final still reduces decisions/LOC/edge and actual SWM picker alloc/time, all policy floors preserved. No changes to public API, quality gate or source scope.",
+  "pending": [
+    "Combined exact all-feature and hosted CI parent-owned, including actual Linux non-UTF8 filename test; macOS APFS rejects creation of invalid-byte filenames and lexical picker rejection is verified locally. No push."
+  ],
+  "artifacts": {
+    "metric-baseline.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/metric-baseline.json",
+      "sha256": "eca194d175f06c9bfe6721067424db73d086ed16e72bc4a182ee68d7b74042c1"
+    },
+    "metric-family-exact.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/metric-family-exact.json",
+      "sha256": "02f505384d37428685c878303d6ddc7ec174288421db50ccc97da7a90b64ff29"
+    },
+    "metric-final.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/metric-final.json",
+      "sha256": "4d3f1779dcb22b29d4e4ef9067d5ea846c9b9cb8b96c3a3b4d08d8b6fc585a47"
+    },
+    "qualified-macos-headless.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/qualified-macos-headless.json",
+      "sha256": "610c7d020287a056ebf787819dc74f9a819ccaa8c9bccc8b98d1338360df0b57"
+    },
+    "coverage.lcov": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/coverage.lcov",
+      "sha256": "9b1420aade6442bcc69a36cb535b62123895a98489465eeea571696b7301aa48"
+    },
+    "coverage.log": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/coverage.log",
+      "sha256": "2022f56469f6dae9075a8b503ad48af8cac98359f4d1d9215945eb235125c864"
+    },
+    "coverage-summary.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/coverage-summary.json",
+      "sha256": "798fc2adf3a73005b2d536c31f70355bf10655d01c082b55f72229e19908affa"
+    },
+    "health-before.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/health-before.json",
+      "sha256": "8921a5645cd7ea5b359158dbdded4bdc974330f1f9d805c1f9b5e34ba1ef6efd"
+    },
+    "health-final.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/health-final.json",
+      "sha256": "930b1d29fcaed89be0a5c59badf5ac69ad7f3ee4a2f519ee52c4b8ba9138eff7"
+    },
+    "safeguard-final.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/safeguard-final.json",
+      "sha256": "7b6e8164e985dd27229d646a214a64a4ef17693648758470de78de7ddabce215"
+    },
+    "binaries.sha256": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/binaries.sha256",
+      "sha256": "fa81804da935aac14c359ce7a7b2f1d6bd5a3c0008c1b2775fd549d300995921"
+    },
+    "benchmark.py": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/benchmark.py",
+      "sha256": "58143b60f4864e799d81f3e69f1c1b5b5887ac87d049cf7ac2e27b5cf45f2e8b"
+    },
+    "benchmark.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/benchmark.json",
+      "sha256": "c828801f08410493775191a8b2d62d57a08dc01b2f7e22ab6704787338e3387c"
+    },
+    "benchmark-summary.txt": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/benchmark-summary.txt",
+      "sha256": "fc286d52ff6117806925d5c56ac3a371802376f293862cd20398a46662e5d70a"
+    },
+    "benchmark-picker.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/benchmark-picker.json",
+      "sha256": "5ed94c5eeced3284dc91cd370b3149c0e292956597eaaf411a0c07e3d7189933"
+    },
+    "benchmark-swm-list.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/benchmark-swm-list.json",
+      "sha256": "233287293a07af4e5828a850c3ede4cfdcf1c8625d5df5718f6ce895ed1385e6"
+    },
+    "swm-list-repeat-summary.txt": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/swm-list-repeat-summary.txt",
+      "sha256": "feddd672f7bcef0cc90a940ced85ae95fcc35e8a7eea17d37573cdb2e473591c"
+    },
+    "swm-list-three-way.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/swm-list-three-way.json",
+      "sha256": "550dcda8af9e1794472e041717cdd79e85537f5c95f374b0b24ccf89c919e05a"
+    },
+    "swm-list-three-way-summary.txt": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/swm-list-three-way-summary.txt",
+      "sha256": "be1cf9668fb0a5bdd2adbf70329eb23a53e14cb2eff9082755d415bde8c9f6b9"
+    },
+    "multipart_benchmark.rs": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/multipart_benchmark.rs",
+      "sha256": "77b3861efdf2007f1ce778160cbb7bd8b31ca470456f676d6d25da4d0c554f2c"
+    },
+    "generate.py": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/generate.py",
+      "sha256": "75207ffb3efd898b369a91dcde898aa7946fd35c07da8a1b6cadc6d3819b096a"
+    },
+    "generate.log": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/generate.log",
+      "sha256": "9ba67c8c9c74dad0baebe117cf8390b4a4f9fae0da80464c29d37e6fdb997359"
+    },
+    "fixture-summary.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/fixture-summary.json",
+      "sha256": "845d77b7071d84e649b5342e6643e51199e7f6bcbcc42e8549f4562294ff1a7f"
+    },
+    "differential.json": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/differential.json",
+      "sha256": "5d7962624422743bf9bd4eb2020ca1900a84b5388d216b65681889d539b7d6ed"
+    },
+    "differential.log": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/differential.log",
+      "sha256": "8aaf26f3a6b0b47c23e99a229d0fcd31f3954c6456a9c3e2293bff87b5fab99b"
+    },
+    "oracles-final.log": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/oracles-final.log",
+      "sha256": "2708e5e30052b8de9b177fdb201bb75df8035656da70bc47d4fb743863fd2c6b"
+    },
+    "host.txt": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/host.txt",
+      "sha256": "75f029ea1e60854a29a8e0fe069cd71935cab4557ec33342ca497a1802170939"
+    },
+    "wim-header-layering-prototype.patch": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/wim-header-layering-prototype.patch",
+      "sha256": "c84b568be483bc6dad4b5658f7a6ad2dde5148eb1286e302f16d0c74e053f22a"
+    },
+    "family-only.patch": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/family-only.patch",
+      "sha256": "e26e4fe373de67c3c43b3fb38a12a6cb21923dd17b70625895618acc1d1e357a"
+    },
+    "guarded-sibling-registry.patch": {
+      "path": "/Volumes/Data/Dev/cratezip/multipart-family-lab.CDZjsu/guarded-sibling-registry.patch",
+      "sha256": "53cf4f05605f5461d92aa69a996a2158b0cba2e3b6d224f451b0174af9ce2857"
+    }
+  }
+}
