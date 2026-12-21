@@ -1,0 +1,33 @@
+{
+  "publishedRevision": "9ac6a0656a1d4c281374b8df3ddedd64a04f6ceb",
+  "run": 50879594089,
+  "hostedScope": "Android API35 x86_64 emulator",
+  "attempt": 1,
+  "beforeAndReadyWindowDiagnostics": [
+    "Emulator window before readiness:",
+    "      showing=false",
+    "      secure=false",
+    "      screenState=SCREEN_STATE_ON",
+    "      interactiveState=INTERACTIVE_STATE_AWAKE",
+    "        mIsShowing=false",
+    "  mCurrentFocus=Window{f660e75 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}",
+    "  mFocusedApp=ActivityRecord{77e340c u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}",
+    "Emulator window ready:",
+    "      showing=false",
+    "      secure=false",
+    "      screenState=SCREEN_STATE_ON",
+    "      interactiveState=INTERACTIVE_STATE_AWAKE",
+    "        mIsShowing=false",
+    "  mCurrentFocus=Window{f660e75 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}",
+    "  mFocusedApp=ActivityRecord{77e340c u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}",
+    "INSTRUMENTATION_CODE: -1"
+  ],
+  "instrumentationResult": -1,
+  "productionCoverage": {
+    "covered": 362,
+    "count": 365,
+    "percent": 99.18
+  },
+  "sourceManifestSha256": "3ee3be429274505e365418e9260228c95e9f04d3ad1305bd32aa532484543e32",
+  "controlledLocalLockReproduction": "04a82cb; identical initial focus error with NotificationShade, successful locked-awake/asleep trials and fail-closed secure lock. Hosted before-state already awake and unlocked; previous hosted screen state unknown."
+}

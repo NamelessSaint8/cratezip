@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Exact b2a6523 native suite passes except repeat emulator focus and existing structural gate. Qualified readiness follow-up pending hosted validation.
-last_updated: "2026-12-21T19:22:02Z"
+stopped_at: Published 9ac6a06 passes 13/14 exact checks including repaired Android emulator readiness. Existing structural gate remains enforced.
+last_updated: "2026-12-21T19:40:05Z"
 last_activity: 2026-12-21
-last_activity_desc: All native platform and iPad tests pass; reproduced recurring Android focus failure and qualified emulator-only readiness.
+last_activity_desc: Two first-party source improvements, qualified emulator readiness, measured target review and isolated WIM metadata improvement; all native and CodeScene gates pass.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -64,7 +64,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Publish and verify qualified emulator readiness `04a82cb` after two exact b2a6523 hosted Android focus failures; all four native tests, three native coverage jobs, Python, iPad simulator and native CodeScene health pass. Physical Android99.18% and dedicated iPad95.28% pass; Windows96.72%, Mac97.69%, changed86/86. The structural gate is retained and fails only its previously identified Rust mean/MI/size/coupling and three language means. Owner mean <3 mandatory / <2 stretch proposal and MI test-mask correction await authorization. Isolated WIM50873d8/ee56fe1 qualified new metadata improvements; production scope remains isolated. Physical Apple and Windows native drag remain pending.
+Exact `9ac6a06` run 50879594089 first attempt 13/14, all native platforms/coverage and CodeScene6 gates, 96.6% overall/97.0% changed; Windows96.72%, Mac97.69%, Android physical+hosted99.18%, iPad hosted95.36% 11 tests. Changed Rust86/86 covered, exact direct inventory still zero yellow/red. Rust2885/1409 mean3.05 max15 MI13.96 PLOC/LLOC17318/4534 edges99 dup0. Remaining original fixed-function mean gap1,477 and proposed <3 gap68. Owner's question about mean evidenced by exact distributions and NIST/CodeScene guidance, recommendation mandatory <3.0 with <2 stretch awaits approval. MI mask method correction also awaits approval. Isolated WIM50873d8/ee56fe1 qualified metadata allocation improvements, remaining vendor size/coupling/absolute mean/MI open. Windows drag and physical Apple tests pending owner authorization. Protected merge requires actual passing evidence.
 
 ## Accumulated Context
 
@@ -75,5 +75,5 @@ Publish and verify qualified emulator readiness `04a82cb` after two exact b2a652
 ## Session Continuity
 
 Last session: 2026-12-21
-Stopped at: Phase 9 ongoing; recurring hosted Android focus failure reproduced and locally qualified readiness follow-up, protected structural gate remains open.
+Stopped at: Phase 9 ongoing, exact published 9ac6a06 passes 13/14 on first attempt; protected structural gate enforced.
 Resume file: .planning/phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md
