@@ -126,7 +126,7 @@ impl RarArchive {
         let mut by_name = HashMap::with_capacity(entries.len());
         for entry in &entries {
             ensure!(
-                by_name.insert(entry.name.as_bytes(), Some(entry)).is_none(),
+                by_name.insert(entry.name.as_bytes(), entry).is_none(),
                 "Duplicate RAR entry"
             );
         }
@@ -134,10 +134,8 @@ impl RarArchive {
         let writer = |meta: &rars::ExtractedEntryMeta| -> rars::Result<Box<dyn Write>> {
             let result = (|| -> Result<Box<dyn Write>> {
                 let entry = by_name
-                    .get_mut(meta.name_bytes())
-                    .context("RAR produced an unlisted entry")?
-                    .take()
-                    .context("RAR produced a duplicate entry")?;
+                    .remove(meta.name_bytes())
+                    .context("RAR produced an unlisted or duplicate entry")?;
                 ensure!(
                     meta.is_directory == (entry.kind == EntryKind::Directory),
                     "RAR entry type changed"
@@ -162,7 +160,7 @@ impl RarArchive {
         }
         result?;
         ensure!(
-            by_name.values().all(Option::is_none),
+            by_name.is_empty(),
             "RAR decoder did not visit all listed entries"
         );
         Ok(entries.len())
