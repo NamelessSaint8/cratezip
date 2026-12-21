@@ -7,6 +7,7 @@ use anyhow::{Context, Result, ensure};
 use burnout_wim::sha1::Digest;
 use burnout_wim::{Blob, BlobReader, HEADER_BYTES, Header, Resource, parse_blobs, read_resource};
 use std::collections::{HashMap, HashSet};
+use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
@@ -20,16 +21,26 @@ pub(super) struct Part {
     integrity_verified: bool,
 }
 
-pub(crate) fn split_identity(path: &Path) -> Option<(&str, [u8; 16], u16)> {
-    if !path.extension()?.to_str()?.eq_ignore_ascii_case("swm") {
-        return None;
+// Shared admission for the WIM reader and header-only multipart identity checks.
+fn read_wim_header(input: &mut impl Read, length: u64, name: &str) -> Result<(Header, [u8; 16])> {
+    let mut bytes = [0; HEADER_BYTES];
+    input.read_exact(&mut bytes).context("Read WIM header")?;
+    let header = Header::parse(&bytes, name)?;
+    for resource in [header.xml, header.boot_metadata, header.integrity] {
+        ensure!(
+            resource.stored_bytes == 0 || resource_in_part(resource, length),
+            "WIM header resource exceeds its part"
+        );
     }
-    let part = Part::open(ArchiveSource::open(path).ok()?, path).ok()?;
-    (part.header.parts > 1).then_some((
-        split_stem(path, part.header.part)?,
-        part.guid,
-        part.header.parts,
-    ))
+    Ok((header, bytes[0x18..0x28].try_into().unwrap()))
+}
+
+fn resource_in_part(resource: Resource, length: u64) -> bool {
+    resource.offset >= HEADER_BYTES as u64
+        && resource
+            .offset
+            .checked_add(resource.stored_bytes)
+            .is_some_and(|end| end <= length)
 }
 
 fn split_stem(path: &Path, part: u16) -> Option<&str> {
@@ -40,6 +51,20 @@ fn split_stem(path: &Path, part: u16) -> Option<&str> {
         stem.strip_suffix(&part.to_string())
             .filter(|stem| !stem.is_empty())
     }
+}
+
+pub(crate) fn split_identity(path: &Path) -> Option<(&str, [u8; 16], u16)> {
+    if !path.extension()?.to_str()?.eq_ignore_ascii_case("swm") {
+        return None;
+    }
+    let metadata = fs::metadata(path).ok()?;
+    if !metadata.is_file() || metadata.len() < HEADER_BYTES as u64 {
+        return None;
+    }
+    let mut file = File::open(path).ok()?;
+    let (header, guid) =
+        read_wim_header(&mut file, metadata.len(), &path.to_string_lossy()).ok()?;
+    (header.parts > 1).then_some((split_stem(path, header.part)?, guid, header.parts))
 }
 
 pub(super) fn open_parts(selected: Part, path: &Path) -> Result<Vec<Part>> {
@@ -56,12 +81,11 @@ pub(super) fn open_parts(selected: Part, path: &Path) -> Result<Vec<Part>> {
     let base = split_stem(path, current).context("SWM filename does not match its part number")?;
     let mut parts = Vec::with_capacity(count as usize);
     for number in (1..current).chain(current + 1..=count) {
-        let suffix = if number == 1 {
-            String::new()
+        let sibling = path.with_file_name(if number == 1 {
+            format!("{base}.{extension}")
         } else {
-            number.to_string()
-        };
-        let sibling = path.with_file_name(format!("{base}{suffix}.{extension}"));
+            format!("{base}{number}.{extension}")
+        });
         let source =
             ArchiveSource::open(&sibling).with_context(|| format!("Open SWM part {number}"))?;
         let part = Part::open(source, &sibling)?;
@@ -80,23 +104,14 @@ pub(super) fn open_parts(selected: Part, path: &Path) -> Result<Vec<Part>> {
 
 impl Part {
     pub(super) fn open(mut source: ArchiveSource, path: &Path) -> Result<Self> {
-        let mut bytes = [0; HEADER_BYTES];
-        source.read_exact(&mut bytes).context("Read WIM header")?;
         let name = path.display().to_string();
-        let header = Header::parse(&bytes, &name)?;
-        for resource in [header.xml, header.boot_metadata, header.integrity] {
-            if resource.stored_bytes != 0 {
-                ensure!(
-                    resource_in_part(resource, source.length()),
-                    "WIM header resource exceeds its part"
-                );
-            }
-        }
+        let length = source.length();
+        let (header, guid) = read_wim_header(&mut source, length, &name)?;
         Ok(Self {
             source,
             name,
             header,
-            guid: bytes[0x18..0x28].try_into().unwrap(),
+            guid,
             reader: BlobReader::new(),
             solid_size: None,
             integrity_verified: false,
@@ -286,14 +301,6 @@ impl Part {
         ensure!(total <= data, "WIM solid chunks exceed their resource");
         Ok(original)
     }
-}
-
-fn resource_in_part(resource: Resource, length: u64) -> bool {
-    resource.offset >= HEADER_BYTES as u64
-        && resource
-            .offset
-            .checked_add(resource.stored_bytes)
-            .is_some_and(|end| end <= length)
 }
 
 fn valid_chunk_size(packed: u64, original: u64, index: u64, chunk: u64) -> bool {

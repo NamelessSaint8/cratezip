@@ -126,48 +126,74 @@ impl ArchiveSource {
 }
 
 fn discover_volumes(path: &Path) -> Result<Vec<PathBuf>> {
-    let name = path
+    let Some((base, suffix)) = path
         .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("");
-    let Some((base, suffix)) = numbered_name(name) else {
+        .and_then(|name| numbered_name(name.to_str()?))
+    else {
         return Ok(vec![path.to_path_buf()]);
     };
-    let mut paths = BTreeMap::new();
     let number = suffix
         .parse::<usize>()
         .context("Volume number is too large")?;
     ensure!(number > 0, "Numbered archive volumes start at 001");
-    let prefix = format!("{base}.");
-    let parent = parent_dir(path);
-    for sibling in fs::read_dir(parent)? {
-        let sibling = sibling?;
-        let sibling_name = sibling.file_name();
-        let Some(suffix) = sibling_name
-            .to_str()
-            .and_then(|name| name.strip_prefix(&prefix))
-        else {
-            continue;
-        };
-        if let Some(index) = volume_index(suffix) {
-            ensure!(
-                paths.insert(index, sibling.path()).is_none(),
-                "Found multiple files for volume {index:03} of {base}"
-            );
-        }
-    }
+    let volumes = SiblingVolumes::find(
+        path,
+        base,
+        |suffix| volume_index(suffix).map(Some),
+        |index| format!("Found multiple files for volume {index:03} of {base}"),
+    )?;
     ensure!(
-        paths
-            .get(&number)
-            .is_some_and(|volume| volume.file_name() == path.file_name()),
+        volumes.includes(number, path),
         "Selected volume is missing: {}",
         path.display()
     );
-    for (offset, index) in paths.keys().copied().enumerate() {
+    for (offset, index) in volumes.parts.keys().copied().enumerate() {
         let expected = offset + 1;
         ensure!(index == expected, "Missing volume {expected:03} of {base}");
     }
-    Ok(paths.into_values().collect())
+    Ok(volumes.parts.into_values().collect())
+}
+
+pub(super) struct SiblingVolumes<N> {
+    pub(super) parts: BTreeMap<N, PathBuf>,
+    pub(super) finals: Vec<PathBuf>,
+}
+
+impl<N: Copy + Ord> SiblingVolumes<N> {
+    // Only ZIP has an unnumbered final disk; the outer Option rejects unrelated names.
+    pub(super) fn find(
+        path: &Path,
+        base: &str,
+        parse_suffix: impl Fn(&str) -> Option<Option<N>>,
+        duplicate: impl Fn(N) -> String,
+    ) -> Result<Self> {
+        let mut parts = BTreeMap::new();
+        let mut finals = Vec::new();
+        let prefix = format!("{base}.");
+        for sibling in fs::read_dir(parent_dir(path))? {
+            let sibling = sibling?;
+            let name = sibling.file_name();
+            let Some(suffix) = name.to_str().and_then(|name| name.strip_prefix(&prefix)) else {
+                continue;
+            };
+            match parse_suffix(suffix) {
+                Some(Some(index)) => ensure!(
+                    parts.insert(index, sibling.path()).is_none(),
+                    "{}",
+                    duplicate(index)
+                ),
+                Some(None) => finals.push(sibling.path()),
+                None => {}
+            }
+        }
+        Ok(Self { parts, finals })
+    }
+
+    pub(super) fn includes(&self, number: N, selected: &Path) -> bool {
+        self.parts
+            .get(&number)
+            .is_some_and(|path| path.file_name() == selected.file_name())
+    }
 }
 
 pub(crate) fn numbered_name(name: &str) -> Option<(&str, &str)> {
@@ -192,12 +218,18 @@ pub(crate) fn one_archive_selection(mut paths: Vec<PathBuf>) -> Result<PathBuf> 
     if paths.len() == 1 {
         return Ok(paths.remove(0));
     }
-    let family = ArchiveFamily::identify(first)?;
+    let family = ArchiveFamily::identify(first, true)
+        .context("Choose one archive at a time, or several parts of the same archive")?;
+    let inspect_wim = matches!(family, ArchiveFamily::Wim(_));
     ensure!(
-        paths
-            .iter()
-            .all(|path| parent_dir(path) == parent_dir(first))
-            && family.matches_parts(&paths),
+        !matches!(family, ArchiveFamily::Numbered(None))
+            && paths
+                .iter()
+                .all(|path| parent_dir(path) == parent_dir(first))
+            && paths
+                .iter()
+                .skip(1)
+                .all(|path| ArchiveFamily::identify(path, inspect_wim) == Some(family)),
         "{}",
         family.selection_error()
     );
@@ -205,51 +237,30 @@ pub(crate) fn one_archive_selection(mut paths: Vec<PathBuf>) -> Result<PathBuf> 
 }
 
 #[cfg(any(feature = "desktop", test))]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum ArchiveFamily<'a> {
     Wim((&'a str, [u8; 16], u16)),
     Rar(&'a str),
     Zip(&'a str),
-    Numbered(&'a str),
+    Numbered(Option<&'a str>),
 }
 
 #[cfg(any(feature = "desktop", test))]
 impl<'a> ArchiveFamily<'a> {
-    fn identify(path: &'a Path) -> Result<Self> {
-        if let Some(identity) = super::wim_image::split_identity(path) {
-            return Ok(Self::Wim(identity));
+    fn identify(path: &'a Path, inspect_wim: bool) -> Option<Self> {
+        let (stem, suffix) = path.file_name()?.to_str()?.rsplit_once('.')?;
+        if is_numbered_suffix(suffix) {
+            // Keep invalid numbered parts distinct from an unrecognized name.
+            return Some(Self::Numbered(positive_index(suffix).map(|_| stem)));
         }
-        if let Some(stem) = rar_group(path) {
-            return Ok(Self::Rar(stem));
+        if inspect_wim && suffix.eq_ignore_ascii_case("swm") {
+            return super::wim_image::split_identity(path).map(Self::Wim);
         }
-        if let Some((stem, _)) = zip_name(path) {
-            return Ok(Self::Zip(stem));
+        if suffix.eq_ignore_ascii_case("rar") {
+            let (base, _, digits) = rar_part_stem(stem)?;
+            return positive_index(digits).map(|_| Self::Rar(base));
         }
-        let stem = path
-            .file_name()
-            .and_then(|name| numbered_name(name.to_str()?))
-            .map(|(base, _)| base)
-            .context("Choose one archive at a time, or several parts of the same archive")?;
-        Ok(Self::Numbered(stem))
-    }
-
-    fn matches_parts(&self, paths: &[PathBuf]) -> bool {
-        match self {
-            Self::Wim(identity) => paths
-                .iter()
-                .skip(1)
-                .all(|path| super::wim_image::split_identity(path) == Some(*identity)),
-            Self::Rar(stem) => paths.iter().all(|path| rar_group(path) == Some(stem)),
-            Self::Zip(stem) => paths
-                .iter()
-                .all(|path| zip_name(path).is_some_and(|(base, _)| base == *stem)),
-            Self::Numbered(stem) => paths.iter().all(|path| {
-                path.file_name()
-                    .and_then(|name| numbered_name(name.to_str()?))
-                    .is_some_and(|(other, suffix)| {
-                        other == *stem && suffix.parse::<usize>().is_ok_and(|index| index > 0)
-                    })
-            }),
-        }
+        zip_suffix(suffix).map(|_| Self::Zip(stem))
     }
 
     fn selection_error(&self) -> &'static str {
@@ -262,16 +273,31 @@ impl<'a> ArchiveFamily<'a> {
     }
 }
 
-#[cfg(any(feature = "desktop", test))]
-fn rar_group(path: &Path) -> Option<&str> {
-    let (base, _, digits) = super::rar::part_name(path.file_name()?.to_str()?)?;
-    (digits.parse::<usize>().ok()? > 0).then_some(base)
+pub(super) fn rar_part_name(name: &str) -> Option<(&str, &str, &str)> {
+    let (stem, suffix) = name.rsplit_once('.')?;
+    if suffix.eq_ignore_ascii_case("rar") {
+        rar_part_stem(stem)
+    } else {
+        None
+    }
+}
+
+fn rar_part_stem(stem: &str) -> Option<(&str, &str, &str)> {
+    let prefix = stem.trim_end_matches(|ch: char| ch.is_ascii_digit());
+    let digits = &stem[prefix.len()..];
+    let (base, tag) = prefix.split_at_checked(prefix.len().checked_sub(5)?)?;
+    (tag.eq_ignore_ascii_case(".part") && (1..=8).contains(&digits.len()))
+        .then_some((base, tag, digits))
 }
 
 pub(super) fn zip_name(path: &Path) -> Option<(&str, Option<u16>)> {
     let (base, suffix) = path.file_name()?.to_str()?.rsplit_once('.')?;
+    Some((base, zip_suffix(suffix)?))
+}
+
+pub(super) fn zip_suffix(suffix: &str) -> Option<Option<u16>> {
     let selected = zip_disk_number(suffix);
-    (suffix.eq_ignore_ascii_case("zip") || selected.is_some()).then_some((base, selected))
+    (suffix.eq_ignore_ascii_case("zip") || selected.is_some()).then_some(selected)
 }
 
 fn zip_disk_number(ext: &str) -> Option<u16> {
@@ -318,6 +344,138 @@ mod selection_tests {
         ] {
             assert!(choose(paths).is_err(), "{paths:?}");
         }
+    }
+
+    #[test]
+    fn multipart_names_preserve_selection_errors_and_rar_suffixes() {
+        let choose =
+            |paths: &[&str]| one_archive_selection(paths.iter().map(PathBuf::from).collect());
+        let generic = "Choose one archive at a time, or several parts of the same archive";
+        let numbered = "Choose parts of one archive from the same folder";
+        let rar = "Choose RAR parts from one archive in one folder";
+        let zip = "Choose ZIP disks from one archive in one folder";
+        for (paths, expected) in [
+            (["a.000", "a.001"], numbered),
+            (["a.001", "a.99999999999999999999999999"], numbered),
+            (["a.000.part0.rar", "a.000.part1.rar"], generic),
+            (["a.part1.rar", "b.part2.rar"], rar),
+            (["a.part1.rar", "a.part999999999.rar"], rar),
+            (["a.z00", "a.zip"], generic),
+            (["a.z001", "b.ZIP"], zip),
+            (["a.001", "a.swm"], numbered),
+        ] {
+            assert_eq!(
+                choose(&paths).unwrap_err().to_string(),
+                expected,
+                "{paths:?}"
+            );
+        }
+        for paths in [
+            ["目录.Part00000001.RAR", "目录.pART00000002.rar"],
+            ["a.z0001", "a.ZIP"],
+            ["a.0001", "a.002"],
+        ] {
+            assert!(choose(&paths).is_ok(), "{paths:?}");
+        }
+        for (name, parsed) in [
+            ("目录.Part01.RAR", Some(("目录", ".Part", "01"))),
+            ("a.part0.part000.rar", Some(("a.part0", ".part", "000"))),
+            (".part1.rar", Some(("", ".part", "1"))),
+            ("a.part123456789.rar", None),
+            ("a.part١.rar", None),
+            ("a.paré1.rar", None),
+            ("a.part1.rar.001", None),
+            ("a.part1.rar/", None),
+        ] {
+            assert_eq!(rar_part_name(name), parsed, "{name:?}");
+        }
+    }
+
+    #[test]
+    fn numbered_discovery_rejects_duplicates_missing_selected_and_invalid_ordinals() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let first = root.join("archive.001");
+        fs::write(&first, b"abc").unwrap();
+        fs::write(root.join("archive.000"), b"ignored").unwrap();
+        fs::write(root.join("archive.99999999999999999999999999"), b"ignored").unwrap();
+        fs::write(root.join("archive.decoy.002"), b"ignored").unwrap();
+        assert_eq!(ArchiveSource::open(&first).unwrap().volume_count(), 1);
+        for (name, diagnostic) in [
+            ("archive.000", "Numbered archive volumes start at 001"),
+            (
+                "archive.99999999999999999999999999",
+                "Volume number is too large",
+            ),
+            ("archive.0001", "Selected volume is missing:"),
+        ] {
+            assert!(
+                ArchiveSource::open(&root.join(name))
+                    .err()
+                    .unwrap()
+                    .to_string()
+                    .contains(diagnostic)
+            );
+        }
+        fs::write(root.join("archive.003"), b"gap").unwrap();
+        assert_eq!(
+            ArchiveSource::open(&first).err().unwrap().to_string(),
+            "Missing volume 002 of archive"
+        );
+        fs::write(root.join("archive.0001"), b"duplicate").unwrap();
+        assert_eq!(
+            ArchiveSource::open(&first).err().unwrap().to_string(),
+            "Found multiple files for volume 001 of archive"
+        );
+    }
+
+    #[test]
+    fn swm_picker_requires_matching_admitted_headers() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let first = root.join("split.SWM");
+        let second = root.join("split2.SWM");
+        let mut bytes = include_bytes!("../tests/fixtures/wim/two-images.wim").to_vec();
+        bytes[0x2a..0x2c].copy_from_slice(&2u16.to_le_bytes());
+        fs::write(&first, &bytes).unwrap();
+        bytes[0x28..0x2a].copy_from_slice(&2u16.to_le_bytes());
+        fs::write(&second, &bytes).unwrap();
+        let choose = || one_archive_selection(vec![second.clone(), first.clone()]);
+        assert_eq!(choose().unwrap(), first);
+        bytes[0x18] ^= 1;
+        fs::write(&second, &bytes).unwrap();
+        assert_eq!(
+            choose().unwrap_err().to_string(),
+            "Choose SWM parts from one image set in one folder"
+        );
+        bytes[0x18] ^= 1;
+        bytes[0x50..0x58].copy_from_slice(&u64::MAX.to_le_bytes());
+        fs::write(&second, &bytes).unwrap();
+        assert!(choose().is_err());
+        // A short or nonregular part is never admitted as an image member.
+        fs::write(&second, &bytes[..burnout_wim::HEADER_BYTES - 1]).unwrap();
+        assert!(choose().is_err());
+        fs::remove_file(&second).unwrap();
+        fs::create_dir(&second).unwrap();
+        assert!(choose().is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn non_unicode_numbered_names_remain_single_files() {
+        use std::os::unix::ffi::OsStrExt;
+        let temp = tempfile::tempdir().unwrap();
+        let path = |name: &[u8]| temp.path().join(std::ffi::OsStr::from_bytes(name));
+        let first = path(b"\xff.001");
+        let second = path(b"\xff.002");
+        // APFS rejects non-Unicode filenames, but the picker also handles them lexically.
+        #[cfg(any(target_os = "linux", target_os = "android"))]
+        {
+            fs::write(&first, b"first").unwrap();
+            fs::write(&second, b"second").unwrap();
+            assert_eq!(ArchiveSource::open(&first).unwrap().volume_count(), 1);
+        }
+        assert!(one_archive_selection(vec![first, second]).is_err());
     }
 
     #[test]
@@ -372,10 +530,14 @@ fn is_numbered_suffix(suffix: &str) -> bool {
 
 fn volume_index(suffix: &str) -> Option<usize> {
     if is_numbered_suffix(suffix) {
-        suffix.parse::<usize>().ok().filter(|index| *index > 0)
+        positive_index(suffix)
     } else {
         None
     }
+}
+
+fn positive_index(digits: &str) -> Option<usize> {
+    digits.parse::<usize>().ok().filter(|index| *index > 0)
 }
 
 pub(crate) fn archive_base(path: &Path) -> String {
@@ -389,7 +551,7 @@ pub(crate) fn archive_stem(path: &Path) -> String {
         return stem.to_owned();
     }
     let base = archive_base(path);
-    if let Some((stem, _, _)) = super::rar::part_name(&base) {
+    if let Some((stem, _, _)) = rar_part_name(&base) {
         return stem.to_owned();
     }
     let lower = base.to_ascii_lowercase();

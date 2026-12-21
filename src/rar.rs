@@ -1,4 +1,4 @@
-use super::{ArchiveInfo, ArchiveSource, Entry, EntryKind, Format};
+use super::{ArchiveInfo, ArchiveSource, Entry, EntryKind, Format, split::rar_part_name};
 use anyhow::{Context, Result, bail, ensure};
 use rars::{Archive, ArchiveReadOptions, ArchiveReader};
 use std::collections::HashMap;
@@ -277,25 +277,12 @@ fn validate_volume(archive: &Archive) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn part_name(name: &str) -> Option<(&str, &str, &str)> {
-    let split = name.len().checked_sub(4)?;
-    let stem = name.get(..split)?;
-    let extension = name.get(split..)?;
-    if !extension.eq_ignore_ascii_case(".rar") {
-        return None;
-    }
-    let position = stem.to_ascii_lowercase().rfind(".part")?;
-    let digits = &stem[position + 5..];
-    (!digits.is_empty() && digits.len() <= 8 && digits.bytes().all(|b| b.is_ascii_digit()))
-        .then_some((&stem[..position], &stem[position..position + 5], digits))
-}
-
 fn first_volume_path(path: &Path) -> Result<PathBuf> {
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or("");
-    if let Some((base, tag, digits)) = part_name(name) {
+    if let Some((base, tag, digits)) = rar_part_name(name) {
         let part: usize = digits.parse()?;
         ensure!(part > 0, "RAR part numbers start at one");
         return Ok(path.with_file_name(format!(
@@ -306,19 +293,19 @@ fn first_volume_path(path: &Path) -> Result<PathBuf> {
         )));
     }
     let suffix = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
-    if let [letter, b'0'..=b'9', b'0'..=b'9'] = suffix.as_bytes() {
-        if (b'r'..=b'z').contains(&letter.to_ascii_lowercase()) {
-            let first = path.with_extension(if letter.is_ascii_uppercase() {
-                "RAR"
-            } else {
-                "rar"
-            });
-            ensure!(
-                fs::metadata(&first)?.is_file(),
-                "First RAR volume is not a regular file"
-            );
-            return Ok(first);
-        }
+    if let [letter, b'0'..=b'9', b'0'..=b'9'] = suffix.as_bytes()
+        && (b'r'..=b'z').contains(&letter.to_ascii_lowercase())
+    {
+        let first = path.with_extension(if letter.is_ascii_uppercase() {
+            "RAR"
+        } else {
+            "rar"
+        });
+        ensure!(
+            fs::metadata(&first)?.is_file(),
+            "First RAR volume is not a regular file"
+        );
+        return Ok(first);
     }
     Ok(path.to_path_buf())
 }

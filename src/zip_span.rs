@@ -1,9 +1,9 @@
-use crate::split::{ArchiveSource, zip_name};
+use crate::split::{ArchiveSource, SiblingVolumes, zip_name, zip_suffix};
 use anyhow::{Context, Result, ensure};
 use std::collections::BTreeMap;
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 const END: &[u8] = b"PK\x05\x06";
 const CENTRAL: &[u8] = b"PK\x01\x02";
@@ -77,15 +77,16 @@ impl Span {
             return Ok(None);
         };
         let (final_path, mut parts) = if let Some(number) = selected {
-            let (parts, mut finals) = siblings(path, stem)?;
-            ensure!(finals.len() == 1, "Expected one final .zip disk for {stem}");
+            let mut volumes = siblings(path, stem)?;
             ensure!(
-                parts
-                    .get(&number)
-                    .is_some_and(|p| p.file_name() == path.file_name()),
+                volumes.finals.len() == 1,
+                "Expected one final .zip disk for {stem}"
+            );
+            ensure!(
+                volumes.includes(number, path),
                 "Selected ZIP disk does not exist"
             );
-            (finals.remove(0), parts)
+            (volumes.finals.remove(0), volumes.parts)
         } else {
             (path.to_owned(), BTreeMap::new())
         };
@@ -93,7 +94,7 @@ impl Span {
             return Ok(None);
         };
         if selected.is_none() {
-            parts = siblings(path, stem)?.0;
+            parts = siblings(path, stem)?.parts;
         }
         let mut disks = Vec::with_capacity(usize::from(end.disk) + 1);
         for number in 1..=end.disk {
@@ -201,29 +202,10 @@ impl Span {
     }
 }
 
-fn siblings(path: &Path, stem: &str) -> Result<(BTreeMap<u16, PathBuf>, Vec<PathBuf>)> {
-    let dir = crate::split::parent_dir(path);
-    let mut parts = BTreeMap::new();
-    let mut finals = Vec::new();
-    for sibling in fs::read_dir(dir)? {
-        let sibling = sibling?;
-        let name = sibling.file_name();
-        let Some((base, disk)) = zip_name(Path::new(&name)) else {
-            continue;
-        };
-        if base != stem {
-            continue;
-        }
-        if let Some(number) = disk {
-            ensure!(
-                parts.insert(number, sibling.path()).is_none(),
-                "Duplicate ZIP disk {number}"
-            );
-        } else {
-            finals.push(sibling.path());
-        }
-    }
-    Ok((parts, finals))
+fn siblings(path: &Path, stem: &str) -> Result<SiblingVolumes<u16>> {
+    SiblingVolumes::find(path, stem, zip_suffix, |number| {
+        format!("Duplicate ZIP disk {number}")
+    })
 }
 
 fn u16_at(data: &[u8], offset: usize) -> u16 {

@@ -64,6 +64,26 @@ fn classic_span_accepts_uppercase_volume_suffixes() {
 }
 
 #[test]
+fn classic_span_discovery_ignores_unrelated_names_and_rejects_duplicate_disks() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    write_span(root);
+    for name in ["span.z00", "span.z12345", "span.other.z01", "span.001"] {
+        fs::write(root.join(name), b"unrelated").unwrap();
+    }
+    let selected = root.join("span.z02");
+    assert_eq!(cratezip::inspect(&selected).unwrap().volumes, 3);
+    fs::copy(root.join("span.z01"), root.join("span.z001")).unwrap();
+    assert_eq!(
+        cratezip::inspect(&selected).err().unwrap().to_string(),
+        "Duplicate ZIP disk 1"
+    );
+    let destination = root.join("not-published");
+    assert!(cratezip::extract(&selected, &destination).is_err());
+    assert!(!destination.exists());
+}
+
+#[test]
 fn classic_span_invalid_volume_rolls_back_extraction() {
     for (disk, length) in [
         ("span.z01", None),
