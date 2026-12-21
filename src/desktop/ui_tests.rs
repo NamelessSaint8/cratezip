@@ -383,6 +383,7 @@ fn shell_opens_locked_archive_and_unlocks_after_password_validation() {
     ui.wait("Enter the archive password, then choose Extract here.");
     ui.shell("extract-to", archive.clone());
     ui.wait("Enter the archive password, then choose Extract to…");
+    ui.form("input", "Filter contents", "locked");
     ui.click("Show archive contents");
     ui.wait("Enter the archive password to list its contents.");
     ui.form("input", "Archive password", "incorrect-password");
@@ -395,6 +396,7 @@ fn shell_opens_locked_archive_and_unlocks_after_password_validation() {
     ui.form("input", "Archive password", "test-private-password");
     ui.click("Show archive contents");
     ui.wait("locked.txt");
+    ui.wait("1 matches");
     let error = crate::test(&archive).unwrap_err();
     ui.click("Test");
     ui.wait(&format!("{error:#}"));
@@ -458,13 +460,34 @@ fn browse_pages_and_toggles_selection() {
     ui.wait("Page 2 of 2");
     ui.form("change", "Select many/member-150.txt", "true");
     ui.wait("Clear selection (1)");
-    ui.form("change", "Select many/member-150.txt", "false");
-    assert!(!ui.text().contains("Clear selection"));
     ui.click("Previous");
     ui.wait("Page 1 of 2");
+    ui.wait("Clear selection (1)");
     ui.form("input", "Filter contents", "member-150");
     ui.wait("1 matches");
     assert!(!ui.text().contains("Page 1 of 2"));
+    ui.form("change", "Select many/member-150.txt", "false");
+    assert!(!ui.text().contains("Clear selection"));
+    ui.form("input", "Filter contents", "");
+    ui.wait("Page 1 of 2");
+    for index in 0..129 {
+        ui.form(
+            "change",
+            &format!("Select many/member-{index:03}.txt"),
+            "true",
+        );
+    }
+    ui.wait("Clear selection (129)");
+    ui.click("Extract selected to…");
+    ui.wait("Choose at most 128 member selectors");
+    ui.wait("Clear selection (129)");
+    ui.form("input", "Filter contents", "member-150");
+    ui.wait("1 matches");
+    ui.shell("open", zip_fixture(temp.path()));
+    ui.wait("source/alpha.txt");
+    assert!(!ui.text().contains("Clear selection"));
+    assert!(!ui.text().contains("1 matches"));
+    ui.dialogs_complete();
 }
 
 #[test]
