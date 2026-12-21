@@ -65,10 +65,11 @@ impl SourceSearch<'_> {
         };
         let mut children = std::fs::read_dir(directory_path)
             .with_context(|| format!("Read {}", directory_path.display()))?
+            .take(262_144 - self.examined + 1)
             .collect::<std::io::Result<Vec<_>>>()?;
         self.examined += children.len();
         ensure!(self.examined <= 262_144, "Source search limit exceeded");
-        children.sort_unstable_by_key(|entry| entry.file_name());
+        children.sort_by_cached_key(|entry| entry.file_name());
         for child in children {
             self.visit_child(directory, depth, child)?;
         }
@@ -114,3 +115,6 @@ pub(super) fn volume_size(input: &str) -> Result<u64> {
         .checked_mul(multiple)
         .context("Volume size is too large")
 }
+
+#[cfg(test)]
+mod tests;
