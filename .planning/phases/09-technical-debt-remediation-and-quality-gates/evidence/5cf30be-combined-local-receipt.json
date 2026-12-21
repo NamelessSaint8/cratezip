@@ -1,0 +1,65 @@
+{
+  "sourceRevision": "5cf30bebdd4c589c824d3b2266b92ce6166bd033",
+  "policyApprovalRevision": "eff7364f166d496ccad7df12843ff31d11c8378b",
+  "rustSourceRevision": "ddb1c4733f5907afde6b2d932727d71a79199e51",
+  "pythonSourceRevision": "a56f5648ed16b8fe2b5f1fc212a9977c7605a95e",
+  "rust": {
+    "files": 72,
+    "ploc": 17304,
+    "lloc": 4528,
+    "functions": 1402,
+    "decisionPoints": 2867,
+    "meanCC": 3.04,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 13.96
+  },
+  "rustExactMean": 3.044935805991441,
+  "remainingFixedFunctionRustDecisions": 64,
+  "remainingFrozenPLOC": 2297,
+  "remainingFrozenEdges": 34,
+  "remainingRustMI": 6.04,
+  "allProductionLanguageTargetsPass": true,
+  "languageMeanExact": {
+    "Java": 2.375,
+    "Python": 2.9855072463768115,
+    "JavaScript": 1.75,
+    "FAR Rust": 1.9322033898305084,
+    "Swift": 2.966666666666667
+  },
+  "rustTestFull": 267,
+  "rustTestHeadless": 249,
+  "intentionalRustIgnoresEach": 14,
+  "macosProductionCoverage": 97.71,
+  "changedRustProductionLinesCovered": 117,
+  "changedRustProductionLinesTotal": 117,
+  "pythonTestTotal": 33,
+  "pythonExpectedDeviceSkips": 8,
+  "pythonTestPassed": 25,
+  "nodeTestsPassed": 7,
+  "nodeProductionCoverage": 98.89,
+  "ipadTestsPassed": 11,
+  "swiftProductionCoverage": {
+    "covered": 328,
+    "total": 343,
+    "percent": 95.63
+  },
+  "all35EligibleFilesSafeguardPassed": true,
+  "structuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet"
+  ],
+  "protectionActive": true,
+  "rulesetId": 30025902,
+  "bypassActors": [],
+  "isolatedWimSource": "265199175da1d27551941ca92451a9a687444232",
+  "isolatedWimEvidence": "b798537cd9922dbd83b5456cf29d1d163a360d1b",
+  "localSourceQualification": {
+    "rust": "all72 exact combined production hashes from qualified ddb1c47",
+    "swift": "exact 5cf30be Swift files, prior a56f564 Rust simulator library",
+    "python": "exact combined production Python/policy with prior qualified a670967 Rust CLI",
+    "wholeCombinedHostedRunPending": true
+  }
+}

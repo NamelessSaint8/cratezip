@@ -1,0 +1,514 @@
+{
+  "volume": "/tmp",
+  "archives": {
+    "tar": "149ba8e664b6eaa1e0f3326bfab0863a70b613ca1635a8d1d6d9951f1c2c2294",
+    "cpio": "7b483f22ed2d6666de922400d3db10308e6ab0c96efa345ac1ef70495ce05643",
+    "sparse": "78498697ac38cf039e37e34e1b31c468bf81ac7040a841baef66fd75a8900ca4"
+  },
+  "binaries": {
+    "baseline": "93e9c23d63fae888163adf5fb3a46ab8fe3ae225f238c3095eba053bbaad2137",
+    "candidate": "4e8c7b0adbbd4b1b3e9abb5ef44f67fd21249e07f66291c4f35e8e9d153b304d"
+  },
+  "oracle": {
+    "tar": {
+      "files": 4096,
+      "tree_sha256": "4993af1df871239112ed9c49b302a4e572faa637ec866a6ea880e3029d369119"
+    },
+    "cpio": {
+      "files": 4096,
+      "tree_sha256": "4993af1df871239112ed9c49b302a4e572faa637ec866a6ea880e3029d369119"
+    },
+    "sparse": "d3f47d97da8f9729571a7c4582cb76722ae11b6f7c56e7c0942d383cb41b7c6d"
+  },
+  "scenarios": {
+    "tar": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 240368625,
+            "user_s": 0.01,
+            "sys_s": 0.19,
+            "rss_bytes": 7815168,
+            "instructions": 2639074566,
+            "stdout": "Extracted 4096 entries to <destination>\n",
+            "tree": {
+              "files": 4096,
+              "tree_sha256": "4993af1df871239112ed9c49b302a4e572faa637ec866a6ea880e3029d369119"
+            }
+          },
+          "candidate": {
+            "wall_ns": 262031708,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7913472,
+            "instructions": 2625739904,
+            "stdout": "Extracted 4096 entries to <destination>\n",
+            "tree": {
+              "files": 4096,
+              "tree_sha256": "4993af1df871239112ed9c49b302a4e572faa637ec866a6ea880e3029d369119"
+            }
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 245312041,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7913472,
+            "instructions": 2640047049,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 257807334,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7880704,
+            "instructions": 2619065324,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 235483125,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7815168,
+            "instructions": 2617494934,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 250548958,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7946240,
+            "instructions": 2645084437,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 250620208,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 8028160,
+            "instructions": 2627041400,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 229463875,
+            "user_s": 0.01,
+            "sys_s": 0.2,
+            "rss_bytes": 7880704,
+            "instructions": 2631960298,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 238773084,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7831552,
+            "instructions": 2620830192,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 250842667,
+            "user_s": 0.01,
+            "sys_s": 0.22,
+            "rss_bytes": 7979008,
+            "instructions": 2638819140,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 251962875,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7962624,
+            "instructions": 2635808520,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 268782041,
+            "user_s": 0.01,
+            "sys_s": 0.23,
+            "rss_bytes": 7749632,
+            "instructions": 2651951514,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 242157500,
+            "user_s": 0.01,
+            "sys_s": 0.2,
+            "rss_bytes": 7847936,
+            "instructions": 2628008806,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 240990291,
+            "user_s": 0.01,
+            "sys_s": 0.2,
+            "rss_bytes": 7929856,
+            "instructions": 2636498163,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 240368625,
+          "user_s": 0.01,
+          "sys_s": 0.21,
+          "rss_bytes": 7831552,
+          "instructions": 2628008806
+        },
+        "candidate": {
+          "wall_ns": 250620208,
+          "user_s": 0.01,
+          "sys_s": 0.21,
+          "rss_bytes": 7946240,
+          "instructions": 2636498163
+        }
+      },
+      "pairedPercent": 5.054833986229368,
+      "ranges_ns": {
+        "baseline": [
+          229463875,
+          268782041
+        ],
+        "candidate": [
+          240990291,
+          262031708
+        ]
+      }
+    },
+    "cpio": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 247668000,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7585792,
+            "instructions": 2583561371,
+            "stdout": "Extracted 4096 entries to <destination>\n",
+            "tree": {
+              "files": 4096,
+              "tree_sha256": "4993af1df871239112ed9c49b302a4e572faa637ec866a6ea880e3029d369119"
+            }
+          },
+          "candidate": {
+            "wall_ns": 343235166,
+            "user_s": 0.01,
+            "sys_s": 0.23,
+            "rss_bytes": 7716864,
+            "instructions": 2580873883,
+            "stdout": "Extracted 4096 entries to <destination>\n",
+            "tree": {
+              "files": 4096,
+              "tree_sha256": "4993af1df871239112ed9c49b302a4e572faa637ec866a6ea880e3029d369119"
+            }
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 217860417,
+            "user_s": 0.01,
+            "sys_s": 0.19,
+            "rss_bytes": 7651328,
+            "instructions": 2596006015,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 236206916,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7569408,
+            "instructions": 2586265216,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 228854125,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7553024,
+            "instructions": 2576099891,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 220615166,
+            "user_s": 0.01,
+            "sys_s": 0.2,
+            "rss_bytes": 7700480,
+            "instructions": 2583841643,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 293535333,
+            "user_s": 0.01,
+            "sys_s": 0.25,
+            "rss_bytes": 7733248,
+            "instructions": 2595812651,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 232783250,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7520256,
+            "instructions": 2604232895,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 228830250,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7618560,
+            "instructions": 2584088288,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 213412708,
+            "user_s": 0.01,
+            "sys_s": 0.19,
+            "rss_bytes": 7667712,
+            "instructions": 2593800694,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 236097875,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7716864,
+            "instructions": 2571496410,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 225402959,
+            "user_s": 0.01,
+            "sys_s": 0.2,
+            "rss_bytes": 7618560,
+            "instructions": 2590235513,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 310312917,
+            "user_s": 0.01,
+            "sys_s": 0.22,
+            "rss_bytes": 7569408,
+            "instructions": 2578692184,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 235690791,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7602176,
+            "instructions": 2593820574,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 232783250,
+          "user_s": 0.01,
+          "sys_s": 0.21,
+          "rss_bytes": 7569408,
+          "instructions": 2584088288
+        },
+        "candidate": {
+          "wall_ns": 235690791,
+          "user_s": 0.01,
+          "sys_s": 0.21,
+          "rss_bytes": 7700480,
+          "instructions": 2593800694
+        }
+      },
+      "pairedPercent": -3.6000919799894393,
+      "ranges_ns": {
+        "baseline": [
+          225402959,
+          310312917
+        ],
+        "candidate": [
+          213412708,
+          343235166
+        ]
+      }
+    },
+    "sparse": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 89006542,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6848512,
+            "instructions": 652899571,
+            "stdout": "Extracted 1 entries to <destination>\n",
+            "output_sha256": "d3f47d97da8f9729571a7c4582cb76722ae11b6f7c56e7c0942d383cb41b7c6d"
+          },
+          "candidate": {
+            "wall_ns": 80332458,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6897664,
+            "instructions": 651757203,
+            "stdout": "Extracted 1 entries to <destination>\n",
+            "output_sha256": "d3f47d97da8f9729571a7c4582cb76722ae11b6f7c56e7c0942d383cb41b7c6d"
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 86546708,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6914048,
+            "instructions": 654969118,
+            "stdout": "Extracted 1 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 80450833,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6848512,
+            "instructions": 655641951,
+            "stdout": "Extracted 1 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 71182375,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6848512,
+            "instructions": 658983536,
+            "stdout": "Extracted 1 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 73334625,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6897664,
+            "instructions": 659246857,
+            "stdout": "Extracted 1 entries to <destination>\n"
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 93466375,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6914048,
+            "instructions": 674791130,
+            "stdout": "Extracted 1 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 88264125,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6848512,
+            "instructions": 680341453,
+            "stdout": "Extracted 1 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 90123833,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6848512,
+            "instructions": 658684375,
+            "stdout": "Extracted 1 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 91425083,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6914048,
+            "instructions": 661153953,
+            "stdout": "Extracted 1 entries to <destination>\n"
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 84019250,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6914048,
+            "instructions": 664615988,
+            "stdout": "Extracted 1 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 98560750,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6848512,
+            "instructions": 701128874,
+            "stdout": "Extracted 1 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 90400167,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6848512,
+            "instructions": 662403142,
+            "stdout": "Extracted 1 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 73818167,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6897664,
+            "instructions": 655618296,
+            "stdout": "Extracted 1 entries to <destination>\n"
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 89006542,
+          "user_s": 0.02,
+          "sys_s": 0.01,
+          "rss_bytes": 6848512,
+          "instructions": 658983536
+        },
+        "candidate": {
+          "wall_ns": 84019250,
+          "user_s": 0.02,
+          "sys_s": 0.01,
+          "rss_bytes": 6914048,
+          "instructions": 659246857
+        }
+      },
+      "pairedPercent": 1.4438467125560406,
+      "ranges_ns": {
+        "baseline": [
+          71182375,
+          98560750
+        ],
+        "candidate": [
+          73334625,
+          93466375
+        ]
+      }
+    }
+  }
+}
