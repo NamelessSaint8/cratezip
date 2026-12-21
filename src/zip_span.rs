@@ -11,7 +11,7 @@ const LOCAL: &[u8] = b"PK\x03\x04";
 
 pub(crate) struct Span {
     source: ArchiveSource,
-    patches: BTreeMap<u64, Vec<u8>>,
+    patches: BTreeMap<u64, Box<[u8]>>,
 }
 
 struct EndRecord {
@@ -148,7 +148,7 @@ impl Span {
         end_patch.extend_from_slice(&end.cd_entries.to_le_bytes());
         end_patch.extend_from_slice(&end.cd_size.to_le_bytes());
         end_patch.extend_from_slice(&dir_offset.to_le_bytes());
-        self.patches.insert(end_pos + 4, end_patch);
+        self.patches.insert(end_pos + 4, end_patch.into());
         Ok(())
     }
 
@@ -178,9 +178,9 @@ impl Span {
         );
         let normalized = u32::try_from(local_pos)
             .context("Classic ZIP spans larger than 4 GiB require ZIP64 support")?;
-        self.patches.insert(pos + 34, 0u16.to_le_bytes().to_vec());
+        self.patches.insert(pos + 34, 0u16.to_le_bytes().into());
         self.patches
-            .insert(pos + 42, normalized.to_le_bytes().to_vec());
+            .insert(pos + 42, normalized.to_le_bytes().into());
         Ok(pos
             + 46
             + u64::from(u16_at(&header, 28))
