@@ -6,7 +6,7 @@ use crate::{
     wim_image, zip_span,
 };
 use anyhow::{Context, Result, bail, ensure};
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::io::{self, Read, Seek, Write};
 use std::path::Path;
 use zip::{ZipArchive, ZipReadOptions};
 
@@ -107,7 +107,7 @@ impl Archive {
         source
             .read_exact(&mut magic)
             .context("Archive is empty or incomplete")?;
-        source.seek(SeekFrom::Start(0))?;
+        source.rewind()?;
         if let Some(payload) = Self::executable_payload(&mut source, &magic)? {
             return Self::open_executable(source, payload, request.options.password)
                 .map(|archive| (archive, count, length));
@@ -185,7 +185,7 @@ impl Archive {
             }
             None => None,
         };
-        source.seek(SeekFrom::Start(0))?;
+        source.rewind()?;
         Ok(payload)
     }
 
@@ -265,8 +265,8 @@ impl Archive {
             return android_sparse::AndroidSparseArchive::open(source, path)
                 .map(Self::AndroidSparse);
         }
-        if dmg_image::detects(&mut source)? {
-            return dmg_image::DmgArchive::open(source).map(Self::Dmg);
+        if let Some(footer) = dmg_image::probe_udif(&mut source)? {
+            return dmg_image::DmgArchive::open(source, footer).map(Self::Dmg);
         }
         if iso_image::is_iso(&mut source)? {
             return iso_image::IsoArchive::open(source).map(Self::Iso);

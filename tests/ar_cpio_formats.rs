@@ -217,3 +217,32 @@ fn legacy_cpio_reads_aligned_records_and_rejects_links() {
         }
     }
 }
+
+#[test]
+fn unsigned_archive_numeric_fields_reject_signs_and_missing_digits() {
+    let dir = tempfile::tempdir().unwrap();
+    let ar = dir.path().join("invalid.a");
+    let mut bytes = b"!<arch>\n".to_vec();
+    ar_member(&mut bytes, "payload/", b"x");
+    for field in [b"+1        ", b"          ", b"A         "] {
+        bytes[56..66].copy_from_slice(field);
+        fs::write(&ar, &bytes).unwrap();
+        let error = test(&ar).unwrap_err();
+        assert!(format!("{error:#}").contains("Invalid archive numeric field"));
+    }
+
+    let cpio = dir.path().join("invalid.cpio");
+    let mut bytes = Vec::new();
+    let format = Newc {
+        crc: false,
+        inode: 0,
+    };
+    format.append(&mut bytes, Member::new(0o100644, "payload", b"x"));
+    format.append(&mut bytes, Member::new(0, "TRAILER!!!", b""));
+    bytes[54..62].copy_from_slice(b"+0000001");
+    fs::write(&cpio, bytes).unwrap();
+    let destination = dir.path().join("not-created");
+    let error = extract(&cpio, &destination).unwrap_err();
+    assert!(format!("{error:#}").contains("Invalid archive numeric field"));
+    assert!(!destination.exists());
+}

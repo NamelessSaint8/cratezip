@@ -16,6 +16,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+const UDIF_TRAILER_BYTES: u64 = 512;
 const MAX_METADATA: u64 = 16 << 20;
 const MAX_ENTRIES: usize = 100_000;
 const MAX_PATH_BYTES: usize = 32 << 20;
@@ -89,24 +90,23 @@ impl Read for Member {
     }
 }
 
-pub(crate) fn detects(source: &mut ArchiveSource) -> Result<bool> {
-    if source.length() < 512 {
-        return Ok(false);
-    }
+/// An offset admitted by the disk's checked trailer range.
+pub(crate) struct UdifTrailer(u64);
+
+pub(crate) fn probe_udif(source: &mut ArchiveSource) -> Result<Option<UdifTrailer>> {
+    let Some(offset) = source.length().checked_sub(UDIF_TRAILER_BYTES) else {
+        return Ok(None);
+    };
     let mut sig = [0; 4];
-    source.seek(SeekFrom::End(-512))?;
+    source.seek(SeekFrom::Start(offset))?;
     source.read_exact(&mut sig)?;
-    source.seek(SeekFrom::Start(0))?;
-    Ok(&sig == b"koly")
+    source.rewind()?;
+    Ok((&sig == b"koly").then_some(UdifTrailer(offset)))
 }
 
-fn read_udif(file: Arc<dyn BlockSource>) -> Result<Arc<dyn BlockSource>> {
-    let offset = file
-        .len()
-        .checked_sub(512)
-        .context("Truncated UDIF image")?;
+fn read_udif(file: Arc<dyn BlockSource>, trailer: UdifTrailer) -> Result<Arc<dyn BlockSource>> {
     let mut bytes = [0; 8];
-    file.read_at(offset + 224, &mut bytes)?;
+    file.read_at(trailer.0 + 224, &mut bytes)?;
     ensure!(
         u64::from_be_bytes(bytes) <= MAX_METADATA,
         "DMG metadata exceeds preview limit"
@@ -205,21 +205,21 @@ pub(crate) struct DmgArchive {
 }
 
 impl DmgArchive {
-    pub(crate) fn open(source: ArchiveSource) -> Result<Self> {
+    pub(crate) fn open(source: ArchiveSource, trailer: UdifTrailer) -> Result<Self> {
         let len = source.length();
         let file = Arc::new(ImageSource::new(source, len, "unavailable DMG reader"));
-        Self::from_disk(read_udif(file)?, Format::Dmg)
+        Self::from_disk(read_udif(file, trailer)?, Format::Dmg)
     }
 
     pub(crate) fn from_decrypted(mut disk: Arc<dyn BlockSource>) -> Result<Self> {
         let at = disk
             .len()
-            .checked_sub(512)
+            .checked_sub(UDIF_TRAILER_BYTES)
             .context("Truncated encrypted DMG")?;
         let mut sig = [0; 4];
         disk.read_at(at, &mut sig)?;
         if &sig == b"koly" {
-            disk = read_udif(disk)?;
+            disk = read_udif(disk, UdifTrailer(at))?;
         }
         let mut archive =
             Self::from_disk(disk, Format::Dmg).context("Read decrypted DMG filesystem")?;

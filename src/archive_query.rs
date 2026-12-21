@@ -88,13 +88,7 @@ impl Listing {
         };
         let mut entries = Vec::new();
         archive.process(None, |entry, _| {
-            entries.push(Entry {
-                name: entry.name.clone(),
-                kind: entry.kind,
-                size: entry.size,
-                has_stream: entry.has_stream,
-                metadata: Default::default(),
-            });
+            entries.push(entry.listed(entry.size, Default::default()));
             Ok(())
         })?;
         Ok(Self::new(format, entries))

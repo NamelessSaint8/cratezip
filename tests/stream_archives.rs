@@ -333,3 +333,30 @@ fn run_cli(root: &Path, args: &[&str]) -> String {
     );
     String::from_utf8(result.stdout).unwrap()
 }
+
+#[test]
+fn streamed_tar_listing_retains_mode_and_timestamp() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dir.path().join("metadata.tar");
+    let file = fs::File::create(&archive).unwrap();
+    let mut builder = tar::Builder::new(file);
+    let mut header = tar::Header::new_gnu();
+    header.set_mode(0o641);
+    header.set_mtime(123_456);
+    header.set_size(3);
+    header.set_cksum();
+    builder
+        .append_data(&mut header, "payload", b"abc".as_slice())
+        .unwrap();
+    builder.into_inner().unwrap().sync_all().unwrap();
+
+    let entries = inspect(&archive).unwrap().entries;
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].name, "payload");
+    assert_eq!(entries[0].size, 3);
+    assert_eq!(entries[0].metadata.mode, Some(0o641));
+    assert!(matches!(
+        entries[0].metadata.mtime,
+        Some(cratezip::MemberTime::Unix(123_456))
+    ));
+}

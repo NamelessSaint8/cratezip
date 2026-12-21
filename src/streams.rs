@@ -32,6 +32,16 @@ pub(super) fn compression_format(magic: &[u8]) -> Option<Format> {
 }
 
 impl Entry {
+    pub(super) fn listed(&self, size: u64, metadata: super::MemberMetadata) -> Self {
+        Self {
+            name: self.name.clone(),
+            kind: self.kind,
+            size,
+            has_stream: self.has_stream,
+            metadata,
+        }
+    }
+
     pub(super) fn write_verified<W: Write>(
         &self,
         output: Option<W>,
@@ -196,13 +206,7 @@ impl StreamArchive {
             } else {
                 entry.size
             };
-            entries.push(Entry {
-                name: entry.name.clone(),
-                kind: entry.kind,
-                size,
-                has_stream: entry.has_stream,
-                metadata: entry.metadata,
-            });
+            entries.push(entry.listed(size, entry.metadata));
             Ok(())
         })?;
         Ok(entries)

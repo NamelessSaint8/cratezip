@@ -5,9 +5,7 @@ use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 
 const MAX_MEMBERS: usize = 1024;
-const MAX_ENTRIES: usize = 200_000;
 const MAX_OUTPUT: u64 = 128 << 30;
-const MAX_NAMES: usize = 64 << 20;
 const MAX_PADDING: usize = 16 << 20;
 
 pub(super) struct Initramfs {
@@ -51,22 +49,19 @@ impl Initramfs {
         let mut count = 0;
         let mut total = 0u64;
         let mut chunks = 0;
-        let mut name_bytes = 0usize;
-        let mut scanned = 0usize;
+        let mut budget = ar_cpio::EntryBudget::default();
         let mut directories = HashSet::new();
         let mut emit = |entry: &Entry, data: &mut dyn Read| -> Result<()> {
-            scanned += 1;
-            ensure!(scanned <= MAX_ENTRIES, "Too many initramfs entries");
+            budget.record_count("Too many initramfs entries")?;
             if entry.kind == EntryKind::Directory && !directories.insert(safe_path(&entry.name)?) {
                 // A raw early archive and the main image may declare the same directory.
                 return Ok(());
             }
             count += 1;
-            name_bytes += entry.name.len();
-            ensure!(
-                name_bytes <= MAX_NAMES,
-                "Initramfs names exceed the supported size"
-            );
+            budget.record_name(
+                entry.name.len(),
+                "Initramfs names exceed the supported size",
+            )?;
             total = total
                 .checked_add(entry.size)
                 .context("Initramfs size overflow")?;

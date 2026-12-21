@@ -37,10 +37,9 @@ impl Archive {
 
 fn number(bytes: &[u8], radix: u32) -> Result<u64> {
     let value = std::str::from_utf8(bytes)?.trim();
-    ensure!(
-        !value.is_empty() && value.bytes().all(|b| b.is_ascii_hexdigit()),
-        "Invalid archive numeric field"
-    );
+    // The unsigned radix parser checks every digit and rejects empty
+    // fields, but it also accepts a leading plus sign.
+    ensure!(!value.starts_with('+'), "Invalid archive numeric field");
     u64::from_str_radix(value, radix).context("Invalid archive numeric field")
 }
 
@@ -52,12 +51,19 @@ pub(super) struct EntryBudget {
 
 impl EntryBudget {
     pub(super) fn record(&mut self, name_bytes: usize, message: &'static str) -> Result<()> {
+        self.record_count(message)?;
+        self.record_name(name_bytes, message)
+    }
+
+    pub(super) fn record_count(&mut self, message: &'static str) -> Result<()> {
         self.entries += 1;
+        ensure!(self.entries <= MAX_ENTRIES, "{message}");
+        Ok(())
+    }
+
+    pub(super) fn record_name(&mut self, name_bytes: usize, message: &'static str) -> Result<()> {
         self.names += name_bytes;
-        ensure!(
-            self.entries <= MAX_ENTRIES && self.names <= MAX_NAMES,
-            "{message}"
-        );
+        ensure!(self.names <= MAX_NAMES, "{message}");
         Ok(())
     }
 
