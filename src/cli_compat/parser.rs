@@ -90,9 +90,9 @@ impl<'a> ArgumentParser<'a> {
             "Provide an archive name"
         );
         for operand in self.operands.drain(..) {
-            let paths = operand.paths(self.charset)?;
+            let mut paths = operand.paths(self.charset)?.peekable();
             ensure!(
-                !paths.is_empty(),
+                paths.peek().is_some(),
                 "A positional listfile must contain a path"
             );
             self.parsed.paths.extend(paths);
@@ -107,9 +107,9 @@ impl<'a> ArgumentParser<'a> {
     fn add_filters(&mut self) -> Result<usize> {
         let mut includes = 0;
         for (exclude, recursive, operand) in self.filters.drain(..) {
-            let paths = operand.paths(self.charset)?;
+            let mut paths = operand.paths(self.charset)?.peekable();
             ensure!(
-                exclude || !paths.is_empty(),
+                exclude || paths.peek().is_some(),
                 "An include listfile must contain a path"
             );
             for name in paths {
@@ -150,10 +150,7 @@ impl<'a> ArgumentParser<'a> {
     fn validate_stdin(&self, count: usize) -> Result<()> {
         if self.parsed.stdin_name.is_some() {
             ensure!(
-                count == 1
-                    && !self.password_stdin
-                    && self.parsed.volumes.is_none()
-                    && self.parsed.sfx.is_none(),
+                count == 1 && !self.password_stdin && self.parsed.single_file_output(),
                 "-si accepts one archive destination and reads stdin as the only file"
             );
         }
@@ -178,9 +175,7 @@ impl<'a> ArgumentParser<'a> {
             _ => bail!("Use -u- with one -uACTION!OUTPUT switch to preserve the base archive"),
         };
         ensure!(
-            self.parsed.stdin_name.is_none()
-                && self.parsed.sfx.is_none()
-                && self.parsed.volumes.is_none(),
+            self.parsed.stdin_name.is_none() && self.parsed.single_file_output(),
             "Custom update actions require a single-file ZIP or 7z archive and disk inputs"
         );
         self.parsed.update = Some(UpdateIntent {

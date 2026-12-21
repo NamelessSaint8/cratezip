@@ -1,5 +1,10 @@
 use anyhow::{Context, Result, ensure};
-use std::{fs::File, io::Read, path::Path};
+use std::{
+    borrow::Cow,
+    fs::File,
+    io::Read,
+    path::{Path, PathBuf},
+};
 
 #[derive(Clone, Copy, Default)]
 pub(super) enum Charset {
@@ -37,7 +42,7 @@ impl Charset {
         })
     }
 
-    pub(super) fn read(self, path: &Path) -> Result<Vec<String>> {
+    pub(super) fn read(self, path: &Path) -> Result<Vec<PathBuf>> {
         const MAX_BYTES: u64 = 4 * 1024 * 1024;
         ensure!(
             path.metadata()
@@ -50,13 +55,10 @@ impl Charset {
         file.take(MAX_BYTES + 1).read_to_end(&mut bytes)?;
         ensure!(bytes.len() as u64 <= MAX_BYTES, "Listfile exceeds 4 MiB");
         let decoded = match self {
-            Self::Utf8 => String::from_utf8(
-                bytes
-                    .strip_prefix(&[0xef, 0xbb, 0xbf])
-                    .unwrap_or(&bytes)
-                    .to_vec(),
-            )
-            .context("Invalid UTF-8 listfile")?,
+            Self::Utf8 => Cow::Borrowed(
+                std::str::from_utf8(bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&bytes))
+                    .context("Invalid UTF-8 listfile")?,
+            ),
             Self::Utf16Le | Self::Utf16Be => {
                 let little = matches!(self, Self::Utf16Le);
                 let bom = if little { [0xff, 0xfe] } else { [0xfe, 0xff] };
@@ -78,10 +80,10 @@ impl Charset {
                         }
                     })
                     .collect();
-                String::from_utf16(&units).context("Invalid UTF-16 listfile")?
+                Cow::Owned(String::from_utf16(&units).context("Invalid UTF-16 listfile")?)
             }
             #[cfg(windows)]
-            Self::Windows(code_page) => decode_windows(&bytes, code_page)?,
+            Self::Windows(code_page) => Cow::Owned(decode_windows(&bytes, code_page)?),
         };
         ensure!(!decoded.contains('\0'), "NUL in listfile");
         Ok(decoded
@@ -93,7 +95,7 @@ impl Charset {
                     .unwrap_or(line)
             })
             .filter(|line| !line.is_empty())
-            .map(str::to_owned)
+            .map(PathBuf::from)
             .collect())
     }
 }

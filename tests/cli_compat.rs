@@ -712,6 +712,47 @@ fn listfiles_select_and_exclude_unicode_relative_paths() {
 }
 
 #[test]
+fn short_cli_listfile_order_limits_and_hash_switch_precedence() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path();
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        fs::write(path.join(name), b"New payload\n").unwrap();
+    }
+    fs::write(path.join("paths.lst"), "\u{feff} \"b.txt\"\r\na.txt\n").unwrap();
+    assert_eq!(
+        succeed(
+            path,
+            &["h", "c.txt", "@paths.lst", "b.txt", "-scrc*", "-scrc"]
+        ),
+        "2F0A95C2  c.txt\n2F0A95C2  b.txt\n2F0A95C2  a.txt\n2F0A95C2  b.txt\n"
+    );
+    assert_eq!(
+        succeed(path, &["h", "*.txt", "-scrcCRC32"]),
+        "2F0A95C2  a.txt\n2F0A95C2  b.txt\n2F0A95C2  c.txt\n"
+    );
+    let mut list = vec![b' '; 4 * 1024 * 1024];
+    list[..6].copy_from_slice(b"a.txt\n");
+    fs::write(path.join("limit.lst"), &list).unwrap();
+    assert_eq!(succeed(path, &["h", "@limit.lst"]), "2F0A95C2  a.txt\n");
+    list.push(b' ');
+    fs::write(path.join("limit.lst"), list).unwrap();
+    fs::write(path.join("invalid.lst"), b"a.txt\n\xff").unwrap();
+    for (args, diagnostic) in [
+        (&["h", "@limit.lst"][..], "Listfile exceeds 4 MiB"),
+        (&["h", "@invalid.lst"][..], "Invalid UTF-8 listfile"),
+        (
+            &["h", "@invalid.lst", "-scrcBAD"][..],
+            "Unknown hash method",
+        ),
+    ] {
+        let result = cli(path, args);
+        assert_eq!(result.status.code(), Some(7));
+        assert!(result.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&result.stderr).contains(diagnostic));
+    }
+}
+
+#[test]
 fn short_cli_streams_stdin_into_a_named_member() {
     let lab = tempfile::tempdir().unwrap();
     let path = lab.path();

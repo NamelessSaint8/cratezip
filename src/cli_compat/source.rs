@@ -83,13 +83,12 @@ impl SourceSearch<'_> {
     ) -> Result<()> {
         let name = child.file_name();
         let kind = child.file_type()?;
-        let path = directory.join(&name);
         if self.matches(&name, &kind) {
-            return append_path(self.paths, path);
+            return append_path(self.paths, directory.join(name));
         }
         if self.recursive && kind.is_dir() {
             ensure!(depth < 128, "Source directory depth limit exceeded");
-            self.directories.push((path, depth + 1));
+            self.directories.push((directory.join(name), depth + 1));
         }
         Ok(())
     }

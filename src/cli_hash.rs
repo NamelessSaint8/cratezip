@@ -2,43 +2,56 @@ use anyhow::{Result, ensure};
 use sha2::Digest as _;
 use sha3::Digest as DigestV11;
 use std::{
-    fmt::Write as _,
     fs::File,
     io::Read,
     path::{Path, PathBuf},
 };
 
-pub const NAMES: &[&str] = &[
-    "CRC32", "CRC64", "SHA256", "SHA1", "BLAKE2sp", "MD5", "XXH64", "SHA384", "SHA512", "SHA3-256",
+type Algorithm = (&'static str, fn() -> Hasher);
+const DEFAULT_ALGORITHM: Algorithm = ("CRC32", || Hasher::Crc32(crc32fast::Hasher::new()));
+const ALGORITHMS: &[Algorithm] = &[
+    DEFAULT_ALGORITHM,
+    ("CRC64", || Hasher::Crc64(CRC64.digest())),
+    ("SHA256", || Hasher::Sha2(Box::new(sha2::Sha256::new()))),
+    ("SHA1", || Hasher::Sha1(burnout_wim::sha1::Sha1::new())),
+    ("BLAKE2sp", || Hasher::Blake2sp(Box::default())),
+    ("MD5", || Hasher::DigestV11(Box::new(md5::Md5::new()))),
+    ("XXH64", || Hasher::Xxh64(xxhash_rust::xxh64::Xxh64::new(0))),
+    ("SHA384", || Hasher::Sha2(Box::new(sha2::Sha384::new()))),
+    ("SHA512", || Hasher::Sha2(Box::new(sha2::Sha512::new()))),
+    ("SHA3-256", || {
+        Hasher::DigestV11(Box::new(sha3::Sha3_256::new()))
+    }),
 ];
 const CRC64: crc::Crc<u64> = crc::Crc::<u64>::new(&crc::CRC_64_XZ);
 
-#[derive(Clone, Copy, Default)]
-pub enum Methods {
-    #[default]
-    Crc32,
-    One(usize),
-    All,
+pub fn names() -> String {
+    ALGORITHMS
+        .iter()
+        .map(|(name, _)| *name)
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+#[derive(Clone, Copy)]
+pub struct Methods(&'static [Algorithm]);
+
+impl Default for Methods {
+    fn default() -> Self {
+        Self(std::slice::from_ref(&DEFAULT_ALGORITHM))
+    }
 }
 
 impl Methods {
     pub fn parse(name: &str) -> Result<Self> {
         match name {
-            "" => Ok(Self::Crc32),
-            "*" => Ok(Self::All),
-            name => NAMES
+            "" => Ok(Self::default()),
+            "*" => Ok(Self(ALGORITHMS)),
+            name => ALGORITHMS
                 .iter()
-                .position(|candidate| candidate.eq_ignore_ascii_case(name))
-                .map(Self::One)
+                .find(|(candidate, _)| candidate.eq_ignore_ascii_case(name))
+                .map(|algorithm| Self(std::slice::from_ref(algorithm)))
                 .ok_or_else(|| anyhow::anyhow!("Unknown hash method")),
-        }
-    }
-
-    fn indexes(self) -> std::ops::Range<usize> {
-        match self {
-            Self::Crc32 => 0..1,
-            Self::All => 0..NAMES.len(),
-            Self::One(index) => index..index + 1,
         }
     }
 }
@@ -54,22 +67,6 @@ enum Hasher {
 }
 
 impl Hasher {
-    fn new(index: usize) -> Self {
-        match index {
-            0 => Self::Crc32(crc32fast::Hasher::new()),
-            1 => Self::Crc64(CRC64.digest()),
-            2 => Self::Sha2(Box::new(sha2::Sha256::new())),
-            3 => Self::Sha1(burnout_wim::sha1::Sha1::new()),
-            4 => Self::Blake2sp(Box::default()),
-            5 => Self::DigestV11(Box::new(md5::Md5::new())),
-            6 => Self::Xxh64(xxhash_rust::xxh64::Xxh64::new(0)),
-            7 => Self::Sha2(Box::new(sha2::Sha384::new())),
-            8 => Self::Sha2(Box::new(sha2::Sha512::new())),
-            9 => Self::DigestV11(Box::new(sha3::Sha3_256::new())),
-            _ => unreachable!("hash indices come from the supported method list"),
-        }
-    }
-
     fn update(&mut self, bytes: &[u8]) {
         match self {
             Self::Crc32(state) => state.update(bytes),
@@ -101,15 +98,9 @@ pub fn files(paths: &[PathBuf], methods: Methods, out: &mut impl std::io::Write)
     let mut buffer = [0; 64 * 1024];
     for path in paths {
         let hashes = hash_file(path, methods, &mut buffer)?;
-        for (index, hasher) in methods.indexes().zip(hashes) {
-            if matches!(methods, Methods::All) {
-                writeln!(
-                    out,
-                    "{}  {}  {}",
-                    hasher.finish(),
-                    NAMES[index],
-                    path.display()
-                )?;
+        for ((name, _), hasher) in methods.0.iter().zip(hashes) {
+            if methods.0.len() > 1 {
+                writeln!(out, "{}  {}  {}", hasher.finish(), name, path.display())?;
             } else {
                 writeln!(out, "{}  {}", hasher.finish(), path.display())?;
             }
@@ -121,7 +112,7 @@ pub fn files(paths: &[PathBuf], methods: Methods, out: &mut impl std::io::Write)
 fn hash_file(path: &Path, methods: Methods, buffer: &mut [u8]) -> Result<Vec<Hasher>> {
     let mut file = File::open(path)?;
     ensure!(file.metadata()?.is_file(), "Choose a regular file to hash");
-    let mut hashers: Vec<_> = methods.indexes().map(Hasher::new).collect();
+    let mut hashers: Vec<_> = methods.0.iter().map(|(_, new)| new()).collect();
     loop {
         let count = file.read(buffer)?;
         if count == 0 {
@@ -135,9 +126,11 @@ fn hash_file(path: &Path, methods: Methods, buffer: &mut [u8]) -> Result<Vec<Has
 }
 
 fn hex(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
     let mut text = String::with_capacity(bytes.len() * 2);
     for byte in bytes {
-        write!(text, "{byte:02x}").expect("writing to a String cannot fail");
+        text.push(char::from(DIGITS[usize::from(byte >> 4)]));
+        text.push(char::from(DIGITS[usize::from(byte & 0xf)]));
     }
     text
 }

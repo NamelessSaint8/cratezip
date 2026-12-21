@@ -244,7 +244,7 @@ struct Arguments {
     format: Option<Format>,
     sfx: Option<PathBuf>,
     volumes: Option<u64>,
-    method: Option<cli_hash::Methods>,
+    method: cli_hash::Methods,
     technical: bool,
     matching: PathMatching,
     hide_names: bool,
@@ -284,15 +284,12 @@ enum Operand {
 }
 
 impl Operand {
-    fn paths(self, charset: Charset) -> Result<Vec<PathBuf>> {
-        match self {
-            Self::Path(path) => Ok(vec![path]),
-            Self::Listfile(path) => Ok(charset
-                .read(&path)?
-                .into_iter()
-                .map(PathBuf::from)
-                .collect()),
-        }
+    fn paths(self, charset: Charset) -> Result<impl Iterator<Item = PathBuf>> {
+        let (single, list) = match self {
+            Self::Path(path) => (Some(path), Vec::new()),
+            Self::Listfile(path) => (None, charset.read(&path)?),
+        };
+        Ok(single.into_iter().chain(list))
     }
 }
 
@@ -378,7 +375,7 @@ impl Arguments {
             Action::Benchmark => benchmark(self.paths.first().map(PathBuf::as_path), &mut out)?,
             Action::Hash => {
                 let paths = self.expand_sources(&self.paths)?;
-                cli_hash::files(&paths, self.method.unwrap_or_default(), &mut out)?;
+                cli_hash::files(&paths, self.method, &mut out)?;
             }
             _ => {
                 let [path, ..] = self.paths.as_slice() else {
@@ -702,9 +699,13 @@ impl Arguments {
         self.password.is_some() || self.write.level.is_some() || self.write.solid.is_some()
     }
 
+    fn single_file_output(&self) -> bool {
+        self.sfx.is_none() && self.volumes.is_none()
+    }
+
     fn validate_add_options(&self) -> Result<()> {
         ensure!(
-            !self.has_wim_options() || (self.sfx.is_none() && self.volumes.is_none()),
+            !self.has_wim_options() || self.single_file_output(),
             "WIM metadata and image options require a single-file WIM archive"
         );
         Ok(())
@@ -923,7 +924,7 @@ fn print_formats(out: &mut impl Write) -> Result<()> {
         out,
         "\nOther readable formats:\nAR, CAB, CPIO, DEB, DMG, ISO9660, LZMA, NSIS, RAR, RPM,\nAndroid sparse, Apple sparse images, ESD, SWM, SquashFS, AppImage"
     )?;
-    writeln!(out, "\nHashers:\n{}", cli_hash::NAMES.join(", "))?;
+    writeln!(out, "\nHashers:\n{}", cli_hash::names())?;
     Ok(())
 }
 

@@ -107,7 +107,7 @@ impl ArgumentParser<'_> {
                     .number = NonZeroUsize::new(number as usize);
             }
             [b'-', b's', b'c', b'r', b'c', ..] if self.mode.action == Action::Hash => {
-                self.parsed.method = Some(cli_hash::Methods::parse(&text[5..])?);
+                self.parsed.method = cli_hash::Methods::parse(&text[5..])?;
             }
             _ => return Ok(false),
         }
