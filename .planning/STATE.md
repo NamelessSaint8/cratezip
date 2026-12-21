@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Local 7bb3aa4 first-party source verified coverage, CodeScene and corrected WIM performance. Standing structural objectives and hosted verification pending; isolated WIM LZMS performance review remains active.
+stopped_at: Exact a1828c4 hosted run passes 13/14. Windows overwrite critical coverage gap has a targeted test-only fix at 9b074ed; exact hosted retry pending. Isolated LZMS performance tuning is verified locally.
 last_updated: "2026-12-21T02:11:45Z"
 last_activity: 2026-12-21
-last_activity_desc: Corrected WIM overlapped extraction passed paired performance and correctness tests; local all comparable coverage floors and CodeScene parent safeguard pass. New branch CI pending.
+last_activity_desc: Hosted a1828c4 passes all native, tooling and CodeScene checks, with Windows overwrite critical coverage gap in the structural gate. Test-only correction awaits exact hosted rerun.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -33,6 +33,8 @@ Status: The Apache-licensed desktop release is public on GitHub. The v1.0.0 tag 
 Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [draft PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
 
 ## Blockers and Concerns
+
+- Exact hosted a1828c4 run 50712604506 passes 13/14 including CodeScene overall 96.4% and changed 96.9%, native platform/Android/iPad and tooling checks. Windows headless production 96.55%, overwrite 97.89% vs retained 98.07% floor. Test-only 9b074ed covers the real changed-parent rejection on both platforms and will be verified on the next hosted run.
 
 - Local `7bb3aa4` verifies 250 full/232 headless tests, 17 Python and seven JavaScript tests, 97.54% Mac AST production coverage and all critical floors. Exact CodeScene inventory scores 200 of 225, mean 9.96570, 180 optimal, 20 green, zero yellow/red and the existing 9.38 Android framework score. Actual parent safeguard passes all 34 eligible changed files. Rust has 2,912 decisions/1,376 functions, exact mean 3.116279, max15, MI13.98, PLOC/LLOC17381/4581, 99 edges, zero duplicates and architecture violations. JavaScript 72 decisions, MI22.76. Corrected WIM extraction preserves original performance within 1.5% across five paired workloads; the serial +49% small-file regression was rejected. Isolated vendor solid LZMS remains slower and the integration is pending. See the [continued package](phases/09-technical-debt-remediation-and-quality-gates/09-06-PLAN.md).
 
