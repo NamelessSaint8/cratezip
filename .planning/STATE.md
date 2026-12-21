@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Integrated fd45fd5 source passes local behavioral, coverage and CodeScene checks; protected structural gate remains open. Next hosted run pending.
-last_updated: "2026-12-21T05:27:06Z"
+stopped_at: Exact published 6833fd7 passes 13/14 on first attempt. Protected structural gate enforced and merge blocked; partial native drag and physical-device acceptance pending.
+last_updated: "2026-12-21T05:48:12Z"
 last_activity: 2026-12-21
-last_activity_desc: Integrated nine qualified first-party source commits, verified exact native and tooling coverage, and retained the isolated WIM dependency for further scope work.
+last_activity_desc: Published nine integrated first-party improvements and verified all hosted behavioral, coverage and native CodeScene checks; independent structural gate remains open.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -33,6 +33,8 @@ Status: The Apache-licensed desktop release is public on GitHub. The v1.0.0 tag 
 Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
 
 ## Blockers and Concerns
+
+- Exact published `6833fd7` [run 50735344628](https://github.com/NamelessSaint8/cratezip/actions/runs/50735344628) completes 13/14 first attempt. All native tests, coverage, tooling and CodeScene health/coverage pass: six health gates, 96.6% overall/97.0% changed, Windows96.61%, local Mac97.59%, Android99.18%, hosted iPad95.34% (11 tests). Retained structural size/coupling and standing language/Rust mean/MI requirements fail. Active ruleset enforced, protected merge blocked. Exact native desktop and iPad receipts recorded. [Hosted receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/6833fd7-hosted-receipt.json).
 
 - Exact local `fd45fd5` passes 260/242 full/headless tests and all 29 Python and seven JavaScript tests. Rust 2,900/1,386 decisions/functions, PLOC/LLOC 17,294/4,552, MI 13.98, 99 edges, zero duplicates/violations, Mac97.59% and changed production98.74%. All 38 staged source files pass CodeScene safeguard; direct inventory 200/225, mean9.96570, zero red/yellow. Java78/55, Python145/66, Swift66/30. Measured references tightened; structural goals still open. Native Linux Browse/Create drag verified, top toolbar and Windows native delivery pending. Prior Android emulator and iPad simulator probes pass. [Integrated evidence](phases/09-technical-debt-remediation-and-quality-gates/09-06-PLAN.md).
 
@@ -62,7 +64,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Publish exact locally verified first-party package, monitor real GitHub and CodeScene checks, and enforce all required contexts. Continue cohesive 09-06 architecture work for the remaining Rust mean/MI, historical physical size/coupling, and three language means; current fixed-function Rust decision gap is 1,515. Isolated WIM vendor SHA-1 and decoder performance passes, all vendor direct health 10.0, vendor coverage 99.29%, but retained PLOC/coupling and absolute mean/MI remain open. Windows/compact Linux native drop and physical mobile acceptance are pending. Protected merge requires actual passing evidence.
+Exact published package passes 13/14 with the structural gate enforced. Continue cohesive 09-06 architecture work for the remaining Rust mean/MI, historical physical size/coupling, and three language means; current fixed-function Rust decision gap is 1,515. Isolated WIM vendor SHA-1 and decoder performance passes, all vendor direct health 10.0, vendor coverage 99.29%, but retained PLOC/coupling and absolute mean/MI remain open. Windows native drop, compact Linux Compress and Extract blank-area delivery, and physical mobile acceptance are pending. Protected merge requires actual passing evidence.
 
 ## Accumulated Context
 

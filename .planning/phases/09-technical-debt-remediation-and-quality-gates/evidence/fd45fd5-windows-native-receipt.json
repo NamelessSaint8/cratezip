@@ -1,0 +1,21 @@
+{
+  "sourceRevision": "fd45fd5c397949630bb2afdb26b28fec031c2527",
+  "compiler": "1.95.0",
+  "crossCompiler": "cargo-xwin 0.25.0, Windows SDK 10.0.26100, CRT 14.44.17.14",
+  "platform": "Windows 11 ARM64 UTM guest",
+  "guestHashesMatch": true,
+  "guiSha256": "f223183612f2241e75513d86b3d1c21df7febce0d80341268d4825006d67a3bf",
+  "cliSha256": "a06e4036c277dd25a30022bdf9856ef91f11e5e200f4d3881e4b9f81235b67bf",
+  "archiveSha256": "03cb245d414020807f84e442b2d16c10b87dbd4100c05b54536fef8e919c29b1",
+  "payloadSha256": "e70d58dc1c593b5e421d667d1877f774609dc6ac4b1120ca897283626b691e80",
+  "cliTest": "Verified 1 entries",
+  "cliExtraction": "Extracted 1 entries to C:\\Users\\Public\\Documents\\CrateZipPhase9Finalfd45fd5\\extracted",
+  "cliExtractedHash": "e70d58dc1c593b5e421d667d1877f774609dc6ac4b1120ca897283626b691e80",
+  "guiObserved": [
+    "Native file picker opened exact local ZIP",
+    "Archive member native-drop/payload.bin listed",
+    "Verified 1 entries",
+    "Extracted 1 entries to C:\\Users\\Public\\Documents\\CrateZipPhase9Finalfd45fd5\\native-drop"
+  ],
+  "nativeDrag": "Attempted via UTM from Explorer to visible Browse target; app remained Ready with no archive opened. Actual Windows native delivery unverified."
+}

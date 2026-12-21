@@ -1,6 +1,6 @@
 ---
 phase: 09-technical-debt-remediation-and-quality-gates
-verified: 2026-12-21T03:03:36Z
+verified: 2026-12-21T05:48:12Z
 status: gaps_found
 score: 5/7 must-haves verified
 behavior_unverified: 2
@@ -8,15 +8,15 @@ overrides_applied: 0
 gaps:
   - truth: "Comparable production metrics meet the standing complexity, MI, duplication, architecture, LOC and coupling objectives."
     status: failed
-    reason: "Local 2214adf has 2,912 decisions/1,376 functions, exact mean 3.116279, MI 13.98, PLOC 17,376 and 99 detected edges. Max15, zero above15, LLOC 4,579, duplication and architecture violations 0 pass. All retained language references pass; Java, Python and Swift standing mean targets remain open. Exact hosted 91417a4 failed the independent structural check; new source and tighter references await hosted verification."
+    reason: "Exact published 6833fd7 matches local fd45fd5 metrics, 2,900 decisions/1,386 functions, mean 3.09, MI 13.98, physical LOC 17,294 and 99 edges. Max15, zero above15, logical LOC 4,552, duplication and explicit architecture violations 0 pass. Retained exact mean/decision/logical and language references pass. Standing Rust mean/MI, historical size/coupling and three language mean targets remain open."
     artifacts:
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/91417a4-windows-headless.json"
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/91417a4-ci-language-metrics.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/6833fd7-windows-headless.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/6833fd7-ci-language-metrics.json"
     missing: ["Further genuine shared logic consolidation and measured target compliance."]
   - truth: "Affected behavior and actual CI and native CodeScene gates pass without weakened scope."
     status: failed
-    reason: "Exact published 91417a4 passes 13/14: all native behavioral and coverage checks and both CodeScene checks (96.5% overall, 96.9% changed, six health gates), after a transient Android focus retry. Local full/headless 251/233, Windows 96.56% and macOS 97.54% production coverage, every critical floor passed. Windows/Linux drag delivery and physical Apple smoke remain open, and independent structural quality fails."
-    missing: ["Physical Apple-device smoke when available, real Windows/Linux drag delivery, and structural target compliance before required-check activation."]
+    reason: "Exact published 6833fd7 passes 13/14 on first attempt, all native behavioral and coverage jobs and both CodeScene gates (96.6% overall, 97.0% changed). Exact local 260/242, Windows 96.61% and macOS 97.59% coverage, all critical floors passed. Linux Browse/Create/compact Extract label and Windows GUI picker/test/extract pass; remaining compact Linux and Windows drag delivery, physical mobile smoke and structural targets remain open."
+    missing: ["Physical mobile smoke when available, remaining compact Linux and Windows drag delivery, and structural target compliance before protected merge."]
 ---
 
 # Phase 9 verification
@@ -130,3 +130,21 @@ The decision, logical-size, exact mean ratio, three language profiles and six im
 [Local test receipt](evidence/fd45fd5-local-test-receipt.json) · [Pinned Rust metrics](evidence/fd45fd5-macos-headless.json) · [Languages](evidence/fd45fd5-language-metrics.json) · [Changed production coverage](evidence/fd45fd5-changed-production-coverage.json) · [CodeScene file inventory](evidence/fd45fd5-codescene.tsv) · [Actual staged safeguard](evidence/fd45fd5-batch-safeguard.json).
 
 See the [continued package](09-06-PLAN.md) for the paired benchmark results and native acceptance receipts.
+
+
+### Exact combined source desktop runtime verification
+
+The exact combined `fd45fd5` source was rebuilt for native Linux ARM64 and Windows ARM64 using supported Rust 1.95.0. On Linux, actual Nautilus drop into Browse opened the ZIP with the expected member, actual label drop on compact Extract published a previously absent output and the GUI reported success, and Create pane drop admitted the intended source. The native save dialog created a 7z archive; CLI integrity test and extraction passed. Both extraction output SHA-256 values match the independently generated expected payload. Compact Extract empty-area delivery and compact Compress drag attempts remain unresolved under the native test setup. Rapid repeated clicks were discovered to invoke the file manager's own archive extraction before mouse release; those attempts were excluded from the accepted evidence.
+
+On Windows 11 ARM64, the same source built with cargo-xwin 0.25.0, exact Windows SDK 10.0.26100 and CRT 14.44.17.14, and the actual guest binary hashes match. Native CLI integrity and extraction passed and the extracted SHA-256 matches the independently generated source. The actual application native file picker opened the exact local archive; the GUI displayed the expected payload member, reported `Verified 1 entries`, and reported successful Extract Here to the isolated guest test directory. Actual Explorer drag delivery remains unverified via UTM automation. [Linux native receipt](evidence/fd45fd5-linux-native-receipt.json) · [Windows native receipt](evidence/fd45fd5-windows-native-receipt.json).
+
+Exact final iPad simulator native and Swift linkage passes all 11 tests with 95.25% coverage and no skips. [Exact receipt](evidence/fd45fd5-ios-final-receipt.json). Full baseline-matched CodeScene comparison across all 113 original scored paths shows 68 improvements, 45 unchanged and zero declines, mean 9.03425→9.96602. See [continued plan](09-06-PLAN.md) for the isolated vendor and final simulator evidence.
+
+
+### Exact published verification at `6833fd7`
+
+[Run 50735344628](https://github.com/NamelessSaint8/cratezip/actions/runs/50735344628), attempt 1, completes with 13/14 PR checks passing, including all four native test jobs, three native production coverage jobs, tooling, Android, all 11 hosted iPad tests, native health and coverage checks and CodeScene coverage integration. The native CodeScene [analysis 8983772](https://codescene.io/projects/89507/delta/results/8983772) passes six health gates, with 26 improving files and the 15 previously approved contract suppressions. Overall coverage 96.6% and new/changed coverage 97.0% pass. Exact hosted Windows production is 10,702/11,077 (96.61%); local macOS 10,111/10,361 (97.59%). All 72 production source hashes agree after checkout newline normalization, both language reports agree exactly, and all comparable critical floors pass. Hosted Android is 365/368 (99.18%); hosted iPad Swift 327/343 (95.34%). All six picker and five workflow tests passed on the first hosted attempt.
+
+The actual independent structural check fails the existing retained physical LOC and coupling ceilings and the standing Rust mean/MI and Java/Python/Swift mean complexity targets. No new coverage or functional regression was reported. Current exact source `fd45fd5` includes 2,900 decisions/1,386 functions, PLOC/LLOC 17,294/4,552, MI 13.98, max15, zero duplicates/violations and 99 coupling edges. Rust mean below two requires 1,515 genuine decision reductions at the current function count. The protected PR remains blocked. Verified ruleset 30025902 includes all seven required contexts with no bypass actors. GSD Phase 9 stays in progress (4/6 plans summarized, 5/7 must-haves verified). The isolated vendor scope, compact Linux drag, Windows drag and physical-device smoke remain open.
+
+[Hosted receipt](evidence/6833fd7-hosted-receipt.json) · [Jobs](evidence/6833fd7-ci-jobs.json) · [PR checks](evidence/6833fd7-pr-checks.json) · [Native CodeScene](evidence/6833fd7-codescene-pr-checks.json) · [Windows headless](evidence/6833fd7-windows-headless.json) · [Languages](evidence/6833fd7-ci-language-metrics.json) · [Android LCOV](evidence/6833fd7-android-hosted.info) · [iPad LCOV](evidence/6833fd7-ios-hosted.info) · [Ruleset](evidence/6833fd7-ruleset-receipt.json).
