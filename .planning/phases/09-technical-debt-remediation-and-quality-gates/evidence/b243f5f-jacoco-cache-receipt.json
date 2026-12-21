@@ -1,0 +1,26 @@
+{
+  "sourceRevision": "b243f5f68fe03913b45e32438a66528197f7cc52",
+  "rustSourceRevision": "cea6500295e805cc4dc177884c57012f98a073a9",
+  "priorHostedRun": 50899659604,
+  "priorAndroidFailure": "Maven Central HTTP 429 before instrumentation, after native release build",
+  "release": "https://github.com/jacoco/jacoco/releases/download/v0.8.14/jacoco-0.8.14.zip",
+  "archiveSha256": "0372447f54900b4e77bcb216985b7d31cf5318fc599f8f9346ee35830448c125",
+  "jarSha256": {
+    "cli.jar": "811c7f8c6b358c5d68a8973cfa867f6892be7a671b697a4b13c4b447e6daf75c",
+    "agent.jar": "3fb76eea65f81bd9415202bab34b6571728841dff1ab8e6bbe81adc2e299face"
+  },
+  "nativeRelease": "cargo +1.99.1 build --locked --release --no-default-features --target aarch64-linux-android --bin cratezip",
+  "localAPKTests": {
+    "coldOfficialDownload": "passed archive and both unchanged jar SHA-256 checks; 22 instrumented classes, v2/v3 signature verification",
+    "warmNetworkDisabled": "passed with curl rejecting network requests; 22 instrumented classes, v2/v3 signature verification",
+    "corruptCache": "one modified byte in CLI jar rejected, no APK emitted",
+    "identicalColdWarmPayloadSha256": {
+      "classes.dex": "983ddfa530d17e30d870765fa6a4ecf84fa6723913fe978eb5c8521ea8f3c350",
+      "AndroidManifest.xml": "d2f13df55b2edd719d380bdb88cd2c0eb3c1a52dc57f53cc5c0faaaf1e2de97d",
+      "lib/arm64-v8a/libcratezip_cli.so": "7379baa6af0d74ead470da1cca821f2335f5abab4faddcff5da6d9b31490a8de",
+      "assets/privacy-policy.txt": "1db39c534f552089b319334959a96f4a8c741580180e46835e1de23c0d6af869"
+    },
+    "workflowYAML": "parsed, exact pinned cache action and two jar paths confirmed before instrumentation"
+  },
+  "hostedRuntime": "pending corrected workflow; no physical device used"
+}
