@@ -30,8 +30,44 @@ fn update_without_disk_sources_creates_only_the_requested_output() {
         legacy
     );
     assert_eq!(cratezip::test(&legacy).unwrap(), 0);
+    // Omitting disk-only sources still creates a valid empty alternate archive.
+    let input = temp.path().join("ignored");
+    fs::write(&input, b"omit").unwrap();
+    let omitted = temp.path().join("omitted.zip");
+    policy.apply("r0").unwrap();
+    cratezip::UpdateRequest {
+        sources: &[input],
+        scope: &scope,
+        policy,
+    }
+    .write_archive(&base, &omitted)
+    .unwrap();
+    assert_eq!(cratezip::test(&omitted).unwrap(), 0);
     assert!(!base.exists());
     assert_eq!(cratezip::test(&output).unwrap(), 0);
+}
+
+#[test]
+fn alternate_update_cannot_omit_an_existing_unscanned_source() {
+    let temp = tempfile::tempdir().unwrap();
+    let archive = temp.path().join("base.zip");
+    // Cargo runs integration tests in the package root, where this source exists.
+    let source = Path::new("Cargo.toml").to_owned();
+    cratezip::create(&[source], &archive).unwrap();
+    let original = fs::read(&archive).unwrap();
+    let output = temp.path().join("alternate.zip");
+    let mut policy = cratezip::UpdatePolicy::new(true);
+    policy.apply("q0").unwrap();
+    let error = cratezip::UpdateRequest {
+        sources: &[],
+        scope: &cratezip::Selection::default(),
+        policy,
+    }
+    .write_archive(&archive, &output)
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("Update did not scan an existing source"));
+    assert_eq!(fs::read(&archive).unwrap(), original);
+    assert!(!output.exists());
 }
 
 #[test]
