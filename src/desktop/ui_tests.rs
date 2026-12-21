@@ -17,6 +17,7 @@ struct DialogAnswer {
     kind: DialogKind,
     title: &'static str,
     paths: Option<Vec<PathBuf>>,
+    release: Option<oneshot::Receiver<()>>,
 }
 
 struct Ui {
@@ -45,7 +46,12 @@ impl Ui {
                 .expect("Unexpected file dialog");
             assert_eq!((request.kind, request.title), (answer.kind, answer.title));
             recorded.borrow_mut().push(request);
-            Box::pin(async move { answer.paths })
+            Box::pin(async move {
+                if let Some(release) = answer.release {
+                    release.await.unwrap();
+                }
+                answer.paths
+            })
         }));
         dom.insert_any_root_context(Box::new(service));
         dom.rebuild(&mut NoOpMutations);
@@ -59,9 +65,28 @@ impl Ui {
     }
 
     fn answer(&self, kind: DialogKind, title: &'static str, paths: Option<Vec<PathBuf>>) {
-        self.answers
-            .borrow_mut()
-            .push_back(DialogAnswer { kind, title, paths });
+        self.answers.borrow_mut().push_back(DialogAnswer {
+            kind,
+            title,
+            paths,
+            release: None,
+        });
+    }
+
+    fn hold_answer(
+        &self,
+        kind: DialogKind,
+        title: &'static str,
+        paths: Option<Vec<PathBuf>>,
+    ) -> oneshot::Sender<()> {
+        let (sender, receiver) = oneshot::channel();
+        self.answers.borrow_mut().push_back(DialogAnswer {
+            kind,
+            title,
+            paths,
+            release: Some(receiver),
+        });
+        sender
     }
 
     fn shell(&self, command: &str, path: PathBuf) {
@@ -538,6 +563,25 @@ fn create_password_reset_discards_stale_confirmation() {
 }
 
 #[test]
+fn picker_accepts_sources_before_draining_queued_shell_actions() {
+    let mut ui = Ui::new();
+    ui.click("Create archive");
+    let selected = PathBuf::from("selected-first.txt");
+    let queued = PathBuf::from("queued-second.txt");
+    let release = ui.hold_answer(DialogKind::Files, "Add files", Some(vec![selected]));
+    ui.click("Add files");
+    ui.wait("Choosing files…");
+    ui.shell("compress", queued);
+    ui.dom.render_immediate_to_vec();
+    assert!(!ui.text().contains("queued-second.txt"));
+    release.send(()).unwrap();
+    ui.wait("2 selected");
+    let text = ui.text();
+    assert!(text.find("selected-first.txt").unwrap() < text.find("queued-second.txt").unwrap());
+    ui.dialogs_complete();
+}
+
+#[test]
 fn create_picker_cancel_and_save_updates_workspace() {
     let temp = tempfile::tempdir().unwrap();
     let first = temp.path().join("first.txt");
@@ -633,6 +677,10 @@ fn encryption_workspace_generates_seals_and_restores() {
     let mut ui = Ui::new();
     ui.click("Post-quantum");
     ui.click("Generate identity");
+    ui.answer(DialogKind::Save, "Save new private identity", None);
+    ui.click("Generate and save…");
+    ui.wait("Ready");
+    assert!(!identity.exists());
     ui.answer(
         DialogKind::Save,
         "Save new private identity",
@@ -647,6 +695,13 @@ fn encryption_workspace_generates_seals_and_restores() {
         Some(vec![archive.clone()]),
     );
     ui.click("Choose Archive to seal");
+    ui.answer(DialogKind::File, "Archive to seal", None);
+    ui.click("Choose Archive to seal");
+    ui.wait("fixture.zip");
+    ui.answer(DialogKind::Save, "Save new sealed archive", None);
+    ui.click("Seal and save…");
+    ui.wait("Ready");
+    assert!(!envelope.exists());
     ui.answer(
         DialogKind::Save,
         "Save new sealed archive",
@@ -663,6 +718,10 @@ fn encryption_workspace_generates_seals_and_restores() {
         Some(vec![identity]),
     );
     ui.click("Choose Private identity file");
+    ui.answer(DialogKind::Save, "Save new restored archive", None);
+    ui.click("Restore and save…");
+    ui.wait("Ready");
+    assert!(!restored.exists());
     ui.answer(
         DialogKind::Save,
         "Save new restored archive",
@@ -850,9 +909,13 @@ fn encryption_workspace_rejects_invalid_recipient_and_occupied_identity() {
     ui.wait("Destination already exists");
     assert_eq!(fs::read(identity).unwrap(), b"preserve");
     ui.click("Seal archive");
-    ui.form("input", "age1pq1…", "invalid-recipient");
     ui.answer(DialogKind::File, "Archive to seal", Some(vec![archive]));
     ui.click("Choose Archive to seal");
+    ui.form("input", "age1pq1…", "   ");
+    ui.click("Seal and save…");
+    ui.wait("Ready");
+    ui.dialogs_complete();
+    ui.form("input", "age1pq1…", "invalid-recipient");
     let sealed = temp.path().join("rejected.age");
     ui.answer(
         DialogKind::Save,

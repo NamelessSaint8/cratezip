@@ -54,19 +54,17 @@ impl CreateState {
         workspace.view.set(View::Create);
     }
 
-    async fn pick_sources(mut self, mut workspace: Workspace, folders: bool) {
+    async fn pick_sources(mut self, workspace: Workspace, folders: bool) {
         let (message, title, kind) = if folders {
             ("Choosing a folder…", "Add folder", DialogKind::Folder)
         } else {
             ("Choosing files…", "Add files", DialogKind::Files)
         };
-        if let Some(paths) = workspace
-            .choose(message, DialogRequest::new(kind, title).choose())
-            .await
-        {
-            self.add_sources(paths);
-            workspace.busy.set(None);
-        }
+        workspace
+            .pick(message, DialogRequest::new(kind, title).choose(), |paths| {
+                self.add_sources(paths);
+            })
+            .await;
     }
 
     fn set_protection(mut self, enabled: bool) {

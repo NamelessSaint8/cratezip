@@ -171,6 +171,18 @@ impl Workspace {
         result
     }
 
+    async fn pick<T>(
+        mut self,
+        message: &'static str,
+        picker: impl std::future::Future<Output = Option<T>>,
+        accept: impl FnOnce(T),
+    ) {
+        if let Some(selection) = self.choose(message, picker).await {
+            accept(selection);
+            self.busy.set(None);
+        }
+    }
+
     async fn run<T: Send + 'static>(
         mut self,
         message: &'static str,

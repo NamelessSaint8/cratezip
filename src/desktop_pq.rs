@@ -36,145 +36,131 @@ impl PqState {
     }
 
     fn ready(self, operation: Operation) -> bool {
+        self.with_request(operation, |_| ()).is_some()
+    }
+
+    fn with_request<T>(
+        self,
+        operation: Operation,
+        accept: impl FnOnce(Request<&Path, &str>) -> T,
+    ) -> Option<T> {
         match operation {
             Operation::Seal => {
-                self.archive.read().is_some() && !self.recipient.read().trim().is_empty()
+                let archive = self.archive.read();
+                let input = archive.as_deref()?;
+                let recipient = self.recipient.read();
+                let recipient = recipient.trim();
+                if recipient.is_empty() {
+                    return None;
+                }
+                Some(accept(Request::Seal(input, recipient)))
             }
-            Operation::Restore => self.envelope.read().is_some() && self.identity.read().is_some(),
-            Operation::Generate => true,
+            Operation::Restore => {
+                let envelope = self.envelope.read();
+                let input = envelope.as_deref()?;
+                let identity = self.identity.read();
+                Some(accept(Request::Restore(input, identity.as_deref()?)))
+            }
+            Operation::Generate => Some(accept(Request::Generate)),
         }
     }
 
-    async fn perform(self, operation: Operation, workspace: Workspace) {
-        match operation {
-            Operation::Seal => self.run_transfer(self.seal_request(), workspace).await,
-            Operation::Restore => self.run_transfer(self.restore_request(), workspace).await,
-            Operation::Generate => self.generate_identity(workspace).await,
-        }
-    }
-
-    fn seal_request(self) -> Option<TransferRequest> {
-        let input = (self.archive)()?;
-        let recipient = self.recipient.read().trim().to_owned();
-        if recipient.is_empty() {
-            return None;
-        }
-        Some(TransferRequest {
-            input,
-            method: TransferMethod::Seal(recipient),
-        })
-    }
-
-    fn restore_request(self) -> Option<TransferRequest> {
-        Some(TransferRequest {
-            input: (self.envelope)()?,
-            method: TransferMethod::Restore((self.identity)()?),
-        })
-    }
-
-    async fn run_transfer(mut self, request: Option<TransferRequest>, mut workspace: Workspace) {
+    async fn perform(mut self, operation: Operation, mut workspace: Workspace) {
         if workspace.working() {
             return;
         }
-        let Some(request) = request else { return };
-        let labels = request.labels();
-        workspace.notice.set(None);
-        workspace.busy.set(Some(labels.choosing));
-        if let Some(output) =
-            save_path(labels.title, &request.output_name(), request.input.parent()).await
-        {
-            let label = output.display().to_string();
-            let control = ExtractionControl::default();
-            self.transfer.set(Some(control.clone()));
-            workspace
-                .run(
-                    labels.working,
-                    move || request.execute(&output, &control),
-                    |()| {
-                        workspace.success(format!("{}{label}", labels.success));
-                    },
-                )
-                .await;
-        }
-        self.transfer.set(None);
-        workspace.busy.set(None);
-    }
-
-    async fn generate_identity(mut self, mut workspace: Workspace) {
-        if workspace.working() {
+        let Some(request) = self.with_request(operation, |request| request.into_owned()) else {
             return;
-        }
+        };
+        let details = request.details();
         workspace.notice.set(None);
+        let Some(output) = workspace
+            .choose(details.choosing, details.dialog.choose_one())
+            .await
+        else {
+            return;
+        };
+        let label = output.display().to_string();
+        let control = ExtractionControl::default();
+        self.transfer
+            .set((operation != Operation::Generate).then(|| control.clone()));
         workspace
-            .busy
-            .set(Some("Choosing where to save the private identity…"));
-        if let Some(output) =
-            save_path("Save new private identity", "cratezip-identity.txt", None).await
-        {
-            let label = output.display().to_string();
-            workspace
-                .run(
-                    "Generating identity…",
-                    move || pq::keygen(&output),
-                    |public| {
+            .run(
+                details.working,
+                move || request.execute(&output, &control),
+                |public| {
+                    if let Some(public) = public {
                         self.generated_recipient.set(Some(public));
-                        workspace.success(format!("Saved private identity to {label}"));
-                    },
-                )
-                .await;
-        }
-        workspace.busy.set(None);
+                    }
+                    workspace.success(format!("{}{label}", details.success));
+                },
+            )
+            .await;
+        self.transfer.set(None);
     }
 }
 
-struct TransferRequest {
-    input: PathBuf,
-    method: TransferMethod,
+enum Request<P, R> {
+    Seal(P, R),
+    Restore(P, P),
+    Generate,
 }
 
-enum TransferMethod {
-    Seal(String),
-    Restore(PathBuf),
+impl Request<&Path, &str> {
+    fn into_owned(self) -> Request<PathBuf, String> {
+        match self {
+            Self::Seal(input, recipient) => Request::Seal(input.to_owned(), recipient.to_owned()),
+            Self::Restore(input, key) => Request::Restore(input.to_owned(), key.to_owned()),
+            Self::Generate => Request::Generate,
+        }
+    }
 }
 
-struct TransferLabels {
+struct OperationDetails {
     choosing: &'static str,
-    title: &'static str,
     working: &'static str,
     success: &'static str,
+    dialog: DialogRequest,
 }
 
-impl TransferRequest {
-    fn labels(&self) -> TransferLabels {
-        match self.method {
-            TransferMethod::Seal(_) => TransferLabels {
+impl Request<PathBuf, String> {
+    fn details(&self) -> OperationDetails {
+        match self {
+            Self::Seal(input, _) => OperationDetails {
                 choosing: "Choosing where to save the sealed archive…",
-                title: "Save new sealed archive",
                 working: "Sealing archive…",
                 success: "Sealed archive saved to ",
+                dialog: DialogRequest::new(DialogKind::Save, "Save new sealed archive")
+                    .name(Some(format!("{}.age", file_name(input))))
+                    .directory(input.parent()),
             },
-            TransferMethod::Restore(_) => TransferLabels {
+            Self::Restore(input, _) => OperationDetails {
                 choosing: "Choosing where to save the restored archive…",
-                title: "Save new restored archive",
                 working: "Authenticating and restoring archive…",
                 success: "Restored archive to ",
+                dialog: DialogRequest::new(DialogKind::Save, "Save new restored archive")
+                    .name(Some(restored_name(input)))
+                    .directory(input.parent()),
+            },
+            Self::Generate => OperationDetails {
+                choosing: "Choosing where to save the private identity…",
+                working: "Generating identity…",
+                success: "Saved private identity to ",
+                dialog: DialogRequest::new(DialogKind::Save, "Save new private identity")
+                    .name(Some("cratezip-identity.txt".into())),
             },
         }
     }
 
-    fn output_name(&self) -> String {
-        match self.method {
-            TransferMethod::Seal(_) => format!("{}.age", file_name(&self.input)),
-            TransferMethod::Restore(_) => restored_name(&self.input),
-        }
-    }
-
-    fn execute(self, output: &Path, control: &ExtractionControl) -> anyhow::Result<()> {
-        match self.method {
-            TransferMethod::Seal(recipient) => {
-                pq::seal_controlled(&self.input, output, &recipient, control)
+    fn execute(self, output: &Path, control: &ExtractionControl) -> anyhow::Result<Option<String>> {
+        match self {
+            Self::Seal(input, recipient) => {
+                pq::seal_controlled(&input, output, &recipient, control).map(|()| None)
             }
-            TransferMethod::Restore(key) => pq::open_controlled(&self.input, output, &key, control),
+            Self::Restore(input, key) => {
+                pq::open_controlled(&input, output, &key, control).map(|()| None)
+            }
+            Self::Generate => pq::keygen(output).map(Some),
         }
     }
 }
@@ -305,7 +291,7 @@ fn TransferButtons(mut state: PqState, mut workspace: Workspace) -> Element {
 fn FilePicker(
     label: &'static str,
     mut path: Signal<Option<PathBuf>>,
-    mut workspace: Workspace,
+    workspace: Workspace,
 ) -> Element {
     let selected = path();
     let name = selected
@@ -323,26 +309,18 @@ fn FilePicker(
                         if workspace.working() {
                             return;
                         }
-                        workspace.busy.set(Some("Choosing a file…"));
                         let directory = path.read().as_deref().and_then(Path::parent).map(Path::to_owned);
-                        if let Some(file) = DialogRequest::new(DialogKind::File, label).directory(directory.as_deref()).choose_one().await {
-                            path.set(Some(file));
-                        }
-                        workspace.busy.set(None);
+                        workspace.pick(
+                            "Choosing a file…",
+                            DialogRequest::new(DialogKind::File, label).directory(directory.as_deref()).choose_one(),
+                            |file| path.set(Some(file)),
+                        ).await;
                     },
                     "Choose file…"
                 }
             }
         }
     }
-}
-
-async fn save_path(title: &'static str, name: &str, directory: Option<&Path>) -> Option<PathBuf> {
-    DialogRequest::new(DialogKind::Save, title)
-        .name(Some(name.to_owned()))
-        .directory(directory)
-        .choose_one()
-        .await
 }
 
 fn restored_name(envelope: &Path) -> String {
@@ -408,16 +386,20 @@ mod tests {
 
     #[test]
     fn transfer_requests_preserve_output_names() {
-        let seal = TransferRequest {
-            input: "archive.zip".into(),
-            method: TransferMethod::Seal("recipient".into()),
-        };
-        let restore = TransferRequest {
-            input: "archive.zip.AGE".into(),
-            method: TransferMethod::Restore("identity.txt".into()),
-        };
-        assert_eq!(seal.output_name(), "archive.zip.age");
-        assert_eq!(restore.output_name(), "Restored archive.zip");
+        let seal = Request::Seal("archive.zip".into(), "recipient".into());
+        let restore = Request::Restore("archive.zip.AGE".into(), "identity.txt".into());
+        assert_eq!(
+            seal.details().dialog.name.as_deref(),
+            Some("archive.zip.age")
+        );
+        assert_eq!(
+            restore.details().dialog.name.as_deref(),
+            Some("Restored archive.zip")
+        );
+        assert_eq!(
+            Request::Generate.details().dialog.name.as_deref(),
+            Some("cratezip-identity.txt")
+        );
         assert_eq!(restored_name(Path::new("envelope")), "Restored archive");
     }
 }
