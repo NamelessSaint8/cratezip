@@ -19,7 +19,9 @@ final class WorkflowTests: XCTestCase {
             (ArchiveInput.documents([]), "", "Choose between 1 and 4096 files."),
             (.documents([file]), "\0", "The password contains an unsupported character."),
             (.documents([file, file]), "", "Invalid or duplicate input filename."),
-            (.documents([file, other]), "", "Select one archive or the numbered parts of one archive.")
+            (.documents([file, other]), "", "Select one archive or the numbered parts of one archive."),
+            (.documents([URL(fileURLWithPath: "/one.zip.001"), URL(fileURLWithPath: "/two.zip.002"),
+                         URL(fileURLWithPath: "/one.zip.003")]), "", "Select one archive or the numbered parts of one archive.")
         ] {
             XCTAssertThrowsError(try ArchiveJob().run(.browse, input: input, destination: nil, password: password)) {
                 XCTAssertEqual($0.localizedDescription, expected)
@@ -50,6 +52,11 @@ final class WorkflowTests: XCTestCase {
             XCTAssertEqual($0.localizedDescription, "Choose regular files.")
         }
         XCTAssertFalse(manager.fileExists(atPath: root.appendingPathComponent("Archive.zip").path))
+        let unsafe = root.appendingPathComponent("bad\\name.zip.001")
+        try Data([1, 2, 3]).write(to: unsafe)
+        XCTAssertThrowsError(try ArchiveJob().run(.browse, input: .folder(root, unsafe.lastPathComponent), destination: nil, password: "")) {
+            XCTAssertEqual($0.localizedDescription, "Invalid or duplicate input filename.")
+        }
     }
 
     func testStagingDoesNotReplaceCaseCollidingInput() throws {

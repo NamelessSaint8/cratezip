@@ -84,18 +84,20 @@ final class ArchiveJob: @unchecked Sendable {
     private func stageInput(_ input: ArchiveInput, into sources: URL, operation: ArchiveOperation) throws -> String {
         switch input {
         case .documents(let documents):
-            return try stage(documents, into: sources, operation: operation)
+            return try stage(documents, into: sources, requireVolumeFamily: operation.takesArchive)
         case .folder(let folder, let name):
             return try withAccess(to: folder) {
-                let files = try listFolder(folder)
-                guard let selected = files.first(where: { $0.lastPathComponent == name }) else {
+                var files = try listFolder(folder)
+                guard let index = files.firstIndex(where: { $0.lastPathComponent == name }) else {
                     throw WorkflowError("The selected archive is no longer in the folder.")
                 }
-                let stem = volumeStem(name)
-                let related = stem.map { shared in
-                    files.filter { $0 != selected && volumeStem($0.lastPathComponent) == shared }
+                let selected = files[index]
+                let related: [URL] = volumeStem(name).map { shared in
+                    files.remove(at: index)
+                    return files.filter { volumeStem($0.lastPathComponent) == shared }
                 } ?? []
-                return try stage([selected] + related, into: sources, operation: operation)
+                // Folder selection already established the numbered family.
+                return try stage([selected] + related, into: sources, requireVolumeFamily: false)
             }
         }
     }
@@ -153,12 +155,12 @@ final class ArchiveJob: @unchecked Sendable {
         return output
     }
 
-    private func stage(_ files: [URL], into folder: URL, operation: ArchiveOperation) throws -> String {
+    private func stage(_ files: [URL], into folder: URL, requireVolumeFamily: Bool) throws -> String {
         guard let first = files.first, files.count <= 4096 else {
             throw WorkflowError("Choose between 1 and 4096 files.")
         }
         try check()
-        try validateInputs(files, operation: operation)
+        try validateInputs(files, requireVolumeFamily: requireVolumeFamily)
         var remaining = 256 * 1024 * 1024
         for item in files {
             try check()
@@ -167,14 +169,14 @@ final class ArchiveJob: @unchecked Sendable {
         return first.lastPathComponent
     }
 
-    private func validateInputs(_ files: [URL], operation: ArchiveOperation) throws {
+    private func validateInputs(_ files: [URL], requireVolumeFamily: Bool) throws {
         let names = Set(files.lazy.map(\.lastPathComponent))
         guard names.count == files.count, names.allSatisfy(validInputName) else {
             throw WorkflowError("Invalid or duplicate input filename.")
         }
-        guard operation.takesArchive, names.count > 1 else { return }
+        guard requireVolumeFamily, names.count > 1 else { return }
         guard let stem = names.first.flatMap(volumeStem),
-              names.allSatisfy({ volumeStem($0) == stem }) else {
+              names.dropFirst().allSatisfy({ volumeStem($0) == stem }) else {
             throw WorkflowError("Select one archive or the numbered parts of one archive.")
         }
     }
