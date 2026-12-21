@@ -138,8 +138,15 @@ pub fn test_with_password(path: &Path, password: Option<&[u8]>) -> Result<usize>
 
 pub fn test_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Result<usize> {
     let (mut archive, _, _) = Archive::open(path, options, false)?;
-    if let Archive::Rar(archive) = archive {
-        return archive.test(options.password);
+    match archive {
+        Archive::Rar(archive) => archive.test(options.password),
+        Archive::Wim(mut image) => {
+            ensure!(
+                options.password.is_none(),
+                "WIM images do not use passwords"
+            );
+            image.test()
+        }
+        _ => archive.write_members::<io::Sink>(options.password, |_| Ok(None)),
     }
-    archive.write_members::<io::Sink>(options.password, |_| Ok(None))
 }

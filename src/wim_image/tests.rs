@@ -28,21 +28,21 @@ fn bounded_wim_blob_copy_rejects_oversized_output_before_decoding() {
 }
 
 #[test]
-fn wim_hashing_writer_bounds_each_output_write() {
+fn wim_decoder_packets_are_bounded() {
     let payload = vec![0x5a; MEMBER_WRITE_BYTES + 1];
-    let mut output = Vec::new();
-    let mut writer = HashingWriter::new(&mut output);
-    let first = writer.write(&payload).unwrap();
-    assert_eq!(first, MEMBER_WRITE_BYTES);
-    writer.write_all(&payload[first..]).unwrap();
-    let (bytes, hash) = writer.finish();
-    assert_eq!(bytes, payload.len() as u64);
-    assert_eq!(hash, sha1(&payload));
-    assert_eq!(output, payload);
+    let (send, receive) = sync_channel(2);
+    PacketWriter(&send).write_all(&payload).unwrap();
+    for expected in payload.chunks(MEMBER_WRITE_BYTES) {
+        let MemberPacket::Data(bytes) = receive.recv().unwrap().unwrap() else {
+            panic!("expected decoded packet");
+        };
+        assert_eq!(bytes, expected);
+    }
+    assert!(receive.try_recv().is_err());
 }
 
 #[test]
-fn wim_direct_output_limits_and_cancellation_leave_no_destination() {
+fn wim_output_limits_and_cancellation_leave_no_destination() {
     use crate::{ExtractionControl, Selection};
     use std::sync::{Arc, Mutex};
 

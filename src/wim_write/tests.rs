@@ -482,6 +482,8 @@ fn discarded_wim_member_still_verifies_its_checksum() {
         .err()
         .expect("Unselected corrupt WIM member must fail verification");
     assert!(format!("{error:#}").contains("WIM file checksum or length mismatch"));
+    let error = crate::test(&archive).unwrap_err();
+    assert!(format!("{error:#}").contains("WIM file checksum or length mismatch"));
 }
 
 #[test]

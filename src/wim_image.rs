@@ -5,6 +5,7 @@ use burnout_wim::{Blob, Dentry};
 use std::collections::HashMap;
 use std::io::{self, Write};
 use std::path::Path;
+use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 
 mod catalogue;
 mod part;
@@ -177,13 +178,33 @@ impl WimArchive {
 
     pub(crate) fn write_members<W: Write>(
         &mut self,
-        mut open: impl FnMut(&Entry) -> Result<Option<W>>,
+        open: impl FnMut(&Entry) -> Result<Option<W>>,
     ) -> Result<usize> {
         self.verify_integrity(|| Ok(()))?;
-        for (entry, &member) in self.entries.iter().zip(&self.members) {
-            entry.write_verified(open(entry)?, |output| {
-                write_member(&mut self.parts, &self.blobs, member, output)
-            })?;
+        // Decode ahead by one bounded packet while the caller creates and
+        // writes the current file. Keep the output writer on the caller's
+        // thread, so it can also be a non-Send manifest writer.
+        std::thread::scope(|scope| {
+            let (send, receive) = sync_channel(1);
+            let entries = &self.entries;
+            let members = &self.members;
+            let parts = &mut self.parts;
+            let blobs = &self.blobs;
+            let worker = std::thread::Builder::new()
+                .spawn_scoped(scope, move || decode_members(parts, blobs, members, &send))?;
+            let result = write_received(entries, members, &receive, open);
+            drop(receive);
+            worker
+                .join()
+                .map_err(|_| anyhow::anyhow!("WIM decoder stopped unexpectedly"))?;
+            result
+        })
+    }
+
+    pub(crate) fn test(&mut self) -> Result<usize> {
+        self.verify_integrity(|| Ok(()))?;
+        for &member in &self.members {
+            write_member(&mut self.parts, &self.blobs, member, &mut io::sink())?;
         }
         Ok(self.entries.len())
     }
@@ -229,12 +250,85 @@ fn write_member(
         Some(MemberStream::Xml(index)) => {
             let part = &mut parts[index];
             let xml = part.read_metadata(part.header.xml)?;
-            for packet in xml.chunks(MEMBER_WRITE_BYTES) {
-                output.write_all(packet)?;
-            }
+            output.write_all(&xml)?;
             Ok(xml.len() as u64)
         }
         None => Ok(0),
+    }
+}
+
+enum MemberPacket {
+    Data(Vec<u8>),
+    Complete,
+}
+
+type PacketResult = io::Result<MemberPacket>;
+
+fn decode_members(
+    parts: &mut [Part],
+    blobs: &[Blob],
+    members: &[Option<MemberStream>],
+    send: &SyncSender<PacketResult>,
+) {
+    let mut output = PacketWriter(send);
+    for &member in members.iter().flatten() {
+        let result = write_member(parts, blobs, Some(member), &mut output)
+            .map(|_| MemberPacket::Complete)
+            .map_err(io::Error::other);
+        let failed = result.is_err();
+        if send.send(result).is_err() || failed {
+            break;
+        }
+    }
+}
+
+fn write_received<W: Write>(
+    entries: &[Entry],
+    members: &[Option<MemberStream>],
+    receive: &Receiver<PacketResult>,
+    mut open: impl FnMut(&Entry) -> Result<Option<W>>,
+) -> Result<usize> {
+    for (entry, member) in entries.iter().zip(members) {
+        entry.write_verified(open(entry)?, |output| match member {
+            Some(_) => receive_member(receive, output),
+            None => Ok(0),
+        })?;
+    }
+    Ok(entries.len())
+}
+
+fn receive_member(receive: &Receiver<PacketResult>, output: &mut dyn Write) -> Result<u64> {
+    let mut bytes = 0u64;
+    loop {
+        match receive.recv().map_err(|_| {
+            io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "WIM decoder ended before this file",
+            )
+        })?? {
+            MemberPacket::Data(packet) => {
+                output.write_all(&packet)?;
+                bytes += packet.len() as u64;
+            }
+            MemberPacket::Complete => return Ok(bytes),
+        }
+    }
+}
+
+struct PacketWriter<'a>(&'a SyncSender<PacketResult>);
+
+impl Write for PacketWriter<'_> {
+    fn write(&mut self, input: &[u8]) -> io::Result<usize> {
+        for packet in input.chunks(MEMBER_WRITE_BYTES) {
+            self.0
+                .send(Ok(MemberPacket::Data(packet.to_vec())))
+                .map_err(|_| io::Error::new(io::ErrorKind::BrokenPipe, "WIM extraction stopped"))?;
+        }
+        Ok(input.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
     }
 }
 
@@ -260,9 +354,6 @@ impl<W: Write> HashingWriter<W> {
 
 impl<W: Write> Write for HashingWriter<W> {
     fn write(&mut self, input: &[u8]) -> io::Result<usize> {
-        // Keep output-limit and cancellation checks bounded even when the
-        // WIM decoder supplies a whole decompressed chunk at once.
-        let input = &input[..input.len().min(MEMBER_WRITE_BYTES)];
         let count = self.output.write(input)?;
         self.digest.update(&input[..count]);
         self.bytes += count as u64;
