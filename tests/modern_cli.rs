@@ -78,6 +78,11 @@ fn modern_options_preserve_stage_specific_errors() {
             &["create", "--level", "bad", "new.zip", "member.txt"],
             "Provide a numeric compression level",
         ),
+        (
+            &["create", "--solid", "bad", "new.zip", "member.txt"],
+            "Use --solid on or --solid off",
+        ),
+        (&["list", "--level", "1", "--archive.zip"], "CrateZip\n"),
     ];
     for (args, diagnostic) in invalid {
         let result = cli(root, args, None);

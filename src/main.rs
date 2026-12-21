@@ -1,6 +1,6 @@
 use anyhow::{Result, bail, ensure};
 use cratezip::{ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, EntryKind, Selection};
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::io::{self, BufRead, IsTerminal, Read, Write};
 use std::iter::Peekable;
 use std::path::PathBuf;
@@ -185,8 +185,7 @@ impl ModernCommand {
         let mut args = args.peekable();
         let (recursive, password, encrypt_names) = take_security_options(mode, &mut args)?;
         let apple_volume = take_apple_volume(mode, &mut args)?;
-        let (selection, flat) = parse_selection(mode, &mut args)?;
-        let write_options = parse_write_options(mode, &mut args)?;
+        let (selection, flat, write_options) = parse_archive_options(mode, &mut args)?;
         let Some(path) = args.next().map(PathBuf::from) else {
             bail!("{HELP}");
         };
@@ -250,14 +249,15 @@ fn take_apple_volume(
     Ok(Some(value))
 }
 
-fn parse_selection(
+fn parse_archive_options(
     mode: ModernMode,
     args: &mut Peekable<impl Iterator<Item = OsString>>,
-) -> Result<(Selection, bool)> {
+) -> Result<(Selection, bool, ArchiveWriteOptions)> {
     let mut selection = Selection::default();
     let mut flat = false;
-    if !mode.supports(SELECT) {
-        return Ok((selection, flat));
+    let mut options = ArchiveWriteOptions::default();
+    if !mode.supports(SELECT | CREATE) {
+        return Ok((selection, flat, options));
     }
     while let Some(flag) = args.peek().and_then(|flag| flag.to_str()) {
         match flag {
@@ -265,7 +265,7 @@ fn parse_selection(
                 args.next();
                 flat = true;
             }
-            "--member" | "--include" | "--exclude" => {
+            "--member" | "--include" | "--exclude" if mode.supports(SELECT) => {
                 let flag = args.next().expect("the flag was just peeked");
                 let flag = flag.to_str().expect("the flag was valid UTF-8");
                 let value = args
@@ -274,6 +274,10 @@ fn parse_selection(
                     .ok_or_else(|| anyhow::anyhow!("Provide a UTF-8 value for {flag}"))?;
                 selection.add(flag, &value)?;
             }
+            "--level" | "--solid" if mode.supports(CREATE) => {
+                let flag = args.next().expect("the flag was just peeked");
+                set_compression_option(&mut options, &flag, args.next())?;
+            }
             "--" => {
                 args.next();
                 break;
@@ -281,45 +285,29 @@ fn parse_selection(
             _ => break,
         }
     }
-    Ok((selection, flat))
+    Ok((selection, flat, options))
 }
 
-fn parse_write_options(
-    mode: ModernMode,
-    args: &mut Peekable<impl Iterator<Item = OsString>>,
-) -> Result<ArchiveWriteOptions> {
-    let mut options = ArchiveWriteOptions::default();
-    if !mode.supports(CREATE) {
-        return Ok(options);
+fn set_compression_option(
+    options: &mut ArchiveWriteOptions,
+    flag: &OsStr,
+    value: Option<OsString>,
+) -> Result<()> {
+    let value = value.as_ref().and_then(|value| value.to_str());
+    if flag == "--level" {
+        options.level = Some(
+            value
+                .and_then(|value| value.parse().ok())
+                .ok_or_else(|| anyhow::anyhow!("Provide a numeric compression level"))?,
+        );
+    } else {
+        options.solid = Some(match value {
+            Some("on") => true,
+            Some("off") => false,
+            _ => bail!("Use --solid on or --solid off"),
+        });
     }
-    while let Some(flag) = args.peek().and_then(|flag| flag.to_str()) {
-        match flag {
-            "--level" => {
-                args.next();
-                options.level = Some(
-                    args.next()
-                        .and_then(|value| value.to_str()?.parse().ok())
-                        .ok_or_else(|| anyhow::anyhow!("Provide a numeric compression level"))?,
-                );
-            }
-            "--solid" => {
-                args.next();
-                options.solid = Some(
-                    match args.next().as_ref().and_then(|value| value.to_str()) {
-                        Some("on") => true,
-                        Some("off") => false,
-                        _ => bail!("Use --solid on or --solid off"),
-                    },
-                );
-            }
-            "--" => {
-                args.next();
-                break;
-            }
-            _ => break,
-        }
-    }
-    Ok(options)
+    Ok(())
 }
 
 struct ModernCommand {
