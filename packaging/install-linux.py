@@ -51,10 +51,10 @@ def menu_scripts(nautilus, gui, legacy_gui):
     return current_scripts, legacy_scripts
 
 
-def remove_installation(app, paths):
+def remove_paths(paths, empty_directories=()):
     for path in paths:
         path.unlink(missing_ok=True)
-    for path in (app / "bin", app):
+    for path in empty_directories:
         if path.exists() and not any(path.iterdir()):
             path.rmdir()
 
@@ -126,7 +126,7 @@ def main():
         legacy.extend((legacy_gui, app / "bin/seven-rust"))
 
     if args.uninstall:
-        remove_installation(app, (launcher, dolphin, *scripts, *sources, *legacy, uninstaller))
+        remove_paths((launcher, dolphin, *scripts, *sources, *legacy, uninstaller), (app / "bin", app))
         print("CrateZip and its file-manager actions were removed.")
         return
 
@@ -134,8 +134,7 @@ def main():
         parser.error("Extract the CrateZip installer archive before running this script")
     entries = desktop_entries(launcher, dolphin, gui) | scripts
     install_files(sources | {uninstaller: (Path(__file__), 0o755)}, entries)
-    for path in legacy:
-        path.unlink(missing_ok=True)
+    remove_paths(legacy)
     print(f"Installed CrateZip under {app}")
     print(f"To uninstall, run {shlex.quote(str(uninstaller))} --uninstall")
 

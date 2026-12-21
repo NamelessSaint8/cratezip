@@ -4,6 +4,7 @@
 import argparse
 import csv
 from collections import Counter
+from itertools import groupby
 from pathlib import Path
 
 from fixture_evidence import unique
@@ -43,9 +44,7 @@ def pinned_cases(directory, platform, expected_count):
 def matrix_row(platform, case_id, case, receipt, evidence_dir):
     status, evidence, coverage = "unverified", "", ""
     if receipt:
-        status = receipt["cratezip_status"]
-        evidence = receipt["cratezip_evidence"]
-        coverage = receipt["coverage"]
+        status, evidence, coverage = receipt["cratezip_status"], receipt["cratezip_evidence"], receipt["coverage"]
         if not all((status in ADMITTED, evidence, coverage, (evidence_dir / evidence).is_file())):
             raise ValueError(f"Incomplete receipt: {platform}/{case_id}")
     return {
@@ -69,8 +68,8 @@ def main():
         writer = csv.DictWriter(output, fieldnames=FIELDS, delimiter="\t", lineterminator="\n")
         writer.writeheader()
         writer.writerows(matrix)
-    for platform in PLATFORMS:
-        counts = Counter(row["cratezip_status"] for row in matrix if row["platform"] == platform)
+    for platform, records in groupby(matrix, key=lambda row: row["platform"]):
+        counts = Counter(row["cratezip_status"] for row in records)
         print(f"{platform} {counts.total()} cases {dict(sorted(counts.items()))}")
 
 

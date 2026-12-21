@@ -185,7 +185,11 @@ class ReferenceTests(IsolatedFiles):
         with self.assertRaisesRegex(ValueError, "Unrecognized format row"):
             capture.format_fields("invalid row")
         with self.assertRaisesRegex(ValueError, "Unrecognized switch"):
-            capture.switch_name("invalid syntax")
+            list(capture.help_rows(["invalid syntax : description"], "switch", "configure", capture.switch_fields))
+        for category, operation, parse_fields in (("command", "invoke", tuple),
+                                                   ("switch", "configure", capture.switch_fields)):
+            with self.assertRaisesRegex(ValueError, "not enough values to unpack"):
+                list(capture.help_rows(["missing delimiter"], category, operation, parse_fields))
         lines = (BASELINE / "macos-arm64/7zip-i.txt").read_text().splitlines()
         swf = next(line for line in lines if "SWFc" in line)
         self.assertEqual(capture.format_fields(swf)[2], [("swf", "~.swf")])
@@ -244,8 +248,8 @@ class MatrixTests(IsolatedFiles):
     def test_matrix_joins_pinned_cases_with_evidence(self):
         self.write_receipts(self.valid)
         output = invoke(self.script, BASELINE, self.receipts, self.output)
-        self.assertIn("macos-arm64 330 cases", output)
-        self.assertIn("windows-arm64 334 cases", output)
+        self.assertEqual(output, "macos-arm64 330 cases {'unverified': 329, 'verified': 1}\n"
+                                 "windows-arm64 334 cases {'unverified': 334}\n")
         matrix = rows(self.output)
         self.assertEqual(len(matrix), 664)
         verified = [row for row in matrix if row["cratezip_status"] == "verified"]
@@ -295,6 +299,26 @@ class LanguageReportTests(IsolatedFiles):
         expected = [*checks.target_failures(measured, policy["objectives"]),
                     *checks.regression_failures(measured, policy["languageRatchet"]["profiles"])]
         self.assertEqual(errors.getvalue().splitlines(), expected)
+
+
+    def test_language_diagnostics_keep_check_and_platform_order(self):
+        checks = load_script("scripts/quality/measure-languages.py")
+        reference = {"analyzer": "pinned", "functions": 20, "decisionPoints": 19,
+                     "maxCC": 9, "above15": 0, "meanMI": 22.0, "ploc": 100, "lloc": 60}
+        profile = {"analyzer": "other", "functions": 19, "decisionPoints": 40,
+                   "maxCC": 16, "above15": 1, "meanMI": 19.0, "ploc": 101, "lloc": 61}
+        profiles = {"Python": profile, "Java": profile}
+        references = {"Python": reference, "Java": reference}
+        objectives = {"meanCyclomaticBelow": 3, "maxCyclomatic": 15, "meanMaintainability": 20}
+        self.assertEqual(list(checks.target_failures(profiles, objectives)), [
+            f"{language}: {reason} target unmet" for language in profiles for reason in
+            ("mean complexity", "maximum complexity", "maintainability")
+        ])
+        self.assertEqual(list(checks.regression_failures(profiles, references)), [
+            f"{language}: {reason}" for language in profiles for reason in
+            ("analyzer changed", "exact mean complexity increased", "maintainability regressed",
+             "decisionPoints increased", "maxCC increased", "above15 increased", "ploc increased", "lloc increased")
+        ])
 
 
 class ArchiveFixtureTests(IsolatedFiles):

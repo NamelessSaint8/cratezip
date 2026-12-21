@@ -36,10 +36,9 @@ def verify_envelope(inspect, envelope):
 
 
 def make_source(source):
-    with zipfile.ZipFile(source, "w", compression=zipfile.ZIP_STORED) as archive:
-        with archive.open("payload.bin", "w") as entry:
-            for index in range(96):
-                entry.write(hashlib.shake_256(f"CrateZip Phase 7 block {index}".encode()).digest(1 << 20))
+    with zipfile.ZipFile(source, "w", compression=zipfile.ZIP_STORED) as archive, archive.open("payload.bin", "w") as entry:
+        for index in range(96):
+            entry.write(hashlib.shake_256(f"CrateZip Phase 7 block {index}".encode()).digest(1 << 20))
     return digest(source)
 
 
@@ -50,9 +49,8 @@ def backup_identity(cli, directory):
         raise RuntimeError("CrateZip did not generate a hybrid public recipient")
     if os.name != "nt" and original.stat().st_mode & 0o777 != 0o600:
         raise RuntimeError("The CrateZip identity is accessible to another user")
-    backup_dir = directory / "backup"
-    backup_dir.mkdir(mode=0o700)
-    backup = backup_dir / original.name
+    backup = directory / "backup" / original.name
+    backup.parent.mkdir(mode=0o700)
     shutil.copy2(original, backup)
     original.unlink()
 
@@ -86,11 +84,13 @@ def verify_rejected_restores(cli, restore, wrong_identity):
 
 def reference_tools(tools):
     suffix = ".exe" if os.name == "nt" else ""
-    executables = tuple(tools / f"{tool}{suffix}" for tool in ("age", "age-keygen", "age-inspect"))
-    for tool in executables:
+    executables = []
+    for name in ("age", "age-keygen", "age-inspect"):
+        tool = tools / f"{name}{suffix}"
         if run("Check reference version", tool, "--version") != REFERENCE_VERSION:
             raise RuntimeError(f"Expected {tool.name} {REFERENCE_VERSION}")
-    return executables
+        executables.append(tool)
+    return tuple(executables)
 
 
 def replay(cli, tools):

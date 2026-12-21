@@ -57,16 +57,18 @@ def swift_profile(paths):
     return {**summarize(units, paths), "analyzer": "lizard 1.26.2", "meanMI": None}
 
 
+def far_rows(rows):
+    return [{**row, "file": f"packaging/far/{row['file']}"} for row in rows]
+
+
 def far_profile():
     # FAR is a separate Rust crate. Use the same production AST masking as src/,
     # including test-only module trees, rather than measuring its test fixtures.
     source = """import { measure } from './scripts/quality/check.mjs';
 console.log(JSON.stringify(measure('packaging/far')));"""
     report = json.loads(run("node", "--input-type=module", "-e", source))
-    rows = [{**row, "file": f"packaging/far/{row['file']}"} for row in report["files"]]
-    hotspots = [{**row, "file": f"packaging/far/{row['file']}"} for row in report["hotspots"]]
     return {**report["rust"], "analyzer": "rust-code-analysis-cli 0.0.25 (production AST mask)",
-            "byFile": rows, "hotspots": hotspots}
+            "byFile": far_rows(report["files"]), "hotspots": far_rows(report["hotspots"])}
 
 
 def measure():
@@ -82,15 +84,18 @@ def measure():
     }
 
 
+def failed_checks(language, checks):
+    return (f"{language}: {reason}" for passed, reason in checks if not passed)
+
+
 def target_failures(profiles, objectives):
     for language, profile in profiles.items():
         mi = profile["meanMI"]
-        checks = (
-            (profile["decisionPoints"] < (objectives["meanCyclomaticBelow"] - 1) * profile["functions"], "mean complexity"),
-            (profile["maxCC"] <= objectives["maxCyclomatic"], "maximum complexity"),
-            (mi is None or mi >= objectives["meanMaintainability"], "maintainability"),
-        )
-        yield from (f"{language}: {reason} target unmet" for passed, reason in checks if not passed)
+        yield from failed_checks(language, (
+            (profile["decisionPoints"] < (objectives["meanCyclomaticBelow"] - 1) * profile["functions"], "mean complexity target unmet"),
+            (profile["maxCC"] <= objectives["maxCyclomatic"], "maximum complexity target unmet"),
+            (mi is None or mi >= objectives["meanMaintainability"], "maintainability target unmet"),
+        ))
 
 
 def regression_failures(profiles, references):
@@ -98,14 +103,13 @@ def regression_failures(profiles, references):
         raise ValueError("Production language reference scope differs from measurement")
     for language, profile in profiles.items():
         reference = references[language]
-        checks = (
+        yield from failed_checks(language, (
             (profile["analyzer"] == reference["analyzer"], "analyzer changed"),
             (profile["decisionPoints"] * reference["functions"] <= reference["decisionPoints"] * profile["functions"], "exact mean complexity increased"),
             (reference["meanMI"] is None or profile["meanMI"] >= reference["meanMI"], "maintainability regressed"),
             *((profile[key] <= reference[key], f"{key} increased")
               for key in ("decisionPoints", "maxCC", "above15", "ploc", "lloc") if key in reference),
-        )
-        yield from (f"{language}: {reason}" for passed, reason in checks if not passed)
+        ))
 
 
 if __name__ == "__main__":

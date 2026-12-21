@@ -80,17 +80,20 @@ def inventory(info, help_text):
         size, identifier, name = line[3:].split()
         yield ("hasher", name, "digest", f"{identifier} {size} bytes", "7zip-i.txt")
 
-    for line in tables["<Commands>"]:
-        name, description = line.strip().split(" : ", 1)
-        yield ("command", name, "invoke", description, "7zip-help.txt")
-
-    for line in tables["<Switches>"]:
-        syntax, description = line.strip().split(" : ", 1)
-        yield ("switch", switch_name(syntax), "configure", f"{syntax} : {description}", "7zip-help.txt")
+    yield from help_rows(tables["<Commands>"], "command", "invoke")
+    yield from help_rows(tables["<Switches>"], "switch", "configure", switch_fields)
 
 
-def switch_name(syntax):
-    return require_match(re.match(r"--|-[a-z]+", syntax), f"Unrecognized switch: {syntax!r}").group()
+def help_rows(lines, category, operation, parse_fields=tuple):
+    for line in lines:
+        name, details = parse_fields(line.strip().split(" : ", 1))
+        yield (category, name, operation, details, "7zip-help.txt")
+
+
+def switch_fields(fields):
+    syntax, description = fields
+    name = require_match(re.match(r"--|-[a-z]+", syntax), f"Unrecognized switch: {syntax!r}").group()
+    return name, f"{syntax} : {description}"
 
 
 def formats(lines):
