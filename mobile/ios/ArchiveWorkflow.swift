@@ -148,35 +148,38 @@ final class ArchiveJob: @unchecked Sendable {
         let stem = (label as NSString).deletingPathExtension
         let suffix = label.dropFirst(stem.count)
         var output = label
-        for number in 2...(names.count + 2) {
-            if !names.contains(output.lowercased()) { break }
+        var number = 2
+        while names.contains(output.lowercased()) {
             output = "\(stem) \(number)\(suffix)"
+            number += 1
         }
         return output
     }
 
     private func stage(_ files: [URL], into folder: URL, requireVolumeFamily: Bool) throws -> String {
-        guard let first = files.first, files.count <= 4096 else {
+        guard (1...4096).contains(files.count) else {
             throw WorkflowError("Choose between 1 and 4096 files.")
         }
         try check()
-        try validateInputs(files, requireVolumeFamily: requireVolumeFamily)
+        let names = files.map(\.lastPathComponent)
+        try validateInputs(names, requireVolumeFamily: requireVolumeFamily)
         var remaining = 256 * 1024 * 1024
-        for item in files {
+        for (item, name) in zip(files, names) {
             try check()
-            remaining = try copyInput(item, to: folder.appendingPathComponent(item.lastPathComponent), remaining: remaining)
+            remaining = try copyInput(item, to: folder.appendingPathComponent(name), remaining: remaining)
         }
-        return first.lastPathComponent
+        return names[0]
     }
 
-    private func validateInputs(_ files: [URL], requireVolumeFamily: Bool) throws {
-        let names = Set(files.lazy.map(\.lastPathComponent))
-        guard names.count == files.count, names.allSatisfy(validInputName) else {
+    private func validateInputs(_ names: [String], requireVolumeFamily: Bool) throws {
+        var validNames = Set<String>(minimumCapacity: names.count)
+        validNames.formUnion(names.lazy.filter(validInputName))
+        guard validNames.count == names.count else {
             throw WorkflowError("Invalid or duplicate input filename.")
         }
-        guard requireVolumeFamily, names.count > 1 else { return }
-        guard let stem = names.first.flatMap(volumeStem),
-              names.dropFirst().allSatisfy({ volumeStem($0) == stem }) else {
+        guard requireVolumeFamily else { return }
+        let stem = volumeStem(names[0])
+        guard names.dropFirst().allSatisfy({ stem != nil && volumeStem($0) == stem }) else {
             throw WorkflowError("Select one archive or the numbered parts of one archive.")
         }
     }

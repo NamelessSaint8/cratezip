@@ -17,6 +17,9 @@ final class WorkflowTests: XCTestCase {
         let other = URL(fileURLWithPath: "/two.zip")
         for (input, password, expected) in [
             (ArchiveInput.documents([]), "", "Choose between 1 and 4096 files."),
+            (.documents(Array(repeating: file, count: 4097)), "", "Choose between 1 and 4096 files."),
+            (.documents([URL(fileURLWithPath: "/.001"), URL(fileURLWithPath: "/.002")]), "", "Select one archive or the numbered parts of one archive."),
+            (.documents([URL(fileURLWithPath: "/one.zip.000"), URL(fileURLWithPath: "/one.zip.001")]), "", "Select one archive or the numbered parts of one archive."),
             (.documents([file]), "\0", "The password contains an unsupported character."),
             (.documents([file, file]), "", "Invalid or duplicate input filename."),
             (.documents([file, other]), "", "Select one archive or the numbered parts of one archive."),
@@ -120,7 +123,11 @@ final class WorkflowTests: XCTestCase {
             XCTAssertEqual($0.localizedDescription, "Choose a destination folder.")
         }
         XCTAssertEqual(try Set(manager.contentsOfDirectory(atPath: root.path)), filesBeforeBrowse)
+        let occupied = root.appendingPathComponent("ARCHIVE 3.ZIP")
+        try payload.write(to: occupied)
         XCTAssertEqual(try ArchiveJob().run(.compress, input: .documents([file]), destination: root, password: ""), "Saved Archive 2.zip.")
+        XCTAssertEqual(try ArchiveJob().run(.compress, input: .documents([file]), destination: root, password: ""), "Saved Archive 4.zip.")
+        XCTAssertEqual(try Data(contentsOf: occupied), payload)
         XCTAssertEqual(try Data(contentsOf: output), originalArchive)
         for folder in ["Extracted", "Extracted 2"] {
             XCTAssertEqual(try ArchiveJob().run(.extract, input: .documents([output]), destination: root, password: ""), "Saved \(folder).")

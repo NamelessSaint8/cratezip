@@ -21,12 +21,10 @@ struct ArchiveView: View {
     @State private var presentingPicker = false
     @State private var input: ArchiveInput?
     @State private var folderSelection: FolderSelection?
-    @State private var scanning = false
+    @State private var busy = false
     @State private var password = ""
     @State private var job: ArchiveJob?
     @State private var status = "Choose an archive or the files to compress."
-
-    private var busy: Bool { job != nil || scanning }
 
     var body: some View {
         let choosesFiles = pickerPurpose == .files
@@ -108,19 +106,12 @@ struct ArchiveView: View {
             input = .documents(urls)
             status = "Files selected."
         case .sourceFolder:
-            scanning = true
-            status = "Reading folder…"
-            Task {
-                defer { scanning = false }
-                do {
-                    let names = try await Task.detached { try browseInputFolder(first) }.value
-                    if names.isEmpty {
-                        status = "No files in the selected folder."
-                    } else {
-                        folderSelection = FolderSelection(folder: first, names: names)
-                    }
-                } catch {
-                    status = error.localizedDescription
+            perform("Reading folder…") {
+                let names = try await Task.detached { try browseInputFolder(first) }.value
+                if names.isEmpty {
+                    status = "No files in the selected folder."
+                } else {
+                    folderSelection = FolderSelection(folder: first, names: names)
                 }
             }
         case .destination:
@@ -129,19 +120,30 @@ struct ArchiveView: View {
     }
 
     private func run(destination: URL?) {
-        guard let input, job == nil else { return }
+        guard let input, !busy else { return }
         let mode = operation
         let secret = password
         password = ""
         let running = ArchiveJob()
+        perform("Working…", job: running) {
+            status = try await Task.detached(priority: .userInitiated) {
+                try running.run(mode, input: input, destination: destination, password: secret)
+            }.value
+        }
+    }
+
+    private func perform(_ initialStatus: String, job running: ArchiveJob? = nil,
+                         _ use: @escaping @MainActor () async throws -> Void) {
+        busy = true
         job = running
-        status = "Working…"
+        status = initialStatus
         Task {
-            defer { job = nil }
+            defer {
+                busy = false
+                job = nil
+            }
             do {
-                status = try await Task.detached(priority: .userInitiated) {
-                    try running.run(mode, input: input, destination: destination, password: secret)
-                }.value
+                try await use()
             } catch is CancellationError {
                 status = "Cancelled."
             } catch {
