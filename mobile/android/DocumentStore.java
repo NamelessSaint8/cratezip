@@ -18,15 +18,15 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import dev.seven.prototype.ArchiveJob.OutputKind;
 
 final class DocumentStore {
     static final int MAX_DOCUMENTS = 4096;
     private static final String[] COLUMNS = {
-        Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE
+        Document.COLUMN_DISPLAY_NAME, Document.COLUMN_DOCUMENT_ID, Document.COLUMN_MIME_TYPE
     };
     private static final List<String> RESERVED_NAMES = Arrays.asList(null, "", ".", "..");
     private static final Pattern UNSAFE_NAME_CHARACTER = Pattern.compile("[/\\\\\\x00]");
@@ -111,7 +111,8 @@ final class DocumentStore {
     }
 
     private String availableName(Uri directory, String label, OutputKind kind) throws IOException {
-        Set<String> names = children(directory, true).stream().map(file -> file.name).collect(Collectors.toSet());
+        Set<String> names = new HashSet<>();
+        readChildren(directory, new String[]{Document.COLUMN_DISPLAY_NAME}, cursor -> names.add(cursor.getString(0)));
         for (int index = 2; names.contains(label); index++) {
             label = kind.basename + " " + index + kind.extension;
         }
@@ -134,7 +135,7 @@ final class DocumentStore {
             job.check();
             String name = file.getName();
             Uri child = createDocument(target, mimeType(file), name);
-            if (!name.equals(document(child).name)) {
+            if (!name.equals(displayName(child))) {
                 throw new IOException("The provider changed an extracted filename.");
             }
             copyOutput(job, file, child, streams);
@@ -166,27 +167,34 @@ final class DocumentStore {
         return DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
     }
 
-    List<InputDocument> children(Uri parent, boolean includeFolders) throws IOException {
-        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(parent, DocumentsContract.getDocumentId(parent));
+    List<InputDocument> children(Uri parent) throws IOException {
         List<InputDocument> result = new ArrayList<>();
-        try (Cursor cursor = requireResult(resolver.query(children, COLUMNS, null, null, null),
+        readChildren(parent, COLUMNS, cursor -> {
+            if (!Document.MIME_TYPE_DIR.equals(cursor.getString(2))) {
+                Uri uri = DocumentsContract.buildDocumentUriUsingTree(parent, cursor.getString(1));
+                result.add(new InputDocument(uri, cursor.getString(0)));
+            }
+        });
+        return result;
+    }
+
+    private void readChildren(Uri parent, String[] columns, Consumer<Cursor> visit) throws IOException {
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(parent, DocumentsContract.getDocumentId(parent));
+        try (Cursor cursor = requireResult(resolver.query(children, columns, null, null, null),
                 "Cannot read the selected folder.")) {
             int count = 0;
             while (cursor.moveToNext()) {
                 if (++count > MAX_DOCUMENTS) throw new IOException("The selected folder has too many entries.");
-                String name = cursor.getString(1);
-                if (name == null) continue;
-                if (!includeFolders && Document.MIME_TYPE_DIR.equals(cursor.getString(2))) continue;
-                Uri uri = DocumentsContract.buildDocumentUriUsingTree(parent, cursor.getString(0));
-                result.add(new InputDocument(uri, name));
+                if (!cursor.isNull(0)) visit.accept(cursor);
             }
         }
-        return result;
     }
 
-    InputDocument document(Uri uri) throws IOException {
-        return new InputDocument(uri, queryValue(uri, Document.COLUMN_DISPLAY_NAME, "Cannot read selected filename.", cursor -> cursor.getString(0)));
+    private String displayName(Uri uri) throws IOException {
+        return queryValue(uri, Document.COLUMN_DISPLAY_NAME, "Cannot read selected filename.", cursor -> cursor.getString(0));
     }
+
+    InputDocument document(Uri uri) throws IOException { return new InputDocument(uri, displayName(uri)); }
 
     static final class CleanupFailure extends IOException {
         CleanupFailure(Exception failure) {

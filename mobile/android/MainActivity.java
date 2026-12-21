@@ -20,7 +20,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -148,7 +147,7 @@ public class MainActivity extends Activity {
 
     private void readSourceFolder(Operation op, Uri folder) {
         start(job -> {
-            List<InputDocument> files = documents.children(DocumentStore.treeDocument(folder), false);
+            List<InputDocument> files = documents.children(DocumentStore.treeDocument(folder));
             job.check();
             files.sort(Comparator.comparing(file -> file.name));
             return files;
@@ -179,29 +178,20 @@ public class MainActivity extends Activity {
 
     private void readSelectedFiles(Operation op, Intent data) {
         start(job -> {
-            List<Uri> uris = selectedUris(data);
-            DocumentStore.requireInputCount(uris.size(), "Choose between 1 and " + DocumentStore.MAX_DOCUMENTS + " files.");
-            List<InputDocument> inputs = new ArrayList<>();
-            for (Uri uri : uris) {
+            ClipData clip = data.getClipData();
+            Uri single = data.getData();
+            int count = clip != null ? clip.getItemCount() : (single == null ? 0 : 1);
+            DocumentStore.requireInputCount(count, "Choose between 1 and " + DocumentStore.MAX_DOCUMENTS + " files.");
+            List<InputDocument> inputs = new ArrayList<>(count);
+            for (int index = 0; index < count; index++) {
                 job.check();
-                inputs.add(documents.document(uri));
+                inputs.add(documents.document(clip != null ? clip.getItemAt(index).getUri() : single));
             }
             return inputs;
         }, inputs -> {
             status.setText("Reading selected files…");
             accept(op, inputs);
         });
-    }
-
-    private static List<Uri> selectedUris(Intent data) {
-        ClipData clip = data.getClipData();
-        if (clip == null) {
-            Uri uri = data.getData();
-            return uri == null ? Collections.emptyList() : Collections.singletonList(uri);
-        }
-        List<Uri> uris = new ArrayList<>();
-        for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
-        return uris;
     }
 
     private void accept(Operation op, List<InputDocument> inputs) {

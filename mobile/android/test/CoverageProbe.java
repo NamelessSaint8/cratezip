@@ -177,6 +177,11 @@ public class CoverageProbe extends StreamProbe {
         reply(Picker.FILES, new ActivityResult(Activity.RESULT_OK, new Intent()));
         choose(Operation.BROWSE, Picker.FILES);
         awaitStatus("Choose between 1 and");
+        File[] excessive = new File[DocumentStore.MAX_DOCUMENTS + 1];
+        Arrays.fill(excessive, new File(input, "a.txt"));
+        files(excessive);
+        choose(Operation.BROWSE, Picker.FILES);
+        awaitStatus("Choose between 1 and");
     }
 
     private void startBlockedCopy() throws Exception {
