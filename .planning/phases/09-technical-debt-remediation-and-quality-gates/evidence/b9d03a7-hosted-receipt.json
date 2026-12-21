@@ -1,0 +1,132 @@
+{
+  "sourceRevision": "b9d03a7eaa729c5a373043d664ac0242d131a249",
+  "productionRevision": "699e5344915d53daf839cf4eee98db54ff7ec003",
+  "run": 50922790823,
+  "attempt": 1,
+  "completedChecks": 14,
+  "passingChecks": 13,
+  "onlyFailingCheck": "Code quality non-regression",
+  "nativeCodeScene": {
+    "analysis": 8997677,
+    "healthGatesPassed": 6,
+    "improvedFiles": 26,
+    "approvedSuppressions": 15,
+    "overallCoverage": 96.8,
+    "changedCoverage": 97.2
+  },
+  "nativeProduction": {
+    "windows": {
+      "count": 10987,
+      "covered": 10649,
+      "percent": 96.92
+    },
+    "macosLocal": {
+      "count": 10274,
+      "covered": 10066,
+      "percent": 97.98
+    },
+    "androidHosted": {
+      "covered": 362,
+      "count": 365,
+      "percent": 99.18
+    },
+    "ipadHosted": {
+      "covered": 334,
+      "count": 349,
+      "percent": 95.7,
+      "testsPassed": 11
+    }
+  },
+  "allComparableCriticalCoveragePassed": true,
+  "all72ProductionHashesMatchedAfterLineEndingNormalization": true,
+  "languageMetricsMatch": true,
+  "allAdditionalLanguageTargetsPass": true,
+  "windowsAclCancellationTest": {
+    "arm64": [
+      "2026-12-21T23:16:58.3585389Z test archive_staging::native_tests::cancelled_publication_restores_directory_access_before_cleanup ... ok",
+      "2026-12-21T23:23:49.8909139Z test archive_staging::native_tests::cancelled_publication_restores_directory_access_before_cleanup ... ok"
+    ],
+    "x64": [
+      "2026-12-21T23:17:21.4885993Z test archive_staging::native_tests::cancelled_publication_restores_directory_access_before_cleanup ... ok",
+      "2026-12-21T23:24:36.8342990Z test archive_staging::native_tests::cancelled_publication_restores_directory_access_before_cleanup ... ok"
+    ]
+  },
+  "linuxNativePathAndInitramfsRegressions": [
+    "2026-12-21T23:16:02.4739865Z test archive_inputs::tests::source_admission_rejects_non_unicode_relative_components ... ok",
+    "2026-12-21T23:16:03.9549992Z test split::selection_tests::non_unicode_numbered_names_remain_single_files ... ok",
+    "2026-12-21T23:16:35.3099537Z test named_initramfs_detects_padding_from_either_numbered_volume ... ok",
+    "2026-12-21T23:19:05.9753497Z test archive_inputs::tests::source_admission_rejects_non_unicode_relative_components ... ok",
+    "2026-12-21T23:19:12.4679124Z test split::selection_tests::non_unicode_numbered_names_remain_single_files ... ok",
+    "2026-12-21T23:19:41.8037862Z test named_initramfs_detects_padding_from_either_numbered_volume ... ok"
+  ],
+  "androidWarmChecksumVerifiedCacheProof": [
+    "2026-12-21T23:15:16.4239165Z Cache restored from key: cratezip-jacoco-0.8.14-0372447f54900b4e77bcb216985b7d31cf5318fc599f8f9346ee35830448c125",
+    "2026-12-21T23:19:02.2476289Z /home/runner/work/_temp/cratezip-android/cli.jar: OK",
+    "2026-12-21T23:19:02.2670458Z /home/runner/work/_temp/cratezip-android/agent.jar: OK",
+    "2026-12-21T23:19:05.4066095Z [INFO] 22 classes instrumented to /tmp/tmp.Nb95SCqneV/instrumented.",
+    "2026-12-21T23:19:28.6335050Z INSTRUMENTATION_CODE: -1",
+    "2026-12-21T23:19:32.0880600Z Cache hit occurred on the primary key cratezip-jacoco-0.8.14-0372447f54900b4e77bcb216985b7d31cf5318fc599f8f9346ee35830448c125, not saving cache."
+  ],
+  "directInventory": {
+    "attempted": 231,
+    "scored": 206,
+    "all231ExactFileHashesMatch": true,
+    "mean": 9.966699029126213,
+    "optimal": 186,
+    "green": 20,
+    "yellow": 0,
+    "red": 0,
+    "approvedFrameworkMinimum": 9.38
+  },
+  "structuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet"
+  ],
+  "strengthenedWindowsReference": {
+    "overall": [
+      96.79,
+      96.92
+    ],
+    "critical": {
+      "src/split.rs": [
+        96.47,
+        99.66
+      ],
+      "src/zip_span.rs": [
+        98.31,
+        98.76
+      ],
+      "src/rar.rs": [
+        93.75,
+        93.83
+      ],
+      "archive-core": [
+        98.31,
+        98.5
+      ],
+      "src/archive_inputs.rs": [
+        93.26,
+        96.67
+      ],
+      "src/wim_image/part.rs": [
+        99.61,
+        99.62
+      ]
+    }
+  },
+  "normalizedHostedJsonArtifacts": {
+    "b9d03a7-windows-headless.json": {
+      "rawHostedSha256": "69ed63597c24b3bae864d9b36b487d7f710e3707985e56726e5f990e6398e336",
+      "storedLfSha256": "69ed63597c24b3bae864d9b36b487d7f710e3707985e56726e5f990e6398e336"
+    },
+    "b9d03a7-ci-language-metrics.json": {
+      "rawHostedSha256": "15b6b12054cfed021d4349ac65d1ebfd034a05194d5440afcacf04b62ab0b560",
+      "storedLfSha256": "7c51257ef13660812fbb8f7a8d4cfc6a64d648e727e4b4819b2b089b7c85fdf6"
+    }
+  },
+  "ruleset": 30025902,
+  "bypassActors": [],
+  "mergeState": "BLOCKED"
+}

@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Exact seven-package source 699e534 local qualification passed, publish and monitor native CI.
-last_updated: "2026-12-21T23:13:48Z"
+stopped_at: Exact published b9d03a7 passes13/14 first attempt; mandatory Rust mean gap six decisions and four structural targets remain.
+last_updated: "2026-12-21T23:33:57Z"
 last_activity: 2026-12-21
-last_activity_desc: Seven qualified performance packages combined, strict Rust mean now 3.003536, all local tests and CodeScene pass.
+last_activity_desc: Seven exact qualified packages passed native tests/coverage and CodeScene; Windows reference strengthened locally.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -64,7 +64,7 @@ Last activity: 2026-12-21. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Exact local `699e534` seven-package qualification Rust2833/1414 mean3.003536, fixed-function mandatory mean gap6, PLOC/LLOC17222/4489, MI14.02, max15, edges92, zero duplication/explicit violations. Full289/headless268,14 intentional ignores, Mac97.98%, changed headless264/265 + mounted desktop99/99 =363/364 (99.73%). Exact all72 production hashes and25 package source/test blobs. Direct CodeScene206/231 mean9.96670, 186 optimal20 green zero red/yellow, existing framework9.38 approved; all25 staged safeguard passes. Absolute/mean/LLOC and Mac coverage references tightened, all other targets retained. Native latest previous hosted `5664e1c`13/14 with CodeScene96.7/97.1%, Windows96.79%, Android99.18%, iPad11/95.70%; Windows drag owner-confirmed; actual Linux drag scoped evidence previously complete. Publish exact new batch for protected native verification incl Linux-specific tests and warm JaCoCo cache. Four structural targets remain: fixed-function mean6, physical2215, edges27, MI5.98. Isolated vendor ef2ac2f−90 PLOC/−58 LLOC, MI17.68, mean2.13490, coverage99.36%, remaining PLOC176, edges2 and MI2.32. Physical Apple smoke owner-deferred. [Combined local receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/699e534-combined-local-receipt.json).
+Exact published `b9d03a7` run50922790823 first attempt13/14, all four native platform tests, three native coverage jobs, Python, Android99.18%, iPad11/95.70%, native CodeScene96.8/97.2%; actual warm cache checksum verification and Linux nonUnicode/numbered initramfs tests pass headless/full; both Windows new ACL tests pass headless/full. Windows96.92%, local Mac97.98%, all72 exact normalized source hashes, all additional language profiles match. Direct206/231 mean9.96670 zero red/yellow, all25 changed safeguard pass. Rust2833/1414 exact mean3.003536, MI14.02 max15 PLOC/LLOC17222/4489 edges92 dup0, full/headless289/268, changed363/364. All five other language scopes meet <3. Fixed-function mean gap6, physical2215, edges27, MI5.98. Retained structural and protected merge requirements. Windows drag owner-confirmed, Linux scoped native drop verification complete. Physical Apple smoke owner-deferred. Isolated vendor ef2ac2f needs full vendor compliance (PLOC176, edges2, MI2.32), no integration yet. Continue genuine source/architecture simplification and exact performance qualification. [Exact hosted receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/b9d03a7-hosted-receipt.json).
 
 ## Accumulated Context
 
@@ -75,5 +75,5 @@ Exact local `699e534` seven-package qualification Rust2833/1414 mean3.003536, fi
 ## Session Continuity
 
 Last session: 2026-12-21
-Stopped at: 699e534 local combined verified, exact hosted validation pending.
+Stopped at: Exact hosted b9d03a7 verification complete; continue remaining structural remediation.
 Resume file: .planning/phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md

@@ -1,6 +1,6 @@
 ---
 phase: 09-technical-debt-remediation-and-quality-gates
-verified: 2026-12-21T21:45:07Z
+verified: 2026-12-21T23:33:57Z
 status: gaps_found
 score: 5/7 must-haves verified
 behavior_unverified: 2
@@ -8,16 +8,16 @@ overrides_applied: 0
 gaps:
   - truth: "Comparable production metrics meet the standing complexity, MI, duplication, architecture, LOC and coupling objectives."
     status: failed
-    reason: "Exact hosted 5664e1c and qualified local cea6500 Rust 2,858 decisions/1,407 functions, mean3.03127, MI13.97, physical LOC17,249, 95 edges. Max15, zero above15, logical LOC4,512, duplication and explicit architecture violations 0 pass. All five additional production-language scopes pass owner-approved mean <3 and comparable ratchets. Remaining Rust mean/MI/historical size/coupling fail. Exact ratio and absolute decision ratchets tightened."
+    reason: "Exact hosted b9d03a7 and qualified local 699e534 Rust 2833 decisions/1414 functions, exact mean3.003536 (6 decisions to strict mandatory target at fixed functions), MI14.02, PLOC17222, 92 edges. Max15, zero above15, LLOC4489, duplication and explicit violations0 pass. All five other production-language scopes pass mandatory mean <3 and exact ratchets. Four structural targets remain: physical2215, coupling27, mean6 decisions, MI5.98. Exact no-regression references strengthened."
     artifacts:
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/cea6500-macos-headless.json"
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/5664e1c-ci-language-metrics.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/699e534-macos-headless.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/b9d03a7-ci-language-metrics.json"
     missing: ["Further genuine shared logic consolidation and measured target compliance."]
   - truth: "Affected behavior and actual CI and native CodeScene gates pass without weakened scope."
     status: failed
-    reason: "Exact published 5664e1c passes13/14 first attempt, all native tests/coverage and both CodeScene gates (96.7% overall, 97.1% changed). Windows96.79%, local Mac97.77%, Android99.18%, iPad11/95.70%. Both native Windows ARM64/x64 ACL cancellation tests pass headless and full. Local full/headless275/255, changed97/97, safeguard11/11. Windows drag-and-drop is owner-verified, Linux scoped native drop targets have prior actual receipts. Physical Apple smoke and four structural targets remain open."
+    reason: "Exact published b9d03a7 passes13/14 first attempt, all four native tests, three native coverage jobs, Android99.18%, iPad11/95.70%, both CodeScene gates96.8/97.2%. Windows96.92%, local Mac97.98%, full/headless289/268, changed production363/364. Windows owner confirmed drag-and-drop, prior Linux actual drop surfaces verified, new Linux nonUnicode inputs pass and both native Windows ACL cancellation tests pass. Physical Apple smoke owner-deferred. Structural objectives and isolated vendor compliance remain open."
     artifacts:
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/5664e1c-hosted-receipt.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/b9d03a7-hosted-receipt.json"
     missing: ["Physical Apple smoke when available and structural target compliance before protected merge."]
 ---
 
@@ -30,11 +30,11 @@ Phase goal remains open. The initial independent GSD verifier assessed 3/7 must-
 | Requirement | Status | Current evidence |
 |---|---|---|
 | QUAL-01 Versioned quality policy and inventory | Verified | `QUALITY.md`, original frozen reference, release-derived policy, direct file hashes, pinned analyzers, actual Git comparison. |
-| QUAL-02 Direct and native CodeScene | Verified with approved exceptions | `5664e1c` matches all204 scored of229 attempted file hashes, mean9.96637, 184 optimal,20 green, zero red/yellow; existing approved framework9.38. Native CodeScene passes six health gates,26 files improve,15 prior approved suppressions. [Direct inventory](evidence/0660363-codescene.tsv) · [Exact native checks](evidence/5664e1c-codescene-checks.json). |
-| QUAL-03 Complexity and MI | Open | Rust2858 decisions/1407 functions, exact mean3.03127, max15, MI13.97. All five additional scopes meet mandatory exact mean below3; stretch below2 retained. [Exact Rust report](evidence/5664e1c-windows-headless.json) · [Language report](evidence/5664e1c-ci-language-metrics.json). |
-| QUAL-04 Production and native coverage | Verified at `5664e1c` | Native CodeScene96.7% overall and97.1% changed. macOS97.77%, Windows96.79%, Android99.18%, iPad95.70%; every comparable critical floor passes. Local third-wave changed production97/97. |
-| QUAL-05 Duplication, architecture and growth | Open | Zero measured duplicates and explicit architecture violations, max15. Exact decisions2858 and LLOC4512 meet tightened ceilings. PLOC17249 and edges95 exceed frozen15007 and65. |
-| QUAL-06 Behavioral and gate acceptance | Open | Local full/headless275/255 pass. Exact published `5664e1c` passes13/14 first attempt, including all native platform and coverage, Python, iPad, Android, native Windows ACL cleanup and both CodeScene gates. Owner verified Windows drag-and-drop; native Linux drop surfaces previously verified. Physical Apple smoke, structural and isolated vendor compliance remain open. |
+| QUAL-02 Direct and native CodeScene | Verified with approved exceptions | `b9d03a7` matches all231 inventory file hashes, 206 scored mean9.96670, 186 optimal,20 green, zero yellow/red; existing approved framework9.38. Six native health gates,26 files improve,15 prior approved suppressions. [Direct inventory](evidence/699e534-codescene.tsv) · [Exact checks](evidence/b9d03a7-codescene-checks.json). |
+| QUAL-03 Complexity and MI | Open | Rust2833 decisions/1414 functions, exact mean3.003536, max15, MI14.02. Six decisions from mandatory strict <3 at fixed functions. All five other scopes meet mandatory <3; stretch <2 retained. [Exact Rust report](evidence/b9d03a7-windows-headless.json) · [Languages](evidence/b9d03a7-ci-language-metrics.json). |
+| QUAL-04 Production and native coverage | Verified at `b9d03a7` | CodeScene96.8% overall and97.2% changed. macOS97.98%, Windows96.92%, Android99.18%, iPad95.70%; all comparable critical floors pass. Local changed production363/364. |
+| QUAL-05 Duplication, architecture and growth | Open | Zero measured clones and explicit architecture violations, max15. Decisions2833 and LLOC4489 meet tightened ceilings. PLOC17222 and edges92 exceed frozen15007 and65. |
+| QUAL-06 Behavioral and gate acceptance | Open | Local full/headless289/268 pass. Exact published `b9d03a7` passes13/14 first attempt, including all four native platform tests, three native production coverage jobs, Python, iPad, Android, new Linux-specific regressions, native Windows ACL cleanup and both CodeScene gates. Windows drag owner confirmed, Linux scoped drop surfaces previously verified. Physical Apple smoke, structural and isolated vendor compliance remain open. |
 
 The verified must-haves include the versioned policy and frozen reference, the direct CodeScene inventory, the checked-in classic spanned-ZIP fixture verified through normal library entry points, actual coverage gate acceptance and the actual owner-reviewed native CodeScene health gate at `9170068`. Two broader must-haves remain open.
 
@@ -182,3 +182,7 @@ On 2026-12-21 the owner confirmed that Windows drag-and-drop worked. This is own
 ### Seven-package local verification
 
 Exact local `699e534` seven-package qualification Rust2833/1414 mean3.003536, fixed-function mandatory mean gap6, PLOC/LLOC17222/4489, MI14.02, max15, edges92, zero duplication/explicit violations. Full289/headless268,14 intentional ignores, Mac97.98%, changed headless264/265 + mounted desktop99/99 =363/364 (99.73%). Exact all72 production hashes and25 package source/test blobs. Direct CodeScene206/231 mean9.96670, 186 optimal20 green zero red/yellow, existing framework9.38 approved; all25 staged safeguard passes. Absolute/mean/LLOC and Mac coverage references tightened, all other targets retained. Native latest previous hosted `5664e1c`13/14 with CodeScene96.7/97.1%, Windows96.79%, Android99.18%, iPad11/95.70%; Windows drag owner-confirmed; actual Linux drag scoped evidence previously complete. Publish exact new batch for protected native verification incl Linux-specific tests and warm JaCoCo cache. Four structural targets remain: fixed-function mean6, physical2215, edges27, MI5.98. Isolated vendor ef2ac2f−90 PLOC/−58 LLOC, MI17.68, mean2.13490, coverage99.36%, remaining PLOC176, edges2 and MI2.32. Physical Apple smoke owner-deferred. [Combined local receipt](evidence/699e534-combined-local-receipt.json).
+
+### Exact hosted `b9d03a7` seven-package verification
+
+Exact published `b9d03a7` [run 50922790823](https://github.com/NamelessSaint8/cratezip/actions/runs/50922790823) completes 13/14 checks on the first attempt. All four native platform tests, three native production coverage jobs, Python, Android and all11 iPad tests and both native CodeScene gates pass. Actual Linux headless/full non-Unicode source/multipart admission and numbered initramfs regressions pass. Both Windows architectures execute the restrictive ACL cancellation cleanup regression successfully in headless/full. Windows10649/10987 (96.92%), local macOS10066/10274 (97.98%), Android362/365 (99.18%) and iPad334/349 (95.70%). The Android runner restores the original checksum-verified two-jar cache, verifies both exact jar digests before instrumenting22 classes, runs actual coverage with code−1, and records a cache hit on the primary key. Native CodeScene analysis8997677 passes six health gates, 26 files improve with 15 existing approved suppressions, overall96.8% and changed97.2%. All72 normalized source hashes and all pinned structural/language profiles match. All231 inventory file hashes match, 206 scored mean9.96670, zero yellow/red. Only the four retained structural targets fail; protected ruleset30025902 requires seven contexts and no bypass actors. Windows overall and six improved critical floors are tightened locally. [Exact hosted receipt](evidence/b9d03a7-hosted-receipt.json) · [Actual CodeScene](evidence/b9d03a7-codescene-checks.json) · [Windows coverage](evidence/b9d03a7-windows-headless.json) · [Protection](evidence/b9d03a7-ruleset-receipt.json).
