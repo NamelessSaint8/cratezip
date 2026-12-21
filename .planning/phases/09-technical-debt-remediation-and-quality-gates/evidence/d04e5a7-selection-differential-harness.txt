@@ -1,0 +1,37 @@
+#![allow(dead_code)]
+mod baseline {
+    mod archive_paths { include!(concat!(env!("BASELINE_DIR"), "/archive_paths.rs")); }
+    pub(crate) use archive_paths::safe_path;
+    pub mod selection { include!(concat!(env!("BASELINE_DIR"), "/selection.rs")); }
+}
+mod candidate {
+    mod archive_paths { include!(concat!(env!("CANDIDATE_DIR"), "/archive_paths.rs")); }
+    pub(crate) use archive_paths::safe_path;
+    pub mod selection { include!(concat!(env!("CANDIDATE_DIR"), "/selection.rs")); }
+}
+use std::{ffi::OsStr, path::{Path, PathBuf}, alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicBool,AtomicUsize,Ordering::Relaxed}, hint::black_box};
+struct Counting;
+static ACTIVE: AtomicBool=AtomicBool::new(false);
+static CALLS:AtomicUsize=AtomicUsize::new(0);
+static BYTES:AtomicUsize=AtomicUsize::new(0);
+#[global_allocator] static ALLOC:Counting=Counting;
+unsafe impl GlobalAlloc for Counting {
+ unsafe fn alloc(&self,layout:Layout)->*mut u8 { if ACTIVE.load(Relaxed){CALLS.fetch_add(1,Relaxed);BYTES.fetch_add(layout.size(),Relaxed);} unsafe{System.alloc(layout)} }
+ unsafe fn dealloc(&self,p:*mut u8,l:Layout){unsafe{System.dealloc(p,l)}}
+ unsafe fn realloc(&self,p:*mut u8,l:Layout,size:usize)->*mut u8{if ACTIVE.load(Relaxed){CALLS.fetch_add(1,Relaxed);BYTES.fetch_add(size,Relaxed);}unsafe{System.realloc(p,l,size)}}
+}
+fn counts(label:&str,f:impl FnOnce()->usize){CALLS.store(0,Relaxed);BYTES.store(0,Relaxed);ACTIVE.store(true,Relaxed);let result=black_box(f());ACTIVE.store(false,Relaxed);println!("{label},{result},{},{}",CALLS.load(Relaxed),BYTES.load(Relaxed));}
+fn main(){
+ let pieces=["",".","..","a","A","nested","résumé","💾","file.txt","x:y","nul\0","..foo","folder\\child","a//b","C:","\u{feff}","name ","name.","CON","LPT1","*", "**", "?"];
+ let mut paths=Vec::<String>::new();for a in pieces {for b in pieces {for sep in ["/","\\","//","/\\",".",""]{paths.push(format!("{a}{sep}{b}"));}}}
+ let mut checked=0;
+ for text in &paths {let a=baseline::safe_path(text).map_err(|e|e.to_string());let b=candidate::safe_path(text).map_err(|e|e.to_string());assert_eq!(a,b,"{text:?}");checked+=1;}
+ let rulesets:Vec<Vec<(&str,&str)>>=vec![vec![],vec![("--member",".")],vec![("--member","a"),("--exclude-member","a/nested")],vec![("--member","folder\\child"),("--include","**\\*.txt"),("--exclude","**/a?*"),("--exclude-member","x")],vec![("--exclude","**/nested/**")],vec![("--include","**/r?s*m?"),("--include","a/**"),("--exclude-member","a/A")],vec![("--include","**"),("--exclude","a/**/file.txt")]];
+ for rules in &rulesets {let mut a=baseline::selection::Selection::default();let mut b=candidate::selection::Selection::default();for (kind,value) in rules {assert_eq!(a.add(kind,value).map_err(|e|e.to_string()),b.add(kind,value).map_err(|e|e.to_string()));for text in &paths {let path=Path::new(text);assert_eq!(a.matches(path),b.matches(path),"{rules:?} {path:?}");checked+=1;}}for text in &paths {let path=Path::new(text);assert_eq!(a.matches(path),b.matches(path));checked+=1;}}
+ for kind in ["--include","--exclude","--member","--exclude-member"] {for value in &paths {let mut a=baseline::selection::Selection::default();let mut b=candidate::selection::Selection::default();assert_eq!(a.add(kind,value).map_err(|e|e.to_string()),b.add(kind,value).map_err(|e|e.to_string()),"{kind} {value:?}");checked+=1;}}
+ #[cfg(unix)] {use std::os::unix::ffi::OsStrExt;let mut a=baseline::selection::Selection::default();let mut b=candidate::selection::Selection::default();a.add("--member","invalid�").unwrap();b.add("--member","invalid�").unwrap();for bytes in [b"invalid\xff".as_slice(),b"invalid\xfe/a",b"invalid\x80a",b"invalid"] {let p=Path::new(OsStr::from_bytes(bytes));assert_eq!(a.matches(p),b.matches(p));checked+=1;}}
+ println!("differential comparisons {checked}");
+ let names:Vec<_>=(0..100000).map(|i|format!("group{:03}/segment-{:02}/résumé-{i:06}.txt",i%100,i%19)).collect();let normalized:Vec<PathBuf>=names.iter().map(PathBuf::from).collect();
+ counts("safe_path_baseline",||names.iter().map(|n|baseline::safe_path(black_box(n)).unwrap().as_os_str().len()).sum());counts("safe_path_candidate",||names.iter().map(|n|candidate::safe_path(black_box(n)).unwrap().as_os_str().len()).sum());
+ for (label,rules) in [("literal",vec![("--member","group007"),("--exclude-member","group007/segment-02")]),("pattern",vec![("--include","**/*.txt"),("--exclude","group000/**")]),("mixed",vec![("--member","group007"),("--include","**/résumé-01*.txt"),("--exclude-member","group001")])] {let mut a=baseline::selection::Selection::default();let mut b=candidate::selection::Selection::default();for (kind,value) in rules {a.add(kind,value).unwrap();b.add(kind,value).unwrap();}counts(&format!("{label}_baseline"),||normalized.iter().filter(|n|a.matches(black_box(n))).count());counts(&format!("{label}_candidate"),||normalized.iter().filter(|n|b.matches(black_box(n))).count());}
+}

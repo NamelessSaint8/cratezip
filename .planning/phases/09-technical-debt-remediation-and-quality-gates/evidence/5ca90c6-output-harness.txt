@@ -1,0 +1,25 @@
+import hashlib,json,os,pathlib,re,statistics,subprocess,sys,time
+lab=pathlib.Path(sys.argv[1]); archive=str(lab/'catalogue.zip'); ordinary='/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/ordinary.a';assert hashlib.sha256(pathlib.Path(ordinary).read_bytes()).hexdigest()=='53b73152cbfb742dc4225304772211078e892a5dc4116aebf64c2a172f538236'
+workloads={'large-ar-list':['list',ordinary],'zip-list':['list',archive],'zip-pattern':['list','--include','**/résumé-*.txt','--exclude','group000/**',archive],'manifest':['manifest','--member','group007',archive]};result={}
+for label,args in [('help',['--help']),('version',['--version']),*workloads.items(),('unknown',['list',str(lab/'absent.zip')])]:
+ r={}
+ for side in ('candidate','final'):
+  p=subprocess.run([str(lab/side),*args],capture_output=True);r[side]={'stdout':hashlib.sha256(p.stdout).hexdigest(),'stderr':hashlib.sha256(p.stderr).hexdigest(),'stdoutBytes':len(p.stdout),'stderrBytes':len(p.stderr),'exit':p.returncode}
+ assert r['candidate']==r['final'],(label,r);result[label]={'exact':r['candidate']}
+for name,args in [('help',['--help']),('version',['--version']),('list',['list',archive]),('manifest',['manifest','--member','group007',archive])]:
+ r={}
+ for side in ('candidate','final'):
+  read,write=os.pipe();os.close(read)
+  try:p=subprocess.run([str(lab/side),*args],stdout=write,stderr=subprocess.PIPE)
+  finally:os.close(write)
+  r[side]={'exit':p.returncode,'stderr':p.stderr.decode()}
+ assert r['candidate']['exit']==101 and 'panicked' in r['candidate']['stderr'],(name,r)
+ assert r['final']['exit']==1 and r['final']['stderr'].startswith('Error: ') and 'panicked' not in r['final']['stderr'],(name,r)
+ result[f'closed-{name}']=r
+(lab/'output-replay.json').write_text(json.dumps(result,indent=2)+'\n');print('Exact replays and four closed-output cases passed',flush=True)
+for name,args in workloads.items():
+ trials=[]
+ for pair in range(7):
+  for side in (('candidate','final') if pair%2==0 else ('final','candidate')):
+   start=time.perf_counter();p=subprocess.run(['/usr/bin/time','-l',str(lab/side),*args],stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,check=True);elapsed=time.perf_counter()-start;s=p.stderr.decode();ts=re.search(r'([\d.]+) real\s+([\d.]+) user\s+([\d.]+) sys',s);rss=re.search(r'(\d+)\s+maximum resident set size',s);trials.append({'variant':side,'pair':pair,'elapsed':elapsed,'cpu':float(ts[2])+float(ts[3]),'rss':int(rss[1])})
+ by={side:[x for x in trials if x['variant']==side] for side in ('candidate','final')}; medians={side:{key:statistics.median(x[key] for x in rows) for key in ('elapsed','cpu','rss')} for side,rows in by.items()};paired=statistics.median(100*(b['elapsed']/a['elapsed']-1) for a,b in zip(by['candidate'],by['final']));result[name].update(samples=trials,medians=medians,pairedPercent=paired);print(name,medians,paired,flush=True);(lab/'output-replay.json').write_text(json.dumps(result,indent=2)+'\n')

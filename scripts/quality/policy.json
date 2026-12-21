@@ -28,17 +28,17 @@
     "rust": {
       "files": 41,
       "ploc": 15007,
-      "lloc": 4549,
+      "lloc": 4534,
       "functions": 940,
-      "decisionPoints": 2889,
+      "decisionPoints": 2885,
       "meanCC": 4.32,
       "maxCC": 15,
       "above15": 0,
       "meanMI": 14.06,
       "meanReference": {
-        "functions": 1401,
-        "decisionPoints": 2889,
-        "sourceRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a"
+        "functions": 1409,
+        "decisionPoints": 2885,
+        "sourceRevision": "5ca90c6129bcc07eeec864fc6a28e88b489a3e26"
       }
     },
     "duplicateLines": 0,
@@ -264,7 +264,7 @@
       "profile": "headless-default-disabled-all-tests",
       "host": "aarch64-apple-darwin",
       "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-      "production": 97.61,
+      "production": 97.69,
       "critical": {
         "src/lib.rs": 100,
         "src/split.rs": 96.47,
@@ -304,7 +304,7 @@
         "src/wim_write/image.rs": 100,
         "src/wim_write/xml.rs": 100
       },
-      "measurementRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a"
+      "measurementRevision": "5ca90c6129bcc07eeec864fc6a28e88b489a3e26"
     }
   },
   "improvementReference": {
@@ -313,9 +313,9 @@
     "above15": 0,
     "meanMI": 14.06,
     "duplicateLines": 0,
-    "absoluteDecisionsRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a",
-    "decisionPoints": 2889,
-    "lloc": 4549
+    "absoluteDecisionsRevision": "5ca90c6129bcc07eeec864fc6a28e88b489a3e26",
+    "decisionPoints": 2885,
+    "lloc": 4534
   },
   "languageRatchet": {
     "measurementParentRevision": "9b01e9db61c82635635cec04835b2a34c586f790",

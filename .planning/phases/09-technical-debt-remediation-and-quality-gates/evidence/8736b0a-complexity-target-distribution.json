@@ -1,0 +1,940 @@
+{
+  "release-derived": {
+    "label": "1e282696",
+    "functions": 940,
+    "decisions": 3121,
+    "mean": 4.3202127659574465,
+    "max": 178,
+    "strictMeanGap": 2182,
+    "bins": {
+      "1": 495,
+      "2": 105,
+      "3": 61,
+      "4": 39,
+      "5": 46,
+      "6": 29,
+      "7": 41,
+      "8": 17,
+      "9": 14,
+      "10": 9,
+      "11": 11,
+      "12": 11,
+      "13": 7,
+      "14": 8,
+      "15": 4,
+      "16": 5,
+      "17": 1,
+      "18": 4,
+      "19": 1,
+      "20": 3,
+      "21": 3,
+      "22": 1,
+      "24": 2,
+      "26": 2,
+      "27": 1,
+      "28": 1,
+      "31": 4,
+      "32": 1,
+      "34": 2,
+      "35": 1,
+      "36": 1,
+      "40": 1,
+      "41": 1,
+      "48": 1,
+      "51": 1,
+      "52": 2,
+      "54": 1,
+      "64": 1,
+      "95": 1,
+      "178": 1
+    },
+    "groups": [
+      {
+        "name": "CC 1",
+        "functions": 495,
+        "decisions": 0
+      },
+      {
+        "name": "CC 2\u20135",
+        "functions": 251,
+        "decisions": 528
+      },
+      {
+        "name": "CC 6\u201310",
+        "functions": 110,
+        "decisions": 703
+      },
+      {
+        "name": "CC 11\u201315",
+        "functions": 41,
+        "decisions": 475
+      },
+      {
+        "name": "CC >15",
+        "functions": 43,
+        "decisions": 1415
+      }
+    ],
+    "byFile": {
+      "src/android_sparse.rs": {
+        "functions": 7,
+        "decisions": 34
+      },
+      "src/apple_sparse.rs": {
+        "functions": 16,
+        "decisions": 33
+      },
+      "src/apple_sparse/windows.rs": {
+        "functions": 11,
+        "decisions": 26
+      },
+      "src/ar_cpio.rs": {
+        "functions": 20,
+        "decisions": 83
+      },
+      "src/bin/cratezip-gui.rs": {
+        "functions": 2,
+        "decisions": 5
+      },
+      "src/cabinet.rs": {
+        "functions": 39,
+        "decisions": 115
+      },
+      "src/cli_compat.rs": {
+        "functions": 53,
+        "decisions": 392
+      },
+      "src/cli_hash.rs": {
+        "functions": 9,
+        "decisions": 48
+      },
+      "src/cli_listfile.rs": {
+        "functions": 8,
+        "decisions": 22
+      },
+      "src/debian.rs": {
+        "functions": 8,
+        "decisions": 49
+      },
+      "src/desktop.rs": {
+        "functions": 61,
+        "decisions": 138
+      },
+      "src/desktop_pq.rs": {
+        "functions": 20,
+        "decisions": 26
+      },
+      "src/dmg_encrypted.rs": {
+        "functions": 11,
+        "decisions": 15
+      },
+      "src/dmg_image.rs": {
+        "functions": 23,
+        "decisions": 71
+      },
+      "src/edit.rs": {
+        "functions": 75,
+        "decisions": 269
+      },
+      "src/edit_time.rs": {
+        "functions": 7,
+        "decisions": 30
+      },
+      "src/extract_overwrite.rs": {
+        "functions": 20,
+        "decisions": 61
+      },
+      "src/initramfs.rs": {
+        "functions": 13,
+        "decisions": 38
+      },
+      "src/ios_bridge.rs": {
+        "functions": 9,
+        "decisions": 17
+      },
+      "src/iso_image.rs": {
+        "functions": 11,
+        "decisions": 50
+      },
+      "src/lib.rs": {
+        "functions": 112,
+        "decisions": 361
+      },
+      "src/mac_services.rs": {
+        "functions": 2,
+        "decisions": 9
+      },
+      "src/main.rs": {
+        "functions": 26,
+        "decisions": 102
+      },
+      "src/manifest.rs": {
+        "functions": 10,
+        "decisions": 20
+      },
+      "src/nsis_archive.rs": {
+        "functions": 7,
+        "decisions": 25
+      },
+      "src/pe_sfx.rs": {
+        "functions": 6,
+        "decisions": 40
+      },
+      "src/pq.rs": {
+        "functions": 20,
+        "decisions": 30
+      },
+      "src/rar.rs": {
+        "functions": 20,
+        "decisions": 63
+      },
+      "src/rpm_archive.rs": {
+        "functions": 6,
+        "decisions": 24
+      },
+      "src/selection.rs": {
+        "functions": 13,
+        "decisions": 28
+      },
+      "src/seven/mod.rs": {
+        "functions": 25,
+        "decisions": 58
+      },
+      "src/split.rs": {
+        "functions": 38,
+        "decisions": 50
+      },
+      "src/squash_image.rs": {
+        "functions": 11,
+        "decisions": 43
+      },
+      "src/streams.rs": {
+        "functions": 22,
+        "decisions": 127
+      },
+      "src/wim_image.rs": {
+        "functions": 56,
+        "decisions": 167
+      },
+      "src/wim_integrity.rs": {
+        "functions": 7,
+        "decisions": 12
+      },
+      "src/wim_links.rs": {
+        "functions": 4,
+        "decisions": 24
+      },
+      "src/wim_native.rs": {
+        "functions": 35,
+        "decisions": 83
+      },
+      "src/wim_restore.rs": {
+        "functions": 21,
+        "decisions": 66
+      },
+      "src/wim_write.rs": {
+        "functions": 55,
+        "decisions": 207
+      },
+      "src/zip_span.rs": {
+        "functions": 21,
+        "decisions": 60
+      }
+    },
+    "exactFunctionInventorySha256": "b962374047bdfcddc8dafa053bba151e7b25852c840068f34023728f83dd4b1f"
+  },
+  "improvement-reference": {
+    "label": "b79a0e6",
+    "functions": 1358,
+    "decisions": 2924,
+    "mean": 3.153166421207658,
+    "max": 15,
+    "strictMeanGap": 1567,
+    "bins": {
+      "1": 646,
+      "2": 166,
+      "3": 116,
+      "4": 90,
+      "5": 88,
+      "6": 61,
+      "7": 50,
+      "8": 39,
+      "9": 29,
+      "10": 21,
+      "11": 11,
+      "12": 14,
+      "13": 14,
+      "14": 9,
+      "15": 4
+    },
+    "groups": [
+      {
+        "name": "CC 1",
+        "functions": 646,
+        "decisions": 0
+      },
+      {
+        "name": "CC 2\u20135",
+        "functions": 460,
+        "decisions": 1020
+      },
+      {
+        "name": "CC 6\u201310",
+        "functions": 200,
+        "decisions": 1299
+      },
+      {
+        "name": "CC 11\u201315",
+        "functions": 52,
+        "decisions": 605
+      },
+      {
+        "name": "CC >15",
+        "functions": 0,
+        "decisions": 0
+      }
+    ],
+    "byFile": {
+      "src/android_sparse.rs": {
+        "functions": 9,
+        "decisions": 31
+      },
+      "src/android_worker.rs": {
+        "functions": 7,
+        "decisions": 11
+      },
+      "src/apple_sparse.rs": {
+        "functions": 16,
+        "decisions": 33
+      },
+      "src/apple_sparse/windows.rs": {
+        "functions": 12,
+        "decisions": 23
+      },
+      "src/ar_cpio.rs": {
+        "functions": 26,
+        "decisions": 90
+      },
+      "src/archive_extract.rs": {
+        "functions": 22,
+        "decisions": 21
+      },
+      "src/archive_inputs.rs": {
+        "functions": 8,
+        "decisions": 23
+      },
+      "src/archive_paths.rs": {
+        "functions": 7,
+        "decisions": 11
+      },
+      "src/archive_publish.rs": {
+        "functions": 15,
+        "decisions": 23
+      },
+      "src/archive_query.rs": {
+        "functions": 13,
+        "decisions": 33
+      },
+      "src/archive_read.rs": {
+        "functions": 41,
+        "decisions": 100
+      },
+      "src/archive_staging.rs": {
+        "functions": 19,
+        "decisions": 37
+      },
+      "src/archive_write.rs": {
+        "functions": 24,
+        "decisions": 41
+      },
+      "src/bin/cratezip-gui.rs": {
+        "functions": 2,
+        "decisions": 5
+      },
+      "src/cabinet.rs": {
+        "functions": 19,
+        "decisions": 42
+      },
+      "src/cabinet/part.rs": {
+        "functions": 18,
+        "decisions": 45
+      },
+      "src/cabinet/stream.rs": {
+        "functions": 13,
+        "decisions": 36
+      },
+      "src/cli_compat.rs": {
+        "functions": 62,
+        "decisions": 196
+      },
+      "src/cli_compat/parser.rs": {
+        "functions": 18,
+        "decisions": 48
+      },
+      "src/cli_compat/parser/archive_switches.rs": {
+        "functions": 9,
+        "decisions": 42
+      },
+      "src/cli_compat/parser/switches.rs": {
+        "functions": 6,
+        "decisions": 46
+      },
+      "src/cli_compat/source.rs": {
+        "functions": 10,
+        "decisions": 24
+      },
+      "src/cli_hash.rs": {
+        "functions": 10,
+        "decisions": 43
+      },
+      "src/cli_listfile.rs": {
+        "functions": 8,
+        "decisions": 22
+      },
+      "src/debian.rs": {
+        "functions": 11,
+        "decisions": 30
+      },
+      "src/desktop.rs": {
+        "functions": 30,
+        "decisions": 43
+      },
+      "src/desktop/browse.rs": {
+        "functions": 49,
+        "decisions": 43
+      },
+      "src/desktop/create.rs": {
+        "functions": 24,
+        "decisions": 33
+      },
+      "src/desktop/dialogs.rs": {
+        "functions": 9,
+        "decisions": 8
+      },
+      "src/desktop_pq.rs": {
+        "functions": 30,
+        "decisions": 36
+      },
+      "src/dmg_encrypted.rs": {
+        "functions": 8,
+        "decisions": 13
+      },
+      "src/dmg_image.rs": {
+        "functions": 29,
+        "decisions": 67
+      },
+      "src/edit.rs": {
+        "functions": 68,
+        "decisions": 127
+      },
+      "src/edit_members.rs": {
+        "functions": 42,
+        "decisions": 68
+      },
+      "src/edit_seven.rs": {
+        "functions": 12,
+        "decisions": 19
+      },
+      "src/edit_time.rs": {
+        "functions": 7,
+        "decisions": 30
+      },
+      "src/edit_zip.rs": {
+        "functions": 10,
+        "decisions": 39
+      },
+      "src/extract_overwrite.rs": {
+        "functions": 28,
+        "decisions": 53
+      },
+      "src/extraction_control.rs": {
+        "functions": 17,
+        "decisions": 9
+      },
+      "src/initramfs.rs": {
+        "functions": 10,
+        "decisions": 38
+      },
+      "src/ios_bridge.rs": {
+        "functions": 11,
+        "decisions": 18
+      },
+      "src/iso_image.rs": {
+        "functions": 18,
+        "decisions": 50
+      },
+      "src/lib.rs": {
+        "functions": 7,
+        "decisions": 7
+      },
+      "src/mac_services.rs": {
+        "functions": 2,
+        "decisions": 9
+      },
+      "src/main.rs": {
+        "functions": 59,
+        "decisions": 77
+      },
+      "src/manifest.rs": {
+        "functions": 7,
+        "decisions": 11
+      },
+      "src/nsis_archive.rs": {
+        "functions": 7,
+        "decisions": 25
+      },
+      "src/numbered_write.rs": {
+        "functions": 9,
+        "decisions": 21
+      },
+      "src/pe_sfx.rs": {
+        "functions": 10,
+        "decisions": 39
+      },
+      "src/pq.rs": {
+        "functions": 20,
+        "decisions": 30
+      },
+      "src/rar.rs": {
+        "functions": 22,
+        "decisions": 59
+      },
+      "src/rpm_archive.rs": {
+        "functions": 4,
+        "decisions": 19
+      },
+      "src/selection.rs": {
+        "functions": 18,
+        "decisions": 21
+      },
+      "src/seven/mod.rs": {
+        "functions": 28,
+        "decisions": 60
+      },
+      "src/split.rs": {
+        "functions": 52,
+        "decisions": 63
+      },
+      "src/squash_image.rs": {
+        "functions": 12,
+        "decisions": 36
+      },
+      "src/streams.rs": {
+        "functions": 35,
+        "decisions": 94
+      },
+      "src/wim_image.rs": {
+        "functions": 29,
+        "decisions": 45
+      },
+      "src/wim_image/catalogue.rs": {
+        "functions": 18,
+        "decisions": 33
+      },
+      "src/wim_image/part.rs": {
+        "functions": 21,
+        "decisions": 62
+      },
+      "src/wim_image/tree.rs": {
+        "functions": 12,
+        "decisions": 26
+      },
+      "src/wim_integrity.rs": {
+        "functions": 10,
+        "decisions": 12
+      },
+      "src/wim_links.rs": {
+        "functions": 5,
+        "decisions": 22
+      },
+      "src/wim_native.rs": {
+        "functions": 11,
+        "decisions": 25
+      },
+      "src/wim_native/security.rs": {
+        "functions": 33,
+        "decisions": 59
+      },
+      "src/wim_restore.rs": {
+        "functions": 31,
+        "decisions": 69
+      },
+      "src/wim_write.rs": {
+        "functions": 26,
+        "decisions": 63
+      },
+      "src/wim_write/capture.rs": {
+        "functions": 17,
+        "decisions": 58
+      },
+      "src/wim_write/directory.rs": {
+        "functions": 5,
+        "decisions": 16
+      },
+      "src/wim_write/image.rs": {
+        "functions": 19,
+        "decisions": 29
+      },
+      "src/wim_write/xml.rs": {
+        "functions": 10,
+        "decisions": 44
+      },
+      "src/zip_span.rs": {
+        "functions": 12,
+        "decisions": 40
+      }
+    },
+    "exactFunctionInventorySha256": "62808afffe784779addb156f500672b29724df66a4fae8051e42155b5ec80ce7"
+  },
+  "current": {
+    "label": "8736b0a",
+    "functions": 1401,
+    "decisions": 2889,
+    "mean": 3.062098501070664,
+    "max": 15,
+    "strictMeanGap": 1489,
+    "bins": {
+      "1": 681,
+      "2": 175,
+      "3": 121,
+      "4": 90,
+      "5": 86,
+      "6": 62,
+      "7": 50,
+      "8": 37,
+      "9": 29,
+      "10": 20,
+      "11": 11,
+      "12": 14,
+      "13": 15,
+      "14": 7,
+      "15": 3
+    },
+    "groups": [
+      {
+        "name": "CC 1",
+        "functions": 681,
+        "decisions": 0
+      },
+      {
+        "name": "CC 2\u20135",
+        "functions": 472,
+        "decisions": 1031
+      },
+      {
+        "name": "CC 6\u201310",
+        "functions": 198,
+        "decisions": 1281
+      },
+      {
+        "name": "CC 11\u201315",
+        "functions": 50,
+        "decisions": 577
+      },
+      {
+        "name": "CC >15",
+        "functions": 0,
+        "decisions": 0
+      }
+    ],
+    "byFile": {
+      "src/android_sparse.rs": {
+        "functions": 9,
+        "decisions": 31
+      },
+      "src/android_worker.rs": {
+        "functions": 7,
+        "decisions": 11
+      },
+      "src/apple_sparse.rs": {
+        "functions": 16,
+        "decisions": 33
+      },
+      "src/apple_sparse/windows.rs": {
+        "functions": 12,
+        "decisions": 23
+      },
+      "src/ar_cpio.rs": {
+        "functions": 25,
+        "decisions": 89
+      },
+      "src/archive_extract.rs": {
+        "functions": 22,
+        "decisions": 21
+      },
+      "src/archive_inputs.rs": {
+        "functions": 8,
+        "decisions": 23
+      },
+      "src/archive_paths.rs": {
+        "functions": 7,
+        "decisions": 11
+      },
+      "src/archive_publish.rs": {
+        "functions": 24,
+        "decisions": 23
+      },
+      "src/archive_query.rs": {
+        "functions": 12,
+        "decisions": 34
+      },
+      "src/archive_read.rs": {
+        "functions": 39,
+        "decisions": 97
+      },
+      "src/archive_staging.rs": {
+        "functions": 17,
+        "decisions": 36
+      },
+      "src/archive_write.rs": {
+        "functions": 27,
+        "decisions": 44
+      },
+      "src/bin/cratezip-gui.rs": {
+        "functions": 2,
+        "decisions": 5
+      },
+      "src/cabinet.rs": {
+        "functions": 19,
+        "decisions": 42
+      },
+      "src/cabinet/part.rs": {
+        "functions": 18,
+        "decisions": 45
+      },
+      "src/cabinet/stream.rs": {
+        "functions": 13,
+        "decisions": 36
+      },
+      "src/cli_compat.rs": {
+        "functions": 62,
+        "decisions": 197
+      },
+      "src/cli_compat/parser.rs": {
+        "functions": 18,
+        "decisions": 48
+      },
+      "src/cli_compat/parser/archive_switches.rs": {
+        "functions": 14,
+        "decisions": 40
+      },
+      "src/cli_compat/parser/switches.rs": {
+        "functions": 6,
+        "decisions": 46
+      },
+      "src/cli_compat/source.rs": {
+        "functions": 12,
+        "decisions": 24
+      },
+      "src/cli_hash.rs": {
+        "functions": 23,
+        "decisions": 29
+      },
+      "src/cli_listfile.rs": {
+        "functions": 8,
+        "decisions": 22
+      },
+      "src/debian.rs": {
+        "functions": 11,
+        "decisions": 28
+      },
+      "src/desktop.rs": {
+        "functions": 31,
+        "decisions": 44
+      },
+      "src/desktop/browse.rs": {
+        "functions": 52,
+        "decisions": 39
+      },
+      "src/desktop/create.rs": {
+        "functions": 23,
+        "decisions": 34
+      },
+      "src/desktop/dialogs.rs": {
+        "functions": 9,
+        "decisions": 8
+      },
+      "src/desktop_pq.rs": {
+        "functions": 30,
+        "decisions": 36
+      },
+      "src/dmg_encrypted.rs": {
+        "functions": 8,
+        "decisions": 13
+      },
+      "src/dmg_image.rs": {
+        "functions": 29,
+        "decisions": 65
+      },
+      "src/edit.rs": {
+        "functions": 67,
+        "decisions": 121
+      },
+      "src/edit_members.rs": {
+        "functions": 42,
+        "decisions": 62
+      },
+      "src/edit_seven.rs": {
+        "functions": 12,
+        "decisions": 19
+      },
+      "src/edit_time.rs": {
+        "functions": 7,
+        "decisions": 30
+      },
+      "src/edit_zip.rs": {
+        "functions": 10,
+        "decisions": 39
+      },
+      "src/extract_overwrite.rs": {
+        "functions": 30,
+        "decisions": 49
+      },
+      "src/extraction_control.rs": {
+        "functions": 17,
+        "decisions": 9
+      },
+      "src/initramfs.rs": {
+        "functions": 10,
+        "decisions": 38
+      },
+      "src/ios_bridge.rs": {
+        "functions": 11,
+        "decisions": 18
+      },
+      "src/iso_image.rs": {
+        "functions": 18,
+        "decisions": 50
+      },
+      "src/lib.rs": {
+        "functions": 12,
+        "decisions": 9
+      },
+      "src/mac_services.rs": {
+        "functions": 2,
+        "decisions": 9
+      },
+      "src/main.rs": {
+        "functions": 60,
+        "decisions": 71
+      },
+      "src/manifest.rs": {
+        "functions": 7,
+        "decisions": 11
+      },
+      "src/nsis_archive.rs": {
+        "functions": 7,
+        "decisions": 25
+      },
+      "src/numbered_write.rs": {
+        "functions": 10,
+        "decisions": 24
+      },
+      "src/pe_sfx.rs": {
+        "functions": 10,
+        "decisions": 37
+      },
+      "src/pq.rs": {
+        "functions": 20,
+        "decisions": 30
+      },
+      "src/rar.rs": {
+        "functions": 22,
+        "decisions": 59
+      },
+      "src/rpm_archive.rs": {
+        "functions": 4,
+        "decisions": 19
+      },
+      "src/selection.rs": {
+        "functions": 18,
+        "decisions": 21
+      },
+      "src/seven/mod.rs": {
+        "functions": 27,
+        "decisions": 58
+      },
+      "src/split.rs": {
+        "functions": 52,
+        "decisions": 63
+      },
+      "src/squash_image.rs": {
+        "functions": 12,
+        "decisions": 36
+      },
+      "src/streams.rs": {
+        "functions": 39,
+        "decisions": 98
+      },
+      "src/wim_image.rs": {
+        "functions": 32,
+        "decisions": 51
+      },
+      "src/wim_image/catalogue.rs": {
+        "functions": 18,
+        "decisions": 33
+      },
+      "src/wim_image/part.rs": {
+        "functions": 21,
+        "decisions": 62
+      },
+      "src/wim_image/tree.rs": {
+        "functions": 12,
+        "decisions": 26
+      },
+      "src/wim_integrity.rs": {
+        "functions": 10,
+        "decisions": 12
+      },
+      "src/wim_links.rs": {
+        "functions": 5,
+        "decisions": 22
+      },
+      "src/wim_native.rs": {
+        "functions": 11,
+        "decisions": 25
+      },
+      "src/wim_native/security.rs": {
+        "functions": 33,
+        "decisions": 59
+      },
+      "src/wim_restore.rs": {
+        "functions": 31,
+        "decisions": 67
+      },
+      "src/wim_write.rs": {
+        "functions": 26,
+        "decisions": 63
+      },
+      "src/wim_write/capture.rs": {
+        "functions": 17,
+        "decisions": 58
+      },
+      "src/wim_write/directory.rs": {
+        "functions": 5,
+        "decisions": 16
+      },
+      "src/wim_write/image.rs": {
+        "functions": 19,
+        "decisions": 29
+      },
+      "src/wim_write/xml.rs": {
+        "functions": 10,
+        "decisions": 44
+      },
+      "src/zip_span.rs": {
+        "functions": 12,
+        "decisions": 40
+      }
+    },
+    "exactFunctionInventorySha256": "64babeb596c5472f711b420dfa8087af8de3f44884b1b5796f8193af8d5b89eb",
+    "strictMean3Gap": 88,
+    "percentDecisionsRequiredForStrictMean2": 51.54,
+    "remainingMeanIfAllAbove10DecisionsRemoved": 2.6502498215560317,
+    "atMost5": 1153
+  },
+  "sources": [
+    "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication500-235.pdf#page=35",
+    "https://docs.enterprise.codescene.io/latest/guides/technical/xray.html"
+  ]
+}

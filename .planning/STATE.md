@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Published 4c6059a completes 13/14 checks; all native and CodeScene gates pass. Protected structural gate remains open.
-last_updated: "2026-12-21T14:35:38Z"
+stopped_at: Local 5ca90c6 passed pinned full/headless and measured acceptance. Structural gate remains open; mean-target assessment awaits owner decision.
+last_updated: "2026-12-21T18:53:03Z"
 last_activity: 2026-12-21
-last_activity_desc: Published six qualified improvements and verified all hosted native, coverage and CodeScene checks. Isolated vendor registry improved; MI mask proposal awaits approval.
+last_activity_desc: Qualified two source commits for selection allocation and fallible CLI output; recorded exact complexity target assessment.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -64,7 +64,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Exact published `4c6059a` [run 50819697648](https://github.com/NamelessSaint8/cratezip/actions/runs/50819697648) passes 13/14 on the first attempt. All four native tests, coverage and native CodeScene checks pass, Windows96.64%, Mac97.61%, physical Android and hosted emulator99.18%, hosted iPad95.36% (11 tests). All Linux drop surfaces verified. Rust 2,889/1,401 decisions/functions, PLOC/LLOC17,292/4,549, MI13.97, 99 edges, zero duplicates/violations. Strict mean gap1,489 decisions; Rust physical size/coupling/MI and Java/Python/Swift means remain open. Isolated WIM `2875ec0` removes seven decisions, 99.38% coverage, all 30 scored files 10.0, performance within 1.71%; retained physical size, coupling, mean and MI remain open. Owner approval pending for a genuine AST test-mask MI measurement correction (read-only first-party14.65, vendor21.49, existing gates unchanged). Windows native drag and physical Apple smoke await owner test authorization. Protected merge requires actual passing evidence.
+Local source `5ca90c6` passes 266/248 Rust tests, Mac production97.69%, every changed executable line86/86 and both exact staged safeguards. Actual all four modified files direct CodeScene10.0, zero yellow/red in retained exact inventory. Rust 2,885/1,409 decisions/functions, mean3.05, physical/logical17,318/4,534, MI13.96, edges99 dup0. Owner asked about realistic mean goal; measured comparison recommends mandatory <3 with <2 stretch, existing policy enforced pending owner decision. Existing size, coupling, mean and MI objectives remain open. Verify exact hosted PR and continue substantive first-party and isolated vendor work. Native Windows drop, physical Apple smoke and MI measurement correction await owner authorization.
 
 ## Accumulated Context
 
@@ -75,5 +75,5 @@ Exact published `4c6059a` [run 50819697648](https://github.com/NamelessSaint8/cr
 ## Session Continuity
 
 Last session: 2026-12-21
-Stopped at: Phase 9 ongoing; exact published 4c6059a verified 13/14 with structural gate enforced.
+Stopped at: Phase 9 ongoing; local source 5ca90c6 qualifies for the next hosted suite; protected structural gate enforced.
 Resume file: .planning/phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md

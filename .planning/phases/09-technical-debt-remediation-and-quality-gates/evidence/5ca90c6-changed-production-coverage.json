@@ -1,0 +1,24 @@
+{
+  "base": "f67012a",
+  "profile": "headless AST production changed additions",
+  "count": 86,
+  "covered": 86,
+  "files": {
+    "src/archive_paths.rs": {
+      "count": 3,
+      "covered": 3,
+      "missed": []
+    },
+    "src/main.rs": {
+      "count": 70,
+      "covered": 70,
+      "missed": []
+    },
+    "src/selection.rs": {
+      "count": 13,
+      "covered": 13,
+      "missed": []
+    }
+  },
+  "percent": 100
+}

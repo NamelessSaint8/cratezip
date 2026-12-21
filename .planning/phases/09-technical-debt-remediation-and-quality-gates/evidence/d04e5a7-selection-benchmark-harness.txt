@@ -1,0 +1,18 @@
+import hashlib,json,pathlib,re,statistics,subprocess,sys,time
+lab=pathlib.Path(sys.argv[1]); archive=str(lab/'catalogue.zip'); workloads={
+'plain-list':['list',archive],
+'literal-list':['list','--member','group007',archive],
+'multi-literal-list':['list',*[a for i in range(32) for a in ('--member',f'group{i:03d}')],archive],
+'pattern-list':['list','--include','**/résumé-*.txt','--exclude','group000/**',archive],
+'filtered-manifest':['manifest','--member','group007',archive]}
+result={};
+for name,args in workloads.items():
+    records={}
+    for side in ('baseline','candidate'):
+        run=subprocess.run([str(lab/side),*args],capture_output=True,check=True);records[side]={'sha256':hashlib.sha256(run.stdout).hexdigest(),'size':len(run.stdout),'stderr':run.stderr.decode()}
+    assert records['baseline']==records['candidate'],(name,records)
+    trials=[]
+    for pair in range(7):
+        for side in (('baseline','candidate') if pair%2==0 else ('candidate','baseline')):
+            t=time.perf_counter();run=subprocess.run(['/usr/bin/time','-l',str(lab/side),*args],stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,check=True);elapsed=time.perf_counter()-t;report=run.stderr.decode();times=re.search(r'([\d.]+) real\s+([\d.]+) user\s+([\d.]+) sys',report);rss=re.search(r'(\d+)\s+maximum resident set size',report);assert times and rss,report;trials.append({'pair':pair,'variant':side,'elapsed':elapsed,'cpu':float(times[2])+float(times[3]),'rss':int(rss[1])})
+    by={side:[r for r in trials if r['variant']==side] for side in ('baseline','candidate')};med={side:{key:statistics.median(r[key] for r in samples) for key in ('elapsed','cpu','rss')} for side,samples in by.items()};paired=statistics.median(100*(b['elapsed']/a['elapsed']-1) for a,b in zip(by['baseline'],by['candidate']));result[name]={'exact':records,'samples':trials,'medians':med,'pairedPercent':paired};print(name,med,paired,flush=True);(lab/'performance.json').write_text(json.dumps(result,indent=2)+'\n')

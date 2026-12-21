@@ -1,0 +1,33 @@
+{
+  "sourceRevision": "d04e5a74909fb2e4fbefad433806d22afc261b8b",
+  "baselineRevision": "f67012a83fcdadb4a6c3e40e5b17ba2c6331e7a3",
+  "releaseBinarySha256": {
+    "baseline": "d8878dc7ba21417d92f477127d8696a746ea2fe37e1d220fe027d6d464bb2ca3",
+    "candidate": "83a1cd8d77206c68a58a1472012a9a47c2229a7db42d3218c0a47e25035bc62e"
+  },
+  "catalogueSha256": "6447aabe5128a0d7683761a1cfae8b3e76cb8c31556c2726d17ee977bc8abf89",
+  "exactDifferentialComparisons": 79354,
+  "pathAllocation": {
+    "baselineCalls": 500000,
+    "candidateCalls": 400000,
+    "baselineBytes": 15900000,
+    "candidateBytes": 12000000
+  },
+  "literalSelectionAllocation": {
+    "baselineCalls": 300000,
+    "candidateCalls": 200000,
+    "baselineBytes": 19900000,
+    "candidateBytes": 13500000
+  },
+  "allExactCliOutputsMatch": true,
+  "allTwoCodeSceneScores10": true,
+  "note": "Actual CLI fixture uses 100,000 stored ZIP members. Distinct release binaries pinned Rust1.99.1. Paired real listing/manifest outputs agree. Wildcard first benchmark +2.51% elapsed equal CPU, ten repeat pairs +0.54% elapsed equal CPU and peak RSS +2.2%, retained raw samples. Allocator counts on separate same-process optimized harness.",
+  "measuredDecisionLogicalSizeMeanAndMaximumRatchetsPass": true,
+  "existingStructuralFailuresRemain": [
+    "physical size",
+    "coupling",
+    "standing Rust mean",
+    "standing Rust MI",
+    "standing Java/Python/Swift means"
+  ]
+}
