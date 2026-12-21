@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { rel, round, run, versions } from './rust-metrics.mjs';
-import { lcovRecords, lineHits } from './normalize-coverage.mjs';
+import { lcovRecords, lineHits, unionLineHits } from './normalize-coverage.mjs';
 
 const percent = (covered, count) => count ? round(100 * covered / count) : null;
 const criticalSource = /^src\/(?:lib\.rs|archive_[^/]+\.rs|numbered_write\.rs|extraction_control\.rs|extract_overwrite\.rs|split\.rs|zip_span\.rs|pq\.rs|rar\.rs|dmg_[^/]+\.rs|edit(?:[_.][^/]+|\.rs)|wim_[^/]+(?:\/[^/]+)?\.rs|seven\/mod\.rs)$/;
@@ -23,11 +23,7 @@ export function readCoverageLines(root, lcov, files) {
     const productionHits = lineHits(record).filter(([number]) =>
       !source.testLines.some(([start, end]) => number >= start && number <= end));
     if (!productionHits.length) continue;
-    const fileLines = lines.get(source.name) ?? new Map();
-    for (const [number, hits] of productionHits) {
-      fileLines.set(number, Boolean(fileLines.get(number) || hits > 0));
-    }
-    lines.set(source.name, fileLines);
+    unionLineHits(lines, source.name, productionHits);
   }
   return lines;
 }
@@ -35,9 +31,12 @@ export function readCoverageLines(root, lcov, files) {
 export function criticalCoverage(files, byFile) {
   const critical = Object.fromEntries(files.filter(({ name }) => criticalSource.test(name)).map(({ name }) => [name, byFile[name] ?? null]));
   const core = files.filter(({ name }) => coreSource.test(name)).map(({ name }) => byFile[name]);
-  const count = core.reduce((total, item) => total + (item?.count ?? 0), 0);
-  const covered = core.reduce((total, item) => total + (item?.covered ?? 0), 0);
-  critical['archive-core'] = core.some(item => !item) ? null : { count, covered, percent: percent(covered, count) };
+  critical['archive-core'] = null;
+  if (core.every(Boolean)) {
+    const count = core.reduce((total, item) => total + item.count, 0);
+    const covered = core.reduce((total, item) => total + item.covered, 0);
+    critical['archive-core'] = { count, covered, percent: percent(covered, count) };
+  }
   return critical;
 }
 

@@ -144,7 +144,7 @@ test('coverage parser merges repeated source records and masks only test lines',
   const lcov = path.join(root, 'coverage.info');
   fs.writeFileSync(lcov, 'SF:src/lib.rs\nDA:1,0\nDA:2,9\nDA:3,0\nend_of_record\nSF:src/not-mapped.rs\nDA:1,5\nend_of_record\nSF:src/lib.rs\nDA:1,1\nend_of_record\n');
   const files = [{ name: 'src/lib.rs', testLines: [[2, 2]] }];
-  assert.deepEqual(readCoverageLines(root, lcov, files), new Map([['src/lib.rs', new Map([[1, true], [3, false]])]]));
+  assert.deepEqual(readCoverageLines(root, lcov, files), new Map([['src/lib.rs', new Map([[1, 1], [3, 0]])]]));
   assert.throws(() => readCoverageLines(root, path.join(root, 'missing'), files), /ENOENT/);
   fs.writeFileSync(lcov, 'SF:src/lib.rs\nDA:2,1\nend_of_record\n');
   assert.deepEqual(readCoverageLines(root, lcov, files), new Map());
@@ -164,6 +164,7 @@ test('normalization retains real source records and rejects missing or outside s
   assert.throws(() => normalizeCoverage(root, `SF:${process.execPath}\nDA:1,1\n`), /Unexpected coverage source/);
   assert.throws(() => normalizeCoverage(root, 'SF:.\nDA:1,1\n'), /Unexpected coverage source/);
   assert.throws(() => normalizeCoverage(root, 'SF:source.rs\n'), /Missing instrumented source lines/);
+  assert.throws(() => normalizeCoverage(root, 'SF:source.rs\nSF:source.rs\nDA:1,1\nend_of_record\n'), /Multiple LCOV source paths/);
   const input = path.join(root, 'raw.info');
   const output = path.join(root, 'normalized.info');
   fs.writeFileSync(input, report);

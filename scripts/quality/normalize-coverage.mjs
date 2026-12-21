@@ -23,41 +23,41 @@ export function lineHits({ record }) {
   });
 }
 
-export function normalizeCoverage(root, contents) {
-  root = fs.realpathSync(root);
-  const lines = contents.split(/\r?\n/).map((line) => {
-    if (!line.startsWith('SF:')) return line;
-    const source = fs.realpathSync(path.resolve(root, line.slice(3)));
-    const relative = relativeInside(root, source);
-    assert.ok(relative, 'Unexpected coverage source outside repository');
-    assert.ok(fs.statSync(source).isFile(), `Coverage source is not a file: ${relative}`);
-    return `SF:${relative.split(path.sep).join('/')}`;
-  });
-  assert.ok(lines.some((line) => line.startsWith('SF:')) && lines.some((line) => line.startsWith('DA:')), 'Missing instrumented source lines');
-  return lines.join('\n');
+export function unionLineHits(sources, source, hits) {
+  const lines = sources.get(source) ?? new Map();
+  for (const [number, count] of hits) lines.set(number, Math.max(lines.get(number) ?? 0, count));
+  sources.set(source, lines);
 }
 
-// Unfiltered compiler reports also contain external dependencies. Select the
-// requested repository source trees before normalizing their real paths.
-function normalizeScopedCoverage(root, contents, folders) {
+// Unfiltered compiler reports also contain external dependencies. When a scope
+// is supplied, select its source trees and reject symlinks escaping them.
+export function normalizeCoverage(root, contents, folders) {
   root = fs.realpathSync(root);
-  const directories = folders.map(folder => path.join(root, folder));
+  const directories = folders?.map(folder => path.join(root, folder));
   const within = source => directories.some(directory => relativeInside(directory, source));
-  const records = [...lcovRecords(contents)].filter(({ source }) => {
+  const records = [];
+  for (const { source, record } of lcovRecords(contents)) {
     const file = path.resolve(root, source);
     const actual = fs.existsSync(file) ? fs.realpathSync(file) : file;
-    assert.ok(!within(file) || within(actual), 'Coverage source outside requested scope');
-    return within(actual);
-  });
-  return normalizeCoverage(root, records.map(({ record }) => `${record.trim()}\nend_of_record\n`).join(''));
+    if (directories) {
+      assert.ok(!within(file) || within(actual), 'Coverage source outside requested scope');
+      if (!within(actual)) continue;
+    }
+    const relative = relativeInside(root, actual);
+    assert.ok(relative, 'Unexpected coverage source outside repository');
+    assert.ok(fs.statSync(actual).isFile(), `Coverage source is not a file: ${relative}`);
+    records.push(record.trim().replace(/\r\n/g, '\n').replace(/^SF:[^\n]+/m, () => `SF:${relative.split(path.sep).join('/')}`));
+  }
+  assert.ok(records.some(record => /^DA:/m.test(record)), 'Missing instrumented source lines');
+  return records.map(record => `${record}\nend_of_record\n`).join('');
 }
 
 export function normalizeVendorCoverage(root, contents) {
-  return normalizeScopedCoverage(root, contents, ['vendor/sevenz-rust2']);
+  return normalizeCoverage(root, contents, ['vendor/sevenz-rust2']);
 }
 
 export function normalizeWorkspaceCoverage(root, contents) {
-  return normalizeScopedCoverage(root, contents, ['src', 'tests', 'packaging/far/src', 'packaging/far/tests']);
+  return normalizeCoverage(root, contents, ['src', 'tests', 'packaging/far/src', 'packaging/far/tests']);
 }
 
 // CodeScene evaluates line coverage. Merge duplicate platform records by
@@ -66,11 +66,7 @@ export function mergeCoverage(root, reports) {
   const sources = new Map();
   for (const report of reports) {
     for (const record of lcovRecords(normalizeCoverage(root, report))) {
-      const lines = sources.get(record.source) ?? new Map();
-      for (const [number, hits] of lineHits(record)) {
-        lines.set(number, Math.max(lines.get(number) ?? 0, hits));
-      }
-      sources.set(record.source, lines);
+      unionLineHits(sources, record.source, lineHits(record));
     }
   }
   assert.ok(sources.size > 0, 'Missing coverage source records');

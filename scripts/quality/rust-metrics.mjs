@@ -21,10 +21,9 @@ export function run(root, executable, args) {
 }
 
 function walk(folder) {
-  return fs.readdirSync(folder, { withFileTypes: true }).flatMap((item) => {
-    const file = path.join(folder, item.name);
-    return item.isDirectory() ? walk(file) : item.isFile() && file.endsWith('.rs') ? [file] : [];
-  }).sort();
+  return fs.readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter(item => item.isFile() && item.name.endsWith('.rs'))
+    .map(item => path.join(item.parentPath, item.name)).sort();
 }
 
 function visit(node, callback) {
@@ -32,16 +31,14 @@ function visit(node, callback) {
   for (const child of node.children()) visit(child, callback);
 }
 
-function testModule(file, child, attributes, excluded) {
-  if (child.kind() !== 'mod_item' || !child.text().trim().endsWith(';')) return;
+function childModules(file, child, attributes) {
+  if (child.kind() !== 'mod_item' || !child.text().trim().endsWith(';')) return [];
   const custom = attributes.map((attribute) => attribute.text().match(/^#\[\s*path\s*=\s*"([^"]+)"\s*\]$/)).find(Boolean);
   const name = child.text().match(/\bmod\s+(\w+)/)?.[1];
-  if (!name) return;
+  if (!name) return [];
   const directory = ['mod.rs', 'lib.rs', 'main.rs'].includes(path.basename(file)) ? path.dirname(file) : file.slice(0, -3);
   const candidates = custom ? [path.resolve(path.dirname(file), custom[1])] : [path.join(directory, name + '.rs'), path.join(directory, name, 'mod.rs')];
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) excluded.add(candidate);
-  }
+  return candidates.filter(candidate => fs.existsSync(candidate));
 }
 
 function testRanges(file, syntax, excluded, children) {
@@ -54,10 +51,11 @@ function testRanges(file, syntax, excluded, children) {
         continue;
       }
       if (['line_comment', 'block_comment'].includes(child.kind())) continue;
-      testModule(file, child, attributes, children);
+      const modules = childModules(file, child, attributes);
+      modules.forEach(module => children.add(module));
       if (attributes.some((attribute) => testAttribute.test(attribute.text()))) {
         ranges.push({ start: attributes[0].range().start, end: child.range().end });
-        testModule(file, child, attributes, excluded);
+        modules.forEach(module => excluded.add(module));
       }
       attributes = [];
     }
@@ -69,7 +67,8 @@ export function productionFiles(root) {
   const excluded = new Set();
   const modules = new Map();
   const files = walk(path.join(root, 'src')).map((file) => {
-    const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    const bytes = fs.readFileSync(file);
+    const source = bytes.toString('utf8').replace(/\r\n/g, '\n');
     const syntax = ast.parse('rust', source).root();
     assert.equal(syntax.findAll({ rule: { kind: 'ERROR' } }).length, 0, `Rust AST parse failed: ${rel(root, file)}`);
     const children = new Set();
@@ -81,7 +80,7 @@ export function productionFiles(root) {
         if (masked[index] !== '\n') masked[index] = ' ';
       }
     }
-    return { file, name: rel(root, file), text: masked.join(''), testLines: ranges.map(({ start, end }) => [start.line + 1, end.line + (end.column ? 1 : 0)]), sha256: crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') };
+    return { file, name: rel(root, file), text: masked.join(''), testLines: ranges.map(({ start, end }) => [start.line + 1, end.line + (end.column ? 1 : 0)]), sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
   });
   // Out-of-line children inherit their enclosing test-only module's scope.
   for (const file of excluded) {
