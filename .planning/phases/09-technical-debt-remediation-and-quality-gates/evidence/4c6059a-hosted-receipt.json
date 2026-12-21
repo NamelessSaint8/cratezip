@@ -1,0 +1,55 @@
+{
+  "sourceRevision": "4c6059a84a078c21c3c61816531ea05739c45caf",
+  "productionSourceRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a",
+  "run": 50819697648,
+  "attempt": 1,
+  "completedChecks": 14,
+  "passingChecks": 13,
+  "onlyFailingCheck": "Code quality non-regression",
+  "nativeCodeScene": {
+    "analysis": 8991434,
+    "healthGatesPassing": 6,
+    "improvingFiles": 26,
+    "approvedSuppressions": 15,
+    "overallCoverage": 96.6,
+    "newChangedCoverage": 97.0
+  },
+  "nativeProduction": {
+    "windows": {
+      "count": 11076,
+      "covered": 10704,
+      "percent": 96.64
+    },
+    "macosLocal": {
+      "count": 10360,
+      "covered": 10112,
+      "percent": 97.61
+    },
+    "android": {
+      "covered": 362,
+      "count": 365,
+      "percent": 99.18
+    },
+    "ios": {
+      "covered": 329,
+      "count": 345,
+      "percent": 95.36,
+      "testsPassed": 11
+    }
+  },
+  "allComparableCriticalCoveragePassed": true,
+  "all72ProductionHashesMatchedAfterLineEndingNormalization": true,
+  "languageMetricsMatch": true,
+  "structuralFailures": [
+    "Production physical LOC",
+    "Detected module coupling",
+    "Standing mean Rust complexity",
+    "Standing Rust maintainability",
+    "Standing Java mean complexity",
+    "Standing Python mean complexity",
+    "Standing Swift mean complexity"
+  ],
+  "mergeState": "BLOCKED",
+  "ruleset": 30025902,
+  "bypassActors": []
+}
