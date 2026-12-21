@@ -439,6 +439,22 @@ mod tests {
         assert_eq!(fs::read(target).unwrap(), b"new occupant");
     }
 
+    #[test]
+    fn move_below_refuses_a_directory_replaced_by_a_file() {
+        let temporary = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(temporary.path()).unwrap();
+        let from = root.join("incoming");
+        let parent = root.join("directory");
+        fs::write(&from, b"data").unwrap();
+        fs::create_dir(&parent).unwrap();
+        fs::remove_dir(&parent).unwrap();
+        fs::write(&parent, b"new occupant").unwrap();
+        let error = move_below(&root, &from, &parent.join("output")).unwrap_err();
+        assert!(format!("{error:#}").contains("Extraction folder changed"));
+        assert_eq!(fs::read(&from).unwrap(), b"data");
+        assert_eq!(fs::read(&parent).unwrap(), b"new occupant");
+    }
+
     #[cfg(unix)]
     #[test]
     fn move_below_refuses_changed_parent_symlink() {
