@@ -5,6 +5,7 @@ final class WorkflowTests: XCTestCase {
     func testCancelledJobRejectsWork() throws {
         let job = ArchiveJob()
         XCTAssertTrue(job.cancel())
+        XCTAssertTrue(job.cancel())
         XCTAssertThrowsError(try job.run(.browse, input: .documents([]), destination: nil, password: "")) {
             XCTAssertTrue($0 is CancellationError)
         }
@@ -40,6 +41,14 @@ final class WorkflowTests: XCTestCase {
         XCTAssertTrue(manager.fileExists(atPath: output.path))
         XCTAssertEqual(try Data(contentsOf: file), payload)
         let originalArchive = try Data(contentsOf: output)
+        let filesBeforeBrowse = try Set(manager.contentsOfDirectory(atPath: root.path))
+        let listing = try ArchiveJob().run(.browse, input: .documents([output]), destination: nil, password: "")
+        XCTAssertTrue(listing.contains("payload.txt"))
+        XCTAssertEqual(try Set(manager.contentsOfDirectory(atPath: root.path)), filesBeforeBrowse)
+        XCTAssertThrowsError(try ArchiveJob().run(.extract, input: .documents([output]), destination: nil, password: "")) {
+            XCTAssertEqual($0.localizedDescription, "Choose a destination folder.")
+        }
+        XCTAssertEqual(try Set(manager.contentsOfDirectory(atPath: root.path)), filesBeforeBrowse)
         XCTAssertEqual(try ArchiveJob().run(.compress, input: .documents([file]), destination: root, password: ""), "Saved Archive 2.zip.")
         XCTAssertEqual(try Data(contentsOf: output), originalArchive)
         for folder in ["Extracted", "Extracted 2"] {

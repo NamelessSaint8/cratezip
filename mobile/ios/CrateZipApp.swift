@@ -29,6 +29,7 @@ struct ArchiveView: View {
     private var busy: Bool { job != nil || scanning }
 
     var body: some View {
+        let choosesFiles = pickerPurpose == .files
         NavigationStack {
             Form {
                 Picker("Operation", selection: $operation) {
@@ -40,7 +41,7 @@ struct ArchiveView: View {
                     input = nil
                 }
                 Button("Choose files…") { pick(.files) }.disabled(busy)
-                if operation != .compress {
+                if operation.takesArchive {
                     Button("Choose source folder…") { pick(.sourceFolder) }.disabled(busy)
                     SecureField("Archive password (optional)", text: $password).disabled(job != nil)
                 }
@@ -48,7 +49,7 @@ struct ArchiveView: View {
                     Text(names.joined(separator: "\n"))
                 }
                 Group {
-                    if operation == .browse {
+                    if operation.outputName == nil {
                         Button("Browse archive") { run(destination: nil) }
                     } else {
                         Button("Choose destination folder…") { pick(.destination) }
@@ -64,8 +65,8 @@ struct ArchiveView: View {
             .navigationTitle("CrateZip")
             .fileImporter(
                 isPresented: $presentingPicker,
-                allowedContentTypes: pickerPurpose == .files ? [.item] : [.folder],
-                allowsMultipleSelection: pickerPurpose == .files
+                allowedContentTypes: choosesFiles ? [.item] : [.folder],
+                allowsMultipleSelection: choosesFiles
             ) { result in
                 switch result {
                 case .success(let urls): selected(urls)
@@ -110,18 +111,16 @@ struct ArchiveView: View {
             scanning = true
             status = "Reading folder…"
             Task {
-                let result = await Task.detached {
-                    Result { try browseInputFolder(first) }
-                }.value
-                scanning = false
-                switch result {
-                case .success(let names):
+                defer { scanning = false }
+                do {
+                    let names = try await Task.detached { try browseInputFolder(first) }.value
                     if names.isEmpty {
                         status = "No files in the selected folder."
                     } else {
                         folderSelection = FolderSelection(folder: first, names: names)
                     }
-                case .failure(let error): status = error.localizedDescription
+                } catch {
+                    status = error.localizedDescription
                 }
             }
         case .destination:
@@ -138,14 +137,15 @@ struct ArchiveView: View {
         job = running
         status = "Working…"
         Task {
-            let result = await Task.detached(priority: .userInitiated) {
-                Result { try running.run(mode, input: input, destination: destination, password: secret) }
-            }.value
-            job = nil
-            switch result {
-            case .success(let message): status = message
-            case .failure(is CancellationError): status = "Cancelled."
-            case .failure(let error): status = error.localizedDescription
+            defer { job = nil }
+            do {
+                status = try await Task.detached(priority: .userInitiated) {
+                    try running.run(mode, input: input, destination: destination, password: secret)
+                }.value
+            } catch is CancellationError {
+                status = "Cancelled."
+            } catch {
+                status = error.localizedDescription
             }
         }
     }

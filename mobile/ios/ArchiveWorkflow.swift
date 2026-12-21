@@ -1,15 +1,16 @@
 import Foundation
 
-enum ArchiveOperation: Int32, CaseIterable, Identifiable, Sendable {
-    case browse = 2, extract = 0, compress = 1
-    var id: Self { self }
-    var title: String {
-        switch self {
-        case .browse: "Browse"
-        case .extract: "Extract"
-        case .compress: "Compress"
-        }
-    }
+struct ArchiveOperation: CaseIterable, Hashable, Identifiable, Sendable {
+    static let browse = Self(rawValue: 2, title: "Browse", takesArchive: true, outputName: nil)
+    static let extract = Self(rawValue: 0, title: "Extract", takesArchive: true, outputName: "Extracted")
+    static let compress = Self(rawValue: 1, title: "Compress", takesArchive: false, outputName: "Archive.zip")
+    static let allCases = [browse, extract, compress]
+
+    fileprivate let rawValue: Int32
+    let title: String
+    let takesArchive: Bool
+    let outputName: String?
+    var id: Int32 { rawValue }
 }
 
 enum ArchiveInput: Sendable {
@@ -31,32 +32,27 @@ struct WorkflowError: LocalizedError {
 }
 
 final class ArchiveJob: @unchecked Sendable {
+    private enum State { case running, cancelled, publishing }
+
     private let lock = NSLock()
-    private var cancelled = false
-    private var publishing = false
+    private var state = State.running
     private let control = seven_ios_control_new()
 
     deinit { seven_ios_control_free(control) }
 
     func cancel() -> Bool {
         lock.withLock {
-            if publishing { return false }
-            cancelled = true
+            if state == .publishing { return false }
+            state = .cancelled
             seven_ios_control_cancel(control)
             return true
         }
     }
 
-    func check() throws {
+    private func check(beginningPublication: Bool = false) throws {
         try lock.withLock {
-            if cancelled { throw CancellationError() }
-        }
-    }
-
-    private func beginPublication() throws {
-        try lock.withLock {
-            if cancelled { throw CancellationError() }
-            publishing = true
+            if state == .cancelled { throw CancellationError() }
+            if beginningPublication { state = .publishing }
         }
     }
 
@@ -72,13 +68,12 @@ final class ArchiveJob: @unchecked Sendable {
         let sources = work.appendingPathComponent("input", isDirectory: true)
         try manager.createDirectory(at: sources, withIntermediateDirectories: false)
         let first = try stageInput(input, into: sources, operation: operation)
-        let source = operation == .compress ? sources : sources.appendingPathComponent(first)
-        let label = operation == .compress ? "Archive.zip" : "Extracted"
-        let result = work.appendingPathComponent(label)
+        let source = operation.takesArchive ? sources.appendingPathComponent(first) : sources
+        let result = work.appendingPathComponent(operation.outputName ?? "Extracted")
         let message = execute(operation, source: source, result: result, password: password)
         try check()
         if message.hasPrefix("Error:") { throw WorkflowError(message) }
-        if operation == .browse { return message }
+        if operation.outputName == nil { return message }
         guard manager.fileExists(atPath: result.path) else { throw WorkflowError(message) }
         guard let destination else { throw WorkflowError("Choose a destination folder.") }
 
@@ -128,7 +123,7 @@ final class ArchiveJob: @unchecked Sendable {
                 do {
                     try manager.copyItem(at: result, to: staging)
                     let output = try availableName(label, in: parent)
-                    try beginPublication()
+                    try check(beginningPublication: true)
                     try manager.moveItem(at: staging, to: parent.appendingPathComponent(output))
                     return "Saved \(output)."
                 } catch {
@@ -172,12 +167,12 @@ final class ArchiveJob: @unchecked Sendable {
     }
 
     private func validateInputs(_ files: [URL], operation: ArchiveOperation) throws {
-        let names = files.map(\.lastPathComponent)
-        guard names.allSatisfy(validInputName), Set(names).count == names.count else {
+        let names = Set(files.lazy.map(\.lastPathComponent))
+        guard names.count == files.count, names.allSatisfy(validInputName) else {
             throw WorkflowError("Invalid or duplicate input filename.")
         }
-        guard operation != .compress, names.count > 1 else { return }
-        guard let stem = volumeStem(names[0]),
+        guard operation.takesArchive, names.count > 1 else { return }
+        guard let stem = names.first.flatMap(volumeStem),
               names.allSatisfy({ volumeStem($0) == stem }) else {
             throw WorkflowError("Select one archive or the numbered parts of one archive.")
         }
@@ -206,7 +201,8 @@ final class ArchiveJob: @unchecked Sendable {
         var budget = remaining
         while true {
             try check()
-            guard let bytes = try reader.read(upToCount: 64 * 1024), !bytes.isEmpty else { return budget }
+            let bytes = try reader.read(upToCount: 64 * 1024) ?? Data()
+            guard !bytes.isEmpty else { return budget }
             guard bytes.count <= budget else {
                 throw WorkflowError("The selected files exceed the storage limit.")
             }
@@ -217,8 +213,10 @@ final class ArchiveJob: @unchecked Sendable {
 
 }
 
+private let invalidInputCharacters = CharacterSet(charactersIn: "/\\\0")
+
 private func validInputName(_ name: String) -> Bool {
-    !["", ".", ".."].contains(name) && name.rangeOfCharacter(from: CharacterSet(charactersIn: "/\\\0")) == nil
+    !["", ".", ".."].contains(name) && name.rangeOfCharacter(from: invalidInputCharacters) == nil
 }
 
 func browseInputFolder(_ folder: URL) throws -> [String] {
