@@ -198,11 +198,11 @@ enum MessageStream {
 }
 
 impl MessageStream {
-    fn with_writer<T>(self, write: impl FnOnce(&mut dyn Write) -> io::Result<T>) -> io::Result<T> {
+    fn with_writer<T>(self, write: impl FnOnce(&mut dyn Write) -> T) -> T {
         match self {
             Self::Off => write(&mut io::sink()),
-            Self::Stdout => write(&mut io::stdout()),
-            Self::Stderr => write(&mut io::stderr()),
+            Self::Stdout => write(&mut io::stdout().lock()),
+            Self::Stderr => write(&mut io::stderr().lock()),
         }
     }
 }
@@ -602,39 +602,40 @@ impl Arguments {
     }
 
     fn list(&self, path: &Path, read: ArchiveReadOptions<'_>) -> Result<()> {
-        let mut out = self.messages.output;
         let info = cratezip::inspect_selected(path, read, &self.selection)?;
-        if !self.quiet_banner {
-            writeln!(
-                out,
-                "Path = {}\nType = {}\nPhysical Size = {}\nVolumes = {}",
-                path.display(),
-                info.format.extension(),
-                info.packed_size,
-                info.volumes
-            )?;
-        }
-        if self.technical && !self.quiet_banner {
-            writeln!(out, "----------")?;
-        }
-        for entry in info.entries {
-            if self.technical {
-                let folder = if entry.kind == EntryKind::Directory {
-                    "+"
-                } else {
-                    "-"
-                };
+        self.messages.output.with_writer(|out| {
+            if !self.quiet_banner {
                 writeln!(
                     out,
-                    "Path = {}\nFolder = {folder}\nSize = {}\n",
-                    entry.name.escape_debug(),
-                    entry.size
+                    "Path = {}\nType = {}\nPhysical Size = {}\nVolumes = {}",
+                    path.display(),
+                    info.format.extension(),
+                    info.packed_size,
+                    info.volumes
                 )?;
-            } else {
-                writeln!(out, "{:>12}  {}", entry.size, entry.name.escape_debug())?;
             }
-        }
-        Ok(())
+            if self.technical && !self.quiet_banner {
+                writeln!(out, "----------")?;
+            }
+            for entry in info.entries {
+                if self.technical {
+                    let folder = if entry.kind == EntryKind::Directory {
+                        "+"
+                    } else {
+                        "-"
+                    };
+                    writeln!(
+                        out,
+                        "Path = {}\nFolder = {folder}\nSize = {}\n",
+                        entry.name.escape_debug(),
+                        entry.size
+                    )?;
+                } else {
+                    writeln!(out, "{:>12}  {}", entry.size, entry.name.escape_debug())?;
+                }
+            }
+            Ok(())
+        })
     }
 
     fn add_sources(&self, path: &Path, sources: &[PathBuf], only_newer: bool) -> Result<bool> {
