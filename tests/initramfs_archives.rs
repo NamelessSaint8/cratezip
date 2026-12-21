@@ -102,3 +102,54 @@ fn compressed_cpio_autodetects_and_reports_special_entries_not_extracted() {
     assert!(!out.join("alias").exists());
     assert_eq!(fs::read(out.join("ordinary.txt")).unwrap(), b"hello");
 }
+
+#[test]
+fn named_initramfs_detects_padding_from_either_numbered_volume() {
+    let root = tempfile::tempdir().unwrap();
+    let first = root.path().join("InItRd.img.001");
+    let second = root.path().join("InItRd.img.002");
+    let mut archive = vec![0; 12];
+    archive.extend(single("payload.txt", b"named initramfs", true));
+    fs::write(&first, &archive[..9]).unwrap();
+    fs::write(&second, &archive[9..]).unwrap();
+    for volume in [first, second] {
+        assert_eq!(inspect(&volume).unwrap().format, Format::Initramfs);
+        assert_eq!(test(&volume).unwrap(), 1);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let name = std::ffi::OsStr::from_bytes(b"INITRAMFS-\xff.img");
+        let path = root.path().join(name);
+        fs::write(&path, &archive).unwrap();
+        assert_eq!(inspect(&path).unwrap().format, Format::Initramfs);
+        assert_eq!(test(&path).unwrap(), 1);
+    }
+}
+
+#[test]
+fn oversized_zstd_window_rejects_raw_stream_and_initramfs_before_publication() {
+    let root = tempfile::tempdir().unwrap();
+    for (name, data) in [
+        ("payload.zst", b"ordinary stream".to_vec()),
+        ("INITRAMFS.img", single("payload.txt", b"cpio member", true)),
+    ] {
+        // Valid Zstandard frame header with a 256 MiB advertised history window,
+        // followed by a single tiny raw block. Decoder policy limits it to 128 MiB.
+        let mut frame = vec![0x28, 0xb5, 0x2f, 0xfd, 0, 0x90];
+        let block = ((data.len() as u32) << 3) | 1;
+        frame.extend_from_slice(&block.to_le_bytes()[..3]);
+        frame.extend(data);
+        assert_eq!(
+            zstd::zstd_safe::find_frame_compressed_size(&frame),
+            Ok(frame.len())
+        );
+        let archive = root.path().join(name);
+        fs::write(&archive, frame).unwrap();
+        let error = test(&archive).unwrap_err();
+        assert!(format!("{error:#}").contains("Frame requires too much memory"));
+        let out = root.path().join(format!("{name}-out"));
+        assert!(extract_with_report(&archive, &out, None).is_err());
+        assert!(!out.exists());
+    }
+}

@@ -327,6 +327,11 @@ fn legacy_lzma_reader_and_declared_tar_mismatch_are_preserved() {
     assert_eq!(extract(&lzma, &output).unwrap(), 1);
     assert_eq!(fs::read(output.join("data.txt")).unwrap(), payload);
 
+    let hidden = root.join(".LZMA");
+    fs::copy(&lzma, &hidden).unwrap();
+    assert_eq!(inspect(&hidden).unwrap().format, Format::Lzma);
+    assert_eq!(test(&hidden).unwrap(), 1);
+
     let raw = root.join("data.txt");
     fs::write(&raw, payload).unwrap();
     let gzip = root.join("data.gz");

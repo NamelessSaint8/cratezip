@@ -26,8 +26,11 @@ fn encoding(magic: &[u8]) -> Option<Format> {
 
 impl Initramfs {
     pub(crate) fn detects(source: &mut ArchiveSource, magic: &[u8], path: &Path) -> Result<bool> {
-        let base = super::split::archive_base(path).to_ascii_lowercase();
-        let named = base.starts_with("initramfs") || base.starts_with("initrd");
+        let name = path.file_name().unwrap_or_default().as_encoded_bytes();
+        let named = [b"initramfs".as_slice(), b"initrd"].iter().any(|prefix| {
+            name.get(..prefix.len())
+                .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
+        });
         let format = match (named, encoding(magic), magic.first()) {
             (true, Some(_), _) | (true, _, Some(0)) => return Ok(true),
             (_, Some(format @ (Format::Gzip | Format::Zstd)), _) => format,
@@ -89,10 +92,7 @@ impl PlainReader for Initramfs {
                     read_decoded(gzip, admit)?;
                 }
                 Some(Format::Zstd) => {
-                    let mut reader =
-                        zstd::stream::read::Decoder::with_buffer(&mut physical)?.single_frame();
-                    reader.window_log_max(27)?;
-                    read_decoded(reader, admit)?;
+                    read_decoded(streams::zstd_decoder(&mut physical)?.single_frame(), admit)?;
                 }
                 _ => bail!(
                     "Unsupported member in initramfs; expected newc/CRC CPIO, GZIP, or Zstandard"
