@@ -1,0 +1,117 @@
+{
+  "sourceRevision": "44612a0a0d6ec14d5e0bfaa6ce55beb26d8b769f",
+  "productionRevision": "5cf30bebdd4c589c824d3b2266b92ce6166bd033",
+  "run": 50890757286,
+  "attempt": 1,
+  "completedChecks": 14,
+  "passingChecks": 13,
+  "onlyFailingCheck": "Code quality non-regression",
+  "nativeCodeScene": {
+    "analysis": 8995806,
+    "healthGatesPassed": 6,
+    "improvedFiles": 26,
+    "approvedSuppressions": 15,
+    "overallCoverage": 96.6,
+    "changedCoverage": 97.0
+  },
+  "nativeProduction": {
+    "windows": {
+      "count": 11024,
+      "covered": 10664,
+      "percent": 96.73
+    },
+    "macosLocal": {
+      "covered": 10072,
+      "count": 10308,
+      "percent": 97.71
+    },
+    "androidHosted": {
+      "covered": 362,
+      "count": 365,
+      "percent": 99.18
+    },
+    "ipadHosted": {
+      "covered": 334,
+      "count": 349,
+      "percent": 95.7,
+      "testsPassed": 11
+    }
+  },
+  "allComparableCriticalCoveragePassed": true,
+  "all72ProductionHashesMatchedAfterLineEndingNormalization": true,
+  "languageMetricsMatch": true,
+  "allAdditionalLanguageTargetsPass": true,
+  "standaloneRustFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet"
+  ],
+  "ruleset": 30025902,
+  "bypassActors": [],
+  "mergeState": "BLOCKED",
+  "directCodeHealthInventory": {
+    "sourceRevision": "44612a0a0d6ec14d5e0bfaa6ce55beb26d8b769f",
+    "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+    "attempted": 225,
+    "scored": 200,
+    "mean": 9.9657,
+    "optimal": 180,
+    "green": 20,
+    "yellow": 0,
+    "red": 0,
+    "below9_50": {
+      "mobile/android/test/PipeProvider.java": 9.38
+    },
+    "newDirectReviews": [
+      "mobile/android/test/run-coverage.sh",
+      "mobile/ios/ArchiveWorkflow.swift",
+      "mobile/ios/CrateZipApp.swift",
+      "mobile/ios/test/WorkflowTests.swift",
+      "packaging/install-linux.py",
+      "scripts/capture-upstream-baseline.py",
+      "scripts/phase5-compatibility.py",
+      "scripts/quality/check.test.mjs",
+      "scripts/quality/measure-languages.py",
+      "scripts/verify-age-interop.py",
+      "src/android_sparse.rs",
+      "src/ar_cpio.rs",
+      "src/archive_query.rs",
+      "src/archive_read.rs",
+      "src/archive_staging.rs",
+      "src/cabinet.rs",
+      "src/debian.rs",
+      "src/initramfs.rs",
+      "src/iso_image.rs",
+      "src/lib.rs",
+      "src/nsis_archive.rs",
+      "src/rpm_archive.rs",
+      "src/squash_image.rs",
+      "src/streams.rs",
+      "tests/android_sparse.rs",
+      "tests/ar_cpio_formats.rs",
+      "tests/cabinet_archives.rs",
+      "tests/debian_packages.rs",
+      "tests/initramfs_archives.rs",
+      "tests/iso_images.rs",
+      "tests/nsis_archives.rs",
+      "tests/rpm_archives.rs",
+      "tests/squash_images.rs",
+      "tests/stream_archives.rs",
+      "tests/test_language_quality.py",
+      "tests/test_tooling_quality.py"
+    ],
+    "reusedPreviousInventoryScoresForUnchangedExactHashes": 189,
+    "actualCombinedStagedEligible35Pass": true
+  },
+  "normalizedHostedJsonArtifacts": {
+    "44612a0-windows-headless.json": {
+      "rawHostedSha256": "18a605052f5e378e127394a48ccc9f7409756092f8242446e86d4c96eb63bb57",
+      "storedLfSha256": "18a605052f5e378e127394a48ccc9f7409756092f8242446e86d4c96eb63bb57"
+    },
+    "44612a0-ci-language-metrics.json": {
+      "rawHostedSha256": "15b6b12054cfed021d4349ac65d1ebfd034a05194d5440afcacf04b62ab0b560",
+      "storedLfSha256": "7c51257ef13660812fbb8f7a8d4cfc6a64d648e727e4b4819b2b089b7c85fdf6"
+    }
+  }
+}

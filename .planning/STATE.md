@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Qualified local 5cf30be; all additional language means pass and four Rust structural objectives remain.
-last_updated: "2026-12-21T20:21:52Z"
+stopped_at: Published 44612a0 passes 13/14 on its first attempt, all native and CodeScene gates pass; protected structural gate enforced.
+last_updated: "2026-12-21T20:43:48Z"
 last_activity: 2026-12-21
-last_activity_desc: Qualified plaintext reader, Python tooling and iPad staging improvements; exact language gates and 35-file CodeScene safeguard pass.
+last_activity_desc: Hosted proof for the approved mean target and first qualified batch, next-wave exact local qualification complete.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -64,7 +64,7 @@ Last activity: 2026-12-21. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Owner-approved mandatory mean <3.0, stretch <2.0. Qualified local `5cf30be` Rust2867/1402 mean3.04494 max15 MI13.96 PLOC/LLOC17304/4528 edges99 dup0, full/headless267/249 and Mac97.71%, changed117/117. Python137/69 mean2.98551, Swift59/30 mean2.96667, all five language scopes pass mandatory targets and comparable ratchets. Node7 and Python33 (25 pass, eight hardware-specific skips), actual iPad11 test locally95.63%, all35 eligible staged files CodeScene10/pass. Remaining Rust mean fixed-function64 decisions, PLOC2297, edges34 and MI6.04. Actual protected PR #2 branch CI remains required. Isolated WIM2651991 exact parser/codec/performance qualification passes mandatory mean2.14327 and vendor99.38%, size266/edges2/MI2.60 remain. Continue isolated edit-state and vendor work, with real performance, coverage and CodeScene qualification. Windows drag and physical Apple pending. MI mask method correction awaits separate approval.
+Exact published `44612a0` run 50890757286 passes 13/14 first attempt with native CodeScene96.6/97.0%, all native behavior and coverage, Windows96.73%, Mac97.71%, Android99.18%, hosted iPad11/95.70%. All72 production hashes and language profiles match. Direct200/225 mean9.9657, zero yellow/red. Rust2867/1402 mean3.04494 max15 MI13.96 PLOC/LLOC17304/4528 edges99 dup0. Python137/69 mean2.98551 and Swift59/30 mean2.96667, all other scope means pass the approved <3 mandatory/<2 stretch. Next isolated source `edbb56e` actual combined Rust2863/1406 mean3.03627 PLOC/LLOC17277/4521 edges98, MI13.96; full/headless273/253, Mac97.71%, changed41/41 headless plus90/90 mounted desktop, safeguard14/14. Integrate exact qualified second batch and publish protected CI. Windows drag and physical Apple pending authorization; vendor2651991 isolated mandatory mean pass with size/coupling/MI open. All frozen thresholds retained.
 
 ## Accumulated Context
 
@@ -75,5 +75,5 @@ Owner-approved mandatory mean <3.0, stretch <2.0. Qualified local `5cf30be` Rust
 ## Session Continuity
 
 Last session: 2026-12-21
-Stopped at: Qualified source 5cf30be and approved mean objective. Publish combined measured batch, monitor actual CI, keep protected structural gate enforced.
+Stopped at: Published 44612a0 passes 13/14 first attempt; next qualified edbb56e source awaits primary publication.
 Resume file: .planning/phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md
