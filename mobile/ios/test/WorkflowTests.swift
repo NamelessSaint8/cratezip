@@ -26,6 +26,31 @@ final class WorkflowTests: XCTestCase {
         }
     }
 
+    func testStaleFolderSelectionAndNonRegularInput() throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try manager.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? manager.removeItem(at: root) }
+        let directory = root.appendingPathComponent("folder", isDirectory: true)
+        try manager.createDirectory(at: directory, withIntermediateDirectories: false)
+        XCTAssertEqual(try browseInputFolder(root), [])
+        XCTAssertThrowsError(try ArchiveJob().run(.browse, input: .folder(root, "missing.zip"), destination: nil, password: "")) {
+            XCTAssertEqual($0.localizedDescription, "The selected archive is no longer in the folder.")
+        }
+        XCTAssertThrowsError(try ArchiveJob().run(.compress, input: .documents([directory]), destination: root, password: "")) {
+            XCTAssertEqual($0.localizedDescription, "Choose regular files.")
+        }
+        let target = root.appendingPathComponent("payload.txt")
+        try Data("payload".utf8).write(to: target)
+        let link = root.appendingPathComponent("link.txt")
+        try manager.createSymbolicLink(at: link, withDestinationURL: target)
+        XCTAssertEqual(try browseInputFolder(root), ["payload.txt"])
+        XCTAssertThrowsError(try ArchiveJob().run(.compress, input: .documents([link]), destination: root, password: "")) {
+            XCTAssertEqual($0.localizedDescription, "Choose regular files.")
+        }
+        XCTAssertFalse(manager.fileExists(atPath: root.appendingPathComponent("Archive.zip").path))
+    }
+
     func testPublicationNamesAndLateCancellation() throws {
         let manager = FileManager.default
         let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)

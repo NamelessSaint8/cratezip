@@ -94,6 +94,33 @@ final class PickerTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format:"label CONTAINS %@", "Missing volume 002")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
     }
 
+    @MainActor func testBrowseGrantedFolderAfterCancellingSelection() throws {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["Browse"].tap()
+        app.buttons["Choose source folder…"].tap()
+        openFolder(["complete"], in: app)
+        let part = app.buttons["mobile.zip.002"]
+        XCTAssertTrue(part.waitForExistence(timeout: 10))
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.staticTexts["Cancelled."].waitForExistence(timeout: 10))
+        let browse = app.buttons["Browse archive"]
+        XCTAssertFalse(browse.isEnabled)
+
+        app.buttons["Choose source folder…"].tap()
+        openFolder(["complete"], in: app)
+        XCTAssertTrue(part.waitForExistence(timeout: 10))
+        part.tap()
+        XCTAssertTrue(app.staticTexts["Archive selected."].waitForExistence(timeout: 20))
+        let ready = NSPredicate(format: "exists == true AND enabled == true AND hittable == true")
+        expectation(for: ready, evaluatedWith: browse)
+        waitForExpectations(timeout: 20)
+        browse.tap()
+        let listing = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "folder/hello.txt")).firstMatch
+        XCTAssertTrue(listing.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertFalse(app.buttons["Choose destination folder…"].exists)
+    }
+
     @MainActor func testCancelFilesPicker() throws {
         let app = XCUIApplication()
         app.launch()
