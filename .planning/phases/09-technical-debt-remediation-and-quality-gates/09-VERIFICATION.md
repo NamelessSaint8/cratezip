@@ -8,7 +8,7 @@ overrides_applied: 0
 gaps:
   - truth: "Comparable production metrics meet the standing complexity, MI, duplication, architecture, LOC and coupling objectives."
     status: failed
-    reason: "Published 91417a4 Rust maximum 15, zero above 15, duplication and architecture violations 0 pass. Absolute 2,912 decisions and 4,581 logical LOC pass the tightened limits; exact mean 3.116279 and MI 13.98 fail the standing objectives. Physical LOC 17,381 and 99 edges exceed 15,007 and 65. Java supervisor growth awaits owner review. Java, Python and Swift mean CC goals remain open."
+    reason: "Local 2214adf has 2,912 decisions/1,376 functions, exact mean 3.116279, MI 13.98, PLOC 17,376 and 99 detected edges. Max15, zero above15, LLOC 4,579, duplication and architecture violations 0 pass. All retained language references pass; Java, Python and Swift standing mean targets remain open. Exact hosted 91417a4 failed the independent structural check; new source and tighter references await hosted verification."
     artifacts:
       - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/91417a4-windows-headless.json"
       - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/91417a4-ci-language-metrics.json"
@@ -29,7 +29,7 @@ Phase goal remains open. The initial independent GSD verifier assessed 3/7 must-
 |---|---|---|
 | QUAL-01 Versioned quality policy and inventory | Verified | `QUALITY.md`, original frozen reference, release-derived policy, direct file hashes, pinned analyzers, actual Git comparison. |
 | QUAL-02 Direct and native CodeScene | Verified with approved exceptions | Published `91417a4`: 200 scored of 225, mean 9.96570, 180 optimal, 20 green, zero red/yellow; raw minimum 9.38 is the approved Android provider contract. Native health passes six gates, 26 files improve, 15 previously approved PR-specific suppressions. [Direct inventory](evidence/7bb3aa4-codescene.tsv) · [Exact native checks](evidence/91417a4-codescene-pr-checks.json). |
-| QUAL-03 Complexity and MI | Open | Rust 2,912 decisions, 1,376 functions, exact mean 3.116279, max 15, MI 13.98. Java 2.46, Python 3.23, Swift 3.31 exceed the mean target. Python MI 30.23, JavaScript MI 22.76. Java supervisor growth review remains open. [Language report](evidence/91417a4-ci-language-metrics.json). |
+| QUAL-03 Complexity and MI | Open | Rust 2,912 decisions, 1,376 functions, exact mean 3.116279, max 15, MI 13.98. Java 2.46, Python 3.23, Swift 3.31 exceed the mean target. Python MI 30.23, JavaScript MI 22.76. Java pre-supervisor reference compliance is restored locally. [Language report](evidence/d534282-language-metrics.json). |
 | QUAL-04 Production and native coverage | Verified at `91417a4` | Native CodeScene overall 96.5% and changed 96.9% pass. macOS production 97.54%, Windows 96.56%, Android 98.96%, iPad 94.13%; every applicable local/hosted critical production floor passes. |
 | QUAL-05 Duplication, architecture and growth | Open | Zero measured duplicates and explicit architecture violations, max CC 15. Absolute Rust decisions and LLOC meet the tightened 2,912 and 4,581 ceilings. Rust PLOC 17,381 and 99 edges exceed 15,007 and 65. |
 | QUAL-06 Behavioral and gate acceptance | Open | Local full/headless 251/233 pass. Exact published `91417a4` passes 13/14 hosted checks after Android retry, including all native platform and coverage, Python, iPad and both CodeScene checks. Real Windows/Linux drag delivery, deferred physical Apple smoke, structural quality and vendor integration remain open. |
@@ -86,3 +86,7 @@ The exact Windows headless report confirms 10,777/11,161 production lines (96.56
 The independent structural gate fails only the outstanding physical LOC, coupling, Rust mean/MI, Java/Python/Swift mean and retained Java supervisor growth objectives. No coverage floor fails. The native Windows guest is available in UTM, but automation still cannot verify native drag delivery on the exact build; Linux drag and the owner-deferred physical Apple smoke remain open. The existing required-check activation remains conditional on actual passing evidence.
 
 [Hosted receipt](evidence/91417a4-hosted-receipt.json) · [PR checks](evidence/91417a4-pr-checks.json) · [Native CodeScene](evidence/91417a4-codescene-pr-checks.json) · [Windows report](evidence/91417a4-windows-headless.json) · [macOS report](evidence/91417a4-macos-headless.json) · [Language metrics](evidence/91417a4-ci-language-metrics.json).
+
+### Continued remediation after merge checkpoint
+
+The local `2214adf` candidate passes the measured source/behavior and coverage reviews: 252/234 full/headless, Android 99.18%, iPad simulator 94.99%, Mac 97.55%, all comparable critical floors. CodeScene 200/225, mean 9.96570, zero red/yellow. Java 2.44, Swift 3.23, Python 3.21, with all language non-regression limits passing. The independent standing structural goals remain open. The owner chose to retain required-check enforcement; merge is blocked until actual acceptance checks pass. Exact hosted CI for this source and policy remains pending. See [continued package](09-06-PLAN.md).

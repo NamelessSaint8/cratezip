@@ -1,0 +1,48 @@
+{
+  "sourceRevision": "5a9c7c6ecaa73a3ab976607066f4341b414b0a43",
+  "device": "Isolated ARM64 API 36 Android emulator; no physical-device install",
+  "jacoco": "0.8.14",
+  "production": {
+    "covered": 364,
+    "total": 367,
+    "percent": 99.18
+  },
+  "byFile": {
+    "ArchiveJob.java": [
+      84,
+      84
+    ],
+    "MainActivity.java": [
+      167,
+      169
+    ],
+    "DocumentStore.java": [
+      99,
+      100
+    ],
+    "MobileStreams.java": [
+      14,
+      14
+    ]
+  },
+  "sourceHashes": [
+    "32454ebde60aec3d5ca591ef11fedfae13e5fd0ae9d79f8aaa22868b7d42ff27  mobile/android/ArchiveJob.java",
+    "d62bd050da93eaa17defa235021fe27553c503e4210d57f68af56aebf6826bfd  mobile/android/DocumentStore.java",
+    "efb92eacf83b4c4523c4d3c559b90680bfa708acf2558393372abb24f8c8fa27  mobile/android/MainActivity.java",
+    "1e8f1e32f920a439fae78e9f8a36b33475f9085c953921f439a9b78a863d3d24  mobile/android/MobileStreams.java",
+    "b7573c7fb758deb656e4e6be7a9e1c42c0026a34ca2deb4c089f8717f88a8242  mobile/android/test/CoverageActivity.java",
+    "1cc73475c484b3152d9b59a0622d192536b51a854271cc87d4a2443ee4d467c4  mobile/android/test/CoverageInstrumentation.java",
+    "b458981650f360d36240cfdd3dbff11f6fb814d6d37be5aac4384348c825d95e  mobile/android/test/CoverageProbe.java",
+    "70f5c63b6e48cbb3d40f26a6a809d0cf1c04205692bfc3bef987710dfb4e23be  mobile/android/test/FixtureDocuments.java",
+    "266d68a77eea2cde8682f72115998bf12406b465a166f98e91e9f22758dc1861  mobile/android/test/PipeProvider.java",
+    "d7570418a6340a5f0a68aef82cc51fbc60d3686ceed77cbb2d10cdbb827c8268  mobile/android/test/StreamProbe.java"
+  ],
+  "probeResults": [
+    "INSTRUMENTATION_RESULT: activity=Real archive browse, compression, extraction, multipart folder, picker, held-provider and paused-worker cancellation verified.",
+    "INSTRUMENTATION_RESULT: archive=Native Android ZIP create, multipart browse and extraction, payload and missing-part cleanup passed.",
+    "INSTRUMENTATION_RESULT: stream=Android provider pipe has unknown length; bounded copy and cancellation passed.",
+    "INSTRUMENTATION_RESULT: workflow=Input validation, cancellation and provider staging failures passed."
+  ],
+  "codeScene": "5 changed direct files at 10.0, staged safeguard passed",
+  "verifiedBehavior": "Actual archive, picker, multipart, held-provider and paused-native-worker cancellation, destination cancel and empty selection, provider filename rewrite rejection and cleanup."
+}

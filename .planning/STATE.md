@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Published 91417a4 passes 13/14 after Android retry, with all native health, coverage and platform tests passing. Performance-qualified isolated a1f2813 is locally verified; standing structural objectives and integration reviews remain open.
-last_updated: "2026-12-21T03:03:36Z"
+stopped_at: Owner kept required structural gate enforced. Published 4e6546b and PR ready; local 2214adf passes all comparable references and direct health. Standing structural and native acceptance objectives remain open. Isolated private WIM API migration authorized.
+last_updated: "2026-12-21T03:24:26Z"
 last_activity: 2026-12-21
-last_activity_desc: Closed the Windows critical coverage gap and verified exact native CI after an Android retry. Recovered all representative WIM throughput in the isolated candidate.
+last_activity_desc: Restored Java reference compliance, improved Swift/Python, simplified RAR registry and verified performance, coverage and CodeScene. Owner approved private WIM API migration.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -30,9 +30,11 @@ See: .planning/PROJECT.md
 Phase: 09 of 9 (Technical Debt Remediation and Quality Gates)
 Plan: 09-01 through 09-04 complete; 09-05 and 09-06 executing. See the [execution record](phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md).
 Status: The Apache-licensed desktop release is public on GitHub. The v1.0.0 tag points to commit 5a8c1721d76730ea6f5d057d651069f5f6f47e31.
-Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [draft PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
+Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
 
 ## Blockers and Concerns
+
+- Owner chose to keep required-check enforcement. Local 2214adf all comparable language references pass: Java 79/55, MI21.58, PLOC/LLOC598/318; Python 146/66, MI30.31, 787/592; Swift 67/30. Root 2,912/1,376, PLOC/LLOC17,376/4,579, MI13.98, 99 edges, zero duplicates/violations. Local 252/234 pass, Mac97.55%, Android99.18%, iPad94.99%, all direct scores green or optimal. Exact hosted verification of new tightened policy pending. [Continued package](phases/09-technical-debt-remediation-and-quality-gates/09-06-PLAN.md).
 
 - Exact published `91417a4` [run 50715497712](https://github.com/NamelessSaint8/cratezip/actions/runs/50715497712) passes 13/14 after retrying a transient Android Activity-focus timeout. All platform tests, coverage jobs, Python, eight iPad tests, CodeScene health (six gates, 26 improving files) and coverage (96.5% overall, 96.9% changed) pass. Windows production 96.56%, overwrite 98.31%; local Mac 97.54%, overwrite 99.16%; all comparable critical floors pass. Local full/headless 251/233, 14 intentional ignores each. Independent structural gate retains the existing size, coupling, Rust mean/MI, language mean and Java growth deficits. [Receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/91417a4-hosted-receipt.json).
 
@@ -56,7 +58,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [dra
 
 ## Next Action
 
-The primary branch passes all native behavioral and coverage checks. Continue the standing 09-06 structural objectives through real shared logic and measured performance. The locally verified 09-07 candidate awaits the exact inherited upstream interface/XML and scope-reference review before integration, then a rebase and full native verification. The Java safety-fix limit review, Windows/Linux native drag delivery and deferred physical Apple smoke remain open. Required-check activation remains conditional on passing evidence. Store packaging retains its prior separate authorization boundary.
+The primary branch passes all native behavioral and coverage checks. Continue the standing 09-06 structural objectives through real shared logic and measured performance. The locally verified 09-07 candidate is undergoing owner-approved private upstream API migration and XML depth safety correction; remaining scope-reference and standing structural reviews precede integration, then a rebase and full native verification. Java pre-supervisor reference compliance is restored. The standing language means, Windows/Linux native drag delivery and deferred physical Apple smoke remain open. Existing required checks stay enforced and merging requires passing evidence. Store packaging retains its prior separate authorization boundary.
 
 ## Accumulated Context
 

@@ -1,0 +1,40 @@
+{
+  "sourceRevision": "2214adf",
+  "swiftProductionRevision": "fb05ddeff51a8fac42e8f35031e344dd7c1940ce",
+  "platform": "Xcode 27.3, iOS 26.5 iPad simulator",
+  "testsPassed": 10,
+  "pickerTests": 6,
+  "workflowTests": 4,
+  "production": {
+    "covered": 322,
+    "total": 339,
+    "percent": 94.99
+  },
+  "allSwift": {
+    "covered": 548,
+    "total": 575,
+    "percent": 95.3
+  },
+  "byFile": {
+    "ArchiveWorkflow.swift": [
+      206,
+      218
+    ],
+    "CrateZipApp.swift": [
+      116,
+      121
+    ],
+    "PickerTests.swift": [
+      150,
+      160
+    ],
+    "WorkflowTests.swift": [
+      76,
+      76
+    ]
+  },
+  "rustStaticLibrarySha256": "7ba8ce2c7137b358b1a2c23192f7945ac8ae7d1d2a0548a0a92307eee1678c94",
+  "rustLinkage": "Previously verified unchanged typed ABI static library, exact combined native linkage awaits hosted CI",
+  "directCodeScene": "all changed files 10.0",
+  "behavior": "Actual Browse with folder-picker cancellation, multipart selections, extraction and creation; stale provider selection, directory and symlink failures; no destination publication for browse."
+}
