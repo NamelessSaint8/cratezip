@@ -53,6 +53,9 @@ fn wim_output_limits_and_cancellation_leave_no_destination() {
     let archive = root.join("large.wim");
     crate::create(&[source], &archive).unwrap();
 
+    let error = crate::test_with_password(&archive, Some(b"fixture")).unwrap_err();
+    assert!(format!("{error:#}").contains("WIM images do not use passwords"));
+
     let limited = root.join("limited");
     let error =
         crate::extract_with_output_limit(&archive, &limited, Default::default(), 4096).unwrap_err();
