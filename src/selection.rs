@@ -18,14 +18,17 @@ impl Rules {
         self.members.len() + self.patterns.len()
     }
 
-    fn matches(&self, name: &Path, parts: &[&str]) -> bool {
-        self.members
-            .iter()
-            .any(|member| member_matches(member, name))
-            || self
-                .patterns
-                .iter()
-                .any(|pattern| glob_matches(pattern, parts))
+    fn matches<'a>(&self, name: &'a str, parts: &mut Option<Vec<&'a str>>) -> bool {
+        self.members.iter().any(|member| {
+            if member.as_os_str().is_empty() {
+                name.is_empty()
+            } else {
+                Path::new(name).starts_with(member)
+            }
+        }) || self.patterns.iter().any(|pattern| {
+            let parts = parts.get_or_insert_with(|| name.split('/').collect());
+            glob_matches(pattern, parts)
+        })
     }
 }
 
@@ -59,24 +62,19 @@ impl Selection {
             return true;
         }
         let name = slash_path(path);
-        let parts: Vec<_> = name.split('/').collect();
-        (self.include.len() == 0 || self.include.matches(Path::new(&name), &parts))
-            && !self.exclude.matches(Path::new(&name), &parts)
+        let mut parts = None;
+        (self.include.len() == 0 || self.include.matches(&name, &mut parts))
+            && !self.exclude.matches(&name, &mut parts)
     }
 }
 
 fn parse_pattern(value: &str) -> Result<Vec<String>> {
-    let normalized = value.replace('\\', "/");
-    let parts: Vec<_> = normalized.split('/').map(str::to_owned).collect();
+    let parts: Vec<_> = value.split(['/', '\\']).map(str::to_owned).collect();
     ensure!(
         parts.iter().all(|p| !["", ".", ".."].contains(&p.as_str())),
         "Use a relative archive path pattern with slash-separated segments"
     );
     Ok(parts)
-}
-
-fn member_matches(member: &Path, path: &Path) -> bool {
-    path == member || (!member.as_os_str().is_empty() && path.starts_with(member))
 }
 
 pub(crate) fn slash_path(path: &Path) -> String {
@@ -157,5 +155,26 @@ mod tests {
         assert!(selection.matches(Path::new("one/two/résumé.txt")));
         assert!(!selection.matches(Path::new("private/résumé.txt")));
         assert!(!selection.matches(Path::new("résumé.csv")));
+    }
+
+    #[test]
+    fn literal_and_pattern_rules_share_normalized_selections() {
+        let mut selection = Selection::default();
+        selection.add("--member", "folder\\exact").unwrap();
+        selection.add("--include", "**\\*.txt").unwrap();
+        selection.add("--exclude-member", "folder/blocked").unwrap();
+        selection.add("--exclude", "**\\secret*.txt").unwrap();
+        for (name, expected) in [
+            ("folder/exact", true),
+            ("folder/exact/child.bin", true),
+            ("folder/exact/secret.txt", false),
+            ("another/résumé.txt", true),
+            ("folder/blocked/résumé.txt", false),
+            ("another/résumé.bin", false),
+        ] {
+            assert_eq!(selection.matches(Path::new(name)), expected, "{name}");
+        }
+        assert!(selection.add("--include", "one\\\\two").is_err());
+        assert!(selection.add("--exclude", "one\\..\\two").is_err());
     }
 }

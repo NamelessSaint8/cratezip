@@ -17,14 +17,13 @@ pub(crate) fn existing_metadata(path: &Path) -> io::Result<Option<Metadata>> {
 }
 
 pub(crate) fn safe_path(name: &str) -> Result<PathBuf> {
-    let normalized = name.replace('\\', "/");
     ensure!(
-        !normalized.is_empty() && !normalized.starts_with('/'),
+        !name.is_empty() && !name.starts_with(['/', '\\']),
         "Unsafe archive path: {name:?}"
     );
     let mut path = PathBuf::new();
-    for component in normalized
-        .split('/')
+    for component in name
+        .split(['/', '\\'])
         .filter(|part| !part.is_empty() && *part != ".")
     {
         ensure!(
