@@ -104,6 +104,45 @@ fn unchanged_updates_preserve_the_exact_archive_bytes() {
 }
 
 #[test]
+fn removing_a_conflict_from_an_invalid_layout_still_rejects_the_original() {
+    use cratezip::{ArchiveEdit, Selection, UpdatePolicy};
+    let temp = tempfile::tempdir().unwrap();
+    let archive = temp.path().join("invalid.zip");
+    let mut writer = zip::ZipWriter::new(fs::File::create(&archive).unwrap());
+    for name in ["member", "MEMBER"] {
+        writer
+            .start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        writer.write_all(b"member bytes").unwrap();
+    }
+    writer.finish().unwrap();
+    let original = fs::read(&archive).unwrap();
+    let mut selection = Selection::default();
+    selection.add("--member", "member").unwrap();
+    let scope = Selection::default();
+    for edit in [
+        ArchiveEdit::Delete {
+            member: "member",
+            recursive: false,
+        },
+        ArchiveEdit::DeleteSelected(&selection),
+        ArchiveEdit::ApplyUpdate {
+            sources: &[],
+            scope: &scope,
+            policy: UpdatePolicy::new(true),
+        },
+    ] {
+        let error = cratezip::edit_archive(&archive, edit).unwrap_err();
+        assert!(
+            format!("{error:#}").contains("Archive member collision"),
+            "{error:#}"
+        );
+        assert_eq!(fs::read(&archive).unwrap(), original);
+    }
+    assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 1);
+}
+
+#[test]
 fn update_plans_reject_type_and_name_collisions_without_publication() {
     let temp = tempfile::tempdir().unwrap();
     for extension in ["zip", "7z", "wim"] {

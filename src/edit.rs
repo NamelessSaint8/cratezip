@@ -11,7 +11,7 @@ use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs::{File, OpenOptions, Permissions},
+    fs::{File, OpenOptions, Permissions, TryLockError},
     io::{self, Read, Seek},
     num::NonZeroUsize,
     path::{Path, PathBuf},
@@ -155,9 +155,7 @@ fn open_update_base(base: &Path) -> Result<Option<(File, [u8; 32])>> {
     };
     ensure!(metadata.is_file(), "Choose a regular archive file");
     let mut file = File::open(base)?;
-    file.try_lock_shared()
-        .context("Archive is already being edited or cannot be locked")?;
-    check_identity(&file, base)?;
+    validate_lock(&file, base, file.try_lock_shared())?;
     let digest = fingerprint(&mut file)?;
     Ok(Some((file, digest)))
 }
@@ -303,11 +301,13 @@ fn open_edit_source(path: &Path) -> Result<File> {
         .write(true)
         .open(path)
         .with_context(|| format!("Open {} for editing", path.display()))?;
-    original
-        .try_lock()
-        .context("Archive is already being edited or cannot be locked")?;
-    check_identity(&original, path)?;
+    validate_lock(&original, path, original.try_lock())?;
     Ok(original)
+}
+
+fn validate_lock(file: &File, path: &Path, lock: Result<(), TryLockError>) -> Result<()> {
+    lock.context("Archive is already being edited or cannot be locked")?;
+    check_identity(file, path)
 }
 
 fn edit_format(original: &mut File, path: &Path, request: EditRequest<'_>) -> Result<Format> {

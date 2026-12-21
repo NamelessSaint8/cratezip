@@ -74,11 +74,10 @@ fn update_action(pair: &[u8]) -> Result<UpdateAction> {
     use UpdateAction::{Compress, Omit, Retain};
     match (pair[0], pair[1]) {
         (_, b'0') => Ok(Omit),
-        (b'r', b'2') => Ok(Compress),
-        (b'r', _) => anyhow::bail!("A disk-only file can only be omitted or compressed"),
-        (_, b'1') => Ok(Retain),
         (b'p' | b'q', b'2') => anyhow::bail!("An archive-only file has no disk source"),
         (_, b'2') => Ok(Compress),
+        (b'r', _) => anyhow::bail!("A disk-only file can only be omitted or compressed"),
+        (_, b'1') => Ok(Retain),
         _ => anyhow::bail!("Choose update actions 0, 1 or 2"),
     }
 }
@@ -140,21 +139,20 @@ fn select_update_inputs(
 ) -> Result<Vec<InputEntry>> {
     let mut additions = Vec::new();
     for source in inputs {
-        let Some((index, member)) = existing.remove(source.name.as_str()) else {
-            if policy.adds_new_files() {
-                additions.push(source);
+        let action = if let Some((index, member)) = existing.remove(source.name.as_str()) {
+            ensure!(
+                source.directory == member.directory,
+                "Archive member type changed: {}",
+                member.name
+            );
+            let action = policy.matching(member, &source);
+            if action != UpdateAction::Retain {
+                retained[index] = None;
             }
-            continue;
+            action
+        } else {
+            policy.0[2]
         };
-        ensure!(
-            source.directory == member.directory,
-            "Archive member type changed: {}",
-            member.name
-        );
-        let action = policy.matching(member, &source);
-        if action != UpdateAction::Retain {
-            retained[index] = None;
-        }
         if action == UpdateAction::Compress {
             additions.push(source);
         }
@@ -344,11 +342,16 @@ fn plan_rename(
         from != to && !descendant(&to, &from),
         "Choose a different member destination"
     );
+    let destination = to.to_ascii_lowercase();
     for (index, entry) in entries.iter().enumerate() {
         if member_matches(entry, &from) {
             retained[index] = Some(format!("{to}{}", &entry.name[from.len()..]));
         } else {
-            ensure_rename_does_not_collide(&entry.name, &to)?;
+            let name = entry.name.to_ascii_lowercase();
+            ensure!(
+                name != destination && !descendant(&name, &destination),
+                "Archive member collision: {to}"
+            );
         }
     }
     Ok(())
@@ -362,16 +365,6 @@ fn ensure_rename_source(entries: &[ExistingMember], from: &str) -> Result<()> {
     }
 }
 
-fn ensure_rename_does_not_collide(name: &str, to: &str) -> Result<()> {
-    let name = name.to_ascii_lowercase();
-    let destination = to.to_ascii_lowercase();
-    ensure!(
-        name != destination && !descendant(&name, &destination),
-        "Archive member collision: {to}"
-    );
-    Ok(())
-}
-
 fn validate_member_layout(
     entries: &[ExistingMember],
     retained: &[Option<String>],
@@ -382,10 +375,17 @@ fn validate_member_layout(
             .iter()
             .map(|entry| (entry.name.as_str(), entry.directory)),
     )?;
+    // A subset of a valid layout is valid without rechecking its paths.
+    let retained = retained.iter().zip(entries);
+    if additions.is_empty()
+        && retained
+            .clone()
+            .all(|(name, entry)| name.as_deref().is_none_or(|name| name == entry.name))
+    {
+        return Ok(());
+    }
     validate_layout(
         retained
-            .iter()
-            .zip(entries)
             .filter_map(|(name, entry)| name.as_deref().map(|name| (name, entry.directory)))
             .chain(
                 additions
@@ -412,6 +412,25 @@ fn descendant(name: &str, parent: &str) -> bool {
 mod tests {
     use super::*;
     use std::time::{Duration, UNIX_EPOCH};
+
+    #[test]
+    fn disk_only_and_archive_only_update_actions_preserve_diagnostics() {
+        let mut policy = UpdatePolicy::new(false);
+        policy.apply("r0").unwrap();
+        assert!(!policy.adds_new_files());
+        policy.apply("r2").unwrap();
+        assert!(policy.adds_new_files());
+        policy.apply("p0q1").unwrap();
+        for (pair, diagnostic) in [
+            ("r1", "A disk-only file can only be omitted or compressed"),
+            ("r9", "A disk-only file can only be omitted or compressed"),
+            ("p2", "An archive-only file has no disk source"),
+            ("q2", "An archive-only file has no disk source"),
+            ("x9", "Choose update actions 0, 1 or 2"),
+        ] {
+            assert_eq!(policy.apply(pair).unwrap_err().to_string(), diagnostic);
+        }
+    }
 
     #[test]
     fn default_update_plans_cover_timestamp_and_size_states() {
