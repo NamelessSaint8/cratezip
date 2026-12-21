@@ -75,6 +75,17 @@ impl Fixture {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn rename_incoming_rejects_an_overlong_generated_name_without_publication() {
+    let name = "n".repeat(255);
+    let fixture = Fixture::new(&[(&name, b"incoming")]);
+    fixture.file(&name, b"original");
+    assert!(fixture.merge(OverwriteMode::RenameIncoming).is_err());
+    fixture.assert_file(&name, b"original");
+    fixture.assert_no_staging();
+}
+
 #[test]
 fn merge_skip_counts_a_complete_conflicting_subtree() {
     // The implicit parent is staged, but only explicit archive members count.

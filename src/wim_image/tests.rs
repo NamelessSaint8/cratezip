@@ -31,7 +31,9 @@ fn bounded_wim_blob_copy_rejects_oversized_output_before_decoding() {
 fn wim_decoder_packets_are_bounded() {
     let payload = vec![0x5a; MEMBER_WRITE_BYTES + 1];
     let (send, receive) = sync_channel(2);
-    PacketWriter(&send).write_all(&payload).unwrap();
+    let mut writer = PacketWriter(&send);
+    writer.write_all(&payload).unwrap();
+    writer.flush().unwrap();
     for expected in payload.chunks(MEMBER_WRITE_BYTES) {
         let MemberPacket::Data(bytes) = receive.recv().unwrap().unwrap() else {
             panic!("expected decoded packet");
@@ -39,6 +41,20 @@ fn wim_decoder_packets_are_bounded() {
         assert_eq!(bytes, expected);
     }
     assert!(receive.try_recv().is_err());
+}
+
+#[test]
+fn wim_packet_reader_rejects_a_missing_completion() {
+    let (send, receive) = sync_channel(1);
+    PacketWriter(&send).write_all(b"partial file").unwrap();
+    drop(send);
+    let mut output = Vec::new();
+    let error = receive_member(&receive, &mut output).unwrap_err();
+    assert_eq!(output, b"partial file");
+    assert_eq!(
+        error.downcast_ref::<io::Error>().unwrap().kind(),
+        io::ErrorKind::UnexpectedEof
+    );
 }
 
 #[test]

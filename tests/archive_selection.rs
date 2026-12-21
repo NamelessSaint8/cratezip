@@ -277,6 +277,21 @@ fn verify_encrypted_selection(root: &Path) {
         ),
         "encrypted fixture",
     );
+    let archive = root.join("protected.7z");
+    let mut selection = cratezip::Selection::default();
+    selection.add("--member", "missing.txt").unwrap();
+    let error = cratezip::inspect_selected(&archive, Default::default(), &selection)
+        .err()
+        .expect("Encrypted names must require a password");
+    assert!(format!("{error:#}").contains("archive password is required"));
+    let options = cratezip::ArchiveReadOptions {
+        password: Some(password.as_bytes()),
+        ..Default::default()
+    };
+    let error = cratezip::inspect_selected(&archive, options, &selection)
+        .err()
+        .expect("Authenticated listing must reject a missing member");
+    assert!(format!("{error:#}").contains("No archive members match"));
     pass(
         &cli(
             root,
