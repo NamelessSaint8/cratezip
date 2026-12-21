@@ -1,0 +1,66 @@
+{
+  "sourceRevision": "91417a41f65a6f13569e0b98f7b872bf6756c7a6",
+  "runId": 50715497712,
+  "attempt": 2,
+  "checksPassed": 13,
+  "checksFailed": 1,
+  "fullWorkspace": {
+    "passed": 251,
+    "ignored": 14
+  },
+  "macosHeadless": {
+    "passed": 233,
+    "ignored": 14,
+    "productionCovered": 10187,
+    "productionTotal": 10444,
+    "percent": 97.54,
+    "overwriteCovered": 235,
+    "overwriteTotal": 237
+  },
+  "windowsHeadless": {
+    "productionCovered": 10777,
+    "productionTotal": 11161,
+    "percent": 96.56,
+    "overwriteCovered": 233,
+    "overwriteTotal": 237,
+    "overwritePercent": 98.31
+  },
+  "sourceHashesMatchedAfterCheckoutNormalization": 72,
+  "criticalFloors": "All comparable macOS and Windows floors pass.",
+  "android": {
+    "firstJob": 156495589233,
+    "firstAttempt": "Archive and workflow probes passed; Activity window did not gain focus before Privacy policy.",
+    "retryJob": 156502227072,
+    "retryConclusion": "success",
+    "productionCovered": 379,
+    "productionTotal": 383,
+    "percent": 98.96
+  },
+  "ios": {
+    "productionCovered": 337,
+    "productionTotal": 358,
+    "percent": 94.13,
+    "testsPassed": 8
+  },
+  "nativeCodeScene": {
+    "healthAnalysis": 8982640,
+    "healthGatesPassed": 6,
+    "filesImproved": 26,
+    "previouslyApprovedSuppressions": 15,
+    "overallCoverage": 96.5,
+    "changedCoverage": 96.9
+  },
+  "structuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet",
+    "Java, Python and Swift mean complexity targets unmet",
+    "Java exact mean complexity increased, maintainability regressed, decisions/PLOC/LLOC increased from the retained pre-supervisor reference"
+  ],
+  "remainingAcceptance": [
+    "Real Windows and Linux desktop drag delivery",
+    "Owner-deferred physical Apple smoke",
+    "Structural requirements and outstanding vendor scope/compatibility reviews"
+  ]
+}
