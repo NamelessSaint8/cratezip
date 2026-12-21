@@ -116,10 +116,9 @@ def main():
         app / "bin/cratezip": (bundle / "bin/cratezip", 0o755),
         app_data / "icons/hicolor/256x256/apps/cratezip.png": (bundle / "CrateZip.png", 0o644),
     }
-    scripts, legacy_scripts = menu_scripts(app_data / "nautilus/scripts", gui, legacy_gui)
+    scripts, legacy = menu_scripts(app_data / "nautilus/scripts", gui, legacy_gui)
     launcher = app_data / "applications/local.seven.rust.desktop"
     dolphin = app_data / "kio/servicemenus/local.seven.rust.desktop"
-    legacy = list(legacy_scripts)
     if regular_file(uninstaller):
         legacy.extend((legacy_gui, app / "bin/seven-rust"))
 

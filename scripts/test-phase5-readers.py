@@ -85,27 +85,22 @@ def check_failures(candidate, fixtures, work):
     shutil.copyfile(fixtures / "split.swm", missing / "split.swm")
     expect_rejection(candidate, missing / "split.swm", work / "out-missing")
 
-    other_part = bytearray((fixtures / "split2.swm").read_bytes())
-    other_part[0x18] ^= 1
-    (missing / "split2.swm").write_bytes(other_part)
-    expect_rejection(candidate, missing / "split2.swm", work / "out-wrong-set")
-
-    corrupted = {
-        "bench.simg": ("sparse", -1),
-        "lzma-solid.exe": ("nsis-crc", -1),
-        "Deflate64.7z": ("deflate64", 33),
-    }
-    for name, (label, offset) in corrupted.items():
-        source = work / f"damaged-{label}{Path(name).suffix}"
+    damage_cases = (
+        ("split2.swm", missing / "split2.swm", "wrong-set", 0x18),
+        ("bench.simg", work / "damaged-sparse.simg", "sparse", -1),
+        ("lzma-solid.exe", work / "damaged-nsis-crc.exe", "nsis-crc", -1),
+        ("Deflate64.7z", work / "damaged-deflate64.7z", "deflate64", 33),
+        ("solid.esd", work / "truncated-solid.esd", "truncated-solid.esd", None),
+        ("bzip2-solid.exe", work / "truncated-bzip2-solid.exe", "truncated-bzip2-solid.exe", None),
+    )
+    for name, source, label, offset in damage_cases:
         data = bytearray((fixtures / name).read_bytes())
-        data[offset] ^= 1
+        if offset is None:
+            del data[-32:]
+        else:
+            data[offset] ^= 1
         source.write_bytes(data)
         expect_rejection(candidate, source, work / f"out-{label}")
-
-    for name in ("solid.esd", "bzip2-solid.exe"):
-        source = work / f"truncated-{name}"
-        source.write_bytes((fixtures / name).read_bytes()[:-32])
-        expect_rejection(candidate, source, work / f"out-truncated-{name}")
 
 
 def main():

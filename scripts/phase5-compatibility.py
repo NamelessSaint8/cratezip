@@ -41,24 +41,23 @@ def pinned_cases(directory, platform, expected_count):
 
 
 def matrix_row(platform, case_id, case, receipt, evidence_dir):
-    result = {
+    status, evidence, coverage = "unverified", "", ""
+    if receipt:
+        status = receipt["cratezip_status"]
+        evidence = receipt["cratezip_evidence"]
+        coverage = receipt["coverage"]
+        complete = all((evidence, coverage, (evidence_dir / evidence).is_file()))
+        if status not in ADMITTED or not complete:
+            raise ValueError(f"Incomplete receipt: {platform}/{case_id}")
+    return {
         "platform": platform,
         "case_id": case_id,
         "reference": case["reference"],
         "upstream_evidence": f"{platform}/{case['evidence']}",
-        "cratezip_status": "unverified",
-        "cratezip_evidence": "",
-        "coverage": "",
+        "cratezip_status": status,
+        "cratezip_evidence": evidence,
+        "coverage": coverage,
     }
-    if receipt:
-        for key in ("cratezip_status", "cratezip_evidence", "coverage"):
-            result[key] = receipt[key]
-        evidence = result["cratezip_evidence"]
-        complete = all((evidence, result["coverage"], (evidence_dir / evidence).is_file()))
-        if result["cratezip_status"] not in ADMITTED or not complete:
-            raise ValueError(f"Incomplete receipt: {platform}/{case_id}")
-    return result
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
