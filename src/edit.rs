@@ -1,6 +1,5 @@
 use crate::{
-    ArchiveSource, CreateEncryption, Format, InputPaths, Selection, WimCaptureOptions,
-    WimImageOptions,
+    ArchiveSource, CreateEncryption, Format, Selection, WimCaptureOptions, WimImageOptions,
     archive_write::CreationOptions,
     edit_time::UpdateTime,
     existing_metadata, require_new_path, seven,
@@ -25,7 +24,9 @@ mod edit_seven;
 mod edit_zip;
 
 pub use edit_members::UpdatePolicy;
-use edit_members::{EditMembers, ExistingMember, canonical_member, member_plan};
+use edit_members::{
+    EditMembers, ExistingMember, canonical_member, member_plan, no_update_changes, update_inputs,
+};
 use edit_seven::rewrite_seven;
 use edit_zip::rewrite_zip;
 
@@ -113,7 +114,7 @@ impl UpdateRequest<'_> {
             policy: self.policy,
         };
         let staged = if let Some((file, _)) = &mut original {
-            stage_update(file, &destination, format, edit)?
+            stage_update(EditSource { file, path: base }, &destination, format, edit)?
         } else {
             self.stage_new_update(&destination, format)?
         };
@@ -133,10 +134,10 @@ impl UpdateRequest<'_> {
         destination: &Path,
         format: Format,
     ) -> Result<tempfile::NamedTempFile> {
-        let entries = if self.sources.is_empty() || !self.policy.adds_new_files() {
-            Vec::new()
+        let entries = if self.policy.adds_new_files() {
+            update_inputs(self.sources)?
         } else {
-            InputPaths::Relative(self.sources).entries(false)?
+            Vec::new()
         };
         CreationOptions::new(CreateEncryption::None, Default::default()).stage(
             &entries,
@@ -161,35 +162,56 @@ fn open_update_base(base: &Path) -> Result<Option<(File, [u8; 32])>> {
     Ok(Some((file, digest)))
 }
 
-fn stage_update(
-    file: &mut File,
+struct EditSource<'a> {
+    file: &'a mut File,
+    path: &'a Path,
+}
+
+fn edit_stage(destination: &Path) -> io::Result<tempfile::NamedTempFile> {
+    tempfile::Builder::new()
+        .prefix(".seven-edit-")
+        .tempfile_in(parent_dir(destination))
+}
+
+fn stage_edit(
+    source: &mut EditSource<'_>,
     destination: &Path,
     format: Format,
-    edit: ArchiveEdit<'_>,
-) -> Result<tempfile::NamedTempFile> {
-    let new_stage = || {
-        tempfile::Builder::new()
-            .prefix(".seven-edit-")
-            .tempfile_in(parent_dir(destination))
-    };
+    operation: EditRequest<'_>,
+) -> Result<Option<tempfile::NamedTempFile>> {
     let mut staged = None;
     // Scan the inputs before creating a temporary archive inside a source directory.
     let slot = &mut staged;
     let target = move || {
         let slot = slot;
-        Ok(slot.insert(new_stage()?).as_file_mut())
+        Ok(slot.insert(edit_stage(destination)?).as_file_mut())
     };
-    let changed = match format {
-        Format::Zip => rewrite_zip(file, target, edit)?,
-        Format::SevenZip => rewrite_seven(file, target, edit)?,
-        _ => unreachable!("validated update format"),
-    };
-    if changed {
-        return staged.context("Missing staged update archive");
+    match format {
+        Format::Zip => rewrite_zip(source.file, target, operation.edit),
+        Format::SevenZip => rewrite_seven(source.file, target, operation.edit),
+        Format::Wim => rewrite_wim(source, target, operation),
+        _ => unreachable!("validated edit format"),
+    }?;
+    Ok(staged)
+}
+
+fn stage_update(
+    mut source: EditSource<'_>,
+    destination: &Path,
+    format: Format,
+    edit: ArchiveEdit<'_>,
+) -> Result<tempfile::NamedTempFile> {
+    if let Some(staged) = stage_edit(
+        &mut source,
+        destination,
+        format,
+        EditRequest::ordinary(edit),
+    )? {
+        return Ok(staged);
     }
-    let mut staged = new_stage()?;
-    file.rewind()?;
-    io::copy(file, staged.as_file_mut())?;
+    let mut staged = edit_stage(destination)?;
+    source.file.rewind()?;
+    io::copy(source.file, staged.as_file_mut())?;
     Ok(staged)
 }
 
@@ -237,13 +259,6 @@ impl<'a> EditRequest<'a> {
     }
 }
 
-#[derive(Clone, Copy)]
-enum EditFormat {
-    Zip,
-    SevenZip,
-    Wim,
-}
-
 fn edit_before_publish(
     path: &Path,
     request: EditRequest<'_>,
@@ -253,24 +268,13 @@ fn edit_before_publish(
     let permissions = original.metadata()?.permissions();
     let format = edit_format(&mut original, path, request)?;
     let snapshot = fingerprint(&mut original)?;
-    let mut staged = tempfile::Builder::new()
-        .prefix(".seven-edit-")
-        .tempfile_in(parent_dir(path))?;
-    let changed = match format {
-        EditFormat::Zip => rewrite_zip(&mut original, || Ok(staged.as_file_mut()), request.edit),
-        EditFormat::SevenZip => {
-            rewrite_seven(&mut original, || Ok(staged.as_file_mut()), request.edit)
-        }
-        EditFormat::Wim => rewrite_wim(WimRewriteRequest {
-            original: &mut original,
-            path,
-            target: staged.as_file_mut(),
-            operation: request,
-        }),
-    }?;
-    if !changed {
+    let mut source = EditSource {
+        file: &mut original,
+        path,
+    };
+    let Some(staged) = stage_edit(&mut source, path, format, request)? else {
         return Ok(());
-    }
+    };
     verify_staged(&staged, Some(permissions), "Verify the replacement archive")?;
     before_publish()?;
     verify_snapshot(&mut original, path, snapshot)?;
@@ -306,7 +310,7 @@ fn open_edit_source(path: &Path) -> Result<File> {
     Ok(original)
 }
 
-fn edit_format(original: &mut File, path: &Path, request: EditRequest<'_>) -> Result<EditFormat> {
+fn edit_format(original: &mut File, path: &Path, request: EditRequest<'_>) -> Result<Format> {
     let extension = path
         .extension()
         .and_then(|part| part.to_str())
@@ -314,12 +318,12 @@ fn edit_format(original: &mut File, path: &Path, request: EditRequest<'_>) -> Re
     let mut magic = [0u8; 6];
     original.read_exact(&mut magic)?;
     let format = match (extension.to_ascii_lowercase().as_str(), &magic) {
-        ("zip", [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..]) => EditFormat::Zip,
-        ("7z", magic) if magic == seven::MAGIC => EditFormat::SevenZip,
-        ("wim", b"MSWIM\0") => EditFormat::Wim,
+        ("zip", [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..]) => Format::Zip,
+        ("7z", magic) if magic == seven::MAGIC => Format::SevenZip,
+        ("wim", b"MSWIM\0") => Format::Wim,
         _ => anyhow::bail!("Editing requires a single-file ZIP, 7z or WIM archive"),
     };
-    let is_wim = matches!(format, EditFormat::Wim);
+    let is_wim = matches!(format, Format::Wim);
     request.capture.validate(is_wim)?;
     if is_wim {
         ensure!(
@@ -447,23 +451,20 @@ fn identity(_file: &File) -> io::Result<(u64, u64)> {
     ))
 }
 
-struct WimRewriteRequest<'a> {
-    original: &'a File,
-    path: &'a Path,
-    target: &'a mut File,
-    operation: EditRequest<'a>,
-}
-
-fn rewrite_wim(request: WimRewriteRequest<'_>) -> Result<bool> {
-    let operation = request.operation;
-    let source = ArchiveSource::from_file(request.original.try_clone()?, request.path)?;
-    let (mut archive, mut metadata) = WimArchive::open_for_edit(source, request.path)?;
+fn rewrite_wim<'a>(
+    source: &EditSource<'_>,
+    target: impl FnOnce() -> Result<&'a mut File>,
+    operation: EditRequest<'_>,
+) -> Result<()> {
+    let path = source.path;
+    let source = ArchiveSource::from_file(source.file.try_clone()?, path)?;
+    let (mut archive, mut metadata) = WimArchive::open_for_edit(source, path)?;
     let attributes = take_wim_attributes(&mut metadata);
     let entries = wim_entries(&archive, &attributes)?;
     let compact = deleted_wim_image(operation.edit, metadata.images.len())?;
     let plan = wim_plan(&entries, operation, metadata.images.len(), compact)?;
-    if matches!(operation.edit, ArchiveEdit::AddNewer(_)) && plan.additions.is_empty() {
-        return Ok(false);
+    if no_update_changes(operation.edit, &plan) {
+        return Ok(());
     }
     let state = WimEditState {
         entries: &entries,
@@ -479,10 +480,10 @@ fn rewrite_wim(request: WimRewriteRequest<'_>) -> Result<bool> {
         ),
     };
     let prepared = state.prepare(&mut metadata)?;
-    let mut writer = WimWriter::new(request.target, metadata, operation.capture)?;
+    let mut writer = WimWriter::new(target()?, metadata, operation.capture)?;
     prepared.write_members(&mut writer, &mut archive, operation.capture)?;
     writer.finish()?;
-    Ok(true)
+    Ok(())
 }
 
 struct WimEditState<'a> {
@@ -769,14 +770,11 @@ impl WimView {
     }
 
     fn translate(&self, entries: &[ExistingMember], plan: EditMembers) -> Result<EditMembers> {
-        let mut retained: Vec<Option<String>> = entries
-            .iter()
-            .map(|entry| Some(entry.name.clone()))
-            .collect();
+        let mut translated = EditMembers::retaining(entries);
         for (index, name) in self.indices.iter().copied().zip(plan.retained) {
-            retained[index] = name.map(|name| self.archive_name(name)).transpose()?;
+            translated.retained[index] = name.map(|name| self.archive_name(name)).transpose()?;
         }
-        let additions = plan
+        translated.additions = plan
             .additions
             .into_iter()
             .map(|mut item| {
@@ -784,10 +782,7 @@ impl WimView {
                 Ok(item)
             })
             .collect::<Result<_>>()?;
-        Ok(EditMembers {
-            retained,
-            additions,
-        })
+        Ok(translated)
     }
 
     fn archive_name(&self, name: String) -> Result<String> {

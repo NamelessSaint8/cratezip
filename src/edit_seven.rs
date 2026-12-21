@@ -13,7 +13,7 @@ pub(super) fn rewrite_seven<'a>(
     source: &mut File,
     target: impl FnOnce() -> Result<&'a mut File>,
     edit: ArchiveEdit<'_>,
-) -> Result<bool> {
+) -> Result<()> {
     let mut archive = seven::SevenArchive::open(source, None)?;
     ensure!(
         !archive.protected,
@@ -22,14 +22,14 @@ pub(super) fn rewrite_seven<'a>(
     let entries = seven_entries(&archive)?;
     let plan = member_plan(&entries, edit, false)?;
     if no_update_changes(edit, &plan) {
-        return Ok(false);
+        return Ok(());
     }
     let mut writer = ArchiveWriter::new(BufWriter::new(target()?))?;
     writer.set_content_methods(vec![seven::compression(None)]);
     copy_seven_members(&mut archive, &mut writer, entries, plan.retained)?;
     add_seven_members(&mut writer, plan.additions)?;
     writer.finish()?.flush()?;
-    Ok(true)
+    Ok(())
 }
 
 fn seven_entries(archive: &seven::SevenArchive<&mut File>) -> Result<Vec<ExistingMember>> {

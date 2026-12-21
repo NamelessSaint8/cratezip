@@ -12,7 +12,7 @@ pub(super) fn rewrite_zip<'a>(
     source: &mut File,
     target: impl FnOnce() -> Result<&'a mut File>,
     edit: ArchiveEdit<'_>,
-) -> Result<bool> {
+) -> Result<()> {
     let mut archive = ZipArchive::new(source)?;
     ensure!(
         archive.offset() == 0,
@@ -21,14 +21,14 @@ pub(super) fn rewrite_zip<'a>(
     let entries = zip_entries(&mut archive)?;
     let plan = member_plan(&entries, edit, false)?;
     if no_update_changes(edit, &plan) {
-        return Ok(false);
+        return Ok(());
     }
     let mut writer = ZipWriter::new(BufWriter::new(target()?));
     writer.set_raw_comment(archive.comment().into())?;
     copy_zip_members(&mut archive, &mut writer, &plan.retained)?;
     add_zip_members(&mut writer, plan.additions)?;
     writer.finish()?.flush()?;
-    Ok(true)
+    Ok(())
 }
 
 fn zip_entries(archive: &mut ZipArchive<&mut File>) -> Result<Vec<ExistingMember>> {

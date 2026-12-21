@@ -1,7 +1,7 @@
 use super::{ArchiveEdit, ArchiveMemberNotFound};
 use crate::{
     InputEntry, InputPaths, Selection, archive_paths::validate_layout, edit_time::UpdateTime,
-    safe_path, selection::slash_path,
+    existing_metadata, safe_path, selection::slash_path,
 };
 use anyhow::{Context, Result, ensure};
 use std::{
@@ -88,6 +88,18 @@ pub(super) struct EditMembers {
     pub(super) additions: Vec<InputEntry>,
 }
 
+impl EditMembers {
+    pub(super) fn retaining(entries: &[ExistingMember]) -> Self {
+        Self {
+            retained: entries
+                .iter()
+                .map(|entry| Some(entry.name.clone()))
+                .collect(),
+            additions: Vec::new(),
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(super) struct ExistingMember {
     pub(super) name: String,
@@ -112,7 +124,7 @@ fn indexed_entries(entries: &[ExistingMember]) -> BTreeMap<&str, (usize, &Existi
         .collect()
 }
 
-fn update_inputs(sources: &[PathBuf]) -> Result<Vec<InputEntry>> {
+pub(super) fn update_inputs(sources: &[PathBuf]) -> Result<Vec<InputEntry>> {
     if sources.is_empty() {
         Ok(Vec::new())
     } else {
@@ -139,13 +151,12 @@ fn select_update_inputs(
             "Archive member type changed: {}",
             member.name
         );
-        match policy.matching(member, &source) {
-            UpdateAction::Retain => {}
-            UpdateAction::Omit => retained[index] = None,
-            UpdateAction::Compress => {
-                retained[index] = None;
-                additions.push(source);
-            }
+        let action = policy.matching(member, &source);
+        if action != UpdateAction::Retain {
+            retained[index] = None;
+        }
+        if action == UpdateAction::Compress {
+            additions.push(source);
         }
     }
     Ok(additions)
@@ -160,7 +171,14 @@ fn omit_missing_updates(
     for (name, (index, _)) in existing {
         let selected = selected_update_member(name, scope, policy);
         if policy.0[usize::from(selected)] == UpdateAction::Omit {
-            ensure_missing_source_is_absent(name, selected)?;
+            if selected {
+                ensure!(
+                    existing_metadata(Path::new(name))
+                        .with_context(|| format!("Check update source {name:?}"))?
+                        .is_none(),
+                    "Update did not scan an existing source: {name:?}"
+                );
+            }
             retained[index] = None;
         }
     }
@@ -173,17 +191,6 @@ fn selected_update_member(name: &str, scope: &Selection, policy: UpdatePolicy) -
             .ancestors()
             .take_while(|parent| !parent.as_os_str().is_empty())
             .any(|parent| scope.matches(parent))
-}
-
-fn ensure_missing_source_is_absent(name: &str, selected: bool) -> Result<()> {
-    if !selected {
-        return Ok(());
-    }
-    match Path::new(name).symlink_metadata() {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(error).with_context(|| format!("Check update source {name:?}")),
-        Ok(_) => anyhow::bail!("Update did not scan an existing source: {name:?}"),
-    }
 }
 
 pub(super) fn canonical_member(value: &str) -> Result<String> {
@@ -213,16 +220,10 @@ pub(super) fn member_plan(
     edit: ArchiveEdit<'_>,
     allow_symlinks: bool,
 ) -> Result<EditMembers> {
-    let mut retained: Vec<Option<String>> = entries
-        .iter()
-        .map(|entry| Some(entry.name.clone()))
-        .collect();
-    let additions = plan_edit(entries, &mut retained, edit, allow_symlinks)?;
-    validate_member_layout(entries, &retained, &additions)?;
-    Ok(EditMembers {
-        retained,
-        additions,
-    })
+    let mut plan = EditMembers::retaining(entries);
+    plan.additions = plan_edit(entries, &mut plan.retained, edit, allow_symlinks)?;
+    validate_member_layout(entries, &plan.retained, &plan.additions)?;
+    Ok(plan)
 }
 
 fn plan_edit(

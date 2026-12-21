@@ -97,15 +97,49 @@ pub(crate) fn publish_new_entries(source: &Path, destination: &Path) -> Result<(
 }
 
 fn publish_moves(moves: &[(PathBuf, PathBuf)]) -> Result<()> {
-    for (index, (from, to)) in moves.iter().enumerate() {
-        if let Err(error) = publish_staged_entry(from, to) {
-            for (from, to) in moves[..index].iter().rev() {
-                publish_staged_entry(to, from).context("Roll back the published entries")?;
-            }
-            return Err(error).with_context(|| format!("Save {}", to.display()));
+    let relocate = |from: &Path, to: &Path| publish_staged_entry(from, to).map_err(Into::into);
+    apply_moves(moves, relocate, |_, _| Ok(())).or_else(|failure| {
+        undo_moves(&moves[..failure.applied], relocate)
+            .context("Roll back the published entries")?;
+        Err(failure.error)
+    })
+}
+
+pub(crate) struct PublicationFailure {
+    pub(crate) applied: usize,
+    pub(crate) error: anyhow::Error,
+}
+
+pub(crate) fn apply_moves(
+    moves: &[(PathBuf, PathBuf)],
+    relocate: impl Fn(&Path, &Path) -> Result<()>,
+    verify: impl Fn(&Path, &Path) -> Result<()>,
+) -> Result<(), PublicationFailure> {
+    for (applied, (from, to)) in moves.iter().enumerate() {
+        if let Err(error) = relocate(from, to).with_context(|| format!("Save {}", to.display())) {
+            return Err(PublicationFailure { applied, error });
+        }
+        if let Err(error) = verify(from, to) {
+            return Err(PublicationFailure {
+                applied: applied + 1,
+                error,
+            });
         }
     }
     Ok(())
+}
+
+pub(crate) fn undo_moves(
+    moves: &[(PathBuf, PathBuf)],
+    relocate: impl Fn(&Path, &Path) -> Result<()>,
+) -> Result<()> {
+    let mut first_error = None;
+    for (from, to) in moves.iter().rev() {
+        if let Err(error) = relocate(to, from) {
+            first_error.get_or_insert(error);
+        }
+    }
+    first_error.map_or(Ok(()), Err)
 }
 
 #[cfg(not(windows))]
@@ -204,6 +238,36 @@ mod tests {
         assert_eq!(fs::read(second).unwrap(), b"second");
         assert_eq!(fs::read(collision).unwrap(), b"concurrent output");
         assert!(!published.exists());
+    }
+
+    #[test]
+    fn rollback_attempts_all_moves_after_a_conflict() {
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("staged");
+        let destination = root.path().join("output");
+        fs::create_dir(&source).unwrap();
+        fs::create_dir(&destination).unwrap();
+        let first = source.join("first");
+        let second = source.join("second");
+        let published_first = destination.join("first");
+        let published_second = destination.join("second");
+        fs::write(&published_first, b"first").unwrap();
+        fs::write(&published_second, b"second").unwrap();
+        fs::write(&second, b"concurrent").unwrap();
+        assert!(
+            undo_moves(
+                &[
+                    (first.clone(), published_first.clone()),
+                    (second.clone(), published_second.clone()),
+                ],
+                |from, to| publish_staged_entry(from, to).map_err(Into::into),
+            )
+            .is_err()
+        );
+        assert_eq!(fs::read(first).unwrap(), b"first");
+        assert_eq!(fs::read(second).unwrap(), b"concurrent");
+        assert_eq!(fs::read(published_second).unwrap(), b"second");
+        assert!(!published_first.exists());
     }
 
     #[cfg(unix)]

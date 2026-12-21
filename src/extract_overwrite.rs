@@ -1,5 +1,6 @@
 use crate::{
     ArchiveReadOptions, ExtractionControl, ExtractionReport, ExtractionRequest, Selection,
+    archive_publish::{PublicationFailure, apply_moves, undo_moves},
     existing_metadata, publish_staged_entry,
 };
 use anyhow::{Context, Result, ensure};
@@ -89,35 +90,14 @@ impl ExtractionRequest<'_> {
 }
 
 fn publish(root: &Path, backup: tempfile::TempDir, moves: &[(PathBuf, PathBuf)]) -> Result<()> {
-    match apply_moves(root, backup.path(), moves) {
+    match apply_moves(
+        moves,
+        |from, to| move_below(root, from, to),
+        |from, to| verify_backup_file(backup.path(), from, to),
+    ) {
         Ok(()) => remove_backups(backup),
         Err(failure) => rollback_moves(root, backup, moves, failure),
     }
-}
-
-struct PublicationFailure {
-    applied: usize,
-    error: anyhow::Error,
-}
-
-fn apply_moves(
-    root: &Path,
-    backup: &Path,
-    moves: &[(PathBuf, PathBuf)],
-) -> Result<(), PublicationFailure> {
-    let mut applied = 0;
-    for (from, to) in moves {
-        if let Err(error) =
-            move_below(root, from, to).with_context(|| format!("Save {}", to.display()))
-        {
-            return Err(PublicationFailure { applied, error });
-        }
-        applied += 1;
-        if let Err(error) = verify_backup_file(backup, from, to) {
-            return Err(PublicationFailure { applied, error });
-        }
-    }
-    Ok(())
 }
 
 fn verify_backup_file(backup: &Path, from: &Path, to: &Path) -> Result<()> {
@@ -140,13 +120,7 @@ fn rollback_moves(
     failure: PublicationFailure,
 ) -> Result<()> {
     let PublicationFailure { applied, error } = failure;
-    let mut rollback_error = None;
-    for (from, to) in moves[..applied].iter().rev() {
-        if let Err(failure) = move_below(root, to, from) {
-            rollback_error.get_or_insert(failure);
-        }
-    }
-    if let Some(failure) = rollback_error {
+    if let Err(failure) = undo_moves(&moves[..applied], |from, to| move_below(root, from, to)) {
         let retained = backup.keep();
         return Err(error).context(format!(
             "Could not roll back all output ({failure:#}). Backup directory: {}",
@@ -260,11 +234,8 @@ impl Publication<'_> {
             collision.target.display()
         );
         let saved = self.save_target(&mut collision)?;
-        self.moves.push((collision.target, saved));
-        self.moves.push((
-            collision.child.path(),
-            collision.destination.join(collision.child.file_name()),
-        ));
+        self.moves.push((collision.target.clone(), saved));
+        self.moves.push((collision.child.path(), collision.target));
         Ok(())
     }
 

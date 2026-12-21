@@ -35,6 +35,39 @@ fn update_without_disk_sources_creates_only_the_requested_output() {
 }
 
 #[test]
+fn unchanged_updates_preserve_the_exact_archive_bytes() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("member");
+    fs::write(&source, b"unchanged").unwrap();
+    let scope = cratezip::Selection::default();
+    let policy = cratezip::UpdatePolicy::new(true);
+    for extension in ["zip", "7z"] {
+        let archive = temp.path().join(format!("base.{extension}"));
+        cratezip::create(std::slice::from_ref(&source), &archive).unwrap();
+        let original = fs::read(&archive).unwrap();
+        cratezip::edit_archive(
+            &archive,
+            cratezip::ArchiveEdit::ApplyUpdate {
+                sources: &[],
+                scope: &scope,
+                policy,
+            },
+        )
+        .unwrap();
+        let output = temp.path().join(format!("alternate.{extension}"));
+        cratezip::UpdateRequest {
+            sources: &[],
+            scope: &scope,
+            policy,
+        }
+        .write_archive(&archive, &output)
+        .unwrap();
+        assert_eq!(fs::read(&archive).unwrap(), original);
+        assert_eq!(fs::read(&output).unwrap(), original);
+    }
+}
+
+#[test]
 fn update_plans_reject_type_and_name_collisions_without_publication() {
     let temp = tempfile::tempdir().unwrap();
     for extension in ["zip", "7z", "wim"] {
@@ -94,6 +127,33 @@ fn reject_update(
         let error = cratezip::edit_archive(archive, edit).unwrap_err();
         assert!(format!("{error:#}").contains(diagnostic), "{error:#}");
         assert_eq!(fs::read(archive).unwrap(), original);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn editing_a_source_folder_excludes_its_temporary_archive() {
+    let temp = tempfile::tempdir().unwrap();
+    for extension in ["zip", "7z", "wim"] {
+        let folder = temp.path().join(extension);
+        fs::create_dir(&folder).unwrap();
+        let input = folder.join("member.txt");
+        fs::write(&input, b"original").unwrap();
+        let archive = folder.join(format!("archive.{extension}"));
+        cratezip::create(std::slice::from_ref(&input), &archive).unwrap();
+        let original = fs::read(&archive).unwrap();
+        cratezip::edit_archive(&archive, cratezip::ArchiveEdit::Add(&[folder])).unwrap();
+        let out = temp.path().join(format!("{extension}-out"));
+        cratezip::extract(&archive, &out).unwrap();
+        assert_eq!(
+            fs::read(out.join(extension).join("member.txt")).unwrap(),
+            b"original"
+        );
+        assert_eq!(
+            fs::read(out.join(extension).join(format!("archive.{extension}"))).unwrap(),
+            original
+        );
+        assert_eq!(fs::read_dir(out.join(extension)).unwrap().count(), 2);
     }
 }
 
