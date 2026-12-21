@@ -280,14 +280,11 @@ pub(crate) fn stage_extraction(
 }
 
 fn skips_special_entries(archive: &Archive) -> bool {
-    matches!(
-        archive,
-        Archive::Debian(_)
-            | Archive::Rpm(_)
-            | Archive::Initramfs(_)
-            | Archive::Squash(_)
-            | Archive::Dmg(_)
-    )
+    match archive {
+        Archive::Plain(archive) => archive.skip_special,
+        Archive::Dmg(_) => true,
+        _ => false,
+    }
 }
 
 #[cfg(test)]

@@ -1,3 +1,4 @@
+use crate::{MemberVisitor, PlainReader};
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
@@ -21,7 +22,7 @@ struct Header {
 pub(crate) struct AndroidSparseArchive {
     source: ArchiveSource,
     header: Header,
-    pub(crate) entries: Vec<Entry>,
+    entries: Vec<Entry>,
 }
 
 impl AndroidSparseArchive {
@@ -66,11 +67,14 @@ impl AndroidSparseArchive {
             )],
         })
     }
+}
 
-    pub(crate) fn process(
-        &mut self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
+impl PlainReader for AndroidSparseArchive {
+    fn into_entries(self: Box<Self>) -> Result<Vec<Entry>> {
+        Ok(self.entries)
+    }
+
+    fn process(&mut self, visit: &mut MemberVisitor<'_>) -> Result<usize> {
         self.source
             .seek(SeekFrom::Start(self.header.file_header_size))?;
         let mut reader = SparseReader {

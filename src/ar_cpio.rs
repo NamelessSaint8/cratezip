@@ -1,4 +1,5 @@
 use super::{ARCHIVE_ENTRY_LIMIT, ArchiveBudget, ArchiveSource, Entry, EntryKind, Format};
+use crate::{MemberVisitor, PlainReader};
 use anyhow::{Context, Result, bail, ensure};
 use std::borrow::Cow;
 use std::io::{self, Read, Seek, SeekFrom};
@@ -10,18 +11,17 @@ const MAX_TABLE: u64 = 16 * 1024 * 1024;
 
 pub(crate) struct Archive {
     source: ArchiveSource,
-    pub(super) format: Format,
+    format: Format,
 }
 
 impl Archive {
     pub(crate) fn open(source: ArchiveSource, format: Format) -> Self {
         Self { source, format }
     }
+}
 
-    pub(crate) fn process(
-        &mut self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
+impl PlainReader for Archive {
+    fn process(&mut self, mut visit: &mut MemberVisitor<'_>) -> Result<usize> {
         match self.format {
             Format::Ar => ar(&mut self.source, &mut visit),
             Format::Cpio => {

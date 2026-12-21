@@ -39,6 +39,12 @@ fn walks_raw_gzip_and_zstd_members_without_running_any_payload() {
     assert_eq!(info.format, Format::Initramfs);
     assert_eq!(info.entries.len(), 4);
     assert_eq!(test(&archive).unwrap(), 4);
+    assert_eq!(
+        cratezip::test_with_password(&archive, Some(b"fixture"))
+            .unwrap_err()
+            .to_string(),
+        "Initramfs does not use passwords"
+    );
     let out = root.path().join("out");
     assert_eq!(
         extract_with_report(&archive, &out, None).unwrap().entries,

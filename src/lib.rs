@@ -216,6 +216,33 @@ impl Entry {
             metadata: Default::default(),
         }
     }
+    fn listed(&self, size: u64, metadata: MemberMetadata) -> Self {
+        Self {
+            name: self.name.clone(),
+            kind: self.kind,
+            size,
+            has_stream: self.has_stream,
+            metadata,
+        }
+    }
+}
+
+/// The common member visitor for read-only, unencrypted archive formats.
+type MemberVisitor<'a> = dyn FnMut(&Entry, &mut dyn std::io::Read) -> anyhow::Result<()> + 'a;
+
+trait PlainReader {
+    fn process(&mut self, visit: &mut MemberVisitor<'_>) -> anyhow::Result<usize>;
+
+    /// Streamed readers list by traversing validated members. Indexed readers
+    /// can consume their existing catalogue without decoding data again.
+    fn into_entries(mut self: Box<Self>) -> anyhow::Result<Vec<Entry>> {
+        let mut entries = Vec::new();
+        self.process(&mut |entry, _| {
+            entries.push(entry.listed(entry.size, Default::default()));
+            Ok(())
+        })?;
+        Ok(entries)
+    }
 }
 
 const ARCHIVE_ENTRY_LIMIT: usize = 200_000;

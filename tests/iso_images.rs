@@ -63,7 +63,20 @@ fn iso9660_normalizes_file_versions_and_extracts_extent() {
     assert_eq!(info.entries.len(), 1);
     assert_eq!(info.entries[0].name, "FILE.TXT");
     assert_eq!(info.entries[0].kind, EntryKind::File);
+    assert_eq!(
+        cratezip::inspect_with_password(&path, Some(b"fixture"))
+            .unwrap()
+            .entries[0]
+            .name,
+        "FILE.TXT"
+    );
     assert_eq!(test(&path).unwrap(), 1);
+    assert_eq!(
+        cratezip::test_with_password(&path, Some(b"fixture"))
+            .unwrap_err()
+            .to_string(),
+        "ISO9660 does not use passwords"
+    );
     assert_eq!(extract(&path, &out).unwrap(), 1);
     assert_eq!(fs::read(out.join("FILE.TXT")).unwrap(), CONTENT);
 }

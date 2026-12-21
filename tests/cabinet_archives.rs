@@ -36,6 +36,12 @@ fn stored_and_mszip_cabinets_list_test_and_extract() {
         assert_eq!(info.format, Format::Cabinet);
         assert_eq!(info.entries.len(), 2);
         assert_eq!(test(&archive).unwrap(), 2);
+        assert_eq!(
+            cratezip::test_with_password(&archive, Some(b"fixture"))
+                .unwrap_err()
+                .to_string(),
+            "CAB does not use passwords"
+        );
         assert_eq!(extract(&archive, &out).unwrap(), 2);
         assert_eq!(fs::read(out.join("nested/payload.txt")).unwrap(), data);
         assert!(fs::read(out.join("empty.txt")).unwrap().is_empty());

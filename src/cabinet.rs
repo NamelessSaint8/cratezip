@@ -1,3 +1,4 @@
+use crate::{MemberVisitor, PlainReader};
 use std::{
     collections::{BTreeMap, HashSet, VecDeque},
     fs,
@@ -26,7 +27,7 @@ const BOTH: u16 = 0xffff;
 pub(crate) struct CabinetArchive {
     parts: Vec<ArchiveSource>,
     folders: Vec<Folder>,
-    pub(super) entries: Vec<Entry>,
+    entries: Vec<Entry>,
 }
 
 impl CabinetArchive {
@@ -107,11 +108,14 @@ impl CabinetArchive {
         }
         Ok(())
     }
+}
 
-    pub(crate) fn process(
-        &mut self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
+impl PlainReader for CabinetArchive {
+    fn into_entries(self: Box<Self>) -> Result<Vec<Entry>> {
+        Ok(self.entries)
+    }
+
+    fn process(&mut self, visit: &mut MemberVisitor<'_>) -> Result<usize> {
         for folder in &self.folders {
             let mut stream = FolderStream::new(&mut self.parts, folder)?;
             for member in &folder.members {

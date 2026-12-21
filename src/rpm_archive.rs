@@ -1,5 +1,6 @@
 //! Read RPM package payloads without invoking the package manager or scripts.
-use super::{ArchiveSource, Entry, Format, ar_cpio, streams};
+use super::{ArchiveSource, Format, ar_cpio, streams};
+use crate::{MemberVisitor, PlainReader};
 use anyhow::{Context, Result, ensure};
 use std::io::{Read, Seek, SeekFrom};
 
@@ -64,11 +65,10 @@ impl RpmArchive {
         ensure!(source.length() - payload >= 6, "Missing RPM payload");
         Ok(Self { source, payload })
     }
+}
 
-    pub(super) fn process(
-        &mut self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
+impl PlainReader for RpmArchive {
+    fn process(&mut self, mut visit: &mut MemberVisitor<'_>) -> Result<usize> {
         self.source.seek(SeekFrom::Start(self.payload))?;
         let mut magic = [0; 6];
         self.source.read_exact(&mut magic)?;

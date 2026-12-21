@@ -1,4 +1,5 @@
 use super::{ArchiveSource, Entry, EntryKind, Format, InputEntry, safe_path};
+use crate::{MemberVisitor, PlainReader};
 use anyhow::{Context, Result, bail, ensure};
 use bzip2::{Compression as BzipLevel, read::MultiBzDecoder, write::BzEncoder};
 use flate2::{Compression as GzipLevel, read::MultiGzDecoder};
@@ -32,16 +33,6 @@ pub(super) fn compression_format(magic: &[u8]) -> Option<Format> {
 }
 
 impl Entry {
-    pub(super) fn listed(&self, size: u64, metadata: super::MemberMetadata) -> Self {
-        Self {
-            name: self.name.clone(),
-            kind: self.kind,
-            size,
-            has_stream: self.has_stream,
-            metadata,
-        }
-    }
-
     pub(super) fn write_verified<W: Write>(
         &self,
         output: Option<W>,
@@ -197,10 +188,12 @@ impl StreamArchive {
             name,
         })
     }
+}
 
-    pub(super) fn inspect(&mut self) -> Result<Vec<Entry>> {
+impl PlainReader for StreamArchive {
+    fn into_entries(mut self: Box<Self>) -> Result<Vec<Entry>> {
         let mut entries = Vec::new();
-        self.process(|entry, mut payload| {
+        self.process(&mut |entry, mut payload| {
             let size = if entry.size == STREAM_LENGTH {
                 io::copy(&mut payload, &mut io::sink())?
             } else {
@@ -212,10 +205,7 @@ impl StreamArchive {
         Ok(entries)
     }
 
-    pub(crate) fn process(
-        &mut self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
+    fn process(&mut self, visit: &mut MemberVisitor<'_>) -> Result<usize> {
         let mut decoded = reader(self.format, &mut self.source)?;
         if !self.format.tar() {
             let entry = Entry::new(self.name.clone(), EntryKind::File, STREAM_LENGTH);

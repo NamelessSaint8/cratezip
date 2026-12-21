@@ -51,6 +51,12 @@ fn squashfs_and_appimage_extract_without_running_elf() {
         assert_eq!(info.format, expected);
         assert_eq!(info.entries[0].name, "payload.txt");
         assert_eq!(test(&file).unwrap(), 1);
+        assert_eq!(
+            cratezip::test_with_password(&file, Some(b"fixture"))
+                .unwrap_err()
+                .to_string(),
+            "SquashFS and AppImage do not use passwords"
+        );
         let out = d.join(format!("out-{index}"));
         assert_eq!(extract(&file, &out).unwrap(), 1);
         assert_eq!(fs::read(out.join("payload.txt")).unwrap(), contents);

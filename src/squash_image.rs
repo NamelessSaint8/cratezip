@@ -1,4 +1,5 @@
 use super::{ArchiveSource, Entry, EntryKind, Format, record_output};
+use crate::{MemberVisitor, PlainReader};
 use anyhow::{Context, Result, ensure};
 use backhand::{FilesystemReader, InnerNode};
 use std::collections::HashSet;
@@ -7,8 +8,7 @@ use std::path::{Component, Path};
 
 pub(crate) struct SquashArchive {
     filesystem: FilesystemReader<'static>,
-    pub(super) format: Format,
-    pub(super) entries: Vec<Entry>,
+    entries: Vec<Entry>,
 }
 
 fn u16le(s: &[u8], i: usize) -> u16 {
@@ -178,20 +178,22 @@ impl SquashArchive {
         Ok(result)
     }
 
-    pub(crate) fn open(source: ArchiveSource, format: Format, start: u64) -> Result<Self> {
+    pub(crate) fn open(source: ArchiveSource, start: u64) -> Result<Self> {
         let filesystem = read_filesystem(read_region(source, start)?)?;
         let entries = collect_entries(&filesystem)?;
         Ok(Self {
             filesystem,
-            format,
             entries,
         })
     }
+}
 
-    pub(crate) fn process(
-        &mut self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
+impl PlainReader for SquashArchive {
+    fn into_entries(self: Box<Self>) -> Result<Vec<Entry>> {
+        Ok(self.entries)
+    }
+
+    fn process(&mut self, mut visit: &mut MemberVisitor<'_>) -> Result<usize> {
         for (node, entry) in self
             .filesystem
             .files()

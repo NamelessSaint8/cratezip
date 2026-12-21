@@ -60,6 +60,12 @@ fn deb_opens_both_layers_without_running_maintainer_scripts() {
             .any(|e| e.name == "data/usr/share/fixture.txt")
     );
     assert_eq!(test(&path).unwrap(), 3);
+    assert_eq!(
+        cratezip::test_with_password(&path, Some(b"fixture"))
+            .unwrap_err()
+            .to_string(),
+        "Debian packages do not use passwords"
+    );
     let out = scratch.path().join("out");
     extract(&path, &out).unwrap();
     assert_eq!(

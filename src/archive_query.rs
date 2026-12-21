@@ -1,6 +1,5 @@
 use crate::{
-    Archive, ArchiveInfo, ArchiveMemberNotFound, ArchiveReadOptions, Entry, Format, Selection,
-    safe_path,
+    Archive, ArchiveInfo, ArchiveMemberNotFound, ArchiveReadOptions, Format, Selection, safe_path,
 };
 use anyhow::{Result, ensure};
 use std::io;
@@ -16,13 +15,15 @@ pub fn inspect_with_password(path: &Path, password: Option<&[u8]>) -> Result<Arc
 
 pub fn inspect_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Result<ArchiveInfo> {
     let (archive, volumes, packed_size) = Archive::open(path, options, false)?;
-    if let Archive::Rar(archive) = archive {
-        return archive.inspect(options.password);
-    }
-    listing(archive, volumes, packed_size)
+    listing(archive, volumes, packed_size, options.password)
 }
 
-fn listing(archive: Archive, volumes: usize, packed_size: u64) -> Result<ArchiveInfo> {
+fn listing(
+    archive: Archive,
+    volumes: usize,
+    packed_size: u64,
+    password: Option<&[u8]>,
+) -> Result<ArchiveInfo> {
     let plain = |format, entries| ArchiveInfo {
         format,
         volumes,
@@ -49,34 +50,10 @@ fn listing(archive: Archive, volumes: usize, packed_size: u64) -> Result<Archive
             password_protected: archive.encrypted,
             ..plain(archive.format, archive.entries)
         },
-        Archive::Cabinet(archive) => plain(Format::Cabinet, archive.entries),
-        Archive::Squash(archive) => plain(archive.format, archive.entries),
-        Archive::Iso(archive) => plain(Format::Iso, archive.entries),
-        Archive::AndroidSparse(archive) => plain(Format::AndroidSparse, archive.entries),
         Archive::Wim(archive) => plain(Format::Wim, archive.entries),
-        other => {
-            let (format, entries) = read_streamed(other)?;
-            plain(format, entries)
-        }
+        Archive::Plain(archive) => plain(archive.format, archive.reader.into_entries()?),
+        Archive::Rar(archive) => return archive.inspect(password),
     })
-}
-
-fn read_streamed(mut archive: Archive) -> Result<(Format, Vec<Entry>)> {
-    let format = match &mut archive {
-        Archive::Nsis(archive) => return Ok((Format::Nsis, archive.inspect()?)),
-        Archive::Stream(archive) => return Ok((archive.format, archive.inspect()?)),
-        Archive::Basic(archive) => archive.format,
-        Archive::Debian(_) => Format::Debian,
-        Archive::Rpm(_) => Format::Rpm,
-        Archive::Initramfs(_) => Format::Initramfs,
-        _ => unreachable!(),
-    };
-    let mut entries = Vec::new();
-    archive.process(None, |entry, _| {
-        entries.push(entry.listed(entry.size, Default::default()));
-        Ok(())
-    })?;
-    Ok((format, entries))
 }
 
 pub fn inspect_selected(

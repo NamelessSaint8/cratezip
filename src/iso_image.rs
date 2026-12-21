@@ -1,4 +1,5 @@
 use super::{ArchiveSource, Entry, EntryBudget, EntryKind};
+use crate::{MemberVisitor, PlainReader};
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashSet;
 use std::io::{self, Read, Seek, SeekFrom};
@@ -8,7 +9,7 @@ const START: u64 = 16 * SECTOR;
 
 pub(crate) struct IsoArchive {
     source: ArchiveSource,
-    pub(super) entries: Vec<Entry>,
+    entries: Vec<Entry>,
     offsets: Vec<u64>,
 }
 
@@ -284,11 +285,14 @@ impl IsoArchive {
             offsets: index.offsets,
         })
     }
+}
 
-    pub(crate) fn process(
-        &mut self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
+impl PlainReader for IsoArchive {
+    fn into_entries(self: Box<Self>) -> Result<Vec<Entry>> {
+        Ok(self.entries)
+    }
+
+    fn process(&mut self, mut visit: &mut MemberVisitor<'_>) -> Result<usize> {
         for (entry, offset) in self.entries.iter().zip(&self.offsets) {
             if entry.kind == EntryKind::Directory {
                 visit(entry, &mut io::empty())?;

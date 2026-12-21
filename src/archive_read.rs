@@ -1,9 +1,9 @@
 use crate::seven::SevenArchive;
 use crate::{
-    ArchiveReadOptions, Entry, Format, MemberMetadata, MemberTime, android_sparse, apple_sparse,
-    ar_cpio, archive_member_kind, cabinet, debian, dmg_encrypted, dmg_image, initramfs, iso_image,
-    nsis_archive, pe_sfx, rar, rpm_archive, seven, split::ArchiveSource, squash_image, streams,
-    wim_image, zip_span,
+    ArchiveReadOptions, Entry, Format, MemberMetadata, MemberTime, PlainReader, android_sparse,
+    apple_sparse, ar_cpio, archive_member_kind, cabinet, debian, dmg_encrypted, dmg_image,
+    initramfs, iso_image, nsis_archive, pe_sfx, rar, rpm_archive, seven, split::ArchiveSource,
+    squash_image, streams, wim_image, zip_span,
 };
 use anyhow::{Context, Result, bail, ensure};
 use std::io::{self, Read, Seek, Write};
@@ -16,21 +16,45 @@ impl<T: Read + Seek> ReadSeek for T {}
 pub(crate) enum Archive {
     Seven(SevenArchive<ArchiveSource>),
     Zip(ZipArchive<Box<dyn ReadSeek>>, Vec<Entry>, bool),
-    Basic(ar_cpio::Archive),
-    Cabinet(cabinet::CabinetArchive),
-    Iso(iso_image::IsoArchive),
-    AndroidSparse(android_sparse::AndroidSparseArchive),
-    Nsis(nsis_archive::NsisArchive),
+    Plain(PlainArchive),
     Wim(wim_image::WimArchive),
     Dmg(dmg_image::DmgArchive),
     LockedDmg,
-    Rpm(rpm_archive::RpmArchive),
-    Initramfs(initramfs::Initramfs),
-    Debian(debian::DebianArchive),
-    Squash(squash_image::SquashArchive),
-    Stream(streams::StreamArchive),
     Rar(rar::RarArchive),
 }
+
+/// The format and admission policy travel with the unencrypted reader.
+pub(crate) struct PlainArchive {
+    pub(crate) format: Format,
+    pub(crate) reader: Box<dyn PlainReader>,
+    pub(crate) skip_special: bool,
+    password_error: &'static str,
+}
+
+// Formats with specialized diagnostics and special-member extraction policy.
+const PLAIN_PROFILES: &[(Format, &str, bool)] = &[
+    (Format::Cabinet, "CAB does not use passwords", false),
+    (Format::Iso, "ISO9660 does not use passwords", false),
+    (
+        Format::AndroidSparse,
+        "Android sparse images do not use passwords",
+        false,
+    ),
+    (Format::Rpm, "RPM does not use passwords", true),
+    (Format::Nsis, "NSIS installers do not use passwords", false),
+    (Format::Initramfs, "Initramfs does not use passwords", true),
+    (Format::Debian, "Debian packages do not use passwords", true),
+    (
+        Format::Squashfs,
+        "SquashFS and AppImage do not use passwords",
+        true,
+    ),
+    (
+        Format::AppImage,
+        "SquashFS and AppImage do not use passwords",
+        true,
+    ),
+];
 
 enum ExecutablePayload {
     SevenZip(u64),
@@ -50,6 +74,20 @@ struct OpenRequest<'a> {
 }
 
 impl Archive {
+    fn plain(format: Format, reader: impl PlainReader + 'static) -> Self {
+        let (_, password_error, skip_special) = PLAIN_PROFILES
+            .iter()
+            .copied()
+            .find(|(candidate, _, _)| *candidate == format)
+            .unwrap_or((format, "This archive format does not use passwords", false));
+        Self::Plain(PlainArchive {
+            format,
+            reader: Box::new(reader),
+            skip_special,
+            password_error,
+        })
+    }
+
     fn select_apple_volume(&mut self, volume: Option<usize>) -> Result<()> {
         let Some(volume) = volume else { return Ok(()) };
         match self {
@@ -114,9 +152,11 @@ impl Archive {
         }
         if let Some(container) = Self::container_payload(&mut source, &magic, request.path)? {
             let archive = match container {
-                ContainerPayload::Initramfs => Self::Initramfs(initramfs::Initramfs::open(source)),
+                ContainerPayload::Initramfs => {
+                    Self::plain(Format::Initramfs, initramfs::Initramfs::open(source))
+                }
                 ContainerPayload::Squash(format, offset) => {
-                    Self::Squash(squash_image::SquashArchive::open(source, format, offset)?)
+                    Self::plain(format, squash_image::SquashArchive::open(source, offset)?)
                 }
             };
             return Ok((archive, count, length));
@@ -133,7 +173,7 @@ impl Archive {
             ExecutablePayload::SevenZip(offset) => {
                 SevenArchive::open(source.skip_prefix(offset)?, password).map(Self::Seven)
             }
-            ExecutablePayload::Nsis(archive) => Ok(Self::Nsis(archive)),
+            ExecutablePayload::Nsis(archive) => Ok(Self::plain(Format::Nsis, archive)),
         }
     }
 
@@ -221,7 +261,7 @@ impl Archive {
         }
         if magic.starts_with(b"MSCF") {
             let (archive, count, length) = cabinet::CabinetArchive::open(source, request.path)?;
-            return Ok((Self::Cabinet(archive), count, length));
+            return Ok((Self::plain(Format::Cabinet, archive), count, length));
         }
         Self::open_standard(source, magic, request).map(|archive| (archive, count, length))
     }
@@ -248,30 +288,44 @@ impl Archive {
         path: &Path,
     ) -> Result<Self> {
         match &magic {
-            [0xed, 0xab, 0xee, 0xdb, ..] => rpm_archive::RpmArchive::open(source).map(Self::Rpm),
-            b"!<arch" if debian::is_debian(&mut source)? => {
-                Ok(Self::Debian(debian::DebianArchive::open(source)))
-            }
-            b"!<arch" => Ok(Self::Basic(ar_cpio::Archive::open(source, Format::Ar))),
-            _ if ar_cpio::is_cpio(&magic) => {
-                Ok(Self::Basic(ar_cpio::Archive::open(source, Format::Cpio)))
-            }
+            [0xed, 0xab, 0xee, 0xdb, ..] => Ok(Self::plain(
+                Format::Rpm,
+                rpm_archive::RpmArchive::open(source)?,
+            )),
+            b"!<arch" if debian::is_debian(&mut source)? => Ok(Self::plain(
+                Format::Debian,
+                debian::DebianArchive::open(source),
+            )),
+            b"!<arch" => Ok(Self::plain(
+                Format::Ar,
+                ar_cpio::Archive::open(source, Format::Ar),
+            )),
+            _ if ar_cpio::is_cpio(&magic) => Ok(Self::plain(
+                Format::Cpio,
+                ar_cpio::Archive::open(source, Format::Cpio),
+            )),
             _ => Self::open_disk_or_stream(source, magic, path),
         }
     }
 
     fn open_disk_or_stream(mut source: ArchiveSource, magic: [u8; 6], path: &Path) -> Result<Self> {
         if magic.starts_with(&android_sparse::MAGIC) {
-            return android_sparse::AndroidSparseArchive::open(source, path)
-                .map(Self::AndroidSparse);
+            return Ok(Self::plain(
+                Format::AndroidSparse,
+                android_sparse::AndroidSparseArchive::open(source, path)?,
+            ));
         }
         if let Some(footer) = dmg_image::probe_udif(&mut source)? {
             return dmg_image::DmgArchive::open(source, footer).map(Self::Dmg);
         }
         if iso_image::is_iso(&mut source)? {
-            return iso_image::IsoArchive::open(source).map(Self::Iso);
+            return Ok(Self::plain(
+                Format::Iso,
+                iso_image::IsoArchive::open(source)?,
+            ));
         }
-        streams::StreamArchive::open(source, path, &magic).map(Self::Stream)
+        let archive = streams::StreamArchive::open(source, path, &magic)?;
+        Ok(Self::plain(archive.format, archive))
     }
 
     fn open_zip(source: Box<dyn ReadSeek>) -> Result<Self> {
@@ -307,30 +361,20 @@ impl Archive {
         password: Option<&[u8]>,
         mut open: impl FnMut(&Entry) -> Result<Option<W>>,
     ) -> Result<usize> {
-        if let Self::Rar(archive) = self {
-            return archive.extract(password, |entry| {
+        let mut visit = |entry: &Entry, member: &mut dyn Read| {
+            entry.write_verified(open(entry)?, |output| Ok(io::copy(member, output)?))
+        };
+        match self {
+            Self::Rar(archive) => archive.extract(password, |entry| {
                 Ok(match open(entry)? {
                     Some(output) => Box::new(output),
                     None => Box::new(io::sink()),
                 })
-            });
-        }
-        if let Self::Wim(image) = self {
-            ensure!(password.is_none(), "WIM images do not use passwords");
-            return image.write_members(open);
-        }
-        self.process(password, |entry, member| {
-            entry.write_verified(open(entry)?, |output| Ok(io::copy(member, output)?))
-        })
-    }
-
-    pub(crate) fn process(
-        &mut self,
-        password: Option<&[u8]>,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
-        match self {
-            Self::Rar(_) | Self::Wim(_) => unreachable!(),
+            }),
+            Self::Wim(image) => {
+                ensure!(password.is_none(), "WIM images do not use passwords");
+                image.write_members(open)
+            }
             Self::Seven(archive) => archive.process(visit),
             Self::LockedDmg => bail!("This DMG requires a password"),
             Self::Dmg(archive) => {
@@ -343,52 +387,10 @@ impl Archive {
             Self::Zip(archive, entries, _) => {
                 Self::process_zip(archive, entries, password, &mut visit)
             }
-            _ => self.process_unencrypted(password, visit),
-        }
-    }
-
-    fn process_unencrypted(
-        &mut self,
-        password: Option<&[u8]>,
-        visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
-        let read = PlainRead { password, visit };
-        match self {
-            Self::Stream(stream) => read
-                .run("This archive format does not use passwords", |visit| {
-                    stream.process(visit)
-                }),
-            Self::Basic(archive) => read
-                .run("This archive format does not use passwords", |visit| {
-                    archive.process(visit)
-                }),
-            Self::Cabinet(archive) => {
-                read.run("CAB does not use passwords", |visit| archive.process(visit))
+            Self::Plain(archive) => {
+                ensure!(password.is_none(), "{}", archive.password_error);
+                archive.reader.process(&mut visit)
             }
-            Self::Iso(image) => read.run("ISO9660 does not use passwords", |visit| {
-                image.process(visit)
-            }),
-            Self::AndroidSparse(image) => read
-                .run("Android sparse images do not use passwords", |visit| {
-                    image.process(visit)
-                }),
-            Self::Rpm(package) => {
-                read.run("RPM does not use passwords", |visit| package.process(visit))
-            }
-            Self::Nsis(installer) => read.run("NSIS installers do not use passwords", |visit| {
-                installer.process(visit)
-            }),
-            Self::Initramfs(archive) => read.run("Initramfs does not use passwords", |visit| {
-                archive.process(visit)
-            }),
-            Self::Debian(package) => read.run("Debian packages do not use passwords", |visit| {
-                package.process(visit)
-            }),
-            Self::Squash(archive) => read
-                .run("SquashFS and AppImage do not use passwords", |visit| {
-                    archive.process(visit)
-                }),
-            _ => unreachable!(),
         }
     }
 
@@ -412,18 +414,5 @@ impl Archive {
             );
         }
         Ok(entries.len())
-    }
-}
-
-// Validate the password before any unencrypted reader starts processing data.
-struct PlainRead<'a, V> {
-    password: Option<&'a [u8]>,
-    visit: V,
-}
-
-impl<V> PlainRead<'_, V> {
-    fn run(self, message: &str, process: impl FnOnce(V) -> Result<usize>) -> Result<usize> {
-        ensure!(self.password.is_none(), "{message}");
-        process(self.visit)
     }
 }

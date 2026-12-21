@@ -1,3 +1,4 @@
+use crate::{MemberVisitor, PlainReader};
 use std::collections::HashSet;
 use std::io::{Read, Seek, SeekFrom};
 
@@ -47,22 +48,6 @@ impl NsisArchive {
             payload,
             crc_matches,
         }))
-    }
-
-    pub(super) fn inspect(&self) -> Result<Vec<Entry>> {
-        let mut entries = Vec::new();
-        self.visit_files(|entry, _| {
-            entries.push(entry);
-            Ok(())
-        })?;
-        Ok(entries)
-    }
-
-    pub(super) fn process(
-        &self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
-        self.visit_files(|entry, mut bytes| visit(&entry, &mut bytes))
     }
 
     fn visit_files(&self, mut visit: impl FnMut(Entry, &[u8]) -> Result<()>) -> Result<usize> {
@@ -119,6 +104,21 @@ impl NsisArchive {
             visit(Entry::new(name, EntryKind::File, bytes.len() as u64), bytes)?;
         }
         Ok(names.len())
+    }
+}
+
+impl PlainReader for NsisArchive {
+    fn into_entries(self: Box<Self>) -> Result<Vec<Entry>> {
+        let mut entries = Vec::new();
+        self.visit_files(|entry, _| {
+            entries.push(entry);
+            Ok(())
+        })?;
+        Ok(entries)
+    }
+
+    fn process(&mut self, visit: &mut MemberVisitor<'_>) -> Result<usize> {
+        self.visit_files(|entry, mut bytes| visit(&entry, &mut bytes))
     }
 }
 

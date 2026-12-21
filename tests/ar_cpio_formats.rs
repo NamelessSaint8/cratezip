@@ -45,6 +45,12 @@ fn ar_supports_common_bsd_and_gnu_names() {
     assert_eq!(info.format, Format::Ar);
     assert_eq!(info.entries.len(), 3);
     assert_eq!(test(&archive).unwrap(), 3);
+    assert_eq!(
+        cratezip::test_with_password(&archive, Some(b"fixture"))
+            .unwrap_err()
+            .to_string(),
+        "This archive format does not use passwords"
+    );
     let out = dir.path().join("out");
     assert_eq!(extract(&archive, &out).unwrap(), 3);
     assert_eq!(

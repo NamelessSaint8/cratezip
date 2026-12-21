@@ -44,7 +44,6 @@ fn single_streams_preserve_bytes_and_reject_multiple_inputs() {
         assert_eq!(info.format, format);
         assert_eq!(info.entries[0].size, data.len() as u64);
         assert_eq!(test(&archive).unwrap(), 1);
-
         let output = root.join(format!("out-{extension}"));
         assert_eq!(extract(&archive, &output).unwrap(), 1);
         assert_eq!(fs::read(output.join("coin.bin")).unwrap(), data);
@@ -55,6 +54,33 @@ fn single_streams_preserve_bytes_and_reject_multiple_inputs() {
         assert_eq!(inspect(&archive).unwrap().entries[0].size, 0);
         assert_eq!(test(&archive).unwrap(), 1);
     }
+}
+
+#[test]
+fn supplied_password_does_not_change_plain_listing_or_allow_extraction() {
+    let root = tempfile::tempdir().unwrap();
+    let source = root.path().join("payload.txt");
+    let data = b"synthetic stream payload";
+    fs::write(&source, data).unwrap();
+    let archive = root.path().join("payload.txt.gz");
+    create(&[source], &archive).unwrap();
+
+    let info = cratezip::inspect_with_password(&archive, Some(b"fixture")).unwrap();
+    assert_eq!(info.format, Format::Gzip);
+    assert_eq!(info.entries[0].size, data.len() as u64);
+    let error = cratezip::test_with_password(&archive, Some(b"fixture")).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "This archive format does not use passwords"
+    );
+
+    let output = root.path().join("out");
+    let error = cratezip::extract_with_password(&archive, &output, Some(b"fixture")).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "This archive format does not use passwords"
+    );
+    assert!(!output.exists());
 }
 
 #[test]

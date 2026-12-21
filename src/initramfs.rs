@@ -2,6 +2,7 @@ use super::{
     ArchiveBudget, ArchiveSource, Entry, EntryKind, Format, ar_cpio, record_output, safe_path,
     streams,
 };
+use crate::{MemberVisitor, PlainReader};
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
@@ -42,11 +43,10 @@ impl Initramfs {
     pub(crate) fn open(source: ArchiveSource) -> Self {
         Self { source }
     }
+}
 
-    pub(crate) fn process(
-        &mut self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
+impl PlainReader for Initramfs {
+    fn process(&mut self, visit: &mut MemberVisitor<'_>) -> Result<usize> {
         self.source.seek(SeekFrom::Start(0))?;
         let mut physical = BufReader::with_capacity(64 * 1024, &mut self.source);
         let mut count = 0;

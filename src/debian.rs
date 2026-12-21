@@ -3,6 +3,7 @@ use super::{
     ar_cpio::{AR_SIGNATURE, ArEnvelope},
     safe_path, streams,
 };
+use crate::{MemberVisitor, PlainReader};
 use anyhow::{Context, Result, bail, ensure};
 use std::io::{self, Read, Seek, SeekFrom};
 
@@ -38,11 +39,10 @@ impl DebianArchive {
     pub(crate) fn open(source: ArchiveSource) -> Self {
         Self { source }
     }
+}
 
-    pub(crate) fn process(
-        &mut self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
+impl PlainReader for DebianArchive {
+    fn process(&mut self, mut visit: &mut MemberVisitor<'_>) -> Result<usize> {
         let mut package = Package {
             budget: ArchiveBudget::default(),
             control_found: false,

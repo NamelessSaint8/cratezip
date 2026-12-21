@@ -63,6 +63,12 @@ fn rpm_payload_is_read_only_and_verified_before_publish() {
         assert_eq!(info.format, cratezip::Format::Rpm);
         assert_eq!(info.entries[0].name, "example.txt");
         assert_eq!(cratezip::test(&file).unwrap(), 1);
+        assert_eq!(
+            cratezip::test_with_password(&file, Some(b"fixture"))
+                .unwrap_err()
+                .to_string(),
+            "RPM does not use passwords"
+        );
         let out = root.join(n.to_string());
         cratezip::extract(&file, &out).unwrap();
         assert_eq!(fs::read(out.join("example.txt")).unwrap(), benign);

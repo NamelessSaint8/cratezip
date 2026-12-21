@@ -20,6 +20,12 @@ fn nsis_extracts_mixed_and_solid_members_as_data() {
         assert_eq!(info.format, Format::Nsis);
         assert_eq!(info.entries.len(), 2);
         assert_eq!(test(&archive).unwrap(), 2);
+        assert_eq!(
+            cratezip::test_with_password(&archive, Some(b"fixture"))
+                .unwrap_err()
+                .to_string(),
+            "NSIS installers do not use passwords"
+        );
         let output = root.join(name);
         assert_eq!(extract(&archive, &output).unwrap(), 2);
         for (member, expected) in [

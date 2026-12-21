@@ -53,6 +53,12 @@ fn expands_android_sparse_images_and_checks_output_limits() {
     assert_eq!(listing.entries[0].name, "system.img");
     assert_eq!(listing.entries[0].size, image.len() as u64);
     assert_eq!(test(&source).unwrap(), 1);
+    assert_eq!(
+        cratezip::test_with_password(&source, Some(b"fixture"))
+            .unwrap_err()
+            .to_string(),
+        "Android sparse images do not use passwords"
+    );
     assert!(
         extract_with_output_limit(&source, &destination, Default::default(), BLOCK as u64).is_err()
     );
