@@ -18,6 +18,16 @@ pub enum CreateEncryption<'a> {
     },
 }
 
+impl<'a> CreateEncryption<'a> {
+    /// The name policy applies when a password was supplied.
+    pub fn from_password(password: Option<&'a [u8]>, hide_names: bool) -> Self {
+        password.map_or(Self::None, |password| Self::Password {
+            password,
+            hide_names,
+        })
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ArchiveWriteOptions {
     pub level: Option<u32>,

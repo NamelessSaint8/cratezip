@@ -2,6 +2,7 @@ use anyhow::{Result, bail, ensure};
 use cratezip::{ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, EntryKind, Selection};
 use std::ffi::OsString;
 use std::io::{self, BufRead, IsTerminal, Read};
+use std::iter::Peekable;
 use std::path::PathBuf;
 
 #[cfg(any(target_os = "android", all(test, unix)))]
@@ -178,15 +179,14 @@ impl ModernMode {
 }
 
 impl ModernCommand {
-    fn parse(name: &str, mut args: impl Iterator<Item = OsString>) -> Result<Self> {
+    fn parse(name: &str, args: impl Iterator<Item = OsString>) -> Result<Self> {
         let mode = ModernMode::parse(name).ok_or_else(|| anyhow::anyhow!("{HELP}"))?;
-        let mut next = args.next();
-        let (recursive, password, encrypt_names) =
-            take_security_options(mode, &mut args, &mut next)?;
-        let apple_volume = take_apple_volume(mode, &mut args, &mut next)?;
-        let (selection, flat) = parse_selection(mode, &mut args, &mut next)?;
-        let write_options = parse_write_options(mode, &mut args, &mut next)?;
-        let Some(path) = next.map(PathBuf::from) else {
+        let mut args = args.peekable();
+        let (recursive, password, encrypt_names) = take_security_options(mode, &mut args)?;
+        let apple_volume = take_apple_volume(mode, &mut args)?;
+        let (selection, flat) = parse_selection(mode, &mut args)?;
+        let write_options = parse_write_options(mode, &mut args)?;
+        let Some(path) = args.next().map(PathBuf::from) else {
             bail!("{HELP}");
         };
         let remaining: Vec<_> = args.map(PathBuf::from).collect();
@@ -209,42 +209,36 @@ impl ModernCommand {
     }
 }
 
+fn take_flag(
+    mode: ModernMode,
+    capability: u8,
+    args: &mut Peekable<impl Iterator<Item = OsString>>,
+    flag: &str,
+) -> bool {
+    mode.supports(capability) && args.next_if(|arg| arg == flag).is_some()
+}
+
 fn take_security_options(
     mode: ModernMode,
-    args: &mut impl Iterator<Item = OsString>,
-    next: &mut Option<OsString>,
+    args: &mut Peekable<impl Iterator<Item = OsString>>,
 ) -> Result<(bool, Option<Vec<u8>>, bool)> {
-    let recursive =
-        mode.supports(RECURSIVE_DELETE) && next.as_deref() == Some("--recursive".as_ref());
-    if recursive {
-        *next = args.next();
-    }
-    let password = if mode.supports(READ | CREATE)
-        && next.as_deref() == Some(std::ffi::OsStr::new("--password-stdin"))
-    {
-        *next = args.next();
-        Some(read_password()?)
-    } else {
-        None
-    };
-    let encrypt_names =
-        mode.supports(CREATE) && next.as_deref() == Some(std::ffi::OsStr::new("--encrypt-names"));
-    if encrypt_names {
-        ensure!(
-            password.is_some(),
-            "--encrypt-names requires --password-stdin first"
-        );
-        *next = args.next();
-    }
+    let recursive = take_flag(mode, RECURSIVE_DELETE, args, "--recursive");
+    let password = take_flag(mode, READ | CREATE, args, "--password-stdin")
+        .then(read_password)
+        .transpose()?;
+    let encrypt_names = take_flag(mode, CREATE, args, "--encrypt-names");
+    ensure!(
+        !encrypt_names || password.is_some(),
+        "--encrypt-names requires --password-stdin first"
+    );
     Ok((recursive, password, encrypt_names))
 }
 
 fn take_apple_volume(
     mode: ModernMode,
-    args: &mut impl Iterator<Item = OsString>,
-    next: &mut Option<OsString>,
+    args: &mut Peekable<impl Iterator<Item = OsString>>,
 ) -> Result<Option<usize>> {
-    if !mode.supports(READ) || next.as_deref() != Some(std::ffi::OsStr::new("--volume")) {
+    if !take_flag(mode, READ, args, "--volume") {
         return Ok(None);
     }
     let value = args
@@ -252,24 +246,27 @@ fn take_apple_volume(
         .and_then(|value| value.to_str()?.parse::<usize>().ok())
         .filter(|&number| number != 0)
         .ok_or_else(|| anyhow::anyhow!("Provide a one-based Apple volume number"))?;
-    *next = args.next();
     Ok(Some(value))
 }
 
 fn parse_selection(
     mode: ModernMode,
-    args: &mut impl Iterator<Item = OsString>,
-    next: &mut Option<OsString>,
+    args: &mut Peekable<impl Iterator<Item = OsString>>,
 ) -> Result<(Selection, bool)> {
     let mut selection = Selection::default();
     let mut flat = false;
     if !mode.supports(SELECT) {
         return Ok((selection, flat));
     }
-    while let Some(flag) = next.as_ref().and_then(|flag| flag.to_str()) {
+    while let Some(flag) = args.peek().and_then(|flag| flag.to_str()) {
         match flag {
-            "--flat" if mode.supports(FLAT) => flat = true,
+            "--flat" if mode.supports(FLAT) => {
+                args.next();
+                flat = true;
+            }
             "--member" | "--include" | "--exclude" => {
+                let flag = args.next().expect("the flag was just peeked");
+                let flag = flag.to_str().expect("the flag was valid UTF-8");
                 let value = args
                     .next()
                     .and_then(|value| value.into_string().ok())
@@ -277,28 +274,27 @@ fn parse_selection(
                 selection.add(flag, &value)?;
             }
             "--" => {
-                *next = args.next();
+                args.next();
                 break;
             }
             _ => break,
         }
-        *next = args.next();
     }
     Ok((selection, flat))
 }
 
 fn parse_write_options(
     mode: ModernMode,
-    args: &mut impl Iterator<Item = OsString>,
-    next: &mut Option<OsString>,
+    args: &mut Peekable<impl Iterator<Item = OsString>>,
 ) -> Result<ArchiveWriteOptions> {
     let mut options = ArchiveWriteOptions::default();
     if !mode.supports(CREATE) {
         return Ok(options);
     }
-    while let Some(flag) = next.as_ref().and_then(|flag| flag.to_str()) {
+    while let Some(flag) = args.peek().and_then(|flag| flag.to_str()) {
         match flag {
             "--level" => {
+                args.next();
                 options.level = Some(
                     args.next()
                         .and_then(|value| value.to_str()?.parse().ok())
@@ -306,6 +302,7 @@ fn parse_write_options(
                 );
             }
             "--solid" => {
+                args.next();
                 options.solid = Some(
                     match args.next().as_ref().and_then(|value| value.to_str()) {
                         Some("on") => true,
@@ -315,12 +312,11 @@ fn parse_write_options(
                 );
             }
             "--" => {
-                *next = args.next();
+                args.next();
                 break;
             }
             _ => break,
         }
-        *next = args.next();
     }
     Ok(options)
 }
@@ -436,14 +432,7 @@ impl ModernCommand {
     }
 
     fn encryption(&self) -> cratezip::CreateEncryption<'_> {
-        self.password
-            .as_deref()
-            .map_or(cratezip::CreateEncryption::None, |password| {
-                cratezip::CreateEncryption::Password {
-                    password,
-                    hide_names: self.encrypt_names,
-                }
-            })
+        cratezip::CreateEncryption::from_password(self.password.as_deref(), self.encrypt_names)
     }
 
     fn create_split(&self) -> Result<()> {
@@ -539,4 +528,17 @@ fn read_password() -> Result<Vec<u8>> {
         bail!("Provide a nonempty archive password of at most 4096 bytes via stdin");
     }
     Ok(password)
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn modern_parser_preserves_raw_archive_operands() {
+    use std::os::unix::ffi::OsStringExt;
+
+    let name = OsString::from_vec(b"archive\xff.zip".to_vec());
+    for args in [vec![name.clone()], vec!["--".into(), name.clone()]] {
+        let command = ModernCommand::parse("list", args.into_iter()).unwrap();
+        assert_eq!(command.path.as_os_str(), name.as_os_str());
+        assert!(command.remaining.is_empty());
+    }
 }

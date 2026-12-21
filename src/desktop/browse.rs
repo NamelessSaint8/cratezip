@@ -273,41 +273,46 @@ fn enqueue_archive_selection(
 }
 
 pub(super) async fn pick_archive(mut workspace: Workspace) {
-    workspace.busy.set(Some("Choosing an archive…"));
     let request = DialogRequest::new(
         DialogKind::Files,
         "Open an archive or select parts of one archive",
     );
-    if let Some(files) = request.choose().await {
+    if let Some(files) = workspace
+        .choose("Choosing an archive…", request.choose())
+        .await
+    {
         enqueue_archive_selection(workspace, files, ShellAction::Open);
+        workspace.busy.set(None);
     }
-    workspace.busy.set(None);
 }
 
 pub(super) async fn pick_sparse_bundle(mut workspace: Workspace) {
-    workspace.busy.set(Some("Choosing a sparse bundle…"));
     let request = DialogRequest::new(DialogKind::Folder, "Choose an Apple .sparsebundle folder");
-    if let Some(folder) = request.choose_one().await {
+    if let Some(folder) = workspace
+        .choose("Choosing a sparse bundle…", request.choose_one())
+        .await
+    {
         workspace.enqueue(ShellAction::Open(folder));
+        workspace.busy.set(None);
     }
-    workspace.busy.set(None);
 }
 
 // The outer option distinguishes a cancelled picker from extraction beside the archive.
 async fn extraction_destination(
-    mut workspace: Workspace,
+    workspace: Workspace,
     path: &Path,
     choose: bool,
 ) -> Option<Option<PathBuf>> {
     if !choose {
         return Some(None);
     }
-    workspace.busy.set(Some("Choosing an extraction location…"));
-    let destination = pick_extraction_destination(path).await;
-    if destination.is_none() {
-        workspace.busy.set(None);
-    }
-    destination.map(Some)
+    workspace
+        .choose(
+            "Choosing an extraction location…",
+            pick_extraction_destination(path),
+        )
+        .await
+        .map(Some)
 }
 
 #[component]

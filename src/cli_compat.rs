@@ -580,14 +580,12 @@ impl Arguments {
 
     fn expand_sources(&self, sources: &[PathBuf]) -> Result<Vec<PathBuf>> {
         if self.matching.literal {
-            ensure!(sources.len() <= 32_768, "Too many matching source paths");
+            // Literal operands already passed the parser's operand limit.
             return Ok(sources.to_vec());
         }
         let mut paths = Vec::new();
         for source in sources {
-            let wildcard = source
-                .to_str()
-                .is_some_and(|name| name.contains(['*', '?']));
+            let wildcard = source::has_wildcards(source);
             let recursive = self.matching.recursion.applies(wildcard);
             if wildcard || recursive {
                 source::append_matches(
@@ -712,14 +710,7 @@ impl Arguments {
     }
 
     fn encryption(&self) -> CreateEncryption<'_> {
-        self.password
-            .as_deref()
-            .map_or(CreateEncryption::None, |password| {
-                CreateEncryption::Password {
-                    password,
-                    hide_names: self.hide_names,
-                }
-            })
+        CreateEncryption::from_password(self.password.as_deref(), self.hide_names)
     }
 
     fn create_self_extractor(

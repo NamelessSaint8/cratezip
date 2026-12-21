@@ -60,13 +60,13 @@ impl CreateState {
         } else {
             ("Choosing files…", "Add files", DialogKind::Files)
         };
-        workspace.busy.set(Some(message));
-        let paths = DialogRequest::new(kind, title)
-            .choose()
+        if let Some(paths) = workspace
+            .choose(message, DialogRequest::new(kind, title).choose())
             .await
-            .unwrap_or_default();
-        self.add_sources(paths);
-        workspace.busy.set(None);
+        {
+            self.add_sources(paths);
+            workspace.busy.set(None);
+        }
     }
 
     fn settings(self) -> Result<Settings> {
@@ -104,11 +104,13 @@ impl CreateState {
                 return;
             }
         };
-        workspace
-            .busy
-            .set(Some("Choosing where to save the archive…"));
-        let Some(path) = save_archive_path(settings.selected, &items).await else {
-            workspace.busy.set(None);
+        let Some(path) = workspace
+            .choose(
+                "Choosing where to save the archive…",
+                save_archive_path(settings.selected, &items),
+            )
+            .await
+        else {
             return;
         };
         let label = if settings.split_size.is_some() {
@@ -152,14 +154,8 @@ impl Settings {
         path: PathBuf,
         password: Option<Vec<u8>>,
     ) -> Result<(usize, Opened)> {
-        let encryption = password
-            .as_deref()
-            .map_or(crate::CreateEncryption::None, |password| {
-                crate::CreateEncryption::Password {
-                    password,
-                    hide_names: self.hide_names,
-                }
-            });
+        let encryption =
+            crate::CreateEncryption::from_password(password.as_deref(), self.hide_names);
         let (count, path) = if let Some(bytes) = self.split_size {
             let name = path
                 .file_name()

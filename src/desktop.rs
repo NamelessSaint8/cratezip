@@ -156,6 +156,21 @@ impl Workspace {
         }
     }
 
+    async fn choose<T>(
+        mut self,
+        message: &'static str,
+        picker: impl std::future::Future<Output = Option<T>>,
+    ) -> Option<T> {
+        self.busy.set(Some(message));
+        let result = picker.await;
+        // A selected path can start another job immediately. Keep the
+        // workspace occupied until that caller has accepted the selection.
+        if result.is_none() {
+            self.busy.set(None);
+        }
+        result
+    }
+
     async fn run<T: Send + 'static>(
         mut self,
         message: &'static str,

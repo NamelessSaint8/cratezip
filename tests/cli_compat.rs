@@ -971,7 +971,7 @@ fn wim_metadata_switches_preserve_mode_and_last_value() {
         ),
         "payload"
     );
-    for switch in ["-snh", "-sns++", "--wim-unix-data+"] {
+    for switch in ["-snh", "-sns++", "-sns=off", "-mis=ON", "--wim-unix-data+"] {
         assert_eq!(
             cli(root, &["x", "archive.zip", switch]).status.code(),
             Some(7)
@@ -984,4 +984,28 @@ fn wim_metadata_switches_preserve_mode_and_last_value() {
         Some(7)
     );
     assert!(!root.join("other.zip").exists());
+}
+
+#[test]
+fn wim_image_number_aliases_apply_in_argument_order() {
+    let lab = tempfile::tempdir().unwrap();
+    let root = lab.path();
+    fs::write(
+        root.join("multi.wim"),
+        include_bytes!("fixtures/wim/two-images.wim"),
+    )
+    .unwrap();
+    let numbered = succeed(root, &["l", "-ba", "-mim=1", "-mis+", "multi.wim"]);
+    let plain = succeed(root, &["l", "-ba", "-mim=1", "-mis-", "multi.wim"]);
+    assert!(numbered.contains("1/same.txt"));
+    assert!(plain.contains("  same.txt") && !plain.contains("1/same.txt"));
+    for (first, second, expected) in [
+        ("-mis=off", "-mis=on", &numbered),
+        ("-mis=on", "-mis=off", &plain),
+    ] {
+        assert_eq!(
+            succeed(root, &["l", "-ba", "-mim=1", first, second, "multi.wim"]),
+            *expected
+        );
+    }
 }

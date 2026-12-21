@@ -1,33 +1,32 @@
 use super::super::source;
 use super::super::{ARCHIVE, EXTRACTION, WRITES};
-use super::{Action, ArgumentParser};
+use super::{Action, ArgumentParser, Arguments};
 use anyhow::{Context, Result, ensure};
 use cratezip::{Format, OverwriteMode, UpdatePolicy};
 use std::path::{Path, PathBuf};
 
-#[derive(Clone, Copy)]
-enum WimSwitch {
-    HardLinks(bool),
-    Links(bool),
-    Streams(bool),
-    Security(bool),
-    ImageNumbers(bool),
-}
+type WimSwitch = (&'static str, u8, fn(&mut Arguments, bool));
 
-use WimSwitch::{HardLinks, ImageNumbers, Links, Security, Streams};
-
-// The same metadata switch spellings apply to capture and restoration.
-const WIM_SWITCHES: &[(&[&str], WimSwitch)] = &[
-    (&["-snh", "-snh+"], HardLinks(true)),
-    (&["-snh-"], HardLinks(false)),
-    (&["-snl", "-snl+"], Links(true)),
-    (&["-snl-"], Links(false)),
-    (&["-sns", "-sns+"], Streams(true)),
-    (&["-sns-"], Streams(false)),
-    (&["-sni", "-sni+"], Security(true)),
-    (&["-sni-"], Security(false)),
-    (&["-mis", "-mis+", "-mis=on"], ImageNumbers(true)),
-    (&["-mis-", "-mis=off"], ImageNumbers(false)),
+// Each metadata field has one setter, with a shared on/off suffix grammar.
+const WIM_SWITCHES: &[WimSwitch] = &[
+    ("-snh", WRITES, |args, enabled| {
+        args.write.wim_capture.hard_links = enabled
+    }),
+    ("-snl", WRITES | EXTRACTION, |args, enabled| {
+        args.write.wim_capture.symlinks = enabled
+    }),
+    ("-sns", WRITES | EXTRACTION, |args, enabled| {
+        args.write.wim_capture.streams = enabled
+    }),
+    ("-sni", WRITES | EXTRACTION, |args, enabled| {
+        args.write.wim_capture.security = enabled
+    }),
+    ("-mis", ARCHIVE, |args, visible| {
+        args.write
+            .wim
+            .get_or_insert_with(Default::default)
+            .show_number = visible
+    }),
 ];
 
 struct UpdateActions<'a> {
@@ -37,8 +36,8 @@ struct UpdateActions<'a> {
 
 impl ArgumentParser<'_> {
     pub(super) fn parse_archive_switch(&mut self, text: &str) -> Result<bool> {
-        if let Some((_, switch)) = WIM_SWITCHES.iter().find(|(names, _)| names.contains(&text)) {
-            return Ok(self.apply_wim_switch(*switch));
+        if self.parse_wim_switch(text).is_some() {
+            return Ok(true);
         }
         if self.mode.supports(EXTRACTION) {
             return Ok(self.parse_extract_switch(text));
@@ -49,24 +48,18 @@ impl ArgumentParser<'_> {
         Ok(false)
     }
 
-    fn apply_wim_switch(&mut self, switch: WimSwitch) -> bool {
-        let capture = &mut self.parsed.write.wim_capture;
-        let metadata = self.mode.supports(WRITES | EXTRACTION);
-        match (switch, metadata) {
-            (HardLinks(enabled), _) if self.mode.supports(WRITES) => capture.hard_links = enabled,
-            (Links(enabled), true) => capture.symlinks = enabled,
-            (Streams(enabled), true) => capture.streams = enabled,
-            (Security(enabled), true) => capture.security = enabled,
-            (ImageNumbers(visible), _) if self.mode.supports(ARCHIVE) => {
-                self.parsed
-                    .write
-                    .wim
-                    .get_or_insert_with(Default::default)
-                    .show_number = visible;
-            }
-            _ => return false,
-        }
-        true
+    fn parse_wim_switch(&mut self, text: &str) -> Option<()> {
+        let prefix = text.get(..4)?;
+        let (_, _, set) = WIM_SWITCHES
+            .iter()
+            .find(|(name, capability, _)| *name == prefix && self.mode.supports(*capability))?;
+        let enabled = match (prefix, &text[4..]) {
+            (_, "" | "+") | ("-mis", "=on") => true,
+            (_, "-") | ("-mis", "=off") => false,
+            _ => return None,
+        };
+        set(&mut self.parsed, enabled);
+        Some(())
     }
 
     fn parse_extract_switch(&mut self, text: &str) -> bool {

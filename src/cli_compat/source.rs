@@ -8,6 +8,10 @@ pub(super) fn append_path(paths: &mut Vec<PathBuf>, path: PathBuf) -> Result<()>
     Ok(())
 }
 
+pub(super) fn has_wildcards(path: &Path) -> bool {
+    path.to_str().is_some_and(|text| text.contains(['*', '?']))
+}
+
 pub(super) fn append_matches(
     source: &Path,
     recursive: bool,
@@ -16,9 +20,7 @@ pub(super) fn append_matches(
 ) -> Result<()> {
     let relative = source.parent().context("Missing source directory")?;
     ensure!(
-        !relative
-            .to_str()
-            .is_some_and(|text| text.contains(['*', '?'])),
+        !has_wildcards(relative),
         "Use wildcards in the last source path component"
     );
     let pattern = source
