@@ -17,6 +17,7 @@ pub(super) struct ImageWriter {
     pub(super) original_number: Option<usize>,
     pub(super) root: EditDentry,
     security: Vec<u8>,
+    // The map key owns the path; its dentry does not retain a second copy.
     items: BTreeMap<String, EditDentry>,
     captured_links: BTreeMap<(u64, u64), CapturedLink>,
     moved_links: BTreeMap<(usize, u64), u64>,
@@ -91,13 +92,16 @@ impl ImageWriter {
             "Unsupported WIM member path {name:?}"
         );
         let entry = &mut record.entry;
-        if entry.path.rsplit('/').next() != name.rsplit('/').next() {
+        let mut path = std::mem::take(&mut entry.path);
+        if path.rsplit('/').next() != name.rsplit('/').next() {
             entry.short_name.clear();
         }
-        entry.path = name.to_owned();
+        if path != name {
+            path = name.to_owned();
+        }
         self.last_link_group = self.last_link_group.max(entry.hard_link_group);
         ensure!(
-            self.items.insert(name.to_owned(), record).is_none(),
+            self.items.insert(path, record).is_none(),
             "Duplicate WIM member {name:?}"
         );
         Ok(())
@@ -174,20 +178,22 @@ impl ImageWriter {
     }
 
     fn validate_layout(&mut self) -> Result<()> {
-        let names: Vec<_> = self.items.keys().cloned().collect();
-        for name in &names {
-            let mut path = name.as_str();
-            while let Some((parent, _)) = path.rsplit_once('/') {
-                self.items
-                    .entry(parent.to_owned())
-                    .or_insert_with(|| entry(parent.to_owned(), true, 0));
-                path = parent;
-            }
-        }
+        let parents: BTreeSet<_> = self
+            .items
+            .keys()
+            .flat_map(|name| name.match_indices('/').map(move |(at, _)| &name[..at]))
+            .filter(|parent| !self.items.contains_key(*parent))
+            .collect();
+        let missing: Vec<_> = parents.into_iter().map(str::to_owned).collect();
+        self.items.extend(
+            missing
+                .into_iter()
+                .map(|path| (path, entry(String::new(), true, 0))),
+        );
         validate_layout(
             self.items
-                .values()
-                .map(|record| (record.entry.path.as_str(), record.entry.is_directory())),
+                .iter()
+                .map(|(path, record)| (path.as_str(), record.entry.is_directory())),
         )
     }
 
@@ -252,3 +258,6 @@ fn find_security(
     }
     Ok((None, offset))
 }
+
+#[cfg(test)]
+mod tests;

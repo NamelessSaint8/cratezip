@@ -10,14 +10,10 @@ pub(super) fn directory_metadata(
     root: &EditDentry,
     items: &BTreeMap<String, EditDentry>,
 ) -> Result<Vec<u8>> {
-    let mut groups = BTreeMap::<&str, Vec<&EditDentry>>::new();
-    for record in items.values() {
-        let parent = record
-            .entry
-            .path
-            .rsplit_once('/')
-            .map_or("", |(parent, _)| parent);
-        groups.entry(parent).or_default().push(record);
+    let mut groups = BTreeMap::<&str, Vec<(&String, &EditDentry)>>::new();
+    for (path, record) in items {
+        let parent = path.rsplit_once('/').map_or("", |(parent, _)| parent);
+        groups.entry(parent).or_default().push((path, record));
     }
     let mut bytes = security.to_vec();
     bytes.resize(bytes.len().next_multiple_of(8), 0);
@@ -31,17 +27,12 @@ pub(super) fn directory_metadata(
         };
         let child_at = bytes.len() as u64;
         bytes[entry_at + 0x10..entry_at + 0x18].copy_from_slice(&child_at.to_le_bytes());
-        for child in children {
+        for (path, child) in children {
             let entry_at = bytes.len();
-            let name = child
-                .entry
-                .path
-                .rsplit('/')
-                .next()
-                .expect("member has a name");
+            let name = path.rsplit('/').next().expect("member has a name");
             write_dentry(&mut bytes, child, name)?;
             if child.entry.is_directory() {
-                pending.push((&child.entry.path, entry_at));
+                pending.push((path.as_str(), entry_at));
             }
         }
         bytes.extend([0; 8]);
