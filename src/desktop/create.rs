@@ -69,6 +69,14 @@ impl CreateState {
         }
     }
 
+    fn set_protection(mut self, enabled: bool) {
+        self.protect_new.set(enabled);
+        if !enabled {
+            self.new_password.set(String::new());
+            self.confirm_password.set(String::new());
+        }
+    }
+
     fn settings(self) -> Result<Settings> {
         let selected = (self.format)();
         let protected_format = matches!(selected, Format::Zip | Format::SevenZip);
@@ -178,8 +186,7 @@ impl Settings {
                 path,
             )
         };
-        let info = crate::inspect(&path)?;
-        Ok((count, Opened::new(path, info)))
+        Ok((count, Opened::inspect(path, None)?))
     }
 }
 
@@ -261,25 +268,19 @@ pub(super) fn Create(workspace: Workspace, state: CreateState, browse: BrowseSta
 #[component]
 fn CreateSettings(workspace: Workspace, state: CreateState) -> Element {
     let working = workspace.working();
-    let sources = state.sources;
     let mut format = state.format;
-    let mut protect_new = state.protect_new;
-    let mut new_password = state.new_password;
-    let mut confirm_password = state.confirm_password;
     let mut volume_mib = state.volume_mib;
     rsx! {
         div { class: "list-tools",
-            span { class: "muted", "{sources.read().len()} selected" }
+            span { class: "muted", "{state.sources.read().len()} selected" }
             label {
                 "Archive format "
                 select { disabled: working, value: format().extension(),
                     onchange: move |event| {
-                        if let Some(value) = Format::WRITABLE.iter()
-                            .find(|candidate| candidate.extension() == event.value()) {
-                            format.set(*value);
-                            protect_new.set(false);
-                            new_password.set(String::new());
-                            confirm_password.set(String::new());
+                        let value = event.value();
+                        if let Some(candidate) = Format::WRITABLE.iter().find(|candidate| candidate.extension() == value) {
+                            format.set(*candidate);
+                            state.set_protection(false);
                         }
                     },
                     for option in Format::WRITABLE.iter().copied() {
@@ -298,14 +299,8 @@ fn CreateSettings(workspace: Workspace, state: CreateState) -> Element {
             }
             div { class: "list-tools",
                 label {
-                    input { r#type: "checkbox", checked: protect_new(), disabled: working,
-                        onchange: move |event| {
-                            protect_new.set(event.checked());
-                            if !event.checked() {
-                                new_password.set(String::new());
-                                confirm_password.set(String::new());
-                            }
-                        }
+                    input { r#type: "checkbox", checked: (state.protect_new)(), disabled: working,
+                        onchange: move |event| state.set_protection(event.checked())
                     }
                     "Password protect archive (AES-256)"
                 }
@@ -318,13 +313,11 @@ fn CreateSettings(workspace: Workspace, state: CreateState) -> Element {
 #[component]
 fn PasswordFields(workspace: Workspace, state: CreateState) -> Element {
     let working = workspace.working();
-    let format = state.format;
-    let protect_new = state.protect_new;
     let mut encrypt_names = state.encrypt_names;
     let mut new_password = state.new_password;
     let mut confirm_password = state.confirm_password;
     rsx! {
-        if protect_new() {
+        if (state.protect_new)() {
             label { "Password "
                 input { r#type: "password", autocomplete: "new-password", maxlength: "4096",
                     value: "{new_password}", disabled: working,
@@ -335,7 +328,7 @@ fn PasswordFields(workspace: Workspace, state: CreateState) -> Element {
                     value: "{confirm_password}", disabled: working,
                     oninput: move |event| confirm_password.set(event.value()) }
             }
-            if format() == Format::SevenZip {
+            if (state.format)() == Format::SevenZip {
                 label {
                     input { r#type: "checkbox", checked: encrypt_names(), disabled: working,
                         onchange: move |event| encrypt_names.set(event.checked()) }

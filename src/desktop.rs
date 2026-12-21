@@ -247,25 +247,25 @@ fn use_shell_actions(mut workspace: Workspace, browse: BrowseState, mut create: 
         let Some(action) = workspace.shell_actions.write().pop_front() else {
             return;
         };
-        if let ShellAction::Compress(path) = action {
-            create.add_sources([path]);
-            workspace.view.set(View::Create);
-            workspace.notice.set(None);
-            return;
-        }
+        let (path, extract_with_picker) = match action {
+            ShellAction::Compress(path) => {
+                create.add_sources([path]);
+                workspace.view.set(View::Create);
+                workspace.notice.set(None);
+                return;
+            }
+            ShellAction::Open(path) => (path, None),
+            ShellAction::ExtractHere(path) => (path, Some(false)),
+            ShellAction::ExtractTo(path) => (path, Some(true)),
+        };
         workspace.busy.set(Some("Reading archive…"));
         workspace.notice.set(None);
         spawn(async move {
             workspace.view.set(View::Browse);
             browse.clear_password();
-            match action {
-                ShellAction::Open(path) => browse.open_shell(workspace, path).await,
-                ShellAction::ExtractHere(path) => {
-                    browse.extract_shell(workspace, path, false).await
-                }
-                ShellAction::ExtractTo(path) => browse.extract_shell(workspace, path, true).await,
-                ShellAction::Compress(_) => unreachable!(),
-            }
+            browse
+                .open_shell(workspace, path, extract_with_picker)
+                .await;
             workspace.busy.set(None);
         });
     });

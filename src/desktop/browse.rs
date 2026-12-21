@@ -20,13 +20,14 @@ pub(super) struct Opened {
 }
 
 impl Opened {
-    pub(super) fn new(path: PathBuf, info: ArchiveInfo) -> Self {
-        let names_locked = info.password_protected && info.entries.is_empty();
-        Self {
+    pub(super) fn inspect(path: PathBuf, password: Option<&[u8]>) -> Result<Self> {
+        let info = crate::inspect_with_password(&path, password)?;
+        let names_locked = password.is_none() && info.password_protected && info.entries.is_empty();
+        Ok(Self {
             path,
             info,
             names_locked,
-        }
+        })
     }
 }
 
@@ -72,20 +73,22 @@ impl BrowseState {
         self.page.set(0);
     }
 
-    pub(super) async fn open_shell(self, workspace: Workspace, path: PathBuf) {
-        match open_archive(path).await {
-            Ok(archive) => self.show(archive),
-            Err(error) => workspace.error(format!("{error:#}")),
-        }
-    }
-
-    pub(super) async fn extract_shell(self, workspace: Workspace, path: PathBuf, choose: bool) {
-        let archive = match open_archive(path).await {
+    pub(super) async fn open_shell(
+        self,
+        workspace: Workspace,
+        path: PathBuf,
+        extract_with_picker: Option<bool>,
+    ) {
+        let archive = match background(move || Opened::inspect(path, None)).await {
             Ok(archive) => archive,
             Err(error) => {
                 workspace.error(format!("{error:#}"));
                 return;
             }
+        };
+        let Some(choose) = extract_with_picker else {
+            self.show(archive);
+            return;
         };
         if archive.info.password_protected {
             self.show(archive);
@@ -112,13 +115,15 @@ impl BrowseState {
         .await;
     }
 
-    async fn unlock(mut self, workspace: Workspace) {
-        let Some(path) = self
-            .opened
+    fn current_path(self) -> Option<PathBuf> {
+        self.opened
             .read()
             .as_ref()
             .map(|archive| archive.path.clone())
-        else {
+    }
+
+    async fn unlock(mut self, workspace: Workspace) {
+        let Some(path) = self.current_path() else {
             return;
         };
         let Some(password) = take_archive_password(&mut self.archive_password) else {
@@ -128,90 +133,63 @@ impl BrowseState {
         workspace
             .run(
                 "Unlocking archive listing…",
-                move || {
-                    let info = crate::inspect_with_password(&path, Some(&password))?;
-                    Ok(Opened {
-                        path,
-                        info,
-                        names_locked: false,
-                    })
-                },
+                move || Opened::inspect(path, Some(&password)),
                 |archive| self.replace_archive(archive),
             )
             .await;
     }
 
-    async fn test(mut self, workspace: Workspace) {
-        let Some(path) = self
-            .opened
-            .read()
-            .as_ref()
-            .map(|archive| archive.path.clone())
-        else {
+    async fn test(self, workspace: Workspace) {
+        let Some(path) = self.current_path() else {
             return;
         };
-        let password = take_archive_password(&mut self.archive_password);
-        let selected = (self.apple_volume)();
+        let read = self.take_read_settings();
         workspace
             .run(
                 "Testing archive integrity…",
-                move || {
-                    crate::test_with_options(
-                        &path,
-                        crate::ArchiveReadOptions {
-                            password: password.as_deref(),
-                            apple_volume: selected,
-                            ..Default::default()
-                        },
-                    )
-                },
+                move || crate::test_with_options(&path, read.options()),
                 |count| workspace.success(format!("Verified {count} entries")),
             )
             .await;
     }
 
-    async fn extract(mut self, workspace: Workspace, choose: bool) {
-        let Some(path) = self
-            .opened
-            .read()
-            .as_ref()
-            .map(|archive| archive.path.clone())
-        else {
+    async fn extract(self, workspace: Workspace, choose: bool) {
+        let Some(path) = self.current_path() else {
             return;
         };
         let mut selection = crate::Selection::default();
-        for name in self.selected.read().iter() {
-            if let Err(error) = selection.add("--member", name) {
-                workspace.error(error);
-                return;
-            }
+        if let Err(error) = self
+            .selected
+            .read()
+            .iter()
+            .try_for_each(|name| selection.add("--member", name))
+        {
+            workspace.error(error);
+            return;
         }
         let Some(destination) = extraction_destination(workspace, &path, choose).await else {
             return;
         };
-        let password = take_archive_password(&mut self.archive_password);
-        let selected = (self.apple_volume)();
         self.extract_archive(
             workspace,
             ExtractionRequest {
                 path,
                 destination,
                 selection,
-                password,
-                apple_volume: selected,
+                read: self.take_read_settings(),
             },
         )
         .await;
     }
 
+    fn take_read_settings(mut self) -> ReadSettings {
+        ReadSettings {
+            password: take_archive_password(&mut self.archive_password),
+            apple_volume: (self.apple_volume)(),
+        }
+    }
+
     async fn extract_archive(mut self, workspace: Workspace, request: ExtractionRequest) {
-        let ExtractionRequest {
-            path,
-            destination,
-            selection,
-            password,
-            apple_volume,
-        } = request;
         let (control, updates) = extraction_progress(self.extraction_bytes);
         self.extraction.set(Some(control.clone()));
         workspace
@@ -219,16 +197,12 @@ impl BrowseState {
                 "Extracting archive…",
                 move || {
                     crate::ExtractionRequest::new(
-                        crate::ArchiveReadOptions {
-                            password: password.as_deref(),
-                            apple_volume,
-                            ..Default::default()
-                        },
-                        &selection,
+                        request.read.options(),
+                        &request.selection,
                         false,
                         &control,
                     )
-                    .extract(&path, destination.as_deref())
+                    .extract(&request.path, request.destination.as_deref())
                 },
                 |(output, count)| {
                     workspace.success(format!("Extracted {count} to {}", output.display()))
@@ -245,8 +219,23 @@ struct ExtractionRequest {
     path: PathBuf,
     destination: Option<PathBuf>,
     selection: crate::Selection,
+    read: ReadSettings,
+}
+
+#[derive(Default)]
+struct ReadSettings {
     password: Option<Vec<u8>>,
     apple_volume: Option<usize>,
+}
+
+impl ReadSettings {
+    fn options(&self) -> crate::ArchiveReadOptions<'_> {
+        crate::ArchiveReadOptions {
+            password: self.password.as_deref(),
+            apple_volume: self.apple_volume,
+            ..Default::default()
+        }
+    }
 }
 
 pub(super) fn drop_archive(
@@ -432,15 +421,17 @@ fn ArchiveContents(workspace: Workspace, state: BrowseState) -> Element {
     let filtered = use_memo(move || {
         let query = state.filter.read().trim().to_lowercase();
         let prefix = (state.apple_volume)().map(|n| format!("Volume {n}"));
-        state
-            .opened
-            .read()
-            .iter()
-            .flat_map(|archive| &archive.info.entries)
-            .enumerate()
-            .filter(|(_, entry)| entry_matches(&entry.name, &query, prefix.as_deref()))
-            .map(|(index, _)| index)
-            .collect::<Vec<_>>()
+        (!query.is_empty() || prefix.is_some()).then(|| {
+            state
+                .opened
+                .read()
+                .iter()
+                .flat_map(|archive| &archive.info.entries)
+                .enumerate()
+                .filter(|(_, entry)| entry_matches(&entry.name, &query, prefix.as_deref()))
+                .map(|(index, _)| index)
+                .collect::<Vec<_>>()
+        })
     });
     let current = state.opened.read();
     let Some(archive) = current.as_ref() else {
@@ -449,9 +440,17 @@ fn ArchiveContents(workspace: Workspace, state: BrowseState) -> Element {
     let query_empty = state.filter.read().trim().is_empty();
     let mut page = state.page;
     let filtered = filtered.read();
-    let total = filtered.len();
+    let total = filtered
+        .as_ref()
+        .map_or(archive.info.entries.len(), Vec::len);
     let pages = total.div_ceil(PAGE_SIZE).max(1);
     let index = page().min(pages - 1);
+    let start = index * PAGE_SIZE;
+    let visible = start..total.min(start.saturating_add(PAGE_SIZE));
+    let indices = match filtered.as_ref() {
+        Some(indices) => indices[visible].to_vec(),
+        None => visible.collect(),
+    };
     rsx! {
         section { class: "pane", aria_label: "Archive contents",
             ArchiveSearch { workspace, state, total, query_empty }
@@ -466,7 +465,7 @@ fn ArchiveContents(workspace: Workspace, state: BrowseState) -> Element {
                     }
                 }
             } else {
-                ArchiveTable { workspace, state, indices: filtered.iter().copied().skip(index * PAGE_SIZE).take(PAGE_SIZE).collect::<Vec<_>>() }
+                ArchiveTable { workspace, state, indices }
                 if pages > 1 {
                     div { class: "pagination",
                         button { disabled: index == 0, onclick: move |_| page.set(index - 1), "Previous" }
@@ -576,14 +575,9 @@ fn ArchiveTable(workspace: Workspace, state: BrowseState, indices: Vec<usize>) -
     }
 }
 
-fn entry_matches(name: &str, query: &str, prefix: Option<&str>) -> bool {
-    let volume_matches = prefix.is_none_or(|prefix| {
-        name == prefix
-            || name
-                .strip_prefix(prefix)
-                .is_some_and(|tail| tail.starts_with('/'))
-    });
-    volume_matches && (query.is_empty() || name.to_lowercase().contains(query))
+fn entry_matches(name: &str, query: &str, volume: Option<&str>) -> bool {
+    volume.is_none_or(|volume| name.split('/').next() == Some(volume))
+        && (query.is_empty() || name.to_lowercase().contains(query))
 }
 
 #[cfg(test)]
@@ -616,14 +610,6 @@ async fn pick_extraction_destination(path: &Path) -> Option<PathBuf> {
         .directory(path.parent())
         .choose_one()
         .await
-}
-
-async fn open_archive(path: PathBuf) -> Result<Opened> {
-    background(move || {
-        let info = crate::inspect(&path)?;
-        Ok(Opened::new(path, info))
-    })
-    .await
 }
 
 fn extraction_progress(mut bytes: Signal<u64>) -> (crate::ExtractionControl, Task) {

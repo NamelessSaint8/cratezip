@@ -404,6 +404,9 @@ fn shell_opens_locked_archive_and_unlocks_after_password_validation() {
     ui.click("Test");
     ui.wait("Verified 1 entries");
     ui.form("input", "Archive password", "test-private-password");
+    ui.answer(DialogKind::Save, "Extract to a new folder", None);
+    ui.click("Extract to…");
+    ui.wait("Verified 1 entries");
     ui.click("Extract here");
     ui.wait("Extracted 1");
     assert_eq!(
@@ -487,6 +490,50 @@ fn browse_pages_and_toggles_selection() {
     ui.wait("source/alpha.txt");
     assert!(!ui.text().contains("Clear selection"));
     assert!(!ui.text().contains("1 matches"));
+    ui.dialogs_complete();
+}
+
+#[test]
+fn browse_empty_archive_filter_and_reset() {
+    let temp = tempfile::tempdir().unwrap();
+    let archive = temp.path().join("empty.zip");
+    crate::create_empty_archive(&archive, crate::CreateEncryption::None, Default::default())
+        .unwrap();
+    let mut ui = Ui::new();
+    ui.shell("open", archive);
+    ui.wait("This archive is empty.");
+    ui.form("input", "Filter contents", "missing");
+    ui.wait("No entries match your filter.");
+    ui.form("input", "Filter contents", "");
+    ui.wait("This archive is empty.");
+    ui.shell("open", zip_fixture(temp.path()));
+    ui.wait("source/alpha.txt");
+    assert!(!ui.text().contains("This archive is empty."));
+    ui.dialogs_complete();
+}
+
+#[test]
+fn create_password_reset_discards_stale_confirmation() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source.txt");
+    fs::write(&source, b"payload").unwrap();
+    let mut ui = Ui::new();
+    ui.shell("compress", source);
+    ui.wait("1 selected");
+    ui.form("change", "Password protect archive (AES-256)", "true");
+    ui.form("input", "Password", "old-password");
+    ui.form("input", "Confirm password", "old-password");
+    ui.form("change", "Password protect archive (AES-256)", "false");
+    ui.form("change", "Password protect archive (AES-256)", "true");
+    ui.click("Save archive…");
+    ui.wait("Enter matching nonempty passwords.");
+    ui.form("input", "Password", "old-password");
+    ui.form("input", "Confirm password", "old-password");
+    ui.form("change", "Archive format", "zip");
+    assert!(!ui.text().contains("Confirm password"));
+    ui.form("change", "Password protect archive (AES-256)", "true");
+    ui.click("Save archive…");
+    ui.wait("Enter matching nonempty passwords.");
     ui.dialogs_complete();
 }
 
@@ -689,8 +736,14 @@ fn browse_apfs_volume_selection_controls_real_extraction() {
         b"second APFS volume\n"
     );
     assert!(!output.join("Volume 1").exists());
+    ui.form("input", "Filter contents", "SHARED");
+    ui.wait("1 matches");
     ui.form("change", "APFS volume", "0");
+    ui.wait("2 matches");
     assert!(ui.text().contains("Volume 1/nested/shared.txt"));
+    assert!(ui.text().contains("Volume 2/nested/shared.txt"));
+    ui.form("input", "Filter contents", "");
+    assert!(!ui.text().contains("2 matches"));
     ui.dialogs_complete();
 }
 
