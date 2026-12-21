@@ -76,6 +76,38 @@ fn manifest_hashes_empty_files_and_unknown_stream_lengths() {
 }
 
 #[test]
+fn wim_manifest_hashes_empty_members_and_xml() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let empty = root.join("empty.txt");
+    let contents = root.join("contents.txt");
+    fs::write(&empty, b"").unwrap();
+    fs::write(&contents, b"member contents").unwrap();
+    let archive = root.join("manifest.wim");
+    cratezip::create(&[empty, contents], &archive).unwrap();
+    let options = cratezip::ArchiveReadOptions {
+        wim: Some(cratezip::WimImageOptions {
+            number: None,
+            show_number: true,
+        }),
+        wim_xml: true,
+        ..Default::default()
+    };
+    let rows = cratezip::manifest(&archive, options, &cratezip::Selection::default()).unwrap();
+    let empty = rows.iter().find(|row| row.name == "1/empty.txt").unwrap();
+    assert_eq!(empty.size, 0);
+    assert_eq!(empty.sha256, Some(digest(b"")));
+    let contents = rows
+        .iter()
+        .find(|row| row.name == "1/contents.txt")
+        .unwrap();
+    assert_eq!(contents.size, 15);
+    assert_eq!(contents.sha256, Some(digest(b"member contents")));
+    let xml = rows.iter().find(|row| row.name == "[1].xml").unwrap();
+    assert!(xml.size > 0 && xml.sha256.is_some());
+}
+
+#[test]
 fn phase3_selection_and_collision_acceptance() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

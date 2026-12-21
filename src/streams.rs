@@ -32,6 +32,27 @@ pub(super) fn compression_format(magic: &[u8]) -> Option<Format> {
 }
 
 impl Entry {
+    pub(super) fn write_verified<W: Write>(
+        &self,
+        output: Option<W>,
+        copy: impl FnOnce(&mut dyn Write) -> Result<u64>,
+    ) -> Result<()> {
+        if let Some(mut output) = output {
+            let bytes = copy(&mut output).with_context(|| format!("Extract {}", self.name))?;
+            ensure!(
+                self.size == STREAM_LENGTH || bytes == self.size,
+                "Wrong extracted size for {}",
+                self.name
+            );
+            output
+                .flush()
+                .with_context(|| format!("Finish writing {}", self.name))?;
+        } else {
+            copy(&mut io::sink())?;
+        }
+        Ok(())
+    }
+
     pub(super) fn visit_exact(
         &self,
         input: &mut dyn Read,

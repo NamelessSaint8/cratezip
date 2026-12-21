@@ -444,7 +444,7 @@ fn resource_hashing_writer_forwards_flush_without_changing_digest() {
 }
 
 #[test]
-fn wim_member_drain_detects_a_decoder_error_consumed_by_a_visitor() {
+fn discarded_wim_member_still_verifies_its_checksum() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let source = root.join("payload.txt");
@@ -471,20 +471,17 @@ fn wim_member_drain_detects_a_decoder_error_consumed_by_a_visitor() {
         true,
     )
     .unwrap();
-    let mut observed_error = false;
-    let error = reader
-        .process(|_, input| {
-            // The extractor drains entry readers even when a visitor returns
-            // success without propagating a decoder error.
-            observed_error = io::copy(input, &mut io::sink()).is_err();
-            Ok(())
-        })
-        .unwrap_err();
-    assert!(observed_error);
+    let error = reader.write_members::<io::Sink>(|_| Ok(None)).unwrap_err();
     assert!(
-        format!("{error:#}").contains("WIM decoder ended before this file"),
+        format!("{error:#}").contains("WIM file checksum or length mismatch"),
         "{error:#}"
     );
+    let mut selection = crate::Selection::default();
+    selection.add("--member", "unselected").unwrap();
+    let error = crate::manifest(&archive, Default::default(), &selection)
+        .err()
+        .expect("Unselected corrupt WIM member must fail verification");
+    assert!(format!("{error:#}").contains("WIM file checksum or length mismatch"));
 }
 
 #[test]

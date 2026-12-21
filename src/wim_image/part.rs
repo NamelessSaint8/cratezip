@@ -165,7 +165,7 @@ impl Part {
         Ok(())
     }
 
-    pub(super) fn copy(&mut self, blob: &Blob, output: impl Write) -> Result<()> {
+    pub(super) fn copy(&mut self, blob: &Blob, output: impl Write) -> Result<u64> {
         if let Some(run) = &blob.solid {
             if self.solid_size.is_none() {
                 let mut size = 0u64;
@@ -205,7 +205,7 @@ impl Part {
             bytes == blob.bytes() && digest == blob.hash,
             "WIM file checksum or length mismatch"
         );
-        Ok(())
+        Ok(bytes)
     }
 
     fn check_resource_range(&mut self, resource: Resource) -> Result<()> {

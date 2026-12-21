@@ -141,8 +141,5 @@ pub fn test_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Result
     if let Archive::Rar(archive) = archive {
         return archive.test(options.password);
     }
-    archive.process(options.password, |_, member| {
-        io::copy(member, &mut io::sink())?;
-        Ok(())
-    })
+    archive.write_members::<io::Sink>(options.password, |_| Ok(None))
 }

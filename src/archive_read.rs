@@ -315,22 +315,12 @@ impl Archive {
                 })
             });
         }
+        if let Self::Wim(image) = self {
+            ensure!(password.is_none(), "WIM images do not use passwords");
+            return image.write_members(open);
+        }
         self.process(password, |entry, member| {
-            if let Some(mut output) = open(entry)? {
-                let bytes = io::copy(member, &mut output)
-                    .with_context(|| format!("Extract {}", entry.name))?;
-                ensure!(
-                    entry.size == streams::STREAM_LENGTH || bytes == entry.size,
-                    "Wrong extracted size for {}",
-                    entry.name
-                );
-                output
-                    .flush()
-                    .with_context(|| format!("Finish writing {}", entry.name))?;
-            } else {
-                io::copy(member, &mut io::sink())?;
-            }
-            Ok(())
+            entry.write_verified(open(entry)?, |output| Ok(io::copy(member, output)?))
         })
     }
 
@@ -340,7 +330,7 @@ impl Archive {
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
         match self {
-            Self::Rar(_) => unreachable!(),
+            Self::Rar(_) | Self::Wim(_) => unreachable!(),
             Self::Seven(archive) => archive.process(visit),
             Self::LockedDmg => bail!("This DMG requires a password"),
             Self::Dmg(archive) => {
@@ -387,9 +377,6 @@ impl Archive {
             }
             Self::Nsis(installer) => read.run("NSIS installers do not use passwords", |visit| {
                 installer.process(visit)
-            }),
-            Self::Wim(image) => read.run("WIM images do not use passwords", |visit| {
-                image.process(visit)
             }),
             Self::Initramfs(archive) => read.run("Initramfs does not use passwords", |visit| {
                 archive.process(visit)

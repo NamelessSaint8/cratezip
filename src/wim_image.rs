@@ -3,9 +3,8 @@ use anyhow::{Context, Result, ensure};
 use burnout_wim::sha1::{Digest, Sha1};
 use burnout_wim::{Blob, Dentry};
 use std::collections::HashMap;
-use std::io::{self, Cursor, Read, Write};
+use std::io::{self, Write};
 use std::path::Path;
-use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 
 mod catalogue;
 mod part;
@@ -23,6 +22,7 @@ const WRITE_IN_PROGRESS: u32 = 0x40;
 pub(crate) const REPARSE_FIXUP: u32 = 0x80;
 const MAX_CHUNK: u64 = 64 * 1024 * 1024;
 const MAX_CHUNKS: u64 = 1_000_000;
+const MEMBER_WRITE_BYTES: usize = 64 * 1024;
 const MAX_ENTRIES: usize = 1_000_000;
 
 pub(crate) struct WimArchive {
@@ -175,29 +175,17 @@ impl WimArchive {
         ))
     }
 
-    pub(crate) fn process(
+    pub(crate) fn write_members<W: Write>(
         &mut self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
+        mut open: impl FnMut(&Entry) -> Result<Option<W>>,
     ) -> Result<usize> {
         self.verify_integrity(|| Ok(()))?;
-        // Burnout writes decoded bytes. A one-packet queue provides Read to the
-        // extractor without buffering an entire file or writing it to disk.
-        std::thread::scope(|scope| {
-            let (send, receive) = sync_channel(1);
-            let entries = &self.entries;
-            let members = &self.members;
-            let parts = &mut self.parts;
-            let blobs = &self.blobs;
-            let worker = std::thread::Builder::new().spawn_scoped(scope, move || {
-                decode_members(parts, blobs, members, &send);
+        for (entry, &member) in self.entries.iter().zip(&self.members) {
+            entry.write_verified(open(entry)?, |output| {
+                write_member(&mut self.parts, &self.blobs, member, output)
             })?;
-            let result = visit_members(entries, members, &receive, &mut visit);
-            drop(receive);
-            worker
-                .join()
-                .map_err(|_| anyhow::anyhow!("WIM decoder stopped unexpectedly"))?;
-            result
-        })
+        }
+        Ok(self.entries.len())
     }
 
     pub(crate) fn verify_integrity(&mut self, mut check: impl FnMut() -> Result<()>) -> Result<()> {
@@ -223,57 +211,31 @@ impl WimArchive {
             size <= limit,
             "WIM resource of {size} bytes exceeds its {limit}-byte limit"
         );
-        self.parts[usize::from(blob.part) - 1].copy(blob, output)?;
-        Ok(size)
+        self.parts[usize::from(blob.part) - 1].copy(blob, output)
     }
 }
 
-fn decode_members(
+fn write_member(
     parts: &mut [Part],
     blobs: &[Blob],
-    members: &[Option<MemberStream>],
-    send: &SyncSender<io::Result<Vec<u8>>>,
-) {
-    for &member in members.iter().flatten() {
-        let mut output = ChannelWriter(send);
-        let result = match member {
-            MemberStream::Blob(index) => {
-                let blob = &blobs[index];
-                let part = &mut parts[usize::from(blob.part) - 1];
-                part.copy(blob, output)
+    member: Option<MemberStream>,
+    output: &mut dyn Write,
+) -> Result<u64> {
+    match member {
+        Some(MemberStream::Blob(index)) => {
+            let blob = &blobs[index];
+            parts[usize::from(blob.part) - 1].copy(blob, output)
+        }
+        Some(MemberStream::Xml(index)) => {
+            let part = &mut parts[index];
+            let xml = part.read_metadata(part.header.xml)?;
+            for packet in xml.chunks(MEMBER_WRITE_BYTES) {
+                output.write_all(packet)?;
             }
-            MemberStream::Xml(index) => {
-                let part = &mut parts[index];
-                part.read_metadata(part.header.xml)
-                    .and_then(|xml| Ok(output.write_all(&xml)?))
-            }
+            Ok(xml.len() as u64)
         }
-        .map(|()| Vec::new());
-        let failed = result.is_err();
-        if send.send(result.map_err(io::Error::other)).is_err() || failed {
-            break;
-        }
+        None => Ok(0),
     }
-}
-
-fn visit_members(
-    entries: &[Entry],
-    members: &[Option<MemberStream>],
-    receive: &Receiver<io::Result<Vec<u8>>>,
-    mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-) -> Result<usize> {
-    for (entry, member) in entries.iter().zip(members) {
-        let mut stream = MemberReader {
-            receive,
-            packet: Cursor::new(Vec::new()),
-            done: member.is_none(),
-        };
-        visit(entry, &mut stream)?;
-        if !stream.done {
-            io::copy(&mut stream, &mut io::sink())?;
-        }
-    }
-    Ok(entries.len())
 }
 
 pub(crate) struct HashingWriter<W> {
@@ -298,6 +260,9 @@ impl<W: Write> HashingWriter<W> {
 
 impl<W: Write> Write for HashingWriter<W> {
     fn write(&mut self, input: &[u8]) -> io::Result<usize> {
+        // Keep output-limit and cancellation checks bounded even when the
+        // WIM decoder supplies a whole decompressed chunk at once.
+        let input = &input[..input.len().min(MEMBER_WRITE_BYTES)];
         let count = self.output.write(input)?;
         self.digest.update(&input[..count]);
         self.bytes += count as u64;
@@ -306,48 +271,6 @@ impl<W: Write> Write for HashingWriter<W> {
 
     fn flush(&mut self) -> io::Result<()> {
         self.output.flush()
-    }
-}
-
-struct ChannelWriter<'a>(&'a SyncSender<io::Result<Vec<u8>>>);
-
-impl Write for ChannelWriter<'_> {
-    fn write(&mut self, input: &[u8]) -> io::Result<usize> {
-        for packet in input.chunks(64 * 1024) {
-            self.0
-                .send(Ok(packet.to_vec()))
-                .map_err(|_| io::Error::new(io::ErrorKind::BrokenPipe, "WIM extraction stopped"))?;
-        }
-        Ok(input.len())
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
-
-struct MemberReader<'a> {
-    receive: &'a Receiver<io::Result<Vec<u8>>>,
-    packet: Cursor<Vec<u8>>,
-    done: bool,
-}
-
-impl Read for MemberReader<'_> {
-    fn read(&mut self, output: &mut [u8]) -> io::Result<usize> {
-        if self.done || output.is_empty() {
-            return Ok(0);
-        }
-        if self.packet.position() == self.packet.get_ref().len() as u64 {
-            let packet = self.receive.recv().map_err(|_| {
-                io::Error::new(
-                    io::ErrorKind::UnexpectedEof,
-                    "WIM decoder ended before this file",
-                )
-            })??;
-            self.done = packet.is_empty();
-            self.packet = Cursor::new(packet);
-        }
-        self.packet.read(output)
     }
 }
 

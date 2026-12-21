@@ -26,3 +26,66 @@ fn bounded_wim_blob_copy_rejects_oversized_output_before_decoding() {
     );
     assert_eq!(output, payload);
 }
+
+#[test]
+fn wim_hashing_writer_bounds_each_output_write() {
+    let payload = vec![0x5a; MEMBER_WRITE_BYTES + 1];
+    let mut output = Vec::new();
+    let mut writer = HashingWriter::new(&mut output);
+    let first = writer.write(&payload).unwrap();
+    assert_eq!(first, MEMBER_WRITE_BYTES);
+    writer.write_all(&payload[first..]).unwrap();
+    let (bytes, hash) = writer.finish();
+    assert_eq!(bytes, payload.len() as u64);
+    assert_eq!(hash, sha1(&payload));
+    assert_eq!(output, payload);
+}
+
+#[test]
+fn wim_direct_output_limits_and_cancellation_leave_no_destination() {
+    use crate::{ExtractionControl, Selection};
+    use std::sync::{Arc, Mutex};
+
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let source = root.join("large.bin");
+    fs::write(&source, vec![0x5a; MEMBER_WRITE_BYTES * 3]).unwrap();
+    let archive = root.join("large.wim");
+    crate::create(&[source], &archive).unwrap();
+
+    let limited = root.join("limited");
+    let error =
+        crate::extract_with_output_limit(&archive, &limited, Default::default(), 4096).unwrap_err();
+    assert!(format!("{error:#}").contains("output size limit"));
+    assert!(!limited.exists());
+
+    let state = Arc::new(Mutex::new((None::<ExtractionControl>, 0)));
+    let callback = Arc::downgrade(&state);
+    let control = ExtractionControl::with_progress(move |bytes| {
+        let state = callback.upgrade().unwrap();
+        let mut state = state.lock().unwrap();
+        state.1 = bytes;
+        assert!(state.0.as_ref().unwrap().cancel());
+    });
+    state.lock().unwrap().0 = Some(control.clone());
+    let cancelled = root.join("cancelled");
+    let error = crate::extract_selected_controlled(
+        &archive,
+        Some(&cancelled),
+        Default::default(),
+        &Selection::default(),
+        false,
+        &control,
+    )
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("cancelled"));
+    assert!(!cancelled.exists());
+    assert!((1..=MEMBER_WRITE_BYTES as u64).contains(&state.lock().unwrap().1));
+    assert!(fs::read_dir(root).unwrap().all(|entry| {
+        !entry
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".seven-extract-")
+    }));
+}
