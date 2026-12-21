@@ -73,7 +73,7 @@ fn creates_complete_numbered_sets_and_can_open_later_volumes() {
 }
 
 #[test]
-fn rejects_numbered_outputs_with_nonleaf_archive_names() {
+fn rejects_numbered_outputs_with_invalid_archive_names() {
     let temp = tempfile::tempdir().unwrap();
     let source = temp.path().join("source");
     fs::write(&source, b"volume fixture").unwrap();
@@ -101,6 +101,51 @@ fn rejects_numbered_outputs_with_nonleaf_archive_names() {
         );
         assert!(!output.exists());
     }
+    let unsupported = NumberedDestination {
+        volume_folder: &output,
+        archive_name: "archive.tar",
+        bytes_per_volume: 1024,
+    };
+    let options = CreationOptions::new(CreateEncryption::None, Default::default());
+    let error = unsupported.create(&[source], options).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "Numbered split creation supports .7z and .zip"
+    );
+    assert!(!output.exists());
+}
+
+#[test]
+fn excessive_volume_count_leaves_the_source_and_destination_intact() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source.bin");
+    let bytes = 4096 * 1024 + 1;
+    let file = fs::File::create(&source).unwrap();
+    file.set_len(bytes).unwrap();
+    drop(file);
+    let output = temp.path().join("volumes");
+    let options = CreationOptions::new(
+        CreateEncryption::None,
+        cratezip::ArchiveWriteOptions {
+            level: Some(0),
+            ..Default::default()
+        },
+    );
+    let destination = NumberedDestination {
+        volume_folder: &output,
+        archive_name: "archive.zip",
+        bytes_per_volume: 1024,
+    };
+    let error = destination
+        .create(std::slice::from_ref(&source), options)
+        .unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "Choose a larger volume size; at most 4096 volumes are supported"
+    );
+    assert!(!output.exists());
+    assert_eq!(fs::metadata(&source).unwrap().len(), bytes);
+    assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 1);
 }
 
 #[test]

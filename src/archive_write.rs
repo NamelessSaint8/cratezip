@@ -4,7 +4,7 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use std::fs::File;
-use std::io::{self, Read, Write};
+use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
@@ -202,6 +202,19 @@ impl<'a> CreationOptions<'a> {
             &paths.entries(self.settings.wim_capture.symlinks)?,
             destination,
         )
+    }
+
+    /// Prepare an archive for an enclosing output without publishing an intermediate file.
+    pub(crate) fn stage_payload(
+        self,
+        paths: InputPaths<'_>,
+        destination: &Path,
+        format: Format,
+    ) -> Result<(tempfile::NamedTempFile, usize)> {
+        let entries = paths.entries(self.settings.wim_capture.symlinks)?;
+        let mut staged = self.stage(&entries, destination, format)?;
+        staged.as_file_mut().rewind()?;
+        Ok((staged, entries.len()))
     }
 
     fn write(self, entries: &[InputEntry], destination: &Path) -> Result<usize> {

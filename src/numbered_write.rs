@@ -4,8 +4,8 @@ use crate::{
     publish_directory, publish_new_entries, require_new_path, safe_path,
     split::{self, parent_dir},
 };
-use anyhow::{Context, Result, ensure};
-use std::fs::{self, File, OpenOptions};
+use anyhow::{Context, Result, bail, ensure};
+use std::fs::{self, OpenOptions};
 use std::io::{self, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -17,12 +17,14 @@ pub fn create_numbered(
     bytes_per_volume: u64,
     encryption: CreateEncryption<'_>,
 ) -> Result<(usize, usize)> {
-    NumberedDestination {
+    create_numbered_with_options(
+        paths,
         volume_folder,
         archive_name,
         bytes_per_volume,
-    }
-    .create(paths, CreationOptions::new(encryption, Default::default()))
+        encryption,
+        Default::default(),
+    )
 }
 
 pub fn create_numbered_with_options(
@@ -51,48 +53,58 @@ pub struct NumberedDestination<'a> {
 
 impl NumberedDestination<'_> {
     pub fn create(self, paths: &[PathBuf], options: CreationOptions<'_>) -> Result<(usize, usize)> {
-        self.create_from_paths(InputPaths::Basenames(paths), options)
+        self.validate_size()?;
+        require_new_path(self.volume_folder)?;
+        let (staging, result) = self.stage(
+            parent_dir(self.volume_folder),
+            InputPaths::Basenames(paths),
+            options,
+        )?;
+        publish_directory(staging.path(), self.volume_folder)
+            .with_context(|| format!("Save volumes to {}", self.volume_folder.display()))?;
+        let _ = staging.keep();
+        Ok(result)
     }
 
-    fn create_from_paths(
-        self,
-        paths: InputPaths<'_>,
-        options: CreationOptions<'_>,
-    ) -> Result<(usize, usize)> {
-        let Self {
-            volume_folder,
-            archive_name,
-            bytes_per_volume,
-        } = self;
+    fn validate_size(self) -> Result<()> {
         ensure!(
-            bytes_per_volume >= 1024,
+            self.bytes_per_volume >= 1024,
             "Each volume must be at least 1024 bytes"
         );
-        require_new_path(volume_folder)?;
+        Ok(())
+    }
+
+    fn stage(
+        self,
+        parent: &Path,
+        paths: InputPaths<'_>,
+        options: CreationOptions<'_>,
+    ) -> Result<(tempfile::TempDir, (usize, usize))> {
+        let Self {
+            archive_name,
+            bytes_per_volume,
+            ..
+        } = self;
         let filename = safe_path(archive_name)?;
         ensure!(
             filename.file_name() == Some(std::ffi::OsStr::new(archive_name)),
             "Use only a file name for the split archive"
         );
-        ensure!(
-            matches!(
-                Format::from_output_path(&filename),
-                Some(Format::SevenZip | Format::Zip)
-            ),
-            "Numbered split creation supports .7z and .zip"
-        );
-        let staging = tempfile::Builder::new()
-            .prefix(".seven-volumes-")
-            .tempdir_in(parent_dir(volume_folder))?;
-        let archive = staging.path().join(filename);
-        let items = options.create(paths, &archive)?;
-        let mut input = io::BufReader::with_capacity(128 * 1024, File::open(&archive)?);
+        let format = match Format::from_output_path(&filename) {
+            Some(format @ (Format::SevenZip | Format::Zip)) => format,
+            _ => bail!("Numbered split creation supports .7z and .zip"),
+        };
+        let (mut archive, items) = options.stage_payload(paths, &parent.join(filename), format)?;
+        let mut input = io::BufReader::with_capacity(128 * 1024, archive.as_file_mut());
         let length = input.get_ref().metadata()?.len();
         let count = length.div_ceil(bytes_per_volume);
         ensure!(
             count > 0 && count <= 4096,
             "Choose a larger volume size; at most 4096 volumes are supported"
         );
+        let staging = tempfile::Builder::new()
+            .prefix(".seven-volumes-")
+            .tempdir_in(parent)?;
         for index in 1..=count {
             let path = staging.path().join(format!("{archive_name}.{index:03}"));
             let mut output = BufWriter::with_capacity(
@@ -108,11 +120,8 @@ impl NumberedDestination<'_> {
             output.get_ref().sync_all()?;
         }
         drop(input);
-        fs::remove_file(archive)?;
-        publish_directory(staging.path(), volume_folder)
-            .with_context(|| format!("Save volumes to {}", volume_folder.display()))?;
-        let _ = staging.keep();
-        Ok((items, count as usize))
+        archive.close()?;
+        Ok((staging, (items, count as usize)))
     }
 }
 
@@ -152,14 +161,13 @@ impl CreationOptions<'_> {
                 "A numbered volume already exists for {name:?}"
             );
         }
-        let staging = tempfile::tempdir_in(&parent)?;
-        let volumes = staging.path().join("volumes");
-        let result = NumberedDestination {
-            volume_folder: &volumes,
+        let volumes = NumberedDestination {
+            volume_folder: &parent,
             archive_name: name,
             bytes_per_volume,
-        }
-        .create_from_paths(InputPaths::Relative(paths), self)?;
-        publish_new_entries(&volumes, &parent).map(|()| result)
+        };
+        volumes.validate_size()?;
+        let (staging, result) = volumes.stage(&parent, InputPaths::Relative(paths), self)?;
+        publish_new_entries(staging.path(), &parent).map(|()| result)
     }
 }

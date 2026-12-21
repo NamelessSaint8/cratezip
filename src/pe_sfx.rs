@@ -7,7 +7,7 @@ use std::{
 use anyhow::{Context, Result, ensure};
 
 use crate::{
-    ArchiveSource, ArchiveWriteOptions, CreateEncryption, InputPaths,
+    ArchiveSource, ArchiveWriteOptions, CreateEncryption, Format, InputPaths,
     archive_write::CreationOptions, seven, split::parent_dir,
 };
 
@@ -137,16 +137,15 @@ impl CreationOptions<'_> {
             "Choose a Windows SFX module without an existing payload or signature overlay"
         );
         let parent = parent_dir(destination);
-        let staging = tempfile::tempdir_in(parent)?;
-        let payload = staging.path().join("payload.7z");
-        let count = self.create(InputPaths::Relative(inputs), &payload)?;
+        let (mut payload, count) =
+            self.stage_payload(InputPaths::Relative(inputs), destination, Format::SevenZip)?;
         let mut output = tempfile::NamedTempFile::new_in(parent)?;
         source.rewind()?;
         ensure!(
             std::io::copy(&mut source, &mut output)? == length,
             "The SFX module changed size"
         );
-        std::io::copy(&mut File::open(payload)?, &mut output)?;
+        std::io::copy(payload.as_file_mut(), &mut output)?;
         let password = match self.encryption {
             CreateEncryption::None => None,
             CreateEncryption::Password { password, .. } => Some(password),

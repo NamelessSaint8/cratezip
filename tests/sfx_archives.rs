@@ -58,6 +58,31 @@ fn sfx_writes_a_valid_archive_and_preserves_an_occupied_destination() {
 }
 
 #[test]
+fn sfx_writes_inside_a_source_folder_exclude_their_own_staging() {
+    let temp = tempfile::tempdir().unwrap();
+    let stub = temp.path().join("module.sfx");
+    fs::write(&stub, pe_stub(true)).unwrap();
+    let source = temp.path().join("source");
+    fs::create_dir(&source).unwrap();
+    let payload = b"source archive payload";
+    fs::write(source.join("payload"), payload).unwrap();
+    let archive = source.join("archive.exe");
+    let options = CreationOptions::new(CreateEncryption::None, Default::default());
+    assert_eq!(
+        options
+            .self_extractor(std::slice::from_ref(&source), &archive, &stub)
+            .unwrap(),
+        2
+    );
+    assert_eq!(fs::read_dir(&source).unwrap().count(), 2);
+    assert_eq!(inspect(&archive).unwrap().entries.len(), 2);
+    let output = temp.path().join("out");
+    assert_eq!(extract(&archive, &output).unwrap(), 2);
+    assert_eq!(fs::read(output.join("source/payload")).unwrap(), payload);
+    assert_eq!(fs::read_dir(output.join("source")).unwrap().count(), 1);
+}
+
+#[test]
 fn static_sfx_reads_pe32_and_pe32_plus_and_refuses_incomplete_overlay() {
     let dir = tempfile::tempdir().unwrap();
     let input = dir.path().join("sample.txt");

@@ -1,6 +1,6 @@
 use cratezip::{
     ArchiveWriteOptions, CreateEncryption, CreationOptions, create_from_reader, create_numbered,
-    create_numbered_beside, create_numbered_with_options, extract, test,
+    create_numbered_beside, create_numbered_with_options, extract, inspect, test,
 };
 use std::fs;
 
@@ -91,5 +91,61 @@ fn legacy_numbered_creation_entry_points_publish_readable_sets() {
         let out = root.join(output);
         assert_eq!(extract(&first, &out).unwrap(), 1);
         assert_eq!(fs::read(out.join("payload.txt")).unwrap(), payload);
+    }
+}
+
+#[test]
+fn numbered_writes_inside_a_source_folder_exclude_their_own_staging() {
+    for beside in [false, true] {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("source");
+        fs::create_dir(&source).unwrap();
+        let payload = b"numbered input".repeat(200);
+        fs::write(source.join("payload"), &payload).unwrap();
+        let settings = ArchiveWriteOptions {
+            level: Some(0),
+            ..Default::default()
+        };
+        let inputs = std::slice::from_ref(&source);
+        let (report, first) = if beside {
+            (
+                create_numbered_beside(
+                    inputs,
+                    &source.join("archive.zip"),
+                    1024,
+                    CreateEncryption::None,
+                    settings,
+                )
+                .unwrap(),
+                source.join("archive.zip.001"),
+            )
+        } else {
+            let volumes = source.join("volumes");
+            (
+                create_numbered_with_options(
+                    inputs,
+                    &volumes,
+                    "archive.zip",
+                    1024,
+                    CreateEncryption::None,
+                    settings,
+                )
+                .unwrap(),
+                volumes.join("archive.zip.001"),
+            )
+        };
+        assert_eq!(report.0, 2);
+        assert!(report.1 > 1);
+        let expected_source_items = if beside { report.1 + 1 } else { 2 };
+        assert_eq!(
+            fs::read_dir(&source).unwrap().count(),
+            expected_source_items
+        );
+        let archive = inspect(&first).unwrap();
+        assert_eq!(archive.entries.len(), 2);
+        let output = temp.path().join("out");
+        assert_eq!(extract(&first, &output).unwrap(), 2);
+        assert_eq!(fs::read(output.join("source/payload")).unwrap(), payload);
+        assert_eq!(fs::read_dir(output.join("source")).unwrap().count(), 1);
     }
 }
