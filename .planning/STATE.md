@@ -5,8 +5,8 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Phase 9 remediation PR #2 passes 13/14 checks at ce220b5, including corrected Windows Python setup and iPad retry. Separate pinned WIM full-quality remediation executing.
-last_updated: "2026-12-21T00:00:15Z"
+stopped_at: Phase 9 remediation PR #2 passes 13/14 checks at ce220b5, including corrected Windows Python setup and iPad retry. Separate pinned WIM full-quality remediation verified local health/coverage; structural and integration decisions open.
+last_updated: "2026-12-21T00:45:00Z"
 last_activity: 2026-12-21
 last_activity_desc: All hosted behavioral and production coverage jobs, iPad retry and both native CodeScene gates pass at ce220b5. Structural objectives remain open; isolated WIM dependency quality package active.
 progress:
@@ -38,7 +38,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [dra
 - Pinned Rust `04b82c4` measures 2,924 decisions, 1,358 functions, mean CC 3.15, max 15, zero above 15, MI 14.06, PLOC/LLOC 17,375/4,608, no duplicate lines or architecture violations and 98 detected module edges. Absolute decision, logical LOC and exact mean ceilings pass and are tightened. Python drops to 147 decisions, mean CC 3.23 and MI 30.23. Rust physical LOC and edge ceilings, standing Rust mean/MI and Java/Python/Swift mean targets remain open. The Java supervisor growth review remains open.
 - Exact hosted run 50691830924 passes 13/14 checks, including all four native test jobs, three production coverage jobs, Python, Android, eight iPad tests and native CodeScene checks. Local Rust full/headless 237/219 pass with 14 intentional ignores. Windows x64 96.44% and macOS 97.44% production coverage pass every critical floor. Both Windows architectures previously passed new sparse-component and WIM image-root stream tests at `66a99de`. Hosted Android reaches 98.96% and iPad Swift 94.13%. Actual physical Android cancellation recovery previously passed on the prescribed microSD volumes. The failing structural quality job also exposes the unavailable Python 3.12.12 Windows build, locally corrected at `f296199` to the verified 3.14.11 binary with exact matching analyzer output. Windows/Linux native drag delivery remains unverified and physical Apple smoke is owner-deferred.
 
-- Exact `ce220b5` run 50693762737 attempt 2 passes 13/14 checks including all native tests, iPad coverage retry and both CodeScene checks at 96.4%/96.8%. Python 3.14.11 setup passes with identical analyzer results. The owner approved full pinned WIM dependency remediation in the isolated branch after bounded patch tests and coverage passed. The structural and physical smoke objectives remain open.
+- Exact `ce220b5` run 50693762737 attempt 2 passes 13/14 checks including all native tests, iPad coverage retry and both CodeScene checks at 96.4%/96.8%. Python 3.14.11 setup passes with identical analyzer results. The isolated full WIM dependency candidate `c47c091` now passes its complete direct file-health, root/vendor coverage and local interoperability suites, with all vendor files green. Structural and actual-base inherited contract findings remain open. The structural and physical smoke objectives remain open.
 
 - The 664-case Phase 5 matrix includes 30 verified, 135 partial, 498 unverified and one unsupported case. The latest receipts cover separate ZIP and 7z update outputs, interruption before extraction publication and native Windows keyboard workflows.
 - Phase 5 archive parser and lockfile security verification passed. Seven transitive dependency warnings are still tracked.
