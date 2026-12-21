@@ -29,7 +29,7 @@ def summarize(units, files):
     if not scores:
         raise ValueError("No measured production functions")
     return {
-        "files": len(files), "functions": len(scores), "decisionPoints": sum(score - 1 for score in scores),
+        "files": len(files), "functions": len(scores), "decisionPoints": sum(scores) - len(scores),
         "meanCC": round(statistics.mean(scores), 2), "maxCC": max(scores),
         "above15": sum(score > 15 for score in scores),
         "hotspots": sorted(units, key=lambda unit: -unit["cc"])[:10],

@@ -2,6 +2,8 @@
 """Compare CrateZip reader fixes with the 7-Zip 26.06 Phase 5 corpus."""
 
 import argparse
+import mmap
+import os
 import shutil
 import subprocess
 import tempfile
@@ -94,12 +96,13 @@ def check_failures(candidate, fixtures, work):
         ("bzip2-solid.exe", work / "truncated-bzip2-solid.exe", "truncated-bzip2-solid.exe", None),
     )
     for name, source, label, offset in damage_cases:
-        data = bytearray((fixtures / name).read_bytes())
+        shutil.copyfile(fixtures / name, source)
         if offset is None:
-            del data[-32:]
+            os.truncate(source, max(0, source.stat().st_size - 32))
         else:
-            data[offset] ^= 1
-        source.write_bytes(data)
+            with source.open("r+b") as output, mmap.mmap(output.fileno(), 0) as data:
+                data[offset] ^= 1
+                data.flush()
         expect_rejection(candidate, source, work / f"out-{label}")
 
 

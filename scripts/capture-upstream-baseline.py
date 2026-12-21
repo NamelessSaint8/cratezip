@@ -125,15 +125,14 @@ def main():
     parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args()
     try:
-        reference_data = reference(args.tool)
-        info, help_text, _ = reference_data
+        info, help_text, banner = reference(args.tool)
         indexed = unique(
             inventory(info, help_text), lambda row: row[:3], "capability and operation in the reference",
         )
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
 
-    write_inventory(args.output_dir, reference_data, sorted(indexed.values()))
+    write_inventory(args.output_dir, (info, help_text, banner), sorted(indexed.values()))
 
 
 def write_inventory(output_dir, reference_data, rows):

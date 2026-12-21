@@ -10,6 +10,16 @@ REFERENCE = {"analyzer": "pinned", "functions": 20, "decisionPoints": 19, "maxCC
 
 
 class LanguageQualityTests(unittest.TestCase):
+    def test_summarize_preserves_whole_number_decision_count(self):
+        scores = [1, 2.0, 5, 15.0, 16, 1.0]
+        units = [{"file": "source", "name": str(index), "cc": score}
+                 for index, score in enumerate(scores)]
+        profile = CHECKS["summarize"](units, ["source"])
+        self.assertEqual(profile["decisionPoints"], sum(score - 1 for score in scores))
+        self.assertEqual(profile["maxCC"], 16)
+        self.assertEqual(profile["above15"], 1)
+        self.assertEqual(profile["hotspots"], sorted(units, key=lambda unit: -unit["cc"]))
+
     def test_independent_ratchets(self):
         self.assertEqual(list(REGRESSIONS({"Rust": REFERENCE}, {"Rust": REFERENCE})), [])
         regressions = {"analyzer": "other", "functions": 19, "decisionPoints": 20,

@@ -102,25 +102,21 @@ def replay(cli, tools):
         expected = make_source(source)
         recipient, backup = backup_identity(cli, directory)
 
-        go_key = directory / "upstream-identity.txt"
-        run("Generate upstream identity", keygen, "-pq", "-o", go_key)
-        go_recipient = run("Read upstream public recipient", keygen, "-y", go_key)
-
-        cratezip_sealed = directory / "from-cratezip.age"
-        run("CrateZip seals to upstream identity", cli, "pq-seal", source, go_recipient, cratezip_sealed)
-        verify_envelope(inspect, cratezip_sealed)
-        upstream = RestoreReplay(cratezip_sealed, go_key, directory / "upstream-restored.zip", expected)
+        upstream = RestoreReplay(directory / "from-cratezip.age", directory / "upstream-identity.txt", directory / "upstream-restored.zip", expected)
+        run("Generate upstream identity", keygen, "-pq", "-o", upstream.identity)
+        go_recipient = run("Read upstream public recipient", keygen, "-y", upstream.identity)
+        run("CrateZip seals to upstream identity", cli, "pq-seal", source, go_recipient, upstream.envelope)
+        verify_envelope(inspect, upstream.envelope)
         run("Upstream restores the CrateZip envelope", age, "-d", "-i", upstream.identity, "-o", upstream.output, upstream.envelope)
 
-        age_sealed = directory / "from-upstream.age"
-        run("Upstream seals to CrateZip identity", age, "-r", recipient, "-o", age_sealed, source)
-        verify_envelope(inspect, age_sealed)
-        restore = RestoreReplay(age_sealed, backup, directory / "cratezip-restored.zip", expected)
+        restore = RestoreReplay(directory / "from-upstream.age", backup, directory / "cratezip-restored.zip", expected)
+        run("Upstream seals to CrateZip identity", age, "-r", recipient, "-o", restore.envelope, source)
+        verify_envelope(inspect, restore.envelope)
         run("CrateZip restores using the backed-up identity", cli, "pq-open", restore.envelope, restore.identity, restore.output)
 
         upstream.verify()
         restore.verify()
-        verify_rejected_restores(cli, restore, go_key)
+        verify_rejected_restores(cli, restore, upstream.identity)
 
         print(f"Go age {REFERENCE_VERSION} and CrateZip verified both directions.")
         print(f"Verified one {STANZA} stanza in each envelope.")

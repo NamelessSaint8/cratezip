@@ -326,6 +326,50 @@ class ArchiveFixtureTests(IsolatedFiles):
         with self.assertRaisesRegex(RuntimeError, "exited"):
             reader.checked([CLI, "test", self.work / "absent.zip"])
 
+    def test_phase5_damage_cases_modify_only_private_copies(self):
+        reader = load_script("scripts/test-phase5-readers.py")
+        fixtures = self.work / "fixtures"
+        fixtures.mkdir()
+        copies = self.work / "copies"
+        copies.mkdir()
+        payload = bytes(range(64))
+        originals = {
+            name: payload for name in (
+                "split.swm", "split2.swm", "bench.simg", "lzma-solid.exe",
+                "Deflate64.7z", "solid.esd",
+            )
+        }
+        originals["bzip2-solid.exe"] = payload[:16]
+        for name, data in originals.items():
+            (fixtures / name).write_bytes(data)
+
+        def flipped(offset):
+            return payload[:offset] + bytes([payload[offset] ^ 1]) + payload[offset + 1:]
+
+        expected = {
+            "split.swm": payload,
+            "split2.swm": flipped(0x18),
+            "damaged-sparse.simg": flipped(63),
+            "damaged-nsis-crc.exe": flipped(63),
+            "damaged-deflate64.7z": flipped(33),
+            "truncated-solid.esd": payload[:-32],
+            "truncated-bzip2-solid.exe": b"",
+        }
+
+        def verify_copy(_candidate, source, destination):
+            self.assertEqual(source.read_bytes(), expected.pop(source.name))
+            self.assertFalse(destination.exists())
+            if source.name == "split.swm":
+                self.assertFalse((source.parent / "split2.swm").exists())
+
+        # These bytes isolate fixture mutation; the actual reader rejection is
+        # verified by the split fixture test and the independent Phase 5 replay.
+        with patch.object(reader, "expect_rejection", side_effect=verify_copy):
+            reader.check_failures(CLI, fixtures, copies)
+        self.assertFalse(expected)
+        for name, data in originals.items():
+            self.assertEqual((fixtures / name).read_bytes(), data)
+
     def test_age_interoperability_replays_real_pinned_tools(self):
         output = invoke("scripts/verify-age-interop.py", CLI, AGE_TOOLS)
         self.assertIn("verified both directions", output)
