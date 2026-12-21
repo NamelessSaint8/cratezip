@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Local 5ca90c6 passed pinned full/headless and measured acceptance. Structural gate remains open; mean-target assessment awaits owner decision.
-last_updated: "2026-12-21T18:53:03Z"
+stopped_at: Exact b2a6523 native suite passes except repeat emulator focus and existing structural gate. Qualified readiness follow-up pending hosted validation.
+last_updated: "2026-12-21T19:22:02Z"
 last_activity: 2026-12-21
-last_activity_desc: Qualified two source commits for selection allocation and fallible CLI output; recorded exact complexity target assessment.
+last_activity_desc: All native platform and iPad tests pass; reproduced recurring Android focus failure and qualified emulator-only readiness.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -64,7 +64,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Local source `5ca90c6` passes 266/248 Rust tests, Mac production97.69%, every changed executable line86/86 and both exact staged safeguards. Actual all four modified files direct CodeScene10.0, zero yellow/red in retained exact inventory. Rust 2,885/1,409 decisions/functions, mean3.05, physical/logical17,318/4,534, MI13.96, edges99 dup0. Owner asked about realistic mean goal; measured comparison recommends mandatory <3 with <2 stretch, existing policy enforced pending owner decision. Existing size, coupling, mean and MI objectives remain open. Verify exact hosted PR and continue substantive first-party and isolated vendor work. Native Windows drop, physical Apple smoke and MI measurement correction await owner authorization.
+Publish and verify qualified emulator readiness `04a82cb` after two exact b2a6523 hosted Android focus failures; all four native tests, three native coverage jobs, Python, iPad simulator and native CodeScene health pass. Physical Android99.18% and dedicated iPad95.28% pass; Windows96.72%, Mac97.69%, changed86/86. The structural gate is retained and fails only its previously identified Rust mean/MI/size/coupling and three language means. Owner mean <3 mandatory / <2 stretch proposal and MI test-mask correction await authorization. Isolated WIM50873d8/ee56fe1 qualified new metadata improvements; production scope remains isolated. Physical Apple and Windows native drag remain pending.
 
 ## Accumulated Context
 
@@ -75,5 +75,5 @@ Local source `5ca90c6` passes 266/248 Rust tests, Mac production97.69%, every ch
 ## Session Continuity
 
 Last session: 2026-12-21
-Stopped at: Phase 9 ongoing; local source 5ca90c6 qualifies for the next hosted suite; protected structural gate enforced.
+Stopped at: Phase 9 ongoing; recurring hosted Android focus failure reproduced and locally qualified readiness follow-up, protected structural gate remains open.
 Resume file: .planning/phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md

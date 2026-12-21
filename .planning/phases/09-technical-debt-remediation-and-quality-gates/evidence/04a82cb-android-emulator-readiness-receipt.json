@@ -1,0 +1,82 @@
+{
+  "base": "b2a6523",
+  "candidate": "a341dbb4f631383feef9e8d15c1d5e919dc6f693",
+  "scope": "Dedicated fresh API 36 ARM64 Google APIs AVD; hosted API 35 x86_64 remains pending; no physical device operations.",
+  "script_sha256": "bf47ca5652b5dfc6324ba61e82aaa02a0e5ec52b1aaa9d939088c5ba9141315a",
+  "source_manifest_sha256": "3ee3be429274505e365418e9260228c95e9f04d3ad1305bd32aa532484543e32",
+  "baseline": {
+    "exact_hosted_probe_result_match": true,
+    "probe_sha256": "68020ff7eb021abea8dde5712d88400a149ae4c810da9b017cb72ac7e43c7614",
+    "probe_log": "/tmp/cratezip-android-readiness-avd/baseline/probe-locked.log",
+    "during_window": "/tmp/cratezip-android-readiness-avd/baseline/window-during.txt",
+    "during_policy": "/tmp/cratezip-android-readiness-avd/baseline/window-policy-during.txt",
+    "focused_window": "NotificationShade",
+    "focused_app": "CoverageActivity",
+    "keyguard_showing": true,
+    "screen": "ON",
+    "secure": false
+  },
+  "final_awake": {
+    "coverage": {
+      "ArchiveJob.java": {
+        "hits": 85,
+        "total": 85
+      },
+      "MainActivity.java": {
+        "hits": 161,
+        "total": 163
+      },
+      "MobileStreams.java": {
+        "hits": 15,
+        "total": 15
+      },
+      "DocumentStore.java": {
+        "hits": 101,
+        "total": 102
+      }
+    },
+    "report_sha256": "ca9643021a54d1c4f4f9aac60be3c46068a532723d7a28f4f4caf5ec4d6b6ddb",
+    "source_sha256": "3ee3be429274505e365418e9260228c95e9f04d3ad1305bd32aa532484543e32",
+    "probe_log": "/tmp/cratezip-android-readiness-avd/final-awake/probe.log",
+    "report": "/tmp/cratezip-android-readiness-avd/final-awake/android.info"
+  },
+  "final_asleep": {
+    "coverage": {
+      "ArchiveJob.java": {
+        "hits": 85,
+        "total": 85
+      },
+      "MainActivity.java": {
+        "hits": 161,
+        "total": 163
+      },
+      "MobileStreams.java": {
+        "hits": 15,
+        "total": 15
+      },
+      "DocumentStore.java": {
+        "hits": 101,
+        "total": 102
+      }
+    },
+    "report_sha256": "088252e169c5cd2fa01e75823ae3dc5146c7054d19a892e3fa55646901b6c461",
+    "source_sha256": "3ee3be429274505e365418e9260228c95e9f04d3ad1305bd32aa532484543e32",
+    "probe_log": "/tmp/cratezip-android-readiness-avd/final-asleep/probe.log",
+    "report": "/tmp/cratezip-android-readiness-avd/final-asleep/android.info"
+  },
+  "production_line_records_identical": true,
+  "secure_locked": {
+    "receipt": "/tmp/cratezip-android-readiness-avd/final-secure-blocked-receipt.txt",
+    "probe_log": "/tmp/cratezip-android-readiness-avd/final-secure-blocked/probe.log",
+    "exit": 1,
+    "instrumentation_started": false
+  },
+  "jacoco_converter_tests": 6,
+  "syntax_check": "bash -n passed",
+  "codescene": "Shell unsupported, safeguard passed with zero eligible files.",
+  "api35_dump_sources": [
+    "https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/services/core/java/com/android/server/policy/keyguard/KeyguardServiceDelegate.java",
+    "https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/services/core/java/com/android/server/policy/keyguard/KeyguardStateMonitor.java"
+  ],
+  "primaryLocalRevision": "04a82cb84e7a126741d906a6ed9fded8e0407ecb"
+}

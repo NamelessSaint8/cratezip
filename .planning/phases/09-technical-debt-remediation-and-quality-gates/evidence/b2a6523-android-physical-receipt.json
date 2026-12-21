@@ -1,0 +1,19 @@
+{
+  "publishedRevision": "b2a6523d692470513dac1d882d37a0ab1a160039",
+  "productionRevision": "5ca90c6129bcc07eeec864fc6a28e88b489a3e26",
+  "device": "Lenovo TB323FU physical Android",
+  "productionCoverage": {
+    "covered": 362,
+    "count": 365,
+    "percent": 99.18
+  },
+  "sourceHashesMatched": true,
+  "apkSha256": "243e2dee59ce298ed7dd043727dbbec670dfe55ffa7eea15ff02263e25d15a70",
+  "nativeBinarySha256": "19b34e7939ee6cc4630540c920ddc4f36436737af2550f181da8199d07bf3b3f",
+  "packagePath": "package:/mnt/expand/f43b0e4e-65c4-46b7-8e22-daa0544332ff/app/~~YAyuL0b7quM4js9EqBjs5g==/dev.seven.coverageprobe-0p6mECZrI61jYFknQNgAKw==/base.apk",
+  "dataPaths": "codePath=/mnt/expand/f43b0e4e-65c4-46b7-8e22-daa0544332ff/app/~~YAyuL0b7quM4js9EqBjs5g==/dev.seven.coverageprobe-0p6mECZrI61jYFknQNgAKw==\n    volumeUuid=f43b0e4e-65c4-46b7-8e22-daa0544332ff\n      dataDir=/mnt/expand/f43b0e4e-65c4-46b7-8e22-daa0544332ff/user/0/dev.seven.coverageprobe",
+  "volumes": "emulated:179,3;0 unmounted null\nprivate mounted null\npublic:179,1 mounted 6B7F-DD29\nprivate:179,3 mounted f43b0e4e-65c4-46b7-8e22-daa0544332ff\nemulated;0 mounted null",
+  "coverageCapture": "/storage/6B7F-DD29/Android/data/dev.seven.coverageprobe/files/cratezip-coverage-648969768823192120/coverage.exec",
+  "coverageProbe": "INSTRUMENTATION_RESULT: activity=Real archive browse, compression, extraction, multipart folder, picker, held-provider and paused-worker cancellation verified.\nINSTRUMENTATION_RESULT: archive=Native Android ZIP create, multipart browse and extraction, payload and missing-part cleanup passed.\nINSTRUMENTATION_RESULT: stream=Android provider pipe has unknown length; bounded copy and cancellation passed.\nINSTRUMENTATION_RESULT: workflow=Input validation, cancellation and provider staging failures passed.",
+  "resultCode": -1
+}
