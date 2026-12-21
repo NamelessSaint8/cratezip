@@ -1,9 +1,9 @@
-use crate::{archive_paths::validate_layout, safe_path, selection};
+use crate::{archive_paths::validate_layout, safe_path};
 use anyhow::{Context, Result, ensure};
 use std::collections::HashSet;
 use std::fs;
 use std::io::{self, BufReader, Write};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub(crate) struct InputEntry {
     pub(crate) path: PathBuf,
@@ -42,23 +42,21 @@ impl InputPaths<'_> {
         let mut entries = Vec::new();
         let mut roots = HashSet::new();
         for path in paths {
-            let root;
             let path = if path.file_name().is_none() {
-                root = path.canonicalize().context("Resolve source folder")?;
-                root.as_path()
+                path.canonicalize().context("Resolve source folder")?
             } else {
-                path.as_path()
+                path.clone()
             };
             let name = if relative
                 && path
                     .components()
                     .all(|part| matches!(part, std::path::Component::Normal(_)))
             {
-                ensure!(
-                    path.to_str().is_some(),
-                    "Archive names must be valid Unicode"
-                );
-                selection::slash_path(path)
+                path.iter()
+                    .map(|part| part.to_str())
+                    .collect::<Option<Vec<_>>>()
+                    .context("Archive names must be valid Unicode")?
+                    .join("/")
             } else {
                 path.file_name()
                     .and_then(|name| name.to_str())
@@ -83,7 +81,7 @@ impl InputPaths<'_> {
 }
 
 fn collect_input(
-    path: &Path,
+    mut path: PathBuf,
     name: String,
     entries: &mut Vec<InputEntry>,
     allow_symlinks: bool,
@@ -116,52 +114,34 @@ fn collect_input(
         "Cannot archive links or special files: {}",
         path.display()
     );
-    let directory = metadata.is_dir() && !symlink;
+    let directory = metadata.is_dir();
+    // Avoid retaining spare join capacity for every archived member.
+    path.shrink_to_fit();
+    let index = entries.len();
     entries.push(InputEntry {
-        path: path.to_owned(),
-        name: name.clone(),
+        path,
+        name,
         directory,
         symlink,
         size: metadata.len(),
         modified: metadata.modified().ok(),
     });
     if directory {
-        let mut children = fs::read_dir(path)?.collect::<io::Result<Vec<_>>>()?;
-        children.sort_unstable_by_key(|child| child.file_name());
-        for child in children {
-            let child_name = child.file_name();
+        let mut children = fs::read_dir(&entries[index].path)?
+            .map(|child| child.map(|child| child.file_name()))
+            .collect::<io::Result<Vec<_>>>()?;
+        children.sort_unstable();
+        for child_name in children {
             let child_name = child_name
                 .to_str()
                 .context("Archive names must be valid Unicode")?;
-            collect_input(
-                &child.path(),
-                format!("{name}/{child_name}"),
-                entries,
-                allow_symlinks,
-            )?;
+            let member = [entries[index].name.as_str(), child_name].join("/");
+            let child = entries[index].path.join(child_name);
+            collect_input(child, member, entries, allow_symlinks)?;
         }
     }
     Ok(())
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn copying_input_rejects_changes_to_the_collected_size() {
-        let dir = tempfile::tempdir().unwrap();
-        let source = dir.path().join("source");
-        fs::write(&source, b"abc").unwrap();
-        let entries = InputPaths::Basenames(std::slice::from_ref(&source))
-            .entries(false)
-            .unwrap();
-        let mut output = Vec::new();
-        entries[0].copy_to(&mut output).unwrap();
-        assert_eq!(output, b"abc");
-        for bytes in [b"ab".as_slice(), b"abcd".as_slice()] {
-            fs::write(&source, bytes).unwrap();
-            assert!(entries[0].copy_to(&mut io::sink()).is_err());
-        }
-    }
-}
+mod tests;
