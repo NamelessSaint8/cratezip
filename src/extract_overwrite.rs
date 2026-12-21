@@ -1,6 +1,6 @@
 use crate::{
     ArchiveReadOptions, ExtractionControl, ExtractionReport, ExtractionRequest, Selection,
-    archive_publish::{PublicationFailure, apply_moves, undo_moves},
+    archive_publish::{PublicationFailure, apply_moves},
     existing_metadata, publish_staged_entry,
 };
 use anyhow::{Context, Result, ensure};
@@ -96,7 +96,7 @@ fn publish(root: &Path, backup: tempfile::TempDir, moves: &[(PathBuf, PathBuf)])
         |from, to| verify_backup_file(backup.path(), from, to),
     ) {
         Ok(()) => remove_backups(backup),
-        Err(failure) => rollback_moves(root, backup, moves, failure),
+        Err(failure) => retain_failed_backup(backup, failure),
     }
 }
 
@@ -113,21 +113,15 @@ fn verify_backup_file(backup: &Path, from: &Path, to: &Path) -> Result<()> {
     Ok(())
 }
 
-fn rollback_moves(
-    root: &Path,
-    backup: tempfile::TempDir,
-    moves: &[(PathBuf, PathBuf)],
-    failure: PublicationFailure,
-) -> Result<()> {
-    let PublicationFailure { applied, error } = failure;
-    if let Err(failure) = undo_moves(&moves[..applied], |from, to| move_below(root, from, to)) {
+fn retain_failed_backup(backup: tempfile::TempDir, failure: PublicationFailure) -> Result<()> {
+    if let Some(rollback) = failure.rollback {
         let retained = backup.keep();
-        return Err(error).context(format!(
-            "Could not roll back all output ({failure:#}). Backup directory: {}",
+        return Err(failure.error).context(format!(
+            "Could not roll back all output ({rollback:#}). Backup directory: {}",
             retained.display()
         ));
     }
-    Err(error)
+    Err(failure.error)
 }
 
 fn remove_backups(backup: tempfile::TempDir) -> Result<()> {
@@ -150,7 +144,8 @@ struct Publication<'a> {
 }
 
 struct Collision<'a> {
-    child: fs::DirEntry,
+    from: PathBuf,
+    name: OsString,
     destination: &'a Path,
     reserved: &'a mut HashSet<OsString>,
     target: PathBuf,
@@ -159,12 +154,18 @@ struct Collision<'a> {
 
 impl Publication<'_> {
     fn plan(&mut self, source: &Path, destination: &Path) -> Result<()> {
-        let mut children = fs::read_dir(source)?.collect::<io::Result<Vec<_>>>()?;
-        children.sort_unstable_by_key(|child| child.file_name());
-        let mut reserved: HashSet<_> = children
-            .iter()
-            .map(|child| name_key(&child.file_name()))
-            .collect();
+        let mut children = fs::read_dir(source)?
+            .map(|child| child.map(|child| (child.file_name(), child)))
+            .collect::<io::Result<Vec<_>>>()?;
+        children.sort_unstable_by(|(left, _), (right, _)| left.cmp(right));
+        let mut reserved = if matches!(
+            self.mode,
+            OverwriteMode::RenameIncoming | OverwriteMode::RenameExisting
+        ) {
+            children.iter().map(|(name, _)| name_key(name)).collect()
+        } else {
+            HashSet::new()
+        };
         for child in children {
             self.plan_child(child, destination, &mut reserved)?;
         }
@@ -173,12 +174,11 @@ impl Publication<'_> {
 
     fn plan_child(
         &mut self,
-        child: fs::DirEntry,
+        (name, child): (OsString, fs::DirEntry),
         destination: &Path,
         reserved: &mut HashSet<OsString>,
     ) -> Result<()> {
         let from = child.path();
-        let name = child.file_name();
         let target = destination.join(&name);
         let source_is_dir = child.file_type()?.is_dir();
         let Some(existing) = existing_metadata(&target)? else {
@@ -189,7 +189,8 @@ impl Publication<'_> {
             return self.plan(&from, &target);
         }
         self.plan_collision(Collision {
-            child,
+            from,
+            name,
             destination,
             reserved,
             target,
@@ -200,17 +201,12 @@ impl Publication<'_> {
     fn plan_collision(&mut self, collision: Collision<'_>) -> Result<()> {
         match self.mode {
             OverwriteMode::Skip => {
-                let path = collision.child.path();
                 self.skipped
-                    .insert(path.strip_prefix(self.staging)?.to_owned());
+                    .insert(collision.from.strip_prefix(self.staging)?.to_owned());
             }
             OverwriteMode::RenameIncoming => {
-                let to = unused_name(
-                    collision.destination,
-                    &collision.child.file_name(),
-                    collision.reserved,
-                )?;
-                self.moves.push((collision.child.path(), to));
+                let to = unused_name(collision.destination, &collision.name, collision.reserved)?;
+                self.moves.push((collision.from, to));
             }
             OverwriteMode::RenameExisting | OverwriteMode::Replace => {
                 self.replace_collision(collision)?;
@@ -235,17 +231,13 @@ impl Publication<'_> {
         );
         let saved = self.save_target(&mut collision)?;
         self.moves.push((collision.target.clone(), saved));
-        self.moves.push((collision.child.path(), collision.target));
+        self.moves.push((collision.from, collision.target));
         Ok(())
     }
 
     fn save_target(&self, collision: &mut Collision<'_>) -> Result<PathBuf> {
         if self.mode == OverwriteMode::RenameExisting {
-            return unused_name(
-                collision.destination,
-                &collision.child.file_name(),
-                collision.reserved,
-            );
+            return unused_name(collision.destination, &collision.name, collision.reserved);
         }
         ensure!(
             collision.existing.is_file(),
@@ -426,14 +418,18 @@ mod tests {
         let backup = tempfile::tempdir_in(&root).unwrap();
         let target = root.join("existing");
         let saved = backup.path().join("saved");
-        fs::write(&saved, b"original").unwrap();
-        fs::write(&target, b"new occupant").unwrap();
-        let failure = PublicationFailure {
-            applied: 1,
-            error: anyhow::anyhow!("publication failed"),
-        };
-        let error =
-            rollback_moves(&root, backup, &[(target.clone(), saved.clone())], failure).unwrap_err();
+        fs::write(&target, b"original").unwrap();
+        let failure = apply_moves(
+            &[(target.clone(), saved.clone())],
+            |from, to| move_below(&root, from, to),
+            |_, _| {
+                // A concurrent occupant claims the original name after the backup move.
+                fs::write(&target, b"new occupant")?;
+                Err(anyhow::anyhow!("publication failed"))
+            },
+        )
+        .unwrap_err();
+        let error = retain_failed_backup(backup, failure).unwrap_err();
         assert!(format!("{error:#}").contains("Could not roll back all output"));
         assert_eq!(fs::read(saved).unwrap(), b"original");
         assert_eq!(fs::read(target).unwrap(), b"new occupant");

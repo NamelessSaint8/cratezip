@@ -108,7 +108,6 @@ struct EntryStager<'a> {
     request: StageRequest<'a>,
     skip_special: bool,
     skipped_special: usize,
-    entries: usize,
     seen: HashSet<PathBuf>,
     flat_names: HashSet<String>,
     bounded_paths: Option<HashSet<PathBuf>>,
@@ -121,7 +120,6 @@ impl<'a> EntryStager<'a> {
             request,
             skip_special,
             skipped_special: 0,
-            entries: 0,
             seen: HashSet::new(),
             flat_names: HashSet::new(),
             bounded_paths: request.control.has_output_limit().then(HashSet::new),
@@ -130,7 +128,8 @@ impl<'a> EntryStager<'a> {
 
     fn finish_report(self) -> Result<(ExtractionReport, HashSet<PathBuf>)> {
         let expects_members = self.request.flat || !self.request.selection.is_empty();
-        if self.entries == 0 && expects_members {
+        let entries = self.seen.len();
+        if entries == 0 && expects_members {
             ensure!(
                 self.skipped_special == 0,
                 "No extractable archive members match"
@@ -141,7 +140,7 @@ impl<'a> EntryStager<'a> {
         }
         Ok((
             ExtractionReport {
-                entries: self.entries,
+                entries,
                 skipped_special: self.skipped_special,
             },
             self.seen,
@@ -169,22 +168,48 @@ impl<'a> EntryStager<'a> {
             );
         }
         self.check_output_bounds(&relative)?;
-        let output = if self.request.options.wim_links && entry.kind == EntryKind::Special {
-            ensure!(
-                self.seen.insert(relative.clone()),
-                "Duplicate archive entry: {}",
-                entry.name
-            );
-            fs::create_dir_all(parent_dir(&self.staging.join(relative)))?;
-            None
-        } else {
-            open_staged_entry(&self.staging, &mut self.seen, entry, relative)?
-        };
-        self.entries += 1;
+        let output = self.open_staged_entry(entry, relative)?;
         Ok(output.map(|file| ExtractionWriter {
             file,
             control: self.request.control.clone(),
         }))
+    }
+
+    fn open_staged_entry(
+        &mut self,
+        entry: &Entry,
+        relative: PathBuf,
+    ) -> Result<Option<BufWriter<File>>> {
+        let restoring_link = self.request.options.wim_links && entry.kind == EntryKind::Special;
+        let root_allowed = entry.kind == EntryKind::Directory || restoring_link;
+        ensure!(
+            !relative.as_os_str().is_empty() || root_allowed,
+            "Unsafe archive path: {:?}",
+            entry.name
+        );
+        let target = self.staging.join(&relative);
+        ensure!(
+            self.seen.insert(relative),
+            "Duplicate archive entry: {}",
+            entry.name
+        );
+        let directory = match entry.kind {
+            EntryKind::Directory => target.as_path(),
+            EntryKind::Special if !restoring_link => {
+                bail!("Cannot extract links or special files: {}", entry.name)
+            }
+            _ => parent_dir(&target),
+        };
+        fs::create_dir_all(directory)?;
+        if entry.kind != EntryKind::File {
+            return Ok(None);
+        }
+        let output = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&target)
+            .with_context(|| format!("Create {}", entry.name))?;
+        Ok(Some(BufWriter::with_capacity(128 * 1024, output)))
     }
 
     fn check_output_bounds(&mut self, relative: &Path) -> Result<()> {
@@ -263,41 +288,6 @@ fn skips_special_entries(archive: &Archive) -> bool {
             | Archive::Squash(_)
             | Archive::Dmg(_)
     )
-}
-
-fn open_staged_entry(
-    staging: &Path,
-    seen: &mut HashSet<PathBuf>,
-    entry: &Entry,
-    relative: PathBuf,
-) -> Result<Option<BufWriter<File>>> {
-    ensure!(
-        !relative.as_os_str().is_empty() || entry.kind == EntryKind::Directory,
-        "Unsafe archive path: {:?}",
-        entry.name
-    );
-    ensure!(
-        seen.insert(relative.clone()),
-        "Duplicate archive entry: {}",
-        entry.name
-    );
-    let target = staging.join(relative);
-    match entry.kind {
-        EntryKind::Directory => {
-            fs::create_dir_all(target)?;
-            Ok(None)
-        }
-        EntryKind::File => {
-            fs::create_dir_all(parent_dir(&target))?;
-            let output = OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&target)
-                .with_context(|| format!("Create {}", entry.name))?;
-            Ok(Some(BufWriter::with_capacity(128 * 1024, output)))
-        }
-        EntryKind::Special => bail!("Cannot extract links or special files: {}", entry.name),
-    }
 }
 
 #[cfg(test)]

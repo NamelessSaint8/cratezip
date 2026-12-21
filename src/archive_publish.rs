@@ -11,13 +11,9 @@ use std::path::{Path, PathBuf};
 pub fn suggested_destination(path: &Path) -> Result<PathBuf> {
     let parent = parent_dir(path);
     let stem = archive_stem(path);
-    for index in 1.. {
-        let name = if index == 1 {
-            stem.clone()
-        } else {
-            format!("{stem} {index}")
-        };
-        let candidate = parent.join(name);
+    let candidates = std::iter::once(parent.join(&stem))
+        .chain((2..).map(|index| parent.join(format!("{stem} {index}"))));
+    for candidate in candidates {
         if existing_metadata(&candidate)
             .with_context(|| format!("Check {}", candidate.display()))?
             .is_none()
@@ -93,43 +89,49 @@ pub(crate) fn publish_new_entries(source: &Path, destination: &Path) -> Result<(
         require_new_path(&target)?;
         moves.push((child.path(), target));
     }
-    publish_moves(&moves)
+    publish_moves(&moves, |from, to| {
+        publish_staged_entry(from, to).map_err(Into::into)
+    })
 }
 
-fn publish_moves(moves: &[(PathBuf, PathBuf)]) -> Result<()> {
-    let relocate = |from: &Path, to: &Path| publish_staged_entry(from, to).map_err(Into::into);
-    apply_moves(moves, relocate, |_, _| Ok(())).or_else(|failure| {
-        undo_moves(&moves[..failure.applied], relocate)
-            .context("Roll back the published entries")?;
-        Err(failure.error)
+fn publish_moves(
+    moves: &[(PathBuf, PathBuf)],
+    relocate: impl Fn(&Path, &Path) -> Result<()>,
+) -> Result<()> {
+    apply_moves(moves, relocate, |_, _| Ok(())).map_err(|failure| {
+        failure.rollback.map_or(failure.error, |error| {
+            error.context("Roll back the published entries")
+        })
     })
 }
 
 pub(crate) struct PublicationFailure {
-    pub(crate) applied: usize,
     pub(crate) error: anyhow::Error,
+    pub(crate) rollback: Option<anyhow::Error>,
 }
 
+/// Apply a publication journal and undo its completed prefix on any failure.
 pub(crate) fn apply_moves(
     moves: &[(PathBuf, PathBuf)],
     relocate: impl Fn(&Path, &Path) -> Result<()>,
     verify: impl Fn(&Path, &Path) -> Result<()>,
 ) -> Result<(), PublicationFailure> {
-    for (applied, (from, to)) in moves.iter().enumerate() {
-        if let Err(error) = relocate(from, to).with_context(|| format!("Save {}", to.display())) {
-            return Err(PublicationFailure { applied, error });
+    let mut applied = 0;
+    let result: Result<()> = (|| {
+        for (from, to) in moves {
+            relocate(from, to).with_context(|| format!("Save {}", to.display()))?;
+            applied += 1;
+            verify(from, to)?;
         }
-        if let Err(error) = verify(from, to) {
-            return Err(PublicationFailure {
-                applied: applied + 1,
-                error,
-            });
-        }
-    }
-    Ok(())
+        Ok(())
+    })();
+    result.map_err(|error| PublicationFailure {
+        error,
+        rollback: undo_moves(&moves[..applied], relocate).err(),
+    })
 }
 
-pub(crate) fn undo_moves(
+fn undo_moves(
     moves: &[(PathBuf, PathBuf)],
     relocate: impl Fn(&Path, &Path) -> Result<()>,
 ) -> Result<()> {
@@ -228,10 +230,13 @@ mod tests {
         let collision = destination.join("second");
         fs::write(&collision, b"concurrent output").unwrap();
         let published = destination.join("first");
-        let error = publish_moves(&[
-            (first.clone(), published.clone()),
-            (second.clone(), collision.clone()),
-        ])
+        let error = publish_moves(
+            &[
+                (first.clone(), published.clone()),
+                (second.clone(), collision.clone()),
+            ],
+            |from, to| publish_staged_entry(from, to).map_err(Into::into),
+        )
         .unwrap_err();
         assert!(format!("{error:#}").contains("Save"));
         assert_eq!(fs::read(first).unwrap(), b"first");
@@ -251,19 +256,31 @@ mod tests {
         let second = source.join("second");
         let published_first = destination.join("first");
         let published_second = destination.join("second");
-        fs::write(&published_first, b"first").unwrap();
-        fs::write(&published_second, b"second").unwrap();
-        fs::write(&second, b"concurrent").unwrap();
-        assert!(
-            undo_moves(
-                &[
-                    (first.clone(), published_first.clone()),
-                    (second.clone(), published_second.clone()),
-                ],
-                |from, to| publish_staged_entry(from, to).map_err(Into::into),
-            )
-            .is_err()
-        );
+        let third = source.join("third");
+        let occupied = destination.join("occupied");
+        fs::write(&first, b"first").unwrap();
+        fs::write(&second, b"second").unwrap();
+        fs::write(&third, b"third").unwrap();
+        fs::write(&occupied, b"occupied").unwrap();
+        let error = publish_moves(
+            &[
+                (first.clone(), published_first.clone()),
+                (second.clone(), published_second.clone()),
+                (third.clone(), occupied.clone()),
+            ],
+            |from, to| {
+                publish_staged_entry(from, to)?;
+                if from == second {
+                    // Another writer claims the staged name before rollback.
+                    fs::write(&second, b"concurrent")?;
+                }
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(format!("{error:#}").contains("Roll back the published entries"));
+        assert_eq!(fs::read(third).unwrap(), b"third");
+        assert_eq!(fs::read(occupied).unwrap(), b"occupied");
         assert_eq!(fs::read(first).unwrap(), b"first");
         assert_eq!(fs::read(second).unwrap(), b"concurrent");
         assert_eq!(fs::read(published_second).unwrap(), b"second");
