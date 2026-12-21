@@ -1,0 +1,95 @@
+{
+  "sourceRevision": "084177fa2ad3a70967fa440ea7b559a422433893",
+  "productionRevision": "a0b0832",
+  "run": 50895163268,
+  "attempt": 1,
+  "completedChecks": 14,
+  "passingChecks": 13,
+  "onlyFailingCheck": "Code quality non-regression",
+  "nativeCodeScene": {
+    "analysis": 8995999,
+    "healthGatesPassed": 6,
+    "improvedFiles": 26,
+    "approvedSuppressions": 15,
+    "overallCoverage": 96.7,
+    "changedCoverage": 97.1
+  },
+  "nativeProduction": {
+    "windows": {
+      "count": 11022,
+      "covered": 10662,
+      "percent": 96.73
+    },
+    "macosLocal": {
+      "covered": 10070,
+      "count": 10306,
+      "percent": 97.71
+    },
+    "androidHosted": {
+      "covered": 362,
+      "count": 365,
+      "percent": 99.18
+    },
+    "ipadHosted": {
+      "covered": 334,
+      "count": 349,
+      "percent": 95.7,
+      "testsPassed": 11
+    }
+  },
+  "allComparableCriticalCoveragePassed": true,
+  "all72ProductionHashesMatchedAfterLineEndingNormalization": true,
+  "languageMetricsMatch": true,
+  "allAdditionalLanguageTargetsPass": true,
+  "standaloneRustFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet"
+  ],
+  "ruleset": 30025902,
+  "bypassActors": [],
+  "mergeState": "BLOCKED",
+  "directCodeHealthInventory": {
+    "sourceRevision": "084177fa2ad3a70967fa440ea7b559a422433893",
+    "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+    "attempted": 227,
+    "scored": 202,
+    "mean": 9.966039603960397,
+    "optimal": 182,
+    "green": 20,
+    "yellow": 0,
+    "red": 0,
+    "below9_50": {
+      "mobile/android/test/PipeProvider.java": 9.38
+    },
+    "newDirectReviews": [
+      "src/cli_compat/source.rs",
+      "src/desktop.rs",
+      "src/desktop/browse.rs",
+      "src/desktop/create.rs",
+      "src/desktop/ui_tests.rs",
+      "src/edit.rs",
+      "src/edit_members.rs",
+      "src/edit_seven.rs",
+      "src/edit_zip.rs",
+      "src/wim_write/directory.rs",
+      "src/wim_write/image.rs",
+      "tests/archive_editing.rs",
+      "src/cli_compat/source/tests.rs",
+      "src/wim_write/image/tests.rs"
+    ],
+    "reusedPreviousInventoryScoresForUnchangedExactHashes": 213,
+    "actualCombinedStagedEligible14Pass": true
+  },
+  "normalizedHostedJsonArtifacts": {
+    "084177f-windows-headless.json": {
+      "rawHostedSha256": "2b27990279575ce0e16c0c9b23e4188bb45c04b4ab9efb4755c41f1f23ad6d7c",
+      "storedLfSha256": "2b27990279575ce0e16c0c9b23e4188bb45c04b4ab9efb4755c41f1f23ad6d7c"
+    },
+    "084177f-ci-language-metrics.json": {
+      "rawHostedSha256": "15b6b12054cfed021d4349ac65d1ebfd034a05194d5440afcacf04b62ab0b560",
+      "storedLfSha256": "7c51257ef13660812fbb8f7a8d4cfc6a64d648e727e4b4819b2b089b7c85fdf6"
+    }
+  }
+}

@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Qualified local a0b0832 second wave; published 44612a0 passed 13/14.
-last_updated: "2026-12-21T20:45:23Z"
+stopped_at: Published 084177f passes 13/14 first attempt, all native and CodeScene checks; protected structural gate remains enforced.
+last_updated: "2026-12-21T21:07:20Z"
 last_activity: 2026-12-21
-last_activity_desc: Qualified second wave of canonical edit, bounded search, WIM allocation and desktop catalogue improvements. All comparable no-regression gates retain existing requirements.
+last_activity_desc: Second hosted publication verified. Third isolated combined local proof includes narrower WIM restore and generic decoded-length verification.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -64,7 +64,7 @@ Last activity: 2026-12-21. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Exact published `44612a0` run 50890757286 passes13/14 first attempt all native and CodeScene, 96.6/97.0%, Windows96.73%, Mac97.71%, Android99.18%, iPad11/95.70%. All72 hashes and language reports match. Exact direct inventory 200/225, mean9.9657, zero yellow/red. Qualified next primary source `a0b0832` Rust2863/1406 exact mean3.03627, max15 MI13.96 PLOC/LLOC17277/4521 edges98 dup0. Full/headless273/253, Mac97.71%, changed41/41 and mounted desktop90/90, safeguard14/14. New mandatory Rust mean fixed-function52 gap, PLOC2270, edges33, MI6.04. All five other language targets pass. Publish and monitor exact combined CI without bypass. Further genuine candidates WIM restore staging boundary, multipart family discovery, generic decoded length verification and spanned ZIP allocation. Isolated WIM2651991 remains pending full criteria. Windows drag and physical Apple pending authorization. MI test-mask correction awaits explicit approval.
+Exact published `084177f` run50895163268 passes13/14 first attempt: CodeScene health six gates, 96.7/97.1% coverage, Windows96.73%, Mac97.71%, Android99.18%, hosted iPad11/95.70%. All72 hashes and additional language reports match. Direct202/227 mean9.96604, zero yellow/red. Rust2863/1406 exact3.03627 max15 MI13.96 PLOC/LLOC17277/4521 edges98 dup0, full/headless273/253, changed41/41 headless and90/90 desktop. Mandatory additional language targets all pass. Remaining Rust gap52 fixed-function decisions, PLOC2270, edges33, MI6.04. Exact third isolated `e6a439f` local Rust2858/1407 mean3.03127, PLOC/LLOC17249/4512 edges95 MI13.97, full/headless275/255, Mac97.77%, changed97/97, staged safeguard11/11. Publish third qualified source for native hosted Windows ACL verification; retain protected structural gate. Physical Apple smoke and Windows drag remain authorization/environment blocked. Vendor2651991 isolated until full vendor criteria pass.
 
 ## Accumulated Context
 
