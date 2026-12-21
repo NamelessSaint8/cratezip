@@ -1,0 +1,294 @@
+{
+  "sourceRevision": "5443bf08b72506efae1bf30b2d5608016d5e9cc3",
+  "base": "084177fa2ad3a70967fa440ea7b559a422433893",
+  "rust": {
+    "files": 72,
+    "ploc": 17277,
+    "lloc": 4521,
+    "functions": 1406,
+    "decisionPoints": 2863,
+    "meanCC": 3.04,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 13.96
+  },
+  "allComparableStaticMetricsUnchanged": true,
+  "actualPhysicalInfoZipVolumes": 5,
+  "focusedTestsPassed": 4,
+  "independentInfoZipOraclePassed": 1,
+  "independentPayloadHashes": 32768,
+  "directCodeScene": {
+    "src/zip_span.rs": {
+      "path": "src/zip_span.rs",
+      "review": [],
+      "score": 10.0
+    }
+  },
+  "safeguard": {
+    "metadata": {
+      "checked-file-count": 1,
+      "code-health-eligible-file-count": 1,
+      "status": "no-issues-found",
+      "total-modified-file-count": 1
+    },
+    "quality_gates": "passed",
+    "results": []
+  },
+  "performance": "Box slice values are immutable-length and replace Vec capacity metadata. Distinct exact release binaries, 7 interleaved pairs. List and test paired medians \u22122.11%/\u22122.05%, process peak RSS \u22120.85/\u22120.88MB. Absolute test median +2.6% with overlapping paired samples. All exact archive metadata and payload hashes match; stored physical volumes unchanged. Overlay semantics unchanged.",
+  "benchmark": {
+    "binaries": {
+      "before": "9e52fae5c7f1d8fe79e2052fc3fa3fd475f43fab4b58841f9d1d2c8ae50119b0",
+      "after": "0324e30b004639ced5b7d2d0d28d8313536408b4724fbbb10245a43f89690d45"
+    },
+    "physicalVolumeHashes": {
+      "span.z01": "8afc5c1c36e328007c01f9b952759597284a0445f950461ed35107ede4ec7acb",
+      "span.z02": "2a8c44f5e26dd0bcc3c241c634de2672b54d43383cb3ae6d1add7e911ac301b7",
+      "span.z03": "1b2d86f20a0c46079f81e49149dff68d33c535781b18cbbb4984f3ec32ce2304",
+      "span.z04": "1e6b1060db7988c584e51fc8c8387fb78780d082f8fee1900b5dadc28a75bd8f",
+      "span.zip": "f4130794a1822f519287c762854fa87bcdd8f75010778d7cda6ce07d4f9a6c1c"
+    },
+    "correctness": {
+      "span.z01:list": {
+        "stdoutSha256": "189e44ebb81940f59ed87ab5cc1a07bb70d21bdfbf7dce72aeff464338ba25b9",
+        "manifestIndependentHashes": null
+      },
+      "span.z01:test": {
+        "stdoutSha256": "2d2fe03329f6f1c576868d7ea8c12a5af9539e218cc4ba43243ab04466ec1c55",
+        "manifestIndependentHashes": null
+      },
+      "span.z01:manifest": {
+        "stdoutSha256": "0fb6fca6ec5c1f2f846031aacf530e24f49df578c5dd28841195462ba26179cb",
+        "manifestIndependentHashes": 32768
+      },
+      "span.z03:list": {
+        "stdoutSha256": "189e44ebb81940f59ed87ab5cc1a07bb70d21bdfbf7dce72aeff464338ba25b9",
+        "manifestIndependentHashes": null
+      },
+      "span.z03:test": {
+        "stdoutSha256": "2d2fe03329f6f1c576868d7ea8c12a5af9539e218cc4ba43243ab04466ec1c55",
+        "manifestIndependentHashes": null
+      },
+      "span.z03:manifest": {
+        "stdoutSha256": "0fb6fca6ec5c1f2f846031aacf530e24f49df578c5dd28841195462ba26179cb",
+        "manifestIndependentHashes": 32768
+      },
+      "span.zip:list": {
+        "stdoutSha256": "189e44ebb81940f59ed87ab5cc1a07bb70d21bdfbf7dce72aeff464338ba25b9",
+        "manifestIndependentHashes": null
+      },
+      "span.zip:test": {
+        "stdoutSha256": "2d2fe03329f6f1c576868d7ea8c12a5af9539e218cc4ba43243ab04466ec1c55",
+        "manifestIndependentHashes": null
+      },
+      "span.zip:manifest": {
+        "stdoutSha256": "0fb6fca6ec5c1f2f846031aacf530e24f49df578c5dd28841195462ba26179cb",
+        "manifestIndependentHashes": 32768
+      }
+    },
+    "timing": {
+      "list": {
+        "pairs": {
+          "before": [
+            {
+              "wall": 1.8920572919305414,
+              "rss": 23576576,
+              "user": 0.09,
+              "system": 1.56
+            },
+            {
+              "wall": 1.7216773750260472,
+              "rss": 23543808,
+              "user": 0.08,
+              "system": 1.48
+            },
+            {
+              "wall": 1.9293996249325573,
+              "rss": 23560192,
+              "user": 0.09,
+              "system": 1.59
+            },
+            {
+              "wall": 1.889064499991946,
+              "rss": 23543808,
+              "user": 0.08,
+              "system": 1.55
+            },
+            {
+              "wall": 1.9262319579720497,
+              "rss": 23576576,
+              "user": 0.09,
+              "system": 1.58
+            },
+            {
+              "wall": 1.981647750013508,
+              "rss": 23576576,
+              "user": 0.09,
+              "system": 1.62
+            },
+            {
+              "wall": 1.5424780420726165,
+              "rss": 23560192,
+              "user": 0.08,
+              "system": 1.38
+            }
+          ],
+          "after": [
+            {
+              "wall": 1.7083754159975797,
+              "rss": 22708224,
+              "user": 0.08,
+              "system": 1.47
+            },
+            {
+              "wall": 1.7299438340123743,
+              "rss": 22675456,
+              "user": 0.08,
+              "system": 1.48
+            },
+            {
+              "wall": 1.9466347920242697,
+              "rss": 22708224,
+              "user": 0.09,
+              "system": 1.57
+            },
+            {
+              "wall": 1.775944291963242,
+              "rss": 22691840,
+              "user": 0.08,
+              "system": 1.48
+            },
+            {
+              "wall": 1.8926338750170544,
+              "rss": 22708224,
+              "user": 0.09,
+              "system": 1.58
+            },
+            {
+              "wall": 1.9399105829652399,
+              "rss": 22708224,
+              "user": 0.09,
+              "system": 1.63
+            },
+            {
+              "wall": 1.410679417080246,
+              "rss": 22691840,
+              "user": 0.08,
+              "system": 1.28
+            }
+          ]
+        },
+        "summary": {
+          "wallBefore": 1.8920572919305414,
+          "wallAfter": 1.775944291963242,
+          "pairedPercent": -2.1061849689473555,
+          "rssBefore": 23560192,
+          "rssAfter": 22708224,
+          "cpuBefore": 1.6500000000000001,
+          "cpuAfter": 1.56
+        }
+      },
+      "test": {
+        "pairs": {
+          "before": [
+            {
+              "wall": 1.6620387089205906,
+              "rss": 23674880,
+              "user": 0.08,
+              "system": 1.52
+            },
+            {
+              "wall": 1.7932597079779953,
+              "rss": 23625728,
+              "user": 0.08,
+              "system": 1.57
+            },
+            {
+              "wall": 1.784658542019315,
+              "rss": 23609344,
+              "user": 0.08,
+              "system": 1.57
+            },
+            {
+              "wall": 1.3276300410507247,
+              "rss": 23625728,
+              "user": 0.08,
+              "system": 1.2
+            },
+            {
+              "wall": 1.2637246659724042,
+              "rss": 23216128,
+              "user": 0.07,
+              "system": 1.16
+            },
+            {
+              "wall": 1.2626204589614645,
+              "rss": 23642112,
+              "user": 0.07,
+              "system": 1.15
+            },
+            {
+              "wall": 1.2250201249262318,
+              "rss": 23658496,
+              "user": 0.07,
+              "system": 1.12
+            }
+          ],
+          "after": [
+            {
+              "wall": 1.770252124988474,
+              "rss": 22740992,
+              "user": 0.08,
+              "system": 1.56
+            },
+            {
+              "wall": 1.716657374985516,
+              "rss": 22740992,
+              "user": 0.08,
+              "system": 1.54
+            },
+            {
+              "wall": 1.7154395419638604,
+              "rss": 22773760,
+              "user": 0.08,
+              "system": 1.54
+            },
+            {
+              "wall": 1.3624238329939544,
+              "rss": 22740992,
+              "user": 0.07,
+              "system": 1.25
+            },
+            {
+              "wall": 1.2631273749284446,
+              "rss": 22626304,
+              "user": 0.07,
+              "system": 1.15
+            },
+            {
+              "wall": 1.2180178749840707,
+              "rss": 22626304,
+              "user": 0.07,
+              "system": 1.12
+            },
+            {
+              "wall": 1.1998535830061883,
+              "rss": 22593536,
+              "user": 0.07,
+              "system": 1.1
+            }
+          ]
+        },
+        "summary": {
+          "wallBefore": 1.3276300410507247,
+          "wallAfter": 1.3624238329939544,
+          "pairedPercent": -2.0543778349403907,
+          "rssBefore": 23625728,
+          "rssAfter": 22740992,
+          "cpuBefore": 1.28,
+          "cpuAfter": 1.32
+        }
+      }
+    },
+    "independentFiles": 32768
+  }
+}

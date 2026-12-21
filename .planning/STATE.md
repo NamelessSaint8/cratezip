@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Published 084177f passes 13/14 first attempt, all native and CodeScene checks; protected structural gate remains enforced.
-last_updated: "2026-12-21T21:07:20Z"
+stopped_at: Qualified local cea6500 third wave; latest actual published 084177f passes13/14 first attempt.
+last_updated: "2026-12-21T21:09:03Z"
 last_activity: 2026-12-21
-last_activity_desc: Second hosted publication verified. Third isolated combined local proof includes narrower WIM restore and generic decoded-length verification.
+last_activity_desc: Third exact local wave removes three dependency edges, narrows restore and generic verification, improves coverage and retains performance.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -64,7 +64,7 @@ Last activity: 2026-12-21. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Exact published `084177f` run50895163268 passes13/14 first attempt: CodeScene health six gates, 96.7/97.1% coverage, Windows96.73%, Mac97.71%, Android99.18%, hosted iPad11/95.70%. All72 hashes and additional language reports match. Direct202/227 mean9.96604, zero yellow/red. Rust2863/1406 exact3.03627 max15 MI13.96 PLOC/LLOC17277/4521 edges98 dup0, full/headless273/253, changed41/41 headless and90/90 desktop. Mandatory additional language targets all pass. Remaining Rust gap52 fixed-function decisions, PLOC2270, edges33, MI6.04. Exact third isolated `e6a439f` local Rust2858/1407 mean3.03127, PLOC/LLOC17249/4512 edges95 MI13.97, full/headless275/255, Mac97.77%, changed97/97, staged safeguard11/11. Publish third qualified source for native hosted Windows ACL verification; retain protected structural gate. Physical Apple smoke and Windows drag remain authorization/environment blocked. Vendor2651991 isolated until full vendor criteria pass.
+Exact published `084177f` run50895163268 first attempt13/14 all native and CodeScene96.7/97.1%, Windows96.73%, Mac97.71%, Android99.18%, iPad11/95.70%; all72 exact normalized hashes and language profiles. Direct202/227 mean9.96604, zero yellow/red. Qualified local `cea6500` Rust2858/1407 exact mean3.03127, MI13.97 max15 PLOC/LLOC17249/4512 edges95 dup0, full/headless275/255, Mac97.77%, changed97/97, safeguard11/11. All five other language scopes meet <3. Actual Windows ARM64 cross typecheck and guard mock pass, combined hosted native ACL runtime verification required. Rust fixed-function mean gap45, physical2242, edges30, MI6.03. Publish third verified local batch and monitor protected CI; no bypass. Physical Apple and native Windows drag remain pending, isolated vendor2651991 needs full vendor compliance. Continue genuine multipart family/restore/size changes with performance qualification after latest hosted proof.
 
 ## Accumulated Context
 
@@ -75,5 +75,5 @@ Exact published `084177f` run50895163268 passes13/14 first attempt: CodeScene he
 ## Session Continuity
 
 Last session: 2026-12-21
-Stopped at: Qualified a0b0832 source, actual published 44612a0 passes 13/14 first attempt, publish next protected CI.
+Stopped at: Qualified cea6500; published 084177f passes13/14, next protected CI for native Windows ACL runtime.
 Resume file: .planning/phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md

@@ -1,0 +1,106 @@
+{
+  "sourceRevision": "cea6500295e805cc4dc177884c57012f98a073a9",
+  "isolatedCombinedRevision": "e6a439f89f9672328d616fd35357d014fc33496d",
+  "base": "084177fa2ad3a70967fa440ea7b559a422433893",
+  "packages": {
+    "zip": {
+      "original": "5443bf08b72506efae1bf30b2d5608016d5e9cc3",
+      "primary": "da089cb"
+    },
+    "decodedSize": {
+      "original": "ddfaa3bd2e38d4f386ff581850bc1a1e15311b19",
+      "primary": "97bbbf7"
+    },
+    "wimRestore": {
+      "original": "6a12c8da1d41ebccf042b935ad191e30fefe8d68",
+      "primary": "cea6500"
+    }
+  },
+  "all72ProductionHashesMatchIsolatedCombined": true,
+  "all11ChangedSourceBlobsMatchCombined": true,
+  "rust": {
+    "files": 72,
+    "ploc": 17249,
+    "lloc": 4512,
+    "functions": 1407,
+    "decisionPoints": 2858,
+    "meanCC": 3.03,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 13.97
+  },
+  "exactMean": 3.031272210376688,
+  "fixedFunctionGap": 45,
+  "edges": 95,
+  "duplicateLines": 0,
+  "fullTestsPassed": 275,
+  "headlessTestsPassed": 255,
+  "intentionalIgnoresEach": 14,
+  "productionCoverage": {
+    "count": 10289,
+    "covered": 10060,
+    "percent": 97.77
+  },
+  "changedProductionCoverage": {
+    "covered": 97,
+    "total": 97,
+    "percent": 100,
+    "perFile": {
+      "src/archive_staging.rs": {
+        "covered": 58,
+        "total": 58,
+        "uncovered": []
+      },
+      "src/lib.rs": {
+        "covered": 9,
+        "total": 9,
+        "uncovered": []
+      },
+      "src/manifest.rs": {
+        "covered": 3,
+        "total": 3,
+        "uncovered": []
+      },
+      "src/streams.rs": {
+        "covered": 18,
+        "total": 18,
+        "uncovered": []
+      },
+      "src/wim_restore.rs": {
+        "covered": 6,
+        "total": 6,
+        "uncovered": []
+      },
+      "src/zip_span.rs": {
+        "covered": 3,
+        "total": 3,
+        "uncovered": []
+      }
+    }
+  },
+  "actualStagedSafeguard": {
+    "metadata": {
+      "checked-file-count": 11,
+      "code-health-eligible-file-count": 11,
+      "status": "no-issues-found",
+      "total-modified-file-count": 11
+    },
+    "quality_gates": "passed",
+    "results": []
+  },
+  "mergedLibDirectCodeScene": {
+    "src/lib.rs": {
+      "path": "src/lib.rs",
+      "review": [],
+      "score": 10.0
+    }
+  },
+  "allComparableNonRegressionRatchetsPassExceptFrozenHistoricalSizeAndCoupling": true,
+  "structuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet"
+  ],
+  "windowsQualification": "Windows ARM64 exact original source tests typechecked with existing SDK; source-extracted guard ownership mock passed and actual Linux/macOS WIM tests passed. Native Windows ACL, ADS and junction runtime acceptance requires exact combined hosted run. New native cancellation test has no ignore attribute. Existing UTM automation permission remains denied."
+}
