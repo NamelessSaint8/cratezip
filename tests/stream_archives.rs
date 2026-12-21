@@ -224,6 +224,44 @@ fn broken_or_truncated_trailers_do_not_publish_extraction() {
 }
 
 #[test]
+fn tar_accepts_complete_zero_padding_and_rejects_invalid_tail_blocks() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let source = root.join("data.txt");
+    let payload = b"padded TAR member";
+    fs::write(&source, payload).unwrap();
+    let archive = root.join("padded.tar");
+    create(&[source], &archive).unwrap();
+    let mut bytes = fs::read(&archive).unwrap();
+    bytes.extend([0; 1024]);
+    fs::write(&archive, &bytes).unwrap();
+    assert_eq!(
+        inspect(&archive).unwrap().entries[0].size,
+        payload.len() as u64
+    );
+    assert_eq!(test(&archive).unwrap(), 1);
+    let output = root.join("out");
+    extract(&archive, &output).unwrap();
+    assert_eq!(fs::read(output.join("data.txt")).unwrap(), payload);
+
+    *bytes.last_mut().unwrap() = 1;
+    fs::write(&archive, &bytes).unwrap();
+    let invalid = root.join("invalid");
+    assert_eq!(
+        test(&archive).unwrap_err().to_string(),
+        "Unexpected data after TAR end marker"
+    );
+    assert!(extract(&archive, &invalid).is_err());
+    assert!(!invalid.exists());
+
+    bytes.pop();
+    fs::write(&archive, bytes).unwrap();
+    assert!(test(&archive).is_err());
+    assert!(extract(&archive, &invalid).is_err());
+    assert!(!invalid.exists());
+}
+
+#[test]
 fn accepts_concatenated_gzip_but_checks_every_member() {
     let dir = tempfile::tempdir().unwrap();
     let archive = dir.path().join("concatenated.gz");

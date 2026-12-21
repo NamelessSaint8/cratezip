@@ -114,6 +114,9 @@ fn manifest_hashes_empty_files_and_unknown_stream_lengths() {
     pass(&zip, "ZIP manifest");
     assert!(has_text(&zip, "directory\t0\t-\t"));
     assert!(has_text(&zip, &format!("file\t0\t{}\t", digest(b""))));
+    let info = cratezip::inspect(&root.join("data.gz")).unwrap();
+    assert_eq!(info.entries.len(), 1);
+    assert_eq!(info.entries[0].size, 14);
     let gzip = cli(root, &["manifest", "data.gz"], None);
     pass(&gzip, "GZIP manifest");
     assert!(has_text(
@@ -390,6 +393,13 @@ fn verify_rar_and_tar_selection(root: &Path) {
         &cli(root, &["create", "portable.tar.gz", "visible.txt"], None),
         "TAR timestamp fixture",
     );
+    let info = cratezip::inspect(&root.join("portable.tar.gz")).unwrap();
+    assert_eq!(info.entries.len(), 1);
+    assert!(matches!(
+        info.entries[0].metadata.mtime,
+        Some(cratezip::MemberTime::Unix(0))
+    ));
+    assert_eq!(info.entries[0].metadata.mode, Some(0o644));
     let report = cli(root, &["manifest", "portable.tar.gz"], None);
     pass(&report, "TAR manifest");
     assert!(has_text(&report, "\tunix:0\t644\tvisible.txt"));

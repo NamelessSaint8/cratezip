@@ -1,4 +1,4 @@
-use crate::{Archive, ArchiveReadOptions, EntryKind, Selection, safe_path, streams};
+use crate::{Archive, ArchiveReadOptions, Entry, EntryKind, Selection, safe_path};
 use anyhow::{Context, Result};
 use sha2::{Digest, Sha256};
 use std::{
@@ -54,14 +54,9 @@ impl Write for DigestSink {
 
     fn flush(&mut self) -> io::Result<()> {
         // Both reader paths finish each file writer before advancing the manifest.
-        let mut rows = self.rows.borrow_mut();
-        let row = &mut rows[self.index];
-        if row.size != streams::STREAM_LENGTH && self.count != row.size {
-            return Err(io::Error::other(format!(
-                "Wrong extracted size for {}",
-                row.name
-            )));
-        }
+        let row = &mut self.rows.borrow_mut()[self.index];
+        Entry::verify_decoded_size(&row.name, row.size, self.count)
+            .map_err(|error| io::Error::other(error.to_string()))?;
         row.size = self.count;
         row.sha256 = Some(format!("{:x}", self.hash.clone().finalize()));
         Ok(())
@@ -105,3 +100,6 @@ pub fn manifest(
     rows.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(rows)
 }
+
+#[cfg(test)]
+mod tests;

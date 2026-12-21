@@ -216,15 +216,6 @@ impl Entry {
             metadata: Default::default(),
         }
     }
-    fn listed(&self, size: u64, metadata: MemberMetadata) -> Self {
-        Self {
-            name: self.name.clone(),
-            kind: self.kind,
-            size,
-            has_stream: self.has_stream,
-            metadata,
-        }
-    }
 }
 
 /// The common member visitor for read-only, unencrypted archive formats.
@@ -237,8 +228,18 @@ trait PlainReader {
     /// can consume their existing catalogue without decoding data again.
     fn into_entries(mut self: Box<Self>) -> anyhow::Result<Vec<Entry>> {
         let mut entries = Vec::new();
-        self.process(&mut |entry, _| {
-            entries.push(entry.listed(entry.size, Default::default()));
+        self.process(&mut |entry, payload| {
+            entries.push(Entry {
+                name: entry.name.clone(),
+                kind: entry.kind,
+                size: if entry.size == Entry::UNKNOWN_SIZE {
+                    std::io::copy(payload, &mut std::io::sink())?
+                } else {
+                    entry.size
+                },
+                has_stream: entry.has_stream,
+                metadata: entry.metadata,
+            });
             Ok(())
         })?;
         Ok(entries)

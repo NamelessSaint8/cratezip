@@ -8,10 +8,6 @@ use std::fs::File;
 use std::io::{self, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
-// A raw compressed stream may have no total length in its headers. Only used
-// during the extraction callback; inspect reports the actual decoded size.
-pub(super) const STREAM_LENGTH: u64 = u64::MAX;
-
 const TAR_CODECS: [(Format, Format); 6] = [
     (Format::Tar, Format::Tar),
     (Format::TarGzip, Format::Gzip),
@@ -33,6 +29,17 @@ pub(super) fn compression_format(magic: &[u8]) -> Option<Format> {
 }
 
 impl Entry {
+    // Raw compressed streams and some RAR members have no stored decoded size.
+    pub(super) const UNKNOWN_SIZE: u64 = u64::MAX;
+
+    pub(super) fn verify_decoded_size(name: &str, expected: u64, decoded: u64) -> Result<()> {
+        ensure!(
+            expected == Self::UNKNOWN_SIZE || decoded == expected,
+            "Wrong extracted size for {name}"
+        );
+        Ok(())
+    }
+
     pub(super) fn write_verified<W: Write>(
         &self,
         output: Option<W>,
@@ -40,11 +47,7 @@ impl Entry {
     ) -> Result<()> {
         if let Some(mut output) = output {
             let bytes = copy(&mut output).with_context(|| format!("Extract {}", self.name))?;
-            ensure!(
-                self.size == STREAM_LENGTH || bytes == self.size,
-                "Wrong extracted size for {}",
-                self.name
-            );
+            Self::verify_decoded_size(&self.name, self.size, bytes)?;
             output
                 .flush()
                 .with_context(|| format!("Finish writing {}", self.name))?;
@@ -54,14 +57,20 @@ impl Entry {
         Ok(())
     }
 
+    // Complete decoding even when the visitor leaves some payload unread.
+    fn visit_and_drain(&self, input: &mut dyn Read, visit: &mut MemberVisitor<'_>) -> Result<()> {
+        visit(self, input)?;
+        io::copy(input, &mut io::sink())?;
+        Ok(())
+    }
+
     pub(super) fn visit_exact(
         &self,
         input: &mut dyn Read,
         visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<()> {
         let mut limited = input.take(self.size);
-        visit(self, &mut limited)?;
-        io::copy(&mut limited, &mut io::sink())?;
+        self.visit_and_drain(&mut limited, visit)?;
         ensure!(
             limited.limit() == 0,
             "Truncated archive member: {}",
@@ -191,26 +200,11 @@ impl StreamArchive {
 }
 
 impl PlainReader for StreamArchive {
-    fn into_entries(mut self: Box<Self>) -> Result<Vec<Entry>> {
-        let mut entries = Vec::new();
-        self.process(&mut |entry, mut payload| {
-            let size = if entry.size == STREAM_LENGTH {
-                io::copy(&mut payload, &mut io::sink())?
-            } else {
-                entry.size
-            };
-            entries.push(entry.listed(size, entry.metadata));
-            Ok(())
-        })?;
-        Ok(entries)
-    }
-
     fn process(&mut self, visit: &mut MemberVisitor<'_>) -> Result<usize> {
         let mut decoded = reader(self.format, &mut self.source)?;
         if !self.format.tar() {
-            let entry = Entry::new(self.name.clone(), EntryKind::File, STREAM_LENGTH);
-            visit(&entry, &mut decoded)?;
-            io::copy(&mut decoded, &mut io::sink())?;
+            let entry = Entry::new(self.name.clone(), EntryKind::File, Entry::UNKNOWN_SIZE);
+            entry.visit_and_drain(&mut decoded, visit)?;
             return Ok(1);
         }
         process_tar(decoded, visit)
@@ -269,17 +263,12 @@ fn verify_tar_tail(mut decoded: impl Read) -> Result<()> {
         block.iter().all(|&byte| byte == 0),
         "Invalid TAR end marker"
     );
-    loop {
-        match decoded.read(&mut block[..1])? {
-            0 => break,
-            _ => {
-                decoded.read_exact(&mut block[1..])?;
-                ensure!(
-                    block.iter().all(|&byte| byte == 0),
-                    "Unexpected data after TAR end marker"
-                );
-            }
-        }
+    while decoded.read(&mut block[..1])? != 0 {
+        decoded.read_exact(&mut block[1..])?;
+        ensure!(
+            block.iter().all(|&byte| byte == 0),
+            "Unexpected data after TAR end marker"
+        );
     }
     Ok(())
 }

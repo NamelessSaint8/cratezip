@@ -53,6 +53,11 @@ fn deb_opens_both_layers_without_running_maintainer_scripts() {
     let info = inspect(&path).unwrap();
     assert_eq!(info.format, Format::Debian);
     assert_eq!(info.entries.len(), 3);
+    assert!(
+        info.entries
+            .iter()
+            .all(|entry| entry.metadata.mtime.is_none() && entry.metadata.mode.is_none())
+    );
     assert!(info.entries.iter().any(|e| e.name == "control/control"));
     assert!(
         info.entries
