@@ -1,7 +1,7 @@
 use super::{ArchiveInfo, ArchiveSource, Entry, EntryKind, Format};
 use anyhow::{Context, Result, bail, ensure};
 use rars::{Archive, ArchiveReadOptions, ArchiveReader};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -123,24 +123,21 @@ impl RarArchive {
             entries.iter().all(|entry| entry.kind != EntryKind::Special),
             "Cannot extract RAR redirects, links, or special files"
         );
-        let mut by_name = HashMap::new();
+        let mut by_name = HashMap::with_capacity(entries.len());
         for entry in &entries {
             ensure!(
-                by_name.insert(entry.name.as_bytes(), entry).is_none(),
+                by_name.insert(entry.name.as_bytes(), Some(entry)).is_none(),
                 "Duplicate RAR entry"
             );
         }
         let mut outer_error = None;
-        let mut visited = HashSet::new();
         let writer = |meta: &rars::ExtractedEntryMeta| -> rars::Result<Box<dyn Write>> {
             let result = (|| -> Result<Box<dyn Write>> {
                 let entry = by_name
-                    .get(meta.name_bytes())
-                    .context("RAR produced an unlisted entry")?;
-                ensure!(
-                    visited.insert(entry.name.as_str()),
-                    "RAR produced a duplicate entry"
-                );
+                    .get_mut(meta.name_bytes())
+                    .context("RAR produced an unlisted entry")?
+                    .take()
+                    .context("RAR produced a duplicate entry")?;
                 ensure!(
                     meta.is_directory == (entry.kind == EntryKind::Directory),
                     "RAR entry type changed"
@@ -165,10 +162,10 @@ impl RarArchive {
         }
         result?;
         ensure!(
-            visited.len() == entries.len(),
+            by_name.values().all(Option::is_none),
             "RAR decoder did not visit all listed entries"
         );
-        Ok(visited.len())
+        Ok(entries.len())
     }
 }
 

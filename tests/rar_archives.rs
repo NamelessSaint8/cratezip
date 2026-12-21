@@ -41,6 +41,17 @@ fn independently_generated_solid_rar5_lists_tests_and_extracts() {
 }
 
 #[test]
+fn duplicate_rar_members_cannot_be_published() {
+    let archive = fixture("duplicate-names.rar");
+    assert_eq!(test(&archive).unwrap(), 2);
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("out");
+    let error = extract_with_password(&archive, &out, None).unwrap_err();
+    assert!(error.to_string().contains("Duplicate RAR entry"));
+    assert!(!out.exists());
+}
+
+#[test]
 fn data_and_header_encryption_require_correct_password() {
     let dir = tempfile::tempdir().unwrap();
     for (name, listed_without_password) in [("data-encrypted.rar", 2), ("headers-encrypted.rar", 0)]
