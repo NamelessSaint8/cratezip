@@ -55,13 +55,7 @@ impl Member {
     }
 
     pub(super) fn entry(&self) -> Entry {
-        Entry {
-            name: self.name.clone(),
-            kind: EntryKind::File,
-            size: self.size,
-            has_stream: true,
-            metadata: Default::default(),
-        }
+        Entry::new(self.name.clone(), EntryKind::File, self.size)
     }
 }
 

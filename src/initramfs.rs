@@ -1,4 +1,7 @@
-use super::{ArchiveSource, Entry, EntryKind, Format, ar_cpio, safe_path, streams};
+use super::{
+    ArchiveBudget, ArchiveSource, Entry, EntryKind, Format, ar_cpio, record_output, safe_path,
+    streams,
+};
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
@@ -49,26 +52,25 @@ impl Initramfs {
         let mut count = 0;
         let mut total = 0u64;
         let mut chunks = 0;
-        let mut budget = ar_cpio::EntryBudget::default();
+        let mut budget = ArchiveBudget::default();
         let mut directories = HashSet::new();
         let mut emit = |entry: &Entry, data: &mut dyn Read| -> Result<()> {
-            budget.record_count("Too many initramfs entries")?;
+            ensure!(budget.record_count(), "Too many initramfs entries");
             if entry.kind == EntryKind::Directory && !directories.insert(safe_path(&entry.name)?) {
                 // A raw early archive and the main image may declare the same directory.
                 return Ok(());
             }
             count += 1;
-            budget.record_name(
-                entry.name.len(),
-                "Initramfs names exceed the supported size",
-            )?;
-            total = total
-                .checked_add(entry.size)
-                .context("Initramfs size overflow")?;
             ensure!(
-                total <= MAX_OUTPUT,
-                "Initramfs output exceeds supported limits"
+                budget.record_name(entry.name.len()),
+                "Initramfs names exceed the supported size"
             );
+            record_output::<MAX_OUTPUT>(
+                &mut total,
+                entry.size,
+                "Initramfs size overflow",
+                "Initramfs output exceeds supported limits",
+            )?;
             visit(entry, data)
         };
         while skip_zeros(&mut physical)? {

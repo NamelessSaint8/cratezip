@@ -245,13 +245,7 @@ impl RarSet {
                     previous.size = meta.unpacked_size;
                 }
             } else {
-                entries.push(Entry {
-                    name: name.to_owned(),
-                    size: meta.unpacked_size,
-                    kind,
-                    has_stream: kind == EntryKind::File,
-                    metadata: Default::default(),
-                });
+                entries.push(Entry::new(name.to_owned(), kind, meta.unpacked_size));
             }
             pending = meta.is_split_after;
         }

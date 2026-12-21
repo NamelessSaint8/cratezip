@@ -1,4 +1,4 @@
-use super::{ArchiveSource, Entry, EntryKind, Format, safe_path};
+use super::{ArchiveSource, Entry, EntryBudget, EntryKind, Format, record_output, safe_path};
 use anyhow::{Context, Result, bail, ensure};
 use atlas_dmg::udif::UdifSource;
 use atlas_fs_core::{
@@ -302,26 +302,23 @@ impl DmgArchive {
 struct Catalogue {
     entries: Vec<Entry>,
     nodes: Vec<(usize, NodeId)>,
-    path_bytes: usize,
+    budget: EntryBudget<MAX_ENTRIES, MAX_PATH_BYTES>,
     total: u64,
 }
 
 impl Catalogue {
     fn push(&mut self, node: (usize, NodeId), entry: Entry) -> Result<()> {
-        ensure!(self.entries.len() < MAX_ENTRIES, "DMG entry limit exceeded");
-        self.path_bytes += entry.name.len();
+        ensure!(self.budget.record_count(), "DMG entry limit exceeded");
         ensure!(
-            entry.name.len() <= 4096 && self.path_bytes <= MAX_PATH_BYTES,
+            entry.name.len() <= 4096 && self.budget.record_name(entry.name.len()),
             "DMG path limit exceeded"
         );
-        self.total = self
-            .total
-            .checked_add(entry.size)
-            .context("DMG output size overflow")?;
-        ensure!(
-            self.total <= 1 << 40,
-            "DMG output exceeds 1 TiB preview limit"
-        );
+        record_output::<{ 1 << 40 }>(
+            &mut self.total,
+            entry.size,
+            "DMG output size overflow",
+            "DMG output exceeds 1 TiB preview limit",
+        )?;
         self.nodes.push(node);
         self.entries.push(entry);
         Ok(())
@@ -333,13 +330,7 @@ impl Catalogue {
             let entry_index = self.entries.len();
             self.push(
                 (index, root),
-                Entry {
-                    name: format!("Volume {}", index + 1),
-                    kind: EntryKind::Directory,
-                    size: 0,
-                    has_stream: false,
-                    metadata: Default::default(),
-                },
+                Entry::new(format!("Volume {}", index + 1), EntryKind::Directory, 0),
             )?;
             Some(entry_index)
         } else {
@@ -447,15 +438,6 @@ impl VolumeWalk<'_> {
             }
             _ => (EntryKind::Special, 0),
         };
-        catalogue.push(
-            (self.index, child.node),
-            Entry {
-                name,
-                kind,
-                size,
-                has_stream: kind == EntryKind::File,
-                metadata: Default::default(),
-            },
-        )
+        catalogue.push((self.index, child.node), Entry::new(name, kind, size))
     }
 }

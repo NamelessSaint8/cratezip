@@ -218,13 +218,7 @@ impl StreamArchive {
     ) -> Result<usize> {
         let mut decoded = reader(self.format, &mut self.source)?;
         if !self.format.tar() {
-            let entry = Entry {
-                name: self.name.clone(),
-                kind: EntryKind::File,
-                size: STREAM_LENGTH,
-                has_stream: true,
-                metadata: Default::default(),
-            };
+            let entry = Entry::new(self.name.clone(), EntryKind::File, STREAM_LENGTH);
             visit(&entry, &mut decoded)?;
             io::copy(&mut decoded, &mut io::sink())?;
             return Ok(1);

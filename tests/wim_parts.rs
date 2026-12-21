@@ -85,6 +85,37 @@ fn split_wim_names_and_resources_resolve_from_either_part() {
 }
 
 #[test]
+fn split_wim_xml_listing_omits_parts_without_xml() {
+    let temp = tempfile::tempdir().unwrap();
+    let [primary, mut secondary] = split_fixture();
+    secondary[0x48..0x60].fill(0);
+    let first = temp.path().join("split.swm");
+    let second = temp.path().join("split2.swm");
+    fs::write(&first, primary).unwrap();
+    fs::write(&second, secondary).unwrap();
+    let options = cratezip::ArchiveReadOptions {
+        wim: Some(cratezip::WimImageOptions {
+            number: None,
+            show_number: true,
+        }),
+        wim_xml: true,
+        ..Default::default()
+    };
+    let info = cratezip::inspect_with_options(&second, options).unwrap();
+    let xml = info
+        .entries
+        .iter()
+        .filter(|entry| entry.name.ends_with(".xml"))
+        .map(|entry| entry.name.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(xml, ["[1].xml"]);
+    assert_eq!(
+        cratezip::test_with_options(&second, options).unwrap(),
+        info.entries.len()
+    );
+}
+
+#[test]
 fn split_wim_rejects_missing_foreign_and_misnamed_parts() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

@@ -5,7 +5,7 @@ use super::{
     tree::validate_tree,
 };
 use crate::{
-    ArchiveReadOptions, Entry, EntryKind, MemberMetadata, MemberTime, safe_path,
+    ArchiveReadOptions, Entry, EntryBudget, EntryKind, MemberMetadata, MemberTime, safe_path,
     wim_restore::{RestoreEntry, RestoreLocation},
 };
 use anyhow::{Context, Result, ensure};
@@ -21,7 +21,7 @@ pub(super) struct Catalogue {
     pub(super) members: Vec<Option<MemberStream>>,
     pub(super) restore: Vec<RestoreEntry>,
     pub(super) edit: Option<EditMetadata>,
-    path_bytes: usize,
+    budget: EntryBudget<MAX_ENTRIES, { 128 * 1024 * 1024 }>,
     retained_metadata_bytes: usize,
     restore_metadata_bytes: usize,
     numbered: bool,
@@ -50,7 +50,7 @@ impl Catalogue {
             members: Vec::new(),
             restore: Vec::new(),
             edit,
-            path_bytes: 0,
+            budget: EntryBudget::default(),
             retained_metadata_bytes: 0,
             restore_metadata_bytes: 0,
             numbered,
@@ -121,9 +121,8 @@ impl Catalogue {
     }
 
     fn add_entry(&mut self, resources: &Resources, item: &Dentry, image: &mut Image) -> Result<()> {
-        self.path_bytes += item.path.len();
         ensure!(
-            self.entries.len() < MAX_ENTRIES && self.path_bytes <= 128 * 1024 * 1024,
+            self.budget.record(item.path.len()),
             "WIM directory metadata exceeds the entry or path limit"
         );
         let name = image.member_name(item, self.numbered)?;
@@ -205,13 +204,11 @@ impl Catalogue {
                 continue;
             }
             ensure!(size <= MAX_METADATA, "WIM XML exceeds its size limit");
-            self.entries.push(Entry {
-                name: format!("[{}].xml", part.header.part),
-                kind: EntryKind::File,
+            self.entries.push(Entry::new(
+                format!("[{}].xml", part.header.part),
+                EntryKind::File,
                 size,
-                has_stream: true,
-                metadata: MemberMetadata::default(),
-            });
+            ));
             self.members.push(Some(MemberStream::Xml(index)));
         }
         Ok(())

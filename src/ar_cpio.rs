@@ -1,14 +1,12 @@
-use super::{ArchiveSource, Entry, EntryKind, Format};
+use super::{ARCHIVE_ENTRY_LIMIT, ArchiveBudget, ArchiveSource, Entry, EntryKind, Format};
 use anyhow::{Context, Result, bail, ensure};
 use std::borrow::Cow;
 use std::io::{self, Read, Seek, SeekFrom};
 
 pub(super) const AR_SIGNATURE: &[u8; 8] = b"!<arch>\n";
 
-const MAX_ENTRIES: usize = 200_000;
 const MAX_NAME: usize = 64 * 1024;
 const MAX_TABLE: u64 = 16 * 1024 * 1024;
-const MAX_NAMES: usize = 64 * 1024 * 1024;
 
 pub(crate) struct Archive {
     source: ArchiveSource,
@@ -43,45 +41,20 @@ fn number(bytes: &[u8], radix: u32) -> Result<u64> {
     u64::from_str_radix(value, radix).context("Invalid archive numeric field")
 }
 
-#[derive(Default)]
-pub(super) struct EntryBudget {
-    pub(super) entries: usize,
-    names: usize,
-}
-
-impl EntryBudget {
-    pub(super) fn record(&mut self, name_bytes: usize, message: &'static str) -> Result<()> {
-        self.record_count(message)?;
-        self.record_name(name_bytes, message)
-    }
-
-    pub(super) fn record_count(&mut self, message: &'static str) -> Result<()> {
-        self.entries += 1;
-        ensure!(self.entries <= MAX_ENTRIES, "{message}");
-        Ok(())
-    }
-
-    pub(super) fn record_name(&mut self, name_bytes: usize, message: &'static str) -> Result<()> {
-        self.names += name_bytes;
-        ensure!(self.names <= MAX_NAMES, "{message}");
-        Ok(())
-    }
-
+impl ArchiveBudget {
     fn entry(&mut self, name: &[u8], kind: EntryKind, size: u64) -> Result<Entry> {
         ensure!(
             !name.is_empty() && name.len() <= MAX_NAME,
             "Invalid archive member name length"
         );
-        self.record(name.len(), "Archive metadata limit exceeded")?;
-        Ok(Entry {
-            name: std::str::from_utf8(name)
+        ensure!(self.record(name.len()), "Archive metadata limit exceeded");
+        Ok(Entry::new(
+            std::str::from_utf8(name)
                 .context("Archive member name is not UTF-8")?
                 .to_owned(),
             kind,
             size,
-            has_stream: kind == EntryKind::File,
-            metadata: Default::default(),
-        })
+        ))
     }
 }
 
@@ -131,7 +104,7 @@ impl<'a> ArHeader<'a> {
         &self,
         input: &mut ArchiveSource,
         table: &[u8],
-        budget: &mut EntryBudget,
+        budget: &mut ArchiveBudget,
     ) -> Result<Option<Entry>> {
         let (name, size) = ar_name(input, self.tag, self.size, table)?;
         if matches!(
@@ -160,7 +133,7 @@ pub(super) struct ArEnvelope {
 
 impl ArEnvelope {
     const ARCHIVE: Self = Self {
-        max_headers: MAX_ENTRIES + 32,
+        max_headers: ARCHIVE_ENTRY_LIMIT + 32,
         signature_error: "Unsupported AR signature",
         count_error: "AR header count limit exceeded",
     };
@@ -197,7 +170,7 @@ fn ar(
     visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
 ) -> Result<usize> {
     let mut table = None;
-    let mut budget = EntryBudget::default();
+    let mut budget = ArchiveBudget::default();
     ArEnvelope::ARCHIVE.walk(input, |header, input| {
         match header.tag {
             "//" => {
@@ -401,7 +374,7 @@ fn read_cpio(
     visit: &mut impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     mut expected_layout: Option<CpioLayout>,
 ) -> Result<usize> {
-    let mut budget = EntryBudget::default();
+    let mut budget = ArchiveBudget::default();
     loop {
         let (fields, name, boundary, crc) = cpio_header(input, &mut expected_layout)?;
         let CpioFields {

@@ -116,16 +116,7 @@ impl NsisArchive {
             } else {
                 stored
             };
-            visit(
-                Entry {
-                    name,
-                    kind: EntryKind::File,
-                    size: bytes.len() as u64,
-                    has_stream: true,
-                    metadata: Default::default(),
-                },
-                bytes,
-            )?;
+            visit(Entry::new(name, EntryKind::File, bytes.len() as u64), bytes)?;
         }
         Ok(names.len())
     }

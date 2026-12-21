@@ -51,6 +51,69 @@ fn apple_generated_sparse_bundle_extracts_without_mounting() {
     );
 }
 
+#[cfg(any(
+    target_vendor = "apple",
+    target_os = "linux",
+    target_os = "android",
+    windows
+))]
+fn raw_bundle(path: &Path, size: u64) {
+    fs::create_dir_all(path.join("bands")).unwrap();
+    fs::write(
+        path.join("Info.plist"),
+        format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>diskimage-bundle-type</key><string>com.apple.diskimage.sparsebundle</string>
+<key>bundle-backingstore-version</key><integer>1</integer>
+<key>band-size</key><integer>{size}</integer>
+<key>size</key><integer>{size}</integer>
+</dict></plist>"#
+        ),
+    )
+    .unwrap();
+}
+
+#[cfg(any(
+    target_vendor = "apple",
+    target_os = "linux",
+    target_os = "android",
+    windows
+))]
+#[test]
+fn sparse_bundle_with_a_raw_hfs_volume_needs_no_partition_map() {
+    use atlas_dmg::udif::UdifSource;
+    use atlas_fs_core::io::{block::BlockSource, file::FileSource};
+    use atlas_partition::TypeHint;
+    use std::sync::Arc;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let image = tmp.path().join("fixture.dmg");
+    fs::write(&image, include_bytes!("fixtures/dmg/fixture.dmg")).unwrap();
+    let disk: Arc<dyn BlockSource> =
+        Arc::new(UdifSource::new(Arc::new(FileSource::open(&image).unwrap())).unwrap());
+    let map = atlas_partition::read(disk.as_ref()).unwrap().unwrap();
+    let hfs = map
+        .partitions
+        .iter()
+        .find(|part| part.hint == TypeHint::Hfs)
+        .unwrap();
+    let volume = hfs.slice(disk).unwrap();
+    assert!(volume.len() <= 64 * 1024 * 1024);
+    let mut bytes = vec![0; volume.len() as usize];
+    volume.read_at(0, &mut bytes).unwrap();
+    let bundle = tmp.path().join("volume.sparsebundle");
+    raw_bundle(&bundle, volume.len());
+    fs::write(bundle.join("bands/0"), bytes).unwrap();
+    verify(tmp.path(), "volume.sparsebundle", b"CrateZip disk image\n");
+
+    let short = tmp.path().join("short.sparsebundle");
+    raw_bundle(&short, 512);
+    let out = tmp.path().join("short-output");
+    assert!(extract_with_report(&short, &out, None).is_err());
+    assert!(!out.exists());
+}
+
 #[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
 #[test]
 fn sparse_bundle_refuses_symlinked_plist_and_band() {

@@ -1,4 +1,4 @@
-use super::{ArchiveSource, Entry, EntryKind, Format};
+use super::{ArchiveSource, Entry, EntryKind, Format, record_output};
 use anyhow::{Context, Result, ensure};
 use backhand::{FilesystemReader, InnerNode};
 use std::collections::HashSet;
@@ -148,18 +148,14 @@ fn collect_entries(filesystem: &FilesystemReader<'_>) -> Result<Vec<Entry>> {
             InnerNode::Dir(_) => (EntryKind::Directory, 0),
             _ => (EntryKind::Special, 0),
         };
-        total = total.checked_add(size).context("SquashFS size overflow")?;
-        ensure!(
-            entries.len() < 200000 && total <= 256 << 30,
-            "SquashFS output exceeds limits"
-        );
-        entries.push(Entry {
-            name,
-            kind,
+        record_output::<{ 256 << 30 }>(
+            &mut total,
             size,
-            has_stream: kind == EntryKind::File,
-            metadata: Default::default(),
-        });
+            "SquashFS size overflow",
+            "SquashFS output exceeds limits",
+        )?;
+        ensure!(entries.len() < 200000, "SquashFS output exceeds limits");
+        entries.push(Entry::new(name, kind, size));
     }
     Ok(entries)
 }

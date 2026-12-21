@@ -90,6 +90,7 @@ pub(crate) use archive_read::Archive;
 pub(crate) use archive_staging::StagedExtraction;
 pub(crate) use extraction_control::ExtractionWriter;
 
+use anyhow::Context;
 use split::{ArchiveSource, parent_dir};
 use std::fmt;
 use std::num::NonZeroUsize;
@@ -202,6 +203,58 @@ pub struct Entry {
     pub size: u64,
     has_stream: bool,
     pub metadata: MemberMetadata,
+}
+
+impl Entry {
+    /// Catalogue member without stored metadata; only files carry a data stream.
+    fn new(name: String, kind: EntryKind, size: u64) -> Self {
+        Self {
+            name,
+            kind,
+            size,
+            has_stream: kind == EntryKind::File,
+            metadata: Default::default(),
+        }
+    }
+}
+
+const ARCHIVE_ENTRY_LIMIT: usize = 200_000;
+const ARCHIVE_NAME_BYTES: usize = 64 * 1024 * 1024;
+type ArchiveBudget = EntryBudget<ARCHIVE_ENTRY_LIMIT, ARCHIVE_NAME_BYTES>;
+
+/// A catalogue's member count and cumulative name-byte admission limits.
+#[derive(Default)]
+struct EntryBudget<const ENTRIES: usize, const NAMES: usize> {
+    entries: usize,
+    names: usize,
+}
+
+impl<const ENTRIES: usize, const NAMES: usize> EntryBudget<ENTRIES, NAMES> {
+    fn record(&mut self, name_bytes: usize) -> bool {
+        self.record_count() && self.record_name(name_bytes)
+    }
+
+    fn record_count(&mut self) -> bool {
+        self.entries += 1;
+        self.entries <= ENTRIES
+    }
+
+    fn record_name(&mut self, name_bytes: usize) -> bool {
+        self.names += name_bytes;
+        self.names <= NAMES
+    }
+}
+
+/// Account for decoded bytes, preserving distinct overflow and limit diagnostics.
+fn record_output<const LIMIT: u64>(
+    total: &mut u64,
+    size: u64,
+    overflow: &'static str,
+    exceeded: &'static str,
+) -> anyhow::Result<()> {
+    *total = total.checked_add(size).context(overflow)?;
+    anyhow::ensure!(*total <= LIMIT, "{exceeded}");
+    Ok(())
 }
 
 pub struct ArchiveInfo {
@@ -406,5 +459,49 @@ mod edit_transaction_tests {
         assert_eq!(fs::read(out.join("item")).unwrap(), b"updated payload");
         println!("case_id=EDIT-P3-ABORT status=pass");
         println!("case_id=EDIT-P3-CONTENTION status=pass");
+    }
+}
+
+#[cfg(test)]
+mod catalogue_budget_tests {
+    use super::{Entry, EntryBudget, EntryKind, record_output};
+
+    #[test]
+    fn catalogue_limits_are_inclusive_and_keep_the_caller_diagnostic() {
+        let mut entries = EntryBudget::<2, 5>::default();
+        assert!(entries.record(2));
+        assert!(entries.record(3));
+        assert!(!entries.record_count());
+
+        let mut names = EntryBudget::<3, 5>::default();
+        assert!(names.record_name(5));
+        assert!(!names.record_name(1));
+
+        let mut output = 0;
+        record_output::<5>(&mut output, 5, "overflow", "output limit").unwrap();
+        assert_eq!(
+            record_output::<5>(&mut output, 1, "overflow", "output limit")
+                .unwrap_err()
+                .to_string(),
+            "output limit"
+        );
+        let mut overflowing = 1;
+        assert_eq!(
+            record_output::<5>(&mut overflowing, u64::MAX, "overflow", "output limit")
+                .unwrap_err()
+                .to_string(),
+            "overflow"
+        );
+    }
+
+    #[test]
+    fn ordinary_catalogue_entries_only_mark_files_as_streams() {
+        for kind in [EntryKind::File, EntryKind::Directory, EntryKind::Special] {
+            let entry = Entry::new("example".into(), kind, 3);
+            assert_eq!(entry.has_stream, kind == EntryKind::File);
+            assert_eq!(entry.size, 3);
+            assert!(entry.metadata.mtime.is_none());
+            assert!(entry.metadata.mode.is_none());
+        }
     }
 }

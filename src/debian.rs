@@ -1,6 +1,6 @@
 use super::{
-    ArchiveSource, Entry, EntryKind, Format,
-    ar_cpio::{AR_SIGNATURE, ArEnvelope, EntryBudget},
+    ArchiveBudget, ArchiveSource, Entry, EntryKind, Format,
+    ar_cpio::{AR_SIGNATURE, ArEnvelope},
     safe_path, streams,
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -44,7 +44,7 @@ impl DebianArchive {
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
         let mut package = Package {
-            budget: EntryBudget::default(),
+            budget: ArchiveBudget::default(),
             control_found: false,
             stage: Stage::Version,
             visit: &mut visit,
@@ -71,7 +71,7 @@ enum Stage {
 }
 
 struct Package<'a, V> {
-    budget: EntryBudget,
+    budget: ArchiveBudget,
     control_found: bool,
     stage: Stage,
     visit: &'a mut V,
@@ -81,8 +81,10 @@ impl<V: FnMut(&Entry, &mut dyn Read) -> Result<()>> Package<'_, V> {
     fn member(&mut self, name: &str, len: u64, input: &mut dyn Read) -> Result<()> {
         if self.stage == Stage::Version {
             read_version(name, len, input, self.visit)?;
-            self.budget
-                .record(0, "Debian package metadata limit exceeded")?;
+            ensure!(
+                self.budget.record(0),
+                "Debian package metadata limit exceeded"
+            );
             self.stage = Stage::Control;
             return Ok(());
         }
@@ -152,18 +154,11 @@ impl<V: FnMut(&Entry, &mut dyn Read) -> Result<()>> Package<'_, V> {
         }
         let relative = entry.name.replace('\\', "/");
         let name = format!("{prefix}/{relative}");
-        self.budget
-            .record(name.len(), "Debian package metadata limit exceeded")?;
-        (self.visit)(
-            &Entry {
-                name,
-                kind: entry.kind,
-                size: entry.size,
-                has_stream: entry.has_stream,
-                metadata: Default::default(),
-            },
-            data,
-        )
+        ensure!(
+            self.budget.record(name.len()),
+            "Debian package metadata limit exceeded"
+        );
+        (self.visit)(&Entry::new(name, entry.kind, entry.size), data)
     }
 }
 
@@ -184,13 +179,7 @@ fn read_version(
         "Unsupported Debian package format version"
     );
     visit(
-        &Entry {
-            name: name.into(),
-            kind: EntryKind::File,
-            size: len,
-            has_stream: true,
-            metadata: Default::default(),
-        },
+        &Entry::new(name.into(), EntryKind::File, len),
         &mut version.as_slice(),
     )
 }

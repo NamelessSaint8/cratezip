@@ -19,80 +19,64 @@ pub fn inspect_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Res
     if let Archive::Rar(archive) = archive {
         return archive.inspect(options.password);
     }
-    let listing = Listing::from_archive(archive)?;
-    Ok(ArchiveInfo {
-        format: listing.format,
+    listing(archive, volumes, packed_size)
+}
+
+fn listing(archive: Archive, volumes: usize, packed_size: u64) -> Result<ArchiveInfo> {
+    let plain = |format, entries| ArchiveInfo {
+        format,
         volumes,
         packed_size,
-        entries: listing.entries,
-        password_protected: listing.password_protected,
-        apple_volumes: listing.apple_volumes,
+        entries,
+        password_protected: false,
+        apple_volumes: Vec::new(),
+    };
+    Ok(match archive {
+        Archive::Seven(archive) => ArchiveInfo {
+            password_protected: archive.protected,
+            ..plain(Format::SevenZip, archive.entries)
+        },
+        Archive::Zip(_, entries, protected) => ArchiveInfo {
+            password_protected: protected,
+            ..plain(Format::Zip, entries)
+        },
+        Archive::LockedDmg => ArchiveInfo {
+            password_protected: true,
+            ..plain(Format::Dmg, Vec::new())
+        },
+        Archive::Dmg(archive) => ArchiveInfo {
+            apple_volumes: archive.volume_names(),
+            password_protected: archive.encrypted,
+            ..plain(archive.format, archive.entries)
+        },
+        Archive::Cabinet(archive) => plain(Format::Cabinet, archive.entries),
+        Archive::Squash(archive) => plain(archive.format, archive.entries),
+        Archive::Iso(archive) => plain(Format::Iso, archive.entries),
+        Archive::AndroidSparse(archive) => plain(Format::AndroidSparse, archive.entries),
+        Archive::Wim(archive) => plain(Format::Wim, archive.entries),
+        other => {
+            let (format, entries) = read_streamed(other)?;
+            plain(format, entries)
+        }
     })
 }
 
-struct Listing {
-    format: Format,
-    entries: Vec<Entry>,
-    password_protected: bool,
-    apple_volumes: Vec<String>,
-}
-
-impl Listing {
-    fn new(format: Format, entries: Vec<Entry>) -> Self {
-        Self {
-            format,
-            entries,
-            password_protected: false,
-            apple_volumes: Vec::new(),
-        }
-    }
-
-    fn protected(mut self, protected: bool) -> Self {
-        self.password_protected = protected;
-        self
-    }
-
-    fn from_archive(archive: Archive) -> Result<Self> {
-        Ok(match archive {
-            Archive::Seven(archive) => {
-                Self::new(Format::SevenZip, archive.entries).protected(archive.protected)
-            }
-            Archive::Zip(_, entries, protected) => {
-                Self::new(Format::Zip, entries).protected(protected)
-            }
-            Archive::LockedDmg => Self::new(Format::Dmg, Vec::new()).protected(true),
-            Archive::Dmg(archive) => Self {
-                apple_volumes: archive.volume_names(),
-                format: archive.format,
-                entries: archive.entries,
-                password_protected: archive.encrypted,
-            },
-            Archive::Cabinet(archive) => Self::new(Format::Cabinet, archive.entries),
-            Archive::Squash(archive) => Self::new(archive.format, archive.entries),
-            Archive::Iso(archive) => Self::new(Format::Iso, archive.entries),
-            Archive::AndroidSparse(archive) => Self::new(Format::AndroidSparse, archive.entries),
-            Archive::Wim(archive) => Self::new(Format::Wim, archive.entries),
-            other => return Self::read_streamed(other),
-        })
-    }
-
-    fn read_streamed(mut archive: Archive) -> Result<Self> {
-        let format = match &mut archive {
-            Archive::Nsis(archive) => return Ok(Self::new(Format::Nsis, archive.inspect()?)),
-            Archive::Stream(archive) => return Ok(Self::new(archive.format, archive.inspect()?)),
-            Archive::Basic(archive) => archive.format,
-            Archive::Debian(_) => Format::Debian,
-            Archive::Rpm(_) => Format::Rpm,
-            Archive::Initramfs(_) => Format::Initramfs,
-            _ => unreachable!(),
-        };
-        let mut entries = Vec::new();
-        archive.process(None, |entry, _| {
-            entries.push(entry.listed(entry.size, Default::default()));
-            Ok(())
-        })?;
-        Ok(Self::new(format, entries))
-    }
+fn read_streamed(mut archive: Archive) -> Result<(Format, Vec<Entry>)> {
+    let format = match &mut archive {
+        Archive::Nsis(archive) => return Ok((Format::Nsis, archive.inspect()?)),
+        Archive::Stream(archive) => return Ok((archive.format, archive.inspect()?)),
+        Archive::Basic(archive) => archive.format,
+        Archive::Debian(_) => Format::Debian,
+        Archive::Rpm(_) => Format::Rpm,
+        Archive::Initramfs(_) => Format::Initramfs,
+        _ => unreachable!(),
+    };
+    let mut entries = Vec::new();
+    archive.process(None, |entry, _| {
+        entries.push(entry.listed(entry.size, Default::default()));
+        Ok(())
+    })?;
+    Ok((format, entries))
 }
 
 pub fn inspect_selected(

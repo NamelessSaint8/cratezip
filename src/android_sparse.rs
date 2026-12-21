@@ -59,13 +59,11 @@ impl AndroidSparseArchive {
                 chunks,
                 checksum: u32_at(&bytes, 24),
             },
-            entries: vec![Entry {
-                name: format!("{}.img", archive_stem(path)),
-                size: output_size,
-                kind: EntryKind::File,
-                has_stream: true,
-                metadata: Default::default(),
-            }],
+            entries: vec![Entry::new(
+                format!("{}.img", archive_stem(path)),
+                EntryKind::File,
+                output_size,
+            )],
         })
     }
 

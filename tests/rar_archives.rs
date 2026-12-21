@@ -135,6 +135,20 @@ fn native_encrypted_volumes_accept_later_part_and_fail_on_gap() {
 }
 
 #[test]
+fn incorrect_password_cannot_list_encrypted_rar_headers() {
+    let archive = fixture("headers-encrypted.rar");
+    let error = inspect_with_password(&archive, Some(b"incorrect"))
+        .err()
+        .unwrap();
+    assert!(
+        format!("{error:#}")
+            .to_ascii_lowercase()
+            .contains("password"),
+        "{error:#}"
+    );
+}
+
+#[test]
 fn cli_can_list_encrypted_headers_via_stdin() {
     let mut command = Command::new(env!("CARGO_BIN_EXE_cratezip"))
         .args(["list", "--password-stdin"])

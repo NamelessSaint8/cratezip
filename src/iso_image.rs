@@ -1,4 +1,4 @@
-use super::{ArchiveSource, Entry, EntryKind};
+use super::{ArchiveSource, Entry, EntryBudget, EntryKind};
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashSet;
 use std::io::{self, Read, Seek, SeekFrom};
@@ -170,7 +170,7 @@ struct Index {
     directories: HashSet<u64>,
     names: HashSet<String>,
     directory_bytes: u64,
-    name_bytes: usize,
+    budget: EntryBudget<200_000, { 16 * 1024 * 1024 }>,
 }
 
 impl Index {
@@ -225,11 +225,8 @@ impl Index {
         } else {
             format!("{}/{name}", dir.prefix)
         };
-        self.name_bytes += path.len();
         ensure!(
-            self.entries.len() < 200_000
-                && self.name_bytes <= 16 * 1024 * 1024
-                && self.names.insert(path.clone()),
+            self.budget.record(path.len()) && self.names.insert(path.clone()),
             "ISO9660 name limit or duplicate member"
         );
         let (kind, size) = if r.dir {
@@ -243,13 +240,7 @@ impl Index {
         } else {
             (EntryKind::File, r.size)
         };
-        self.entries.push(Entry {
-            name: path,
-            kind,
-            size,
-            has_stream: !r.dir,
-            metadata: Default::default(),
-        });
+        self.entries.push(Entry::new(path, kind, size));
         self.offsets.push(r.offset);
         Ok(())
     }
