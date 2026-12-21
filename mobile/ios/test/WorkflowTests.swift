@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import XCTest
 
@@ -49,6 +50,44 @@ final class WorkflowTests: XCTestCase {
             XCTAssertEqual($0.localizedDescription, "Choose regular files.")
         }
         XCTAssertFalse(manager.fileExists(atPath: root.appendingPathComponent("Archive.zip").path))
+    }
+
+    func testStagingDoesNotReplaceCaseCollidingInput() throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try manager.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? manager.removeItem(at: root) }
+        let firstFolder = root.appendingPathComponent("first", isDirectory: true)
+        let secondFolder = root.appendingPathComponent("second", isDirectory: true)
+        try manager.createDirectory(at: firstFolder, withIntermediateDirectories: false)
+        try manager.createDirectory(at: secondFolder, withIntermediateDirectories: false)
+        let first = firstFolder.appendingPathComponent("Payload.txt")
+        let second = secondFolder.appendingPathComponent("payload.txt")
+        let original = Data("original".utf8)
+        let other = Data("other".utf8)
+        try original.write(to: first)
+        try other.write(to: second)
+        let input = ArchiveInput.documents([first, second])
+        let archive = root.appendingPathComponent("Archive.zip")
+        let alternate = firstFolder.appendingPathComponent("payload.txt")
+        let probe = open(alternate.path, O_WRONLY | O_CREAT | O_EXCL, 0o666)
+        let probeError = errno
+        if probe < 0 {
+            XCTAssertEqual(probeError, EEXIST)
+            XCTAssertThrowsError(try ArchiveJob().run(.compress, input: input, destination: root, password: "")) {
+                XCTAssertEqual($0.localizedDescription, "Cannot prepare an input file.")
+            }
+            XCTAssertFalse(manager.fileExists(atPath: archive.path))
+        } else {
+            XCTAssertEqual(close(probe), 0)
+            try manager.removeItem(at: alternate)
+            XCTAssertEqual(try ArchiveJob().run(.compress, input: input, destination: root, password: ""), "Saved Archive.zip.")
+            XCTAssertEqual(try ArchiveJob().run(.extract, input: .documents([archive]), destination: root, password: ""), "Saved Extracted.")
+            XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("Extracted/Payload.txt")), original)
+            XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("Extracted/payload.txt")), other)
+        }
+        XCTAssertEqual(try Data(contentsOf: first), original)
+        XCTAssertEqual(try Data(contentsOf: second), other)
     }
 
     func testPublicationNamesAndLateCancellation() throws {

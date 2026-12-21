@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 struct ArchiveOperation: CaseIterable, Hashable, Identifiable, Sendable {
@@ -184,14 +185,12 @@ final class ArchiveJob: @unchecked Sendable {
                 guard try isRegularInputFile(input) else {
                     throw WorkflowError("Choose regular files.")
                 }
-                guard !FileManager.default.fileExists(atPath: output.path),
-                      FileManager.default.createFile(atPath: output.path, contents: nil) else {
-                    throw WorkflowError("Cannot prepare an input file.")
-                }
+                let descriptor = open(output.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o666)
+                guard descriptor >= 0 else { throw WorkflowError("Cannot prepare an input file.") }
+                let writer = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+                defer { try? writer.close() }
                 let reader = try FileHandle(forReadingFrom: input)
                 defer { try? reader.close() }
-                let writer = try FileHandle(forWritingTo: output)
-                defer { try? writer.close() }
                 return try copyBytes(reader, to: writer, remaining: remaining)
             }
         }
