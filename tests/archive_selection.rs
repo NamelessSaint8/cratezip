@@ -55,6 +55,53 @@ fn phase3_selected_zip_manifest() {
 }
 
 #[test]
+fn modern_commands_handle_stdout() {
+    use std::process::{Command, Stdio};
+
+    let temp = tempfile::tempdir().unwrap();
+    let help = cli(temp.path(), &["--help"], None);
+    pass(&help, "help output");
+    assert!(has_text(&help, "CrateZip"));
+    let version = cli(temp.path(), &["--version"], None);
+    pass(&version, "version output");
+    assert_eq!(
+        String::from_utf8(version.stdout).unwrap().trim(),
+        concat!("CrateZip ", env!("CARGO_PKG_VERSION"))
+    );
+    #[cfg(not(feature = "desktop"))]
+    {
+        let default = cli(temp.path(), &[], None);
+        pass(&default, "headless default output");
+        assert_eq!(default.stdout, help.stdout);
+    }
+    let names: Vec<_> = (0..2048)
+        .map(|index| format!("folder/member-{index:04}-with-a-long-name.txt"))
+        .collect();
+    let members: Vec<_> = names
+        .iter()
+        .map(|name| (name.as_str(), b"payload".as_slice()))
+        .collect();
+    make_zip(&temp.path().join("input.zip"), &members);
+    let bin = std::env::var_os("CRATEZIP_PHASE3_CLI")
+        .unwrap_or_else(|| env!("CARGO_BIN_EXE_cratezip").into());
+    for action in ["list", "manifest"] {
+        let mut child = Command::new(&bin)
+            .current_dir(temp.path())
+            .args([action, "input.zip"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        drop(child.stdout.take());
+        let output = child.wait_with_output().unwrap();
+        assert_eq!(output.status.code(), Some(1), "{action}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.starts_with("Error: "), "{action}: {stderr}");
+        assert!(!stderr.contains("panicked"), "{action}: {stderr}");
+    }
+}
+
+#[test]
 fn manifest_hashes_empty_files_and_unknown_stream_lengths() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

@@ -1,7 +1,7 @@
 use anyhow::{Result, bail, ensure};
 use cratezip::{ArchiveEdit, ArchiveReadOptions, ArchiveWriteOptions, EntryKind, Selection};
 use std::ffi::OsString;
-use std::io::{self, BufRead, IsTerminal, Read};
+use std::io::{self, BufRead, IsTerminal, Read, Write};
 use std::iter::Peekable;
 use std::path::PathBuf;
 
@@ -47,7 +47,7 @@ const HELP: &str = "CrateZip
 
 fn main() {
     if let Err(error) = run() {
-        eprintln!("Error: {error:#}");
+        let _ = writeln!(io::stderr(), "Error: {error:#}");
         std::process::exit(1);
     }
 }
@@ -62,10 +62,12 @@ fn run() -> Result<()> {
 
 fn launch_default() -> Result<()> {
     #[cfg(feature = "desktop")]
-    desktop::launch(None);
+    {
+        desktop::launch(None);
+        Ok(())
+    }
     #[cfg(not(feature = "desktop"))]
-    println!("{HELP}");
-    Ok(())
+    write_line(format_args!("{HELP}"))
 }
 
 fn dispatch(command: OsString, args: impl Iterator<Item = OsString>) -> Result<()> {
@@ -82,12 +84,10 @@ fn dispatch(command: OsString, args: impl Iterator<Item = OsString>) -> Result<(
         return Ok(());
     }
     if matches!(command, "help" | "--help" | "-h") {
-        println!("{HELP}");
-        return Ok(());
+        return write_line(format_args!("{HELP}"));
     }
     if command == "--version" {
-        println!("CrateZip {}", env!("CARGO_PKG_VERSION"));
-        return Ok(());
+        return write_line(format_args!("CrateZip {}", env!("CARGO_PKG_VERSION")));
     }
     ModernCommand::parse(command, args)?.execute()
 }
@@ -149,7 +149,8 @@ impl ModernMode {
                 ))
             }),
             ("pq-keygen", 0, 0, 0, |command| {
-                cratezip::pq::keygen(&command.path).map(|path| println!("{path}"))
+                cratezip::pq::keygen(&command.path)
+                    .and_then(|path| write_line(format_args!("{path}")))
             }),
             ("pq-seal", 0, 2, 2, Command::pq_seal),
             ("pq-open", 0, 2, 2, |command| {
@@ -356,47 +357,59 @@ impl ModernCommand {
 
     fn test(&self) -> Result<()> {
         cratezip::test_with_options(&self.path, self.read_options())
-            .map(|count| println!("Verified {count} entries"))
+            .and_then(|count| write_line(format_args!("Verified {count} entries")))
     }
 
     fn list(&self) -> Result<()> {
         let info = cratezip::inspect_selected(&self.path, self.read_options(), &self.selection)?;
-        print_archive_summary(&info, self.password.is_none());
-        for (index, name) in info.apple_volumes.iter().enumerate() {
-            if self.apple_volume.is_none_or(|number| number == index + 1) {
-                println!("Volume {}: {}", index + 1, name.escape_debug());
-            }
-        }
-        for entry in info.entries {
-            println!(
-                "{:7} {:>12}  {}",
-                entry_kind_label(entry.kind, "folder"),
-                entry.size,
-                entry.name.escape_debug()
-            );
-        }
-        Ok(())
+        let mut out = io::stdout().lock();
+        write_archive_summary(&mut out, &info, self.password.is_none())?;
+        info.apple_volumes
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| self.apple_volume.is_none_or(|number| number == index + 1))
+            .try_for_each(|(index, name)| {
+                writeln!(out, "Volume {}: {}", index + 1, name.escape_debug())
+            })?;
+        info.entries
+            .into_iter()
+            .try_for_each(|entry| {
+                writeln!(
+                    out,
+                    "{:7} {:>12}  {}",
+                    entry_kind_label(entry.kind, "folder"),
+                    entry.size,
+                    entry.name.escape_debug()
+                )
+            })
+            .and_then(|_| out.flush())
+            .map_err(Into::into)
     }
 
     fn manifest(&self) -> Result<()> {
-        for row in cratezip::manifest(&self.path, self.read_options(), &self.selection)? {
-            let mtime = row
-                .metadata
-                .mtime
-                .map_or_else(|| "-".into(), |value| value.to_string());
-            let mode = row
-                .metadata
-                .mode
-                .map_or_else(|| "-".into(), |value| format!("{value:03o}"));
-            println!(
-                "{}\t{}\t{}\t{mtime}\t{mode}\t{}",
-                entry_kind_label(row.kind, "directory"),
-                row.size,
-                row.sha256.as_deref().unwrap_or("-"),
-                row.name.escape_debug()
-            );
-        }
-        Ok(())
+        let rows = cratezip::manifest(&self.path, self.read_options(), &self.selection)?;
+        let mut out = io::stdout().lock();
+        rows.into_iter()
+            .try_for_each(|row| {
+                let mtime = row
+                    .metadata
+                    .mtime
+                    .map_or_else(|| "-".into(), |value| value.to_string());
+                let mode = row
+                    .metadata
+                    .mode
+                    .map_or_else(|| "-".into(), |value| format!("{value:03o}"));
+                writeln!(
+                    out,
+                    "{}\t{}\t{}\t{mtime}\t{mode}\t{}",
+                    entry_kind_label(row.kind, "directory"),
+                    row.size,
+                    row.sha256.as_deref().unwrap_or("-"),
+                    row.name.escape_debug()
+                )
+            })
+            .and_then(|_| out.flush())
+            .map_err(Into::into)
     }
 
     #[cfg(target_os = "android")]
@@ -409,8 +422,10 @@ impl ModernCommand {
             read,
             cratezip::MOBILE_EXTRACTION_LIMIT,
         )?;
-        println!("Extracted {report} to {}", destination.display());
-        Ok(())
+        write_line(format_args!(
+            "Extracted {report} to {}",
+            destination.display()
+        ))
     }
 
     fn extract(&self) -> Result<()> {
@@ -421,14 +436,15 @@ impl ModernCommand {
             &cratezip::ExtractionControl::default(),
         )
         .extract(&self.path, self.remaining.first().map(PathBuf::as_path))?;
-        println!("Extracted {count} to {}", destination.display());
-        Ok(())
+        write_line(format_args!(
+            "Extracted {count} to {}",
+            destination.display()
+        ))
     }
 
     fn edit(&self, edit: ArchiveEdit<'_>) -> Result<()> {
         cratezip::edit_archive(&self.path, edit)?;
-        println!("Edited {}", self.path.display());
-        Ok(())
+        write_line(format_args!("Edited {}", self.path.display()))
     }
 
     fn encryption(&self) -> cratezip::CreateEncryption<'_> {
@@ -452,11 +468,10 @@ impl ModernCommand {
             &self.remaining[2..],
             cratezip::CreationOptions::new(self.encryption(), self.write_options),
         )?;
-        println!(
+        write_line(format_args!(
             "Archived {items} entries in {count} numbered volumes: {}",
             self.path.display()
-        );
-        Ok(())
+        ))
     }
 
     fn create(&self) -> Result<()> {
@@ -466,26 +481,33 @@ impl ModernCommand {
             self.encryption(),
             self.write_options,
         )?;
-        println!("Archived {count} entries in {}", self.path.display());
-        Ok(())
+        write_line(format_args!(
+            "Archived {count} entries in {}",
+            self.path.display()
+        ))
     }
 }
 
-fn print_archive_summary(info: &cratezip::ArchiveInfo, password_missing: bool) {
-    if info.apple_volumes.is_empty() {
-        print!("{} · {} volume(s)", info.format, info.volumes);
+fn write_line(arguments: std::fmt::Arguments<'_>) -> Result<()> {
+    writeln!(io::stdout(), "{arguments}").map_err(Into::into)
+}
+
+fn write_archive_summary(
+    out: &mut impl Write,
+    info: &cratezip::ArchiveInfo,
+    password_missing: bool,
+) -> io::Result<()> {
+    let volumes = if info.apple_volumes.is_empty() {
+        format!("{} volume(s)", info.volumes)
     } else {
-        print!(
-            "{} · {} APFS volumes · {} archive part(s)",
-            info.format,
+        format!(
+            "{} APFS volumes · {} archive part(s)",
             info.apple_volumes.len(),
             info.volumes
-        );
-    }
-    if info.packed_size != 0 {
-        print!(" · {} packed bytes", info.packed_size);
-    }
-    if matches!(
+        )
+    };
+    let packed = (info.packed_size != 0).then(|| format!(" · {} packed bytes", info.packed_size));
+    let protection = if matches!(
         (
             info.password_protected,
             password_missing,
@@ -493,9 +515,16 @@ fn print_archive_summary(info: &cratezip::ArchiveInfo, password_missing: bool) {
         ),
         (true, true, true)
     ) {
-        print!(" · Password required to list encrypted contents");
-    }
-    println!();
+        " · Password required to list encrypted contents"
+    } else {
+        ""
+    };
+    writeln!(
+        out,
+        "{} · {volumes}{}{protection}",
+        info.format,
+        packed.as_deref().unwrap_or_default()
+    )
 }
 
 fn entry_kind_label(kind: EntryKind, directory: &'static str) -> &'static str {
