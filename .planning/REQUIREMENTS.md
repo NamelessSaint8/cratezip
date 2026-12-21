@@ -58,7 +58,7 @@ CrateZip 1.0 requires the everyday workflows, the next compatibility batch, and 
 
 - [x] **QUAL-01**: Maintain a versioned, agent-neutral quality policy and a reproducible CodeScene and pinned local measurement inventory.
 - [ ] **QUAL-02**: Achieve Code Health ≥9.75 mean and ≥9.50 per scored production, test and fixture source file. Retain the native CodeScene 10/10 new-code gate.
-- [ ] **QUAL-03**: Achieve production mean cyclomatic complexity <2, maximum function or closure complexity ≤15, normalized MI ≥20 with subsequent ≥25 and >30 objectives, and preserve independent exact ratio and total decision measurements.
+- [ ] **QUAL-03**: Achieve production mean cyclomatic complexity <3 per measured scope, with <2 as a stretch objective, maximum function or closure complexity ≤15, normalized MI ≥20 with subsequent ≥25 and >30 objectives, and preserve independent exact ratio and total decision measurements.
 - [ ] **QUAL-04**: Achieve ≥80% overall production line coverage, ≥90% critical module coverage and ≥95% CodeScene new/changed coverage. Preserve stronger existing gates and measure every claimed profile.
 - [ ] **QUAL-05**: Achieve zero measured duplication, full architecture-rule compliance, controlled LOC and no unnecessary coupling growth using equivalent pinned local and CI tooling.
 - [ ] **QUAL-06**: Verify normal and deliberately failing quality gates, full affected regression and platform acceptance. Retain before/after evidence and obtain owner review for quality limit changes and remote integration activation.

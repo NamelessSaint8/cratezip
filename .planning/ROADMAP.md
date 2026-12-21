@@ -214,7 +214,7 @@ separately. The Android sparse v1 fixture now passes its reader replay.
 **Success criteria:**
 
 1. CodeScene project 89507 and the local inventory are reconciled with the actual release-derived source. Scored-file mean is at least 9.75 and each score at least 9.50. New code passes the native CodeScene 10/10 gate.
-2. Comparable production metrics meet the versioned targets in [QUALITY.md](../QUALITY.md), including mean complexity below 2, maximum complexity at most 15, MI at least 20, zero measured duplication and full architecture-rule compliance.
+2. Comparable production metrics meet the versioned targets in [QUALITY.md](../QUALITY.md), including mandatory mean complexity below 3 with a stretch objective below 2, maximum complexity at most 15, MI at least 20, zero measured duplication and full architecture-rule compliance.
 3. Overall production line coverage is at least 80%, critical modules at least 90%, and native CodeScene new/changed coverage at least 95%. Platform-specific and unsupported measurement scopes are explicit.
 4. All affected normal entry points, failure and cancellation paths, upstream interoperability, device storage and native platform checks pass. The actual CI and CodeScene checks pass without weakened scoring or coverage scope.
 

@@ -1,0 +1,47 @@
+{
+  "approvedOn": "2026-12-21",
+  "sourceRevision": "5ca90c6129bcc07eeec864fc6a28e88b489a3e26",
+  "priorMandatoryMeanBelow": 2,
+  "mandatoryMeanBelow": 3,
+  "stretchMeanBelow": 2,
+  "policyHasOnlyTwoApprovedChanges": true,
+  "frozenReferenceSha256": "fac7b2502aef3e9cf8135e30eabdd7e48bb5f3411f74983f36803528fa7be3ae",
+  "otherObjectivesAndRatchetsExactlyEqual": true,
+  "strictBoundary": {
+    "functions": 1000,
+    "acceptedDecisions": 1999,
+    "rejectedDecisions": 2000
+  },
+  "fixedFunctionRemainingDecisionReduction": {
+    "Java": 0,
+    "Python": 14,
+    "JavaScript": 0,
+    "FAR Rust": 0,
+    "Swift": 6,
+    "Rust": 68
+  },
+  "nodeQualityTestsPassed": 7,
+  "pythonLanguageTestsPassed": 5,
+  "directCodeScene": {
+    "scripts/quality/check.test.mjs": {
+      "path": "scripts/quality/check.test.mjs",
+      "review": [],
+      "score": 10.0
+    },
+    "tests/test_language_quality.py": {
+      "path": "tests/test_language_quality.py",
+      "review": [],
+      "score": 10.0
+    }
+  },
+  "stagedCodeScene": {
+    "metadata": {
+      "checked-file-count": 2,
+      "code-health-eligible-file-count": 2,
+      "status": "no-issues-found",
+      "total-modified-file-count": 2
+    },
+    "quality_gates": "passed",
+    "results": []
+  }
+}

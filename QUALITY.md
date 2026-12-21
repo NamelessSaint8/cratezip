@@ -18,7 +18,7 @@ The initial source reference is commit `883b0817eed2153e0a5ef3ea0692ac32cd1ac9ce
 | --- | ---: | ---: |
 | Scored file CodeHealth average | 9.29 (43/52 attempted) | ≥9.75 |
 | Minimum file CodeHealth | 5.89 | ≥9.50 |
-| Rust mean cyclomatic complexity | 4.09 (401 functions/closures, 1,240 decisions) | <2 |
+| Rust mean cyclomatic complexity | 4.09 (401 functions/closures, 1,240 decisions) | <3 mandatory, <2 stretch |
 | Rust max CC / functions above 15 | 48 / 22 | ≤15 / 0 |
 | Mean Rust file MI | 15.13 | ≥20, then ≥25, then >30 |
 | Rust physical / logical LOC | 6,148 / 1,883 | Genuine reduction, reviewed growth |
@@ -26,6 +26,8 @@ The initial source reference is commit `883b0817eed2153e0a5ef3ea0692ac32cd1ac9ce
 | Detected internal module edges | 26 | No unnecessary increase |
 | Archive core → desktop/CLI import violations | 0 | 0 |
 | Headless production line coverage | 82.31% (2,968/3,606) | ≥80% |
+
+On 2026-12-21 the owner approved a mandatory mean below 3.0 for each production-language scope, including the isolated WIM decoder, and a mean below 2.0 as the stretch objective. The measured distribution and rationale are recorded in [Phase 9](.planning/phases/09-technical-debt-remediation-and-quality-gates/09-06-PLAN.md#reassessing-the-mandatory-mean-complexity-target). The exact ratio and absolute decision ratchets, maximum CC15, other standing targets and frozen historical reference remain enforced.
 
 The pinned RustCodeAnalysis 0.0.25 measurements include the Rust `src/` tree, exclude out-of-line test modules and mask inline test items via the AST. The normalized Visual Studio MI remains size-sensitive. The jscpd detector is pinned to 5.4.4, weak mode, 70 tokens and 5 lines; semantic duplicates still require review. Coupling counts detected crate-root imports and the archive-core-to-UI/CLI boundary. These measurements cover the explicit detector scope. Existing high-complexity files are debt; the gate rejects increases in the exact decision ratio, total decisions, high-complexity count and per-file high-complexity limits. CodeHealth and local complexity measurements use different definitions and must be read on their own terms.
 

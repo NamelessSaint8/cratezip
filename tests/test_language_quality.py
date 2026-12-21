@@ -1,4 +1,5 @@
 """Verify language ratchets reject real regressions independently of absolute targets."""
+import json
 import runpy
 import unittest
 from pathlib import Path
@@ -37,6 +38,17 @@ class LanguageQualityTests(unittest.TestCase):
         increased_decisions = {**REFERENCE, "functions": 22, "decisionPoints": 20}
         self.assertEqual(list(REGRESSIONS({"Java": increased_decisions}, {"Java": REFERENCE})),
                          ["Java: decisionPoints increased"])
+
+    def test_mandatory_mean_target_uses_exact_decisions(self):
+        policy = Path(__file__).resolve().parents[1] / "scripts/quality/policy.json"
+        objectives = json.loads(policy.read_text())["objectives"]
+        self.assertEqual(objectives["meanCyclomaticBelow"], 3)
+        self.assertEqual(objectives["stretchMeanCyclomaticBelow"], 2)
+        below = {**REFERENCE, "functions": 1000, "decisionPoints": 1999, "meanCC": 3.0}
+        target = CHECKS["target_failures"]
+        self.assertEqual(list(target({"Python": below}, objectives)), [])
+        equal = {**below, "decisionPoints": 2000}
+        self.assertEqual(list(target({"Python": equal}, objectives)), ["Python: mean complexity target unmet"])
 
     def test_unsupported_metrics_and_missing_scope(self):
         swift = {key: value for key, value in REFERENCE.items() if key not in ("ploc", "lloc")}

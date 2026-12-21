@@ -1,6 +1,6 @@
 ---
 phase: 09-technical-debt-remediation-and-quality-gates
-verified: 2026-12-21T05:48:12Z
+verified: 2026-12-21T20:05:53Z
 status: gaps_found
 score: 5/7 must-haves verified
 behavior_unverified: 2
@@ -8,15 +8,15 @@ overrides_applied: 0
 gaps:
   - truth: "Comparable production metrics meet the standing complexity, MI, duplication, architecture, LOC and coupling objectives."
     status: failed
-    reason: "Exact published 6833fd7 matches local fd45fd5 metrics, 2,900 decisions/1,386 functions, mean 3.09, MI 13.98, physical LOC 17,294 and 99 edges. Max15, zero above15, logical LOC 4,552, duplication and explicit architecture violations 0 pass. Retained exact mean/decision/logical and language references pass. Standing Rust mean/MI, historical size/coupling and three language mean targets remain open."
+    reason: "Exact published 9ac6a06 retains Rust 2,885 decisions/1,409 functions, mean 3.04755, MI 13.96, physical LOC 17,318 and 99 edges. Max15, zero above15, logical LOC 4,534, duplication and explicit architecture violations 0 pass. Owner approved mandatory mean CC <3 in every language and isolated WIM scope, with <2 as stretch. Remaining Rust, Python and Swift means, Rust MI, historical size and coupling remain open; retained exact ratio, absolute decisions and comparable language references pass."
     artifacts:
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/6833fd7-windows-headless.json"
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/6833fd7-ci-language-metrics.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/9ac6a06-windows-headless.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/9ac6a06-ci-language-metrics.json"
     missing: ["Further genuine shared logic consolidation and measured target compliance."]
   - truth: "Affected behavior and actual CI and native CodeScene gates pass without weakened scope."
     status: failed
-    reason: "Exact published 6833fd7 passes 13/14 on first attempt, all native behavioral and coverage jobs and both CodeScene gates (96.6% overall, 97.0% changed). Exact local 260/242, Windows 96.61% and macOS 97.59% coverage, all critical floors passed. Linux Browse/Create/compact Extract label and Windows GUI picker/test/extract pass; remaining compact Linux and Windows drag delivery, physical mobile smoke and structural targets remain open."
-    missing: ["Physical mobile smoke when available, remaining compact Linux and Windows drag delivery, and structural target compliance before protected merge."]
+    reason: "Exact published 9ac6a06 passes 13/14 on its first attempt, every native test and coverage job and both CodeScene gates (96.6% overall, 97.0% changed). Exact local 266/248, Windows96.72%, Mac97.69%, Android99.18%, iPad95.36%, all critical floors passed. All four Linux drag surfaces and native Windows GUI picker/test/extract passed. Actual Windows drag delivery and owner-deferred physical Apple smoke remain open with structural targets."
+    missing: ["Physical Apple smoke when available, Windows drag delivery, and structural target compliance before protected merge."]
 ---
 
 # Phase 9 verification

@@ -6,9 +6,9 @@ current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
 stopped_at: Published 9ac6a06 passes 13/14 exact checks including repaired Android emulator readiness. Existing structural gate remains enforced.
-last_updated: "2026-12-21T19:40:05Z"
+last_updated: "2026-12-21T20:05:53Z"
 last_activity: 2026-12-21
-last_activity_desc: Two first-party source improvements, qualified emulator readiness, measured target review and isolated WIM metadata improvement; all native and CodeScene gates pass.
+last_activity_desc: Owner approved mandatory mean CC below 3.0 and stretch below 2.0; exact comparator tests and continued remediation underway.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md
 Phase: 09 of 9 (Technical Debt Remediation and Quality Gates)
 Plan: 09-01 through 09-04 complete; 09-05 and 09-06 executing. See the [execution record](phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md).
 Status: The Apache-licensed desktop release is public on GitHub. The v1.0.0 tag points to commit 5a8c1721d76730ea6f5d057d651069f5f6f47e31.
-Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
+Last activity: 2026-12-21. Dedicated branch quality/phase-9-remediation and [PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
 
 ## Blockers and Concerns
 
@@ -64,7 +64,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Exact `9ac6a06` run 50879594089 first attempt 13/14, all native platforms/coverage and CodeScene6 gates, 96.6% overall/97.0% changed; Windows96.72%, Mac97.69%, Android physical+hosted99.18%, iPad hosted95.36% 11 tests. Changed Rust86/86 covered, exact direct inventory still zero yellow/red. Rust2885/1409 mean3.05 max15 MI13.96 PLOC/LLOC17318/4534 edges99 dup0. Remaining original fixed-function mean gap1,477 and proposed <3 gap68. Owner's question about mean evidenced by exact distributions and NIST/CodeScene guidance, recommendation mandatory <3.0 with <2 stretch awaits approval. MI mask method correction also awaits approval. Isolated WIM50873d8/ee56fe1 qualified metadata allocation improvements, remaining vendor size/coupling/absolute mean/MI open. Windows drag and physical Apple tests pending owner authorization. Protected merge requires actual passing evidence.
+Exact `9ac6a06` run 50879594089 first attempt 13/14, all native platforms/coverage and CodeScene6 gates, 96.6% overall/97.0% changed; Windows96.72%, Mac97.69%, Android physical+hosted99.18%, iPad hosted95.36% 11 tests. Changed Rust86/86 covered, exact direct inventory still zero yellow/red. Rust2885/1409 mean3.04755 max15 MI13.96 PLOC/LLOC17318/4534 edges99 dup0. Owner approved mandatory mean <3.0 with <2 stretch (2026-12-21); all other targets and exact regression references stay enforced. Fixed-function gaps Rust68, Python14, Swift6; other language scopes and isolated WIM meet mandatory mean. Continue genuine consolidation and allocation improvements with performance, exact coverage and CodeScene qualification. Isolated WIM size/coupling/MI remain open. MI mask method correction awaits separate approval. Windows drag and physical Apple tests pending owner authorization. Protected merge requires actual passing evidence.
 
 ## Accumulated Context
 
