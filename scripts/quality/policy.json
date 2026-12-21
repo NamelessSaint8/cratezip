@@ -29,17 +29,17 @@
     "rust": {
       "files": 41,
       "ploc": 15007,
-      "lloc": 4528,
+      "lloc": 4521,
       "functions": 940,
-      "decisionPoints": 2867,
+      "decisionPoints": 2863,
       "meanCC": 4.32,
       "maxCC": 15,
       "above15": 0,
       "meanMI": 14.06,
       "meanReference": {
-        "functions": 1402,
-        "decisionPoints": 2867,
-        "sourceRevision": "ddb1c4733f5907afde6b2d932727d71a79199e51"
+        "functions": 1406,
+        "decisionPoints": 2863,
+        "sourceRevision": "a0b08328314093635f0f85cb8dc1ff71fdb19fb2"
       }
     },
     "duplicateLines": 0,
@@ -314,9 +314,9 @@
     "above15": 0,
     "meanMI": 14.06,
     "duplicateLines": 0,
-    "absoluteDecisionsRevision": "ddb1c4733f5907afde6b2d932727d71a79199e51",
-    "decisionPoints": 2867,
-    "lloc": 4528
+    "absoluteDecisionsRevision": "a0b08328314093635f0f85cb8dc1ff71fdb19fb2",
+    "decisionPoints": 2863,
+    "lloc": 4521
   },
   "languageRatchet": {
     "measurementParentRevision": "5cf30bebdd4c589c824d3b2266b92ce6166bd033",

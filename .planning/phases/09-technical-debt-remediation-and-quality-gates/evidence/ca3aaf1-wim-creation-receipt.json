@@ -1,0 +1,288 @@
+{
+  "source": "11b4f6092fb8c0ccd8c1e389085a7e0c5d2f2071",
+  "tree": "20d08f3e1532e4a9cedd11580081f3d0f481b74e",
+  "baseline": "ddb1c4733f5907afde6b2d932727d71a79199e51",
+  "description": "The member map owns exactly one path string, moving unchanged dentry paths and allocating the exact replacement name only for renames. Unique missing ancestor paths are borrowed and allocated once. Directory serialization and shared layout validation use the same map keys. Short-name retention, case-sensitive ancestor creation, case-insensitive layout collisions, resource identity and native metadata serialization are preserved.",
+  "baselineRust": {
+    "files": 72,
+    "ploc": 17304,
+    "lloc": 4528,
+    "functions": 1402,
+    "decisionPoints": 2867,
+    "meanCC": 3.04,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 13.96
+  },
+  "candidateRust": {
+    "files": 72,
+    "ploc": 17300,
+    "lloc": 4526,
+    "functions": 1405,
+    "decisionPoints": 2866,
+    "meanCC": 3.04,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 13.96
+  },
+  "baselineCoverage": {
+    "covered": 10072,
+    "count": 10308,
+    "percent": 97.71
+  },
+  "candidateCoverage": {
+    "count": 10305,
+    "covered": 10069,
+    "percent": 97.71
+  },
+  "critical": {
+    "src/wim_write/image.rs": {
+      "count": 191,
+      "covered": 191,
+      "percent": 100
+    },
+    "src/wim_write/directory.rs": {
+      "count": 94,
+      "covered": 94,
+      "percent": 100
+    }
+  },
+  "changedCoverage": {
+    "baseline": "ddb1c47",
+    "changed": 26,
+    "covered": 26,
+    "byFile": {
+      "src/wim_write/directory.rs": [
+        {
+          "line": 13,
+          "covered": true
+        },
+        {
+          "line": 14,
+          "covered": true
+        },
+        {
+          "line": 15,
+          "covered": true
+        },
+        {
+          "line": 16,
+          "covered": true
+        },
+        {
+          "line": 30,
+          "covered": true
+        },
+        {
+          "line": 32,
+          "covered": true
+        },
+        {
+          "line": 35,
+          "covered": true
+        }
+      ],
+      "src/wim_write/image.rs": [
+        {
+          "line": 95,
+          "covered": true
+        },
+        {
+          "line": 96,
+          "covered": true
+        },
+        {
+          "line": 99,
+          "covered": true
+        },
+        {
+          "line": 100,
+          "covered": true
+        },
+        {
+          "line": 101,
+          "covered": true
+        },
+        {
+          "line": 104,
+          "covered": true
+        },
+        {
+          "line": 181,
+          "covered": true
+        },
+        {
+          "line": 182,
+          "covered": true
+        },
+        {
+          "line": 183,
+          "covered": true
+        },
+        {
+          "line": 184,
+          "covered": true
+        },
+        {
+          "line": 185,
+          "covered": true
+        },
+        {
+          "line": 186,
+          "covered": true
+        },
+        {
+          "line": 187,
+          "covered": true
+        },
+        {
+          "line": 188,
+          "covered": true
+        },
+        {
+          "line": 189,
+          "covered": true
+        },
+        {
+          "line": 190,
+          "covered": true
+        },
+        {
+          "line": 191,
+          "covered": true
+        },
+        {
+          "line": 195,
+          "covered": true
+        },
+        {
+          "line": 196,
+          "covered": true
+        }
+      ]
+    }
+  },
+  "staticFailuresRetained": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet"
+  ],
+  "retainedMIFloor": 13.96,
+  "testPlacement": "Initial broad writer test suite placement produced direct low-cohesion score8.81. The same focused ImageWriter assertions were moved to its conventional out-of-line test module at the owning domain; inline temporary placement had MI13.94 from the existing raw AST test-mask blank-range size effect. Final out-of-line source has exact MI13.96 and identical release executable bytes to the qualified timed source. Existing analyzer and scope rules unchanged.",
+  "codeHealthBefore": {
+    "src/wim_write/image.rs": {
+      "path": "src/wim_write/image.rs",
+      "review": [],
+      "score": 10.0
+    },
+    "src/wim_write/directory.rs": {
+      "path": "src/wim_write/directory.rs",
+      "review": [],
+      "score": 10.0
+    },
+    "src/wim_write/capture.rs": {
+      "path": "src/wim_write/capture.rs",
+      "review": [],
+      "score": 10.0
+    },
+    "src/wim_write.rs": {
+      "path": "src/wim_write.rs",
+      "review": [],
+      "score": 10.0
+    }
+  },
+  "codeHealthAfter": {
+    "src/wim_write/image.rs": {
+      "path": "src/wim_write/image.rs",
+      "review": [],
+      "score": 10.0
+    },
+    "src/wim_write/directory.rs": {
+      "path": "src/wim_write/directory.rs",
+      "review": [],
+      "score": 10.0
+    },
+    "src/wim_write/image/tests.rs": {
+      "path": "src/wim_write/image/tests.rs",
+      "review": [],
+      "score": 10.0
+    }
+  },
+  "safeguard": {
+    "metadata": {
+      "checked-file-count": 3,
+      "code-health-eligible-file-count": 3,
+      "status": "no-issues-found",
+      "total-modified-file-count": 3
+    },
+    "quality_gates": "passed",
+    "results": []
+  },
+  "releaseBinarySha256": {
+    "baseline": "4e8c7b0adbbd4b1b3e9abb5ef44f67fd21249e07f66291c4f35e8e9d153b304d",
+    "candidate": "843d21a35147601b58791756a4b36838a867b54cc5d6c9123a6b380f7a0625ec",
+    "finalExactRebuild": "843d21a35147601b58791756a4b36838a867b54cc5d6c9123a6b380f7a0625ec"
+  },
+  "logs": {
+    "module-release": {
+      "sha256": "02fc1e80da6d4515bd19daa605e8cc71d114b1159c83bc09b84ba2bbfe29f259",
+      "passed": 0,
+      "ignored": 0
+    },
+    "module-focused": {
+      "sha256": "0d164f901c3deda5b1463de143a7770a86e6a945516feae6ec4907de9f966785",
+      "passed": 11,
+      "ignored": 0
+    },
+    "module-integration": {
+      "sha256": "7e49b69845243a1d3ca0f6930a3b03670728780e7cd74875f86207a6aad458fb",
+      "passed": 23,
+      "ignored": 0
+    },
+    "module-coverage": {
+      "sha256": "ce6483d6462f8bf4311756f0e99fc19dabe181b773e7bd89ab9134297c8adcc7",
+      "passed": 250,
+      "ignored": 14
+    }
+  },
+  "performance": {
+    "create": {
+      "pairs": 6,
+      "pairedElapsedPct": -1.1458661238347823,
+      "baselineMedianRssMiB": 95.734375,
+      "candidateMedianRssMiB": 93.953125
+    },
+    "edit": {
+      "pairs": 6,
+      "pairedElapsedPct": -0.8248692072683195,
+      "baselineMedianRssMiB": 106.28125,
+      "candidateMedianRssMiB": 104.4140625
+    },
+    "edit-payload": {
+      "pairs": 4,
+      "pairedElapsedPct": -0.010704046744380857,
+      "baselineMedianRssMiB": 18.1875,
+      "candidateMedianRssMiB": 18.453125
+    }
+  },
+  "nativeScope": "Pinned macOS headless, focused WIM and integration tests plus real 7-Zip/wimlib independent validation passed. Matching Windows/native metadata and other default-feature platform checks follow combined hosted verification; no new native platform code or public API changes.",
+  "artifacts": {
+    "macos-headless": {
+      "path": "/Volumes/Data/Dev/cratezip/cratezip-phase9-wim-creation-next/.planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/11b4f60-macos-headless.json",
+      "sha256": "e22a84cc80c83ab769aa45b3b4df6fb6f0cd29d6dedb990fc439691b45193876"
+    },
+    "wim-creation-benchmark": {
+      "path": "/Volumes/Data/Dev/cratezip/cratezip-phase9-wim-creation-next/.planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/11b4f60-wim-creation-benchmark.json",
+      "sha256": "478f19e22f47394fbb4310c99511714546b1e7351bfda538ed4c0c1854316030"
+    },
+    "wim-creation-allocations": {
+      "path": "/Volumes/Data/Dev/cratezip/cratezip-phase9-wim-creation-next/.planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/11b4f60-wim-creation-allocations.json",
+      "sha256": "12e8e075c0a4c1a3530d83bb9325d1a8085b92ed2bfa515b253b34c3e270ed42"
+    },
+    "wim-creation-oracles": {
+      "path": "/Volumes/Data/Dev/cratezip/cratezip-phase9-wim-creation-next/.planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/11b4f60-wim-creation-oracles.json",
+      "sha256": "1e7005e0ae255b3f96f8f93b48363ad092ef4a86dc04380984e854216d48ff5d"
+    }
+  }
+}

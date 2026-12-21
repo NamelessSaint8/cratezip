@@ -1,0 +1,152 @@
+{
+  "sourceRevision": "edbb56e34f67e3381c69e61f7f14e4c1849ab5d8",
+  "base": "44612a0a0d6ec14d5e0bfaa6ce55beb26d8b769f",
+  "packages": {
+    "edit": {
+      "originalRevision": "a997d38c1cea78bf42e5ad95745ff70b30d91d78",
+      "integratedRevision": "f63e926329417d8d5280f09e3449a82005cb34e5",
+      "exactMatchingFiles": [
+        "src/edit.rs",
+        "src/edit_members.rs",
+        "src/edit_seven.rs",
+        "src/edit_zip.rs",
+        "tests/archive_editing.rs"
+      ],
+      "primaryRevision": "ef4492fac7feb44922ff240dbd4c7939a0366396"
+    },
+    "cli": {
+      "originalRevision": "d6c3bc1b42e2da81c37fe9df6a764631f25efde8",
+      "integratedRevision": "870a5bb41b83a391af519d9a6f6bf110215948ec",
+      "exactMatchingFiles": [
+        "src/cli_compat/source.rs",
+        "src/cli_compat/source/tests.rs"
+      ],
+      "primaryRevision": "f95540a4a44f52dc91ff5d15a40978301d9d1d8f"
+    },
+    "wim": {
+      "originalRevision": "11b4f6092fb8c0ccd8c1e389085a7e0c5d2f2071",
+      "integratedRevision": "afaa48354c8eb88ca886b894d27f0513b6cb1aa4",
+      "exactMatchingFiles": [
+        "src/wim_write/directory.rs",
+        "src/wim_write/image.rs",
+        "src/wim_write/image/tests.rs"
+      ],
+      "primaryRevision": "ca3aaf1980851c70002afa52c2e8223938c1056d"
+    },
+    "desktop": {
+      "originalRevision": "d50850b16890c98cd721717e06b2b7a83684b918",
+      "integratedRevision": "edbb56e34f67e3381c69e61f7f14e4c1849ab5d8",
+      "exactMatchingFiles": [
+        "src/desktop.rs",
+        "src/desktop/browse.rs",
+        "src/desktop/create.rs",
+        "src/desktop/ui_tests.rs"
+      ],
+      "primaryRevision": "a0b08328314093635f0f85cb8dc1ff71fdb19fb2"
+    }
+  },
+  "all72ProductionHashesMatch": true,
+  "rust": {
+    "files": 72,
+    "ploc": 17277,
+    "lloc": 4521,
+    "functions": 1406,
+    "decisionPoints": 2863,
+    "meanCC": 3.04,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 13.96
+  },
+  "exactMean": 3.036273115220484,
+  "fixedFunctionDecisionGapToStrictMean": 52,
+  "edges": 98,
+  "duplication": 0,
+  "fullTestsPassed": 273,
+  "headlessTestsPassed": 253,
+  "ignoredEach": 14,
+  "headlessProductionCoverage": {
+    "count": 10306,
+    "covered": 10070,
+    "percent": 97.71
+  },
+  "headlessChangedExecutable": {
+    "covered": 41,
+    "total": 41,
+    "percent": 100,
+    "perFile": {
+      "src/cli_compat/source.rs": {
+        "covered": 2,
+        "total": 2,
+        "uncovered": []
+      },
+      "src/edit.rs": {
+        "covered": 1,
+        "total": 1,
+        "uncovered": []
+      },
+      "src/edit_members.rs": {
+        "covered": 9,
+        "total": 9,
+        "uncovered": []
+      },
+      "src/edit_seven.rs": {
+        "covered": 2,
+        "total": 2,
+        "uncovered": []
+      },
+      "src/edit_zip.rs": {
+        "covered": 1,
+        "total": 1,
+        "uncovered": []
+      },
+      "src/wim_write/directory.rs": {
+        "covered": 7,
+        "total": 7,
+        "uncovered": []
+      },
+      "src/wim_write/image.rs": {
+        "covered": 19,
+        "total": 19,
+        "uncovered": []
+      }
+    }
+  },
+  "desktopMountedExactSourceTestsPassed": 20,
+  "desktopChangedExecutableProduction": {
+    "covered": 90,
+    "total": 90
+  },
+  "desktopChangedExecutableTest": {
+    "covered": 49,
+    "total": 49
+  },
+  "combinedCodeSceneSafeguard": {
+    "metadata": {
+      "checked-file-count": 14,
+      "code-health-eligible-file-count": 14,
+      "status": "no-issues-found",
+      "total-modified-file-count": 14
+    },
+    "quality_gates": "passed",
+    "results": []
+  },
+  "structuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet"
+  ],
+  "boundedCliStandaloneMI": 13.95,
+  "combinedMI": 13.96,
+  "policyUnchangedInSourceCommits": true,
+  "allOtherComparableRatchetsPass": true,
+  "performanceNotes": {
+    "cli": "50k wildcard \u221233.73%, recursive \u221213.0%, matching limit rejection \u221234.45%, +3.88MB peak RSS for large directory, exact CRC32/diagnostics/output and new bound before allocation growth.",
+    "desktop": "32k/100k clear/reapply \u22127.28/\u22128.92%; clear 100k allocation requested\u221299.56%, cycles\u221235.46%, retained unfiltered open ~1MiB less, isolated peak RSS\u22120.59%.",
+    "wim": "65k create and edit ~329k fewer allocations each, creation \u22121.15%, metadata edit \u22120.82%, real LZX edit parity; archive and metadata bytes exact.",
+    "edit": "Six exact byte and independent 7-Zip cases paired wall medians \u22120.41\u2026\u22123.73%, peak RSS \u22122.80\u2026+0.64%; one redundant edge removed."
+  },
+  "primaryRevision": "a0b08328314093635f0f85cb8dc1ff71fdb19fb2",
+  "all14SourceBlobsMatchPrimary": true,
+  "all72ProductionHashesMatchPrimary": true
+}

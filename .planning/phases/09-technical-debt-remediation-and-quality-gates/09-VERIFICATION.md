@@ -1,6 +1,6 @@
 ---
 phase: 09-technical-debt-remediation-and-quality-gates
-verified: 2026-12-21T20:43:48Z
+verified: 2026-12-21T20:45:23Z
 status: gaps_found
 score: 5/7 must-haves verified
 behavior_unverified: 2
@@ -8,15 +8,15 @@ overrides_applied: 0
 gaps:
   - truth: "Comparable production metrics meet the standing complexity, MI, duplication, architecture, LOC and coupling objectives."
     status: failed
-    reason: "Exact published 44612a0 (production 5cf30be) retains Rust 2,867 decisions/1,402 functions, mean 3.04494, MI13.96, physical LOC17,304 and 99 edges. Max15, zero above15, logical LOC4,528, duplication and explicit architecture violations 0 pass. The owner-approved mandatory mean CC <3 now passes all five additional production-language scopes and isolated vendor. Remaining Rust mean/MI/historical size/coupling fail. Independent exact ratio and absolute decision ratchets are tightened."
+    reason: "Exact qualified local a0b0832 Rust 2,863 decisions/1,406 functions, mean 3.03627, MI13.96, physical LOC17,277 and 98 edges. Max15, zero above15, logical LOC4,521, duplication and explicit architecture violations 0 pass. All five additional production-language scopes pass owner-approved mean <3 and comparable ratchets. Remaining Rust mean/MI/historical size/coupling fail. Exact ratio and absolute decision ratchets tightened."
     artifacts:
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/44612a0-windows-headless.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/a0b0832-macos-headless.json"
       - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/44612a0-ci-language-metrics.json"
     missing: ["Further genuine shared logic consolidation and measured target compliance."]
   - truth: "Affected behavior and actual CI and native CodeScene gates pass without weakened scope."
     status: failed
-    reason: "Exact published 44612a0 passes 13/14 first attempt, every native platform test and coverage job and both native CodeScene gates (96.6% overall, 97.0% changed). Exact local 267/249, Windows96.73%, Mac97.71%, Android99.18%, hosted iPad11/95.70%, all critical floors pass. Exact direct inventory zero yellow/red. All four Linux drag surfaces and Windows GUI picker/test/extract passed previously. Remaining Windows drag delivery, owner-deferred physical Apple smoke and structural compliance remain open."
-    missing: ["Physical Apple smoke when available, Windows drag delivery, and structural target compliance before protected merge."]
+    reason: "Exact published 44612a0 passed 13/14 first attempt, every native test/coverage job and both CodeScene gates (96.6% overall, 97.0% changed), Windows96.73%, local Mac97.71%, Android99.18%, iPad11/95.70%. Qualified local a0b0832 full/headless273/253, Mac97.71%, changed41/41 headless and90/90 mounted desktop, actual safeguard14/14. New combined hosted exact source verification pending. Windows drag, owner-deferred physical Apple and structural compliance remain open."
+    missing: ["Combined hosted exact source verification, physical Apple smoke when available, Windows drag delivery, and structural target compliance before protected merge."]
 ---
 
 # Phase 9 verification

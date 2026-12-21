@@ -1,0 +1,568 @@
+{
+  "sourceRevision": "d6c3bc1b42e2da81c37fe9df6a764631f25efde8",
+  "base": "44612a0a0d6ec14d5e0bfaa6ce55beb26d8b769f",
+  "rust": {
+    "files": 72,
+    "ploc": 17305,
+    "lloc": 4528,
+    "functions": 1402,
+    "decisionPoints": 2867,
+    "meanCC": 3.04,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 13.95
+  },
+  "standaloneMIRegressesByOneHundredth": true,
+  "standaloneIntegrationBlockedPendingCombinedExactGate": true,
+  "newBoundedDirectoryTestPassed": true,
+  "binaryTestsPassed": 6,
+  "binaryTestsIgnored": 1,
+  "cliIntegrationTestsPassed": 28,
+  "comparisonScenarios": {
+    "flat_50k_sparse_matches": {
+      "arguments": [
+        "h",
+        "flat/*.needle"
+      ],
+      "returncode": 0,
+      "stdoutSha256": "467fc1d6f73c7a31196278808e19df4ef2d3b25cb8731c9b88af3f5fe4a31f15",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "before": [
+        {
+          "wall": 0.09215945808682591,
+          "rss": 12173312,
+          "user": 0.05,
+          "system": 0.03
+        },
+        {
+          "wall": 0.08359675004612654,
+          "rss": 12189696,
+          "user": 0.05,
+          "system": 0.02
+        },
+        {
+          "wall": 0.08327112509869039,
+          "rss": 12189696,
+          "user": 0.05,
+          "system": 0.02
+        },
+        {
+          "wall": 0.08183583396021277,
+          "rss": 12189696,
+          "user": 0.05,
+          "system": 0.02
+        },
+        {
+          "wall": 0.08041079109534621,
+          "rss": 12156928,
+          "user": 0.05,
+          "system": 0.02
+        },
+        {
+          "wall": 0.08255070901941508,
+          "rss": 12173312,
+          "user": 0.05,
+          "system": 0.02
+        },
+        {
+          "wall": 0.08332337497267872,
+          "rss": 12206080,
+          "user": 0.05,
+          "system": 0.02
+        },
+        {
+          "wall": 0.0815665420377627,
+          "rss": 12140544,
+          "user": 0.05,
+          "system": 0.02
+        },
+        {
+          "wall": 0.08015675004571676,
+          "rss": 12173312,
+          "user": 0.05,
+          "system": 0.02
+        }
+      ],
+      "after": [
+        {
+          "wall": 0.05456133303232491,
+          "rss": 14761984,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.0544656669953838,
+          "rss": 16056320,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.054873457993380725,
+          "rss": 16072704,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.0564005000051111,
+          "rss": 14761984,
+          "user": 0.03,
+          "system": 0.02
+        },
+        {
+          "wall": 0.05328454205300659,
+          "rss": 16056320,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.05745045794174075,
+          "rss": 16056320,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.054963459027931094,
+          "rss": 14761984,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.05519083305262029,
+          "rss": 16089088,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.05355287506245077,
+          "rss": 16072704,
+          "user": 0.02,
+          "system": 0.02
+        }
+      ],
+      "summary": {
+        "oldMedianSeconds": 0.08255070901941508,
+        "newMedianSeconds": 0.054873457993380725,
+        "pairedMedianPercent": -33.73458794874307,
+        "oldMedianRss": 12173312,
+        "newMedianRss": 16056320,
+        "oldMedianCPU": 0.07,
+        "newMedianCPU": 0.04
+      }
+    },
+    "recursive_9600": {
+      "arguments": [
+        "h",
+        "-r",
+        "tree/*.needle"
+      ],
+      "returncode": 0,
+      "stdoutSha256": "3d21073b2d51dab32542f93d5aa37e28a3770aa8396d09da553a9160fa5f9c17",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "before": [
+        {
+          "wall": 0.01747937500476837,
+          "rss": 6569984,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.017018208047375083,
+          "rss": 6586368,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.017617749981582165,
+          "rss": 6586368,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.017826625029556453,
+          "rss": 6537216,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.017738583032041788,
+          "rss": 6602752,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.017624208936467767,
+          "rss": 6586368,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.018468125024810433,
+          "rss": 6602752,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.01766204193700105,
+          "rss": 6586368,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.019532290985807776,
+          "rss": 6602752,
+          "user": 0.0,
+          "system": 0.0
+        }
+      ],
+      "after": [
+        {
+          "wall": 0.015283999964594841,
+          "rss": 6651904,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.01558858307544142,
+          "rss": 6651904,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.015118750045076013,
+          "rss": 6635520,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.014822790981270373,
+          "rss": 6651904,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.015572499949485064,
+          "rss": 6602752,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.015333709074184299,
+          "rss": 6619136,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.01543620799202472,
+          "rss": 6586368,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.015923208091408014,
+          "rss": 6635520,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.014889374957419932,
+          "rss": 6619136,
+          "user": 0.0,
+          "system": 0.0
+        }
+      ],
+      "summary": {
+        "oldMedianSeconds": 0.01766204193700105,
+        "newMedianSeconds": 0.015333709074184299,
+        "pairedMedianPercent": -12.996327214119653,
+        "oldMedianRss": 6586368,
+        "newMedianRss": 6635520,
+        "oldMedianCPU": 0.0,
+        "newMedianCPU": 0.0
+      }
+    },
+    "match_limit": {
+      "arguments": [
+        "h",
+        "flat/*.txt"
+      ],
+      "returncode": 2,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "519d0e23fe6cb027097f5b7bab0edaaaf420f2a0067392925bcf53c131cecef2",
+      "before": [
+        {
+          "wall": 0.07627824996598065,
+          "rss": 14663680,
+          "user": 0.05,
+          "system": 0.02
+        },
+        {
+          "wall": 0.07436420803423971,
+          "rss": 14647296,
+          "user": 0.04,
+          "system": 0.02
+        },
+        {
+          "wall": 0.07420887495391071,
+          "rss": 13746176,
+          "user": 0.04,
+          "system": 0.02
+        },
+        {
+          "wall": 0.07489729195367545,
+          "rss": 13877248,
+          "user": 0.04,
+          "system": 0.02
+        },
+        {
+          "wall": 0.07584920804947615,
+          "rss": 14647296,
+          "user": 0.05,
+          "system": 0.02
+        },
+        {
+          "wall": 0.07569029193837196,
+          "rss": 13828096,
+          "user": 0.04,
+          "system": 0.02
+        },
+        {
+          "wall": 0.07250970904715359,
+          "rss": 14663680,
+          "user": 0.04,
+          "system": 0.02
+        },
+        {
+          "wall": 0.07420766609720886,
+          "rss": 14647296,
+          "user": 0.04,
+          "system": 0.02
+        },
+        {
+          "wall": 0.07873150007799268,
+          "rss": 13828096,
+          "user": 0.05,
+          "system": 0.02
+        }
+      ],
+      "after": [
+        {
+          "wall": 0.04827341705095023,
+          "rss": 15482880,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.047402166994288564,
+          "rss": 15532032,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.052739875041879714,
+          "rss": 15532032,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.0490980000467971,
+          "rss": 16859136,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.04876483301632106,
+          "rss": 16351232,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.04853616701439023,
+          "rss": 16859136,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.05174966610502452,
+          "rss": 16465920,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.048958958010189235,
+          "rss": 16351232,
+          "user": 0.02,
+          "system": 0.02
+        },
+        {
+          "wall": 0.05192995897959918,
+          "rss": 16859136,
+          "user": 0.02,
+          "system": 0.02
+        }
+      ],
+      "summary": {
+        "oldMedianSeconds": 0.07489729195367545,
+        "newMedianSeconds": 0.048958958010189235,
+        "pairedMedianPercent": -34.44622793950336,
+        "oldMedianRss": 14647296,
+        "newMedianRss": 16351232,
+        "oldMedianCPU": 0.06,
+        "newMedianCPU": 0.04
+      }
+    },
+    "small_400": {
+      "arguments": [
+        "h",
+        "tree/000/*.needle"
+      ],
+      "returncode": 0,
+      "stdoutSha256": "b3ef262579cae970bf8d3c271d1d5b60f513cb9fc18babeb24da8dac74fb2732",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "before": [
+        {
+          "wall": 0.007851207978092134,
+          "rss": 6406144,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.007162333000451326,
+          "rss": 6406144,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.006965624983422458,
+          "rss": 6389760,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.007530124974437058,
+          "rss": 6438912,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.007441665977239609,
+          "rss": 6406144,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.00731899996753782,
+          "rss": 6422528,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.007464500027708709,
+          "rss": 6438912,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.007474542013369501,
+          "rss": 6406144,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.0076697919284924865,
+          "rss": 6406144,
+          "user": 0.0,
+          "system": 0.0
+        }
+      ],
+      "after": [
+        {
+          "wall": 0.0074186249403283,
+          "rss": 6471680,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.007478583022020757,
+          "rss": 6438912,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.007201500004157424,
+          "rss": 6438912,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.00766758294776082,
+          "rss": 6455296,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.0072992079658433795,
+          "rss": 6455296,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.007794874953106046,
+          "rss": 6471680,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.007798000006005168,
+          "rss": 6471680,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.007118041976355016,
+          "rss": 6471680,
+          "user": 0.0,
+          "system": 0.0
+        },
+        {
+          "wall": 0.008139291079714894,
+          "rss": 6455296,
+          "user": 0.0,
+          "system": 0.0
+        }
+      ],
+      "summary": {
+        "oldMedianSeconds": 0.007464500027708709,
+        "newMedianSeconds": 0.007478583022020757,
+        "pairedMedianPercent": 3.386272176528693,
+        "oldMedianRss": 6406144,
+        "newMedianRss": 6455296,
+        "oldMedianCPU": 0.0,
+        "newMedianCPU": 0.0
+      }
+    }
+  },
+  "sourceHealth": {
+    "src/cli_compat/source.rs": {
+      "path": "src/cli_compat/source.rs",
+      "review": [],
+      "score": 10.0
+    },
+    "src/cli_compat/source/tests.rs": {
+      "path": "src/cli_compat/source/tests.rs",
+      "review": [],
+      "score": 10.0
+    }
+  },
+  "safeguard": {
+    "metadata": {
+      "checked-file-count": 2,
+      "code-health-eligible-file-count": 2,
+      "status": "no-issues-found",
+      "total-modified-file-count": 2
+    },
+    "quality_gates": "passed",
+    "results": []
+  },
+  "candidateSha256": "3550eb0203b55dc7b24d1ca8b5c47227b64a34b036defc6677ac92c097d506aa",
+  "benchmarkDetails": "Actual release CLI CRC32 independent hash and output/exit comparisons, 9 balanced interleaved pairs. Cached ordering trades 3.88 MB peak process RSS in a 50k-entry directory for 33.73% relative elapsed improvement; recursive latency improves 13.0%, over-match rejection 34.45%, 400 entries comparable. Directory read is capped at remaining budget plus one before sorting. Existing file type, path and error validation applies."
+}

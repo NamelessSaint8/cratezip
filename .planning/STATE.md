@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Published 44612a0 passes 13/14 on its first attempt, all native and CodeScene gates pass; protected structural gate enforced.
-last_updated: "2026-12-21T20:43:48Z"
+stopped_at: Qualified local a0b0832 second wave; published 44612a0 passed 13/14.
+last_updated: "2026-12-21T20:45:23Z"
 last_activity: 2026-12-21
-last_activity_desc: Hosted proof for the approved mean target and first qualified batch, next-wave exact local qualification complete.
+last_activity_desc: Qualified second wave of canonical edit, bounded search, WIM allocation and desktop catalogue improvements. All comparable no-regression gates retain existing requirements.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -64,7 +64,7 @@ Last activity: 2026-12-21. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Exact published `44612a0` run 50890757286 passes 13/14 first attempt with native CodeScene96.6/97.0%, all native behavior and coverage, Windows96.73%, Mac97.71%, Android99.18%, hosted iPad11/95.70%. All72 production hashes and language profiles match. Direct200/225 mean9.9657, zero yellow/red. Rust2867/1402 mean3.04494 max15 MI13.96 PLOC/LLOC17304/4528 edges99 dup0. Python137/69 mean2.98551 and Swift59/30 mean2.96667, all other scope means pass the approved <3 mandatory/<2 stretch. Next isolated source `edbb56e` actual combined Rust2863/1406 mean3.03627 PLOC/LLOC17277/4521 edges98, MI13.96; full/headless273/253, Mac97.71%, changed41/41 headless plus90/90 mounted desktop, safeguard14/14. Integrate exact qualified second batch and publish protected CI. Windows drag and physical Apple pending authorization; vendor2651991 isolated mandatory mean pass with size/coupling/MI open. All frozen thresholds retained.
+Exact published `44612a0` run 50890757286 passes13/14 first attempt all native and CodeScene, 96.6/97.0%, Windows96.73%, Mac97.71%, Android99.18%, iPad11/95.70%. All72 hashes and language reports match. Exact direct inventory 200/225, mean9.9657, zero yellow/red. Qualified next primary source `a0b0832` Rust2863/1406 exact mean3.03627, max15 MI13.96 PLOC/LLOC17277/4521 edges98 dup0. Full/headless273/253, Mac97.71%, changed41/41 and mounted desktop90/90, safeguard14/14. New mandatory Rust mean fixed-function52 gap, PLOC2270, edges33, MI6.04. All five other language targets pass. Publish and monitor exact combined CI without bypass. Further genuine candidates WIM restore staging boundary, multipart family discovery, generic decoded length verification and spanned ZIP allocation. Isolated WIM2651991 remains pending full criteria. Windows drag and physical Apple pending authorization. MI test-mask correction awaits explicit approval.
 
 ## Accumulated Context
 
@@ -75,5 +75,5 @@ Exact published `44612a0` run 50890757286 passes 13/14 first attempt with native
 ## Session Continuity
 
 Last session: 2026-12-21
-Stopped at: Published 44612a0 passes 13/14 first attempt; next qualified edbb56e source awaits primary publication.
+Stopped at: Qualified a0b0832 source, actual published 44612a0 passes 13/14 first attempt, publish next protected CI.
 Resume file: .planning/phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md
