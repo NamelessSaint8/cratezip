@@ -1,0 +1,34 @@
+{
+  "elapsed_ns": {
+    "baselineMedian": 25045469.0,
+    "candidateMedian": 2005859.5,
+    "pairedMedianChangePercent": -91.8820195830358,
+    "baselineRange": [
+      24614792,
+      56963854
+    ],
+    "candidateRange": [
+      1947448,
+      2737136
+    ]
+  },
+  "allocated_bytes": {
+    "baselineMedian": 16919608.0,
+    "candidateMedian": 1419064.0,
+    "pairedMedianChangePercent": -91.61290261571072,
+    "baselineRange": [
+      16913528,
+      16978552
+    ],
+    "candidateRange": [
+      1416632,
+      1431352
+    ]
+  },
+  "device": "Lenovo TB323FU physical tablet, Android ART",
+  "pairs": 16,
+  "callsPerSample": 5,
+  "providerRows": 4096,
+  "exactExpectedName": "Archive 3.zip",
+  "scope": "Real Android ContentResolver and MatrixCursor synthetic DocumentsProvider, no storage I/O in timed query. Whole-process ART allocated bytes. Baseline and candidate alternated within same process. Capture written to portable microSD; direct run-as pull unavailable on adopted storage, exact emitted CSV retained."
+}

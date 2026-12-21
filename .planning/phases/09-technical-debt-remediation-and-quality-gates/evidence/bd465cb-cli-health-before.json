@@ -1,0 +1,27 @@
+{
+  "src/cli_compat.rs": {
+    "path": "src/cli_compat.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_compat/parser.rs": {
+    "path": "src/cli_compat/parser.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_compat/source.rs": {
+    "path": "src/cli_compat/source.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_hash.rs": {
+    "path": "src/cli_hash.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_listfile.rs": {
+    "path": "src/cli_listfile.rs",
+    "review": [],
+    "score": 10.0
+  }
+}

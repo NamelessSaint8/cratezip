@@ -1,0 +1,71 @@
+import hashlib, json, os, re, shutil, statistics, struct, subprocess, sys, tempfile, time, zlib
+from pathlib import Path
+repo = Path("/Volumes/Data/Dev/cratezip/cratezip-phase9-tooling-next")
+base = Path("/tmp/cratezip-tooling-next-baseline/scripts/test-phase5-readers.py")
+new = repo / "scripts/test-phase5-readers.py"
+cli = repo / "target/release/cratezip"
+seven = Path("/opt/homebrew/bin/7zz")
+fixture_origin = Path(Path("/tmp/cratezip-phase5-python-lab-path").read_text()) / "fixtures"
+work = repo / "target/tooling-next-timing"
+work.mkdir(exist_ok=True)
+fixtures = work / "fixtures"
+shutil.copytree(fixture_origin, fixtures, dirs_exist_ok=True)
+source = fixtures / "bench.simg"
+blocks = 32768
+size = blocks * 4096
+chunk = bytes(range(256)) * 4096
+crc = 0
+payload_hash = hashlib.sha256()
+for _ in range(size // len(chunk)):
+    crc = zlib.crc32(chunk, crc)
+    payload_hash.update(chunk)
+with source.open("wb") as output:
+    output.write(struct.pack("<IHHHHIIII", 0xed26ff3a, 1, 0, 28, 12, 4096, blocks, 2, crc))
+    output.write(struct.pack("<HHII", 0xcac1, 0, blocks, size + 12))
+    for _ in range(size // len(chunk)):
+        output.write(chunk)
+    output.write(struct.pack("<HHIII", 0xcac4, 0, 0, 16, crc))
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+original = digest(source)
+for label, binary, args in (("7zz",seven,["x", "-y", f"-o{work / 'reference'}", source]), ("cratezip",cli,["extract",source,work/"actual"])):
+    output_dir = work / ("reference" if label == "7zz" else "actual")
+    if output_dir.exists(): shutil.rmtree(output_dir)
+    completed = subprocess.run([binary,*args], capture_output=True, text=True)
+    assert completed.returncode == 0, (label,completed.stdout,completed.stderr)
+    extracted = list(output_dir.rglob("*.img"))
+    assert len(extracted) == 1 and digest(extracted[0]) == payload_hash.hexdigest(), (label,extracted)
+    shutil.rmtree(output_dir)
+print(f"Independent 7zz and candidate extracted identical {size} byte raw image SHA-256 {payload_hash.hexdigest()}",flush=True)
+runner = """import runpy,sys; from pathlib import Path; script,cli,fixtures,work=map(Path,sys.argv[1:]); sys.path.insert(0,str(script.parent)); runpy.run_path(str(script))['check_failures'](cli,fixtures,work)"""
+records = {"baseline":[],"candidate":[]}
+copy_checks = None
+for trial in range(7):
+    variants = [("baseline",base),("candidate",new)]
+    if trial%2: variants.reverse()
+    for label,script in variants:
+        with tempfile.TemporaryDirectory(prefix=f"{label}-", dir=work) as directory:
+            start=time.perf_counter()
+            result=subprocess.run(["/usr/bin/time","-l",sys.executable,"-c",runner,script,cli,fixtures,directory], capture_output=True,text=True)
+            elapsed=time.perf_counter()-start
+            assert result.returncode==0,(label,result.stdout,result.stderr)
+            rss=int(re.search(r"^\s*(\d+)\s+maximum resident set size",result.stderr,re.M).group(1))
+            damaged=Path(directory)/"damaged-sparse.simg"
+            with damaged.open("rb") as stream:
+                stream.seek(-1,os.SEEK_END)
+                last=stream.read(1)
+            with source.open("rb") as stream:
+                stream.seek(-1,os.SEEK_END)
+                expected=bytes([stream.read(1)[0]^1])
+            assert last==expected and damaged.stat().st_size==source.stat().st_size
+            copies={p.relative_to(directory).as_posix():digest(p) for p in Path(directory).rglob("*") if p.is_file()}
+            normalized=result.stdout.replace(directory,"<work>")
+            if copy_checks is None: copy_checks=(copies,normalized)
+            assert copy_checks==(copies,normalized),(label,copies,normalized)
+            records[label].append({"elapsed":elapsed,"rss_bytes":rss})
+            print(label,trial,round(elapsed,4),rss,flush=True)
+assert digest(source)==original
+summary={k:{"median_seconds":statistics.median(s["elapsed"] for s in values),"median_rss_bytes":statistics.median(s["rss_bytes"] for s in values),"samples":values} for k,values in records.items()}
+print(summary,flush=True)
+Path("/tmp/cratezip-tooling-next-timing.json").write_text(json.dumps({"summary":summary,"source_sha256":original,"expanded_sha256":payload_hash.hexdigest(),"source_bytes":source.stat().st_size,"exact_copies":copy_checks[0],"normalized_rejections":copy_checks[1]},indent=2))

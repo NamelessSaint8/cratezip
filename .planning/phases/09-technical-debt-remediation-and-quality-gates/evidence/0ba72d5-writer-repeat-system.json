@@ -1,0 +1,1405 @@
+{
+  "output_volume": "/tmp",
+  "fixtures": {
+    "large": "7dd0341b8780827dac9f729478c030efea44be42f675c00e574dae074e1033cf",
+    "small": {
+      "small": null,
+      "small/empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "small/folder": null,
+      "small/member-0.bin": "1ecf5be6f8705c0a8edb29ff34a25f71cf5b078890d8b2ce10e3de606dcfb0fb",
+      "small/member-1.bin": "00bd1a7a441df301bab40de561b5f7c8343737ab7e64e9d770741b1e41e376de",
+      "small/member-2.bin": "41d7379adae090ccfcc3b870c89532f4e875a41270271ffca5971a6a40999c9a",
+      "small/member-3.bin": "3bfc3138701436169ea5502893c55a074ef37a7d38d2aefb151daa0d51beb584",
+      "small/member-4.bin": "7a60e798fe347607636f84f3a29845a23e2e4870bdf8f3d24615eb080eaaf171",
+      "small/member-5.bin": "240c6baf28eab9fcf5b5df54a2fb92dd6976bea12eb9c78a4773eb7449efd318",
+      "small/member-6.bin": "550671c1b2a11363ccedfdcdb84815ceeabc5cae5e178cf2fc46f0e58411d6d6",
+      "small/member-7.bin": "020934ae03ea4dde0b8cc05f3df82256cc2bee80de5fabe3d24eba36c56374cc"
+    },
+    "stub": "a6b725173e7bcba1b8eaabd054ab5e8f5ffde9ba7b9ea08848de67aa8123be4c"
+  },
+  "scenarios": {
+    "folder-zip": {
+      "binary_sha256": {
+        "baseline": "16a29f9bad5033bdb1df4b34551052ca66e2af32e4dba83686c95c1b5d6f083c",
+        "candidate": "83b941d304950cf306ab86abd5dfe70e5636c36201268f9cc1dc5c7106b0b3cc"
+      },
+      "pairs": [
+        {
+          "baseline": {
+            "seconds": 0.30753670900594443,
+            "cpu": {
+              "real": 0.3,
+              "user": 0.0,
+              "sys": 0.14
+            },
+            "rss": 7372800,
+            "instructions": 1554890963,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ],
+            "hashes": {
+              "archive.zip.001": "080f6eefcd6e493349a7d217b364443ee0786038a007a85d19eadb282b53d4ae",
+              "archive.zip.002": "3acc31ca2d9b7362bbfca9d889102bb0ed7ab90ae8cdaf36a380a94792a14745",
+              "archive.zip.003": "99a5e548e3bcb577b9255d46552b5807b1c1f3489a325a09bffdf74d62e1f87f",
+              "archive.zip.004": "c271eb66c5ed11f87948619bae33bc455fde7e408038837bfa12932946f3c316",
+              "archive.zip.005": "6e5d9393fefe0c4b544502be2ced5768f0e8c7f2587ef3cc0d47992e2b2e6e47",
+              "archive.zip.006": "8084c93f25399917fe3a5781f7982eee745352d94fd5b7016e7e467b2d62c7e6",
+              "archive.zip.007": "30521c4616922af2f59e869f9d8002f8d347e76e459d8f7b7e64d8f703104307",
+              "archive.zip.008": "635ce7ef1f94264d7416456324a1851c07740b60ac6ab3cf2fd7cedf5394ae0a",
+              "archive.zip.009": "ae932400c008689f8087e8b560d3c6c321835ba83553060d43069a309a37a776",
+              "archive.zip.010": "b435a47b784aed120c409e58b18800bc473af1b36a5d528b0b802a49bea03def",
+              "archive.zip.011": "c9d9e9aa2660309942a28c5418e2f1ae09484c6caee6de94aad55519c388e2cb",
+              "archive.zip.012": "628c8f46414c2bb12e5586d481c5520ef091087bcc78c9e7cb2ac245e8a94518",
+              "archive.zip.013": "69adcb50af582bdefa1fa22558f27f19d4afa6f94a3e89a99fc51a967e7bde9d"
+            },
+            "decoded": "7dd0341b8780827dac9f729478c030efea44be42f675c00e574dae074e1033cf"
+          },
+          "candidate": {
+            "seconds": 0.3441736249951646,
+            "cpu": {
+              "real": 0.33,
+              "user": 0.0,
+              "sys": 0.15
+            },
+            "rss": 7421952,
+            "instructions": 1809023326,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ],
+            "hashes": {
+              "archive.zip.001": "080f6eefcd6e493349a7d217b364443ee0786038a007a85d19eadb282b53d4ae",
+              "archive.zip.002": "3acc31ca2d9b7362bbfca9d889102bb0ed7ab90ae8cdaf36a380a94792a14745",
+              "archive.zip.003": "99a5e548e3bcb577b9255d46552b5807b1c1f3489a325a09bffdf74d62e1f87f",
+              "archive.zip.004": "c271eb66c5ed11f87948619bae33bc455fde7e408038837bfa12932946f3c316",
+              "archive.zip.005": "6e5d9393fefe0c4b544502be2ced5768f0e8c7f2587ef3cc0d47992e2b2e6e47",
+              "archive.zip.006": "8084c93f25399917fe3a5781f7982eee745352d94fd5b7016e7e467b2d62c7e6",
+              "archive.zip.007": "30521c4616922af2f59e869f9d8002f8d347e76e459d8f7b7e64d8f703104307",
+              "archive.zip.008": "635ce7ef1f94264d7416456324a1851c07740b60ac6ab3cf2fd7cedf5394ae0a",
+              "archive.zip.009": "ae932400c008689f8087e8b560d3c6c321835ba83553060d43069a309a37a776",
+              "archive.zip.010": "b435a47b784aed120c409e58b18800bc473af1b36a5d528b0b802a49bea03def",
+              "archive.zip.011": "c9d9e9aa2660309942a28c5418e2f1ae09484c6caee6de94aad55519c388e2cb",
+              "archive.zip.012": "628c8f46414c2bb12e5586d481c5520ef091087bcc78c9e7cb2ac245e8a94518",
+              "archive.zip.013": "69adcb50af582bdefa1fa22558f27f19d4afa6f94a3e89a99fc51a967e7bde9d"
+            },
+            "decoded": "7dd0341b8780827dac9f729478c030efea44be42f675c00e574dae074e1033cf"
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.3196592080639675,
+            "cpu": {
+              "real": 0.31,
+              "user": 0.0,
+              "sys": 0.12
+            },
+            "rss": 7225344,
+            "instructions": 1536009776,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          },
+          "baseline": {
+            "seconds": 0.24131837498862296,
+            "cpu": {
+              "real": 0.23,
+              "user": 0.0,
+              "sys": 0.12
+            },
+            "rss": 7241728,
+            "instructions": 1542711038,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.25778958294540644,
+            "cpu": {
+              "real": 0.25,
+              "user": 0.0,
+              "sys": 0.12
+            },
+            "rss": 7045120,
+            "instructions": 1551034849,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          },
+          "candidate": {
+            "seconds": 0.24411279195919633,
+            "cpu": {
+              "real": 0.24,
+              "user": 0.0,
+              "sys": 0.12
+            },
+            "rss": 7061504,
+            "instructions": 1540095452,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.28770862496457994,
+            "cpu": {
+              "real": 0.28,
+              "user": 0.0,
+              "sys": 0.13
+            },
+            "rss": 7225344,
+            "instructions": 1544520181,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          },
+          "baseline": {
+            "seconds": 0.24352308397646993,
+            "cpu": {
+              "real": 0.23,
+              "user": 0.0,
+              "sys": 0.12
+            },
+            "rss": 7323648,
+            "instructions": 1545537241,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.23871279205195606,
+            "cpu": {
+              "real": 0.23,
+              "user": 0.0,
+              "sys": 0.12
+            },
+            "rss": 7192576,
+            "instructions": 1552085920,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          },
+          "candidate": {
+            "seconds": 0.21557620901148766,
+            "cpu": {
+              "real": 0.21,
+              "user": 0.0,
+              "sys": 0.11
+            },
+            "rss": 7372800,
+            "instructions": 1542514807,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.24263800005428493,
+            "cpu": {
+              "real": 0.23,
+              "user": 0.0,
+              "sys": 0.13
+            },
+            "rss": 7258112,
+            "instructions": 1539416251,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          },
+          "baseline": {
+            "seconds": 0.24460979201830924,
+            "cpu": {
+              "real": 0.23,
+              "user": 0.0,
+              "sys": 0.12
+            },
+            "rss": 7176192,
+            "instructions": 1550411885,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.27210054104216397,
+            "cpu": {
+              "real": 0.26,
+              "user": 0.0,
+              "sys": 0.12
+            },
+            "rss": 7045120,
+            "instructions": 1541001153,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          },
+          "candidate": {
+            "seconds": 0.23257612495217472,
+            "cpu": {
+              "real": 0.22,
+              "user": 0.0,
+              "sys": 0.11
+            },
+            "rss": 7372800,
+            "instructions": 1532317616,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.26529087498784065,
+            "cpu": {
+              "real": 0.25,
+              "user": 0.0,
+              "sys": 0.12
+            },
+            "rss": 7225344,
+            "instructions": 1525338538,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          },
+          "baseline": {
+            "seconds": 0.2400030839489773,
+            "cpu": {
+              "real": 0.23,
+              "user": 0.0,
+              "sys": 0.12
+            },
+            "rss": 7208960,
+            "instructions": 1552196353,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.24269545800052583,
+            "cpu": {
+              "real": 0.23,
+              "user": 0.0,
+              "sys": 0.13
+            },
+            "rss": 7323648,
+            "instructions": 1538950791,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          },
+          "candidate": {
+            "seconds": 0.2376514159841463,
+            "cpu": {
+              "real": 0.23,
+              "user": 0.0,
+              "sys": 0.12
+            },
+            "rss": 7405568,
+            "instructions": 1545919176,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.2361393750179559,
+            "cpu": {
+              "real": 0.23,
+              "user": 0.0,
+              "sys": 0.12
+            },
+            "rss": 7225344,
+            "instructions": 1534674549,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          },
+          "baseline": {
+            "seconds": 0.2855644590454176,
+            "cpu": {
+              "real": 0.28,
+              "user": 0.0,
+              "sys": 0.14
+            },
+            "rss": 7241728,
+            "instructions": 1542283784,
+            "stdout": "Archived 1 entries in 13 numbered volumes: <output>/volumes\n",
+            "parts": [
+              [
+                "archive.zip.001",
+                8388608
+              ],
+              [
+                "archive.zip.002",
+                8388608
+              ],
+              [
+                "archive.zip.003",
+                8388608
+              ],
+              [
+                "archive.zip.004",
+                8388608
+              ],
+              [
+                "archive.zip.005",
+                8388608
+              ],
+              [
+                "archive.zip.006",
+                8388608
+              ],
+              [
+                "archive.zip.007",
+                8388608
+              ],
+              [
+                "archive.zip.008",
+                8388608
+              ],
+              [
+                "archive.zip.009",
+                8388608
+              ],
+              [
+                "archive.zip.010",
+                8388608
+              ],
+              [
+                "archive.zip.011",
+                8388608
+              ],
+              [
+                "archive.zip.012",
+                8388608
+              ],
+              [
+                "archive.zip.013",
+                232
+              ]
+            ]
+          }
+        }
+      ],
+      "medians_seconds": {
+        "baseline": 0.24406643799738958,
+        "candidate": 0.24337539600674063
+      },
+      "paired_percent": -1.4422195311768637,
+      "cpu_medians_seconds": {
+        "baseline": 0.12,
+        "candidate": 0.12
+      },
+      "rss_medians": {
+        "baseline": 7225344.0,
+        "candidate": 7241728.0
+      },
+      "ranges_seconds": {
+        "baseline": [
+          0.23871279205195606,
+          0.30753670900594443
+        ],
+        "candidate": [
+          0.21557620901148766,
+          0.3441736249951646
+        ]
+      }
+    }
+  }
+}

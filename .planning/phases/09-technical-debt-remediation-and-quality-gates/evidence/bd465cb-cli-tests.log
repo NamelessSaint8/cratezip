@@ -1,0 +1,49 @@
+   Compiling cratezip v1.0.0 (/Volumes/Data/Dev/cratezip/cratezip-phase9-cli-next)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.75s
+     Running unittests src/main.rs (target/debug/deps/cratezip-92b36c1535eb16da)
+
+running 6 tests
+test android_worker::tests::control_eof_kills_and_reaps_running_child ...
+running 1 test
+ok
+test android_worker::tests::early_control_eof_and_spawn_failure_are_handled ... ok
+test android_worker::tests::preserves_child_status_and_streams_without_control_eof ... ok
+test android_worker::tests::worker_fixture ... ignored, subprocess for the supervisor tests
+test cli_compat::short_cli_distinguishes_recoverable_memory_errors_from_other_failures ... ok
+test modern_parser_preserves_raw_archive_operands ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/cli_compat.rs (target/debug/deps/cli_compat-f20d962f01db5145)
+
+running 28 tests
+test explicit_overwrite_modes_merge_nested_files_like_7zip ... ok
+test hashes_match_7zip_26_06_for_all_advertised_algorithms ... ok
+test listfiles_select_and_exclude_unicode_relative_paths ... ok
+test replacement_refuses_to_move_the_input_archive_or_an_existing_directory ... ok
+test shared_digest_states_match_7zip_across_multiple_read_buffers ... ok
+test short_cli_benchmark_reports_disconnected_output_consumer ... ok
+test short_cli_closed_warning_and_no_match_channels_report_failure ... ok
+test short_cli_creates_and_verifies_header_encrypted_7z ... ok
+test short_cli_creates_numbered_siblings_and_streams_selected_data ... ok
+test short_cli_fails_source_metadata_errors_without_creating_an_empty_archive ... ok
+test short_cli_freshens_and_synchronizes_selected_zip_and_7z_members ... ok
+test short_cli_listfile_order_limits_and_hash_switch_precedence ... ok
+test short_cli_password_stdin_protects_archive_names_and_rejects_double_sources ... ok
+test short_cli_rejects_invalid_source_search_and_incompatible_archive_types ... ok
+test short_cli_rejects_non_unicode_default_stdin_member_name ... ok
+test short_cli_reports_closed_output_without_losing_published_archive_data ... ok
+test short_cli_reports_formats_and_runs_a_bounded_benchmark ... ok
+test short_cli_reports_scan_warnings_and_leaves_unmatched_operations_as_noops ... ok
+test short_cli_routes_messages_without_mixing_them_with_binary_output ... ok
+test short_cli_selected_tests_and_literal_recursion_preserve_member_scope ... ok
+test short_cli_streams_stdin_into_a_named_member ... ok
+test short_cli_volume_units_preserve_small_archives_and_reject_invalid_suffixes ... ok
+test short_cli_writes_alternate_update_archives_without_replacing_existing_files ... ok
+test short_command_catalogue_preserves_operand_roles_and_switch_admission ... ok
+test short_commands_create_list_update_and_extract_with_native_paths ... ok
+test short_update_preserves_newer_and_unchanged_members_in_each_writable_archive ... ok
+test wim_image_number_aliases_apply_in_argument_order ... ok
+test wim_metadata_switches_preserve_mode_and_last_value ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.75s

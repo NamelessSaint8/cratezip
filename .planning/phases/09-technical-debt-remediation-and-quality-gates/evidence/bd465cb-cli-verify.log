@@ -1,0 +1,6 @@
+Baseline/candidate exact stdout, stderr and exit status: 38 command cases; 7zz 26.06 independently verified 20 all-method and 20 named-method digests.
+directory_crc32 {'median_wall': 0.23954458301886916, 'median_rss': 8585216} {'median_wall': 0.23917495901696384, 'median_rss': 8634368}
+directory_all {'median_wall': 0.4255973750259727, 'median_rss': 8929280} {'median_wall': 0.38064475008286536, 'median_rss': 8929280}
+listfile_many {'median_wall': 0.20928720897063613, 'median_rss': 7487488} {'median_wall': 0.2138485839823261, 'median_rss': 7618560}
+listfile_limit {'median_wall': 0.013966416008770466, 'median_rss': 16695296} {'median_wall': 0.014098500018008053, 'median_rss': 12500992}
+large_all {'median_wall': 0.7955320419277996, 'median_rss': 6275072} {'median_wall': 0.7995005840202793, 'median_rss': 6291456}

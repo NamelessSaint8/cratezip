@@ -28,17 +28,17 @@
     "rust": {
       "files": 41,
       "ploc": 15007,
-      "lloc": 4552,
+      "lloc": 4549,
       "functions": 940,
-      "decisionPoints": 2900,
+      "decisionPoints": 2889,
       "meanCC": 4.32,
       "maxCC": 15,
       "above15": 0,
       "meanMI": 14.06,
       "meanReference": {
-        "functions": 1386,
-        "decisionPoints": 2900,
-        "sourceRevision": "fd45fd5c397949630bb2afdb26b28fec031c2527"
+        "functions": 1401,
+        "decisionPoints": 2889,
+        "sourceRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a"
       }
     },
     "duplicateLines": 0,
@@ -264,7 +264,7 @@
       "profile": "headless-default-disabled-all-tests",
       "host": "aarch64-apple-darwin",
       "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-      "production": 97.59,
+      "production": 97.61,
       "critical": {
         "src/lib.rs": 100,
         "src/split.rs": 96.47,
@@ -273,7 +273,7 @@
         "src/rar.rs": 93.75,
         "src/dmg_image.rs": 95.8,
         "src/dmg_encrypted.rs": 100,
-        "archive-core": 98.27,
+        "archive-core": 98.36,
         "src/archive_extract.rs": 95.76,
         "src/archive_inputs.rs": 94.19,
         "src/archive_paths.rs": 100,
@@ -281,7 +281,7 @@
         "src/archive_query.rs": 99.07,
         "src/archive_read.rs": 98.1,
         "src/archive_staging.rs": 100,
-        "src/archive_write.rs": 99.07,
+        "src/archive_write.rs": 99.11,
         "src/edit.rs": 99.39,
         "src/edit_members.rs": 99.31,
         "src/edit_seven.rs": 100,
@@ -289,7 +289,7 @@
         "src/edit_zip.rs": 96.64,
         "src/extract_overwrite.rs": 99.16,
         "src/extraction_control.rs": 96.88,
-        "src/numbered_write.rs": 99.15,
+        "src/numbered_write.rs": 100,
         "src/seven/mod.rs": 99.6,
         "src/wim_image.rs": 100,
         "src/wim_image/catalogue.rs": 91.96,
@@ -304,7 +304,7 @@
         "src/wim_write/image.rs": 100,
         "src/wim_write/xml.rs": 100
       },
-      "measurementRevision": "fd45fd5c397949630bb2afdb26b28fec031c2527"
+      "measurementRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a"
     }
   },
   "improvementReference": {
@@ -313,9 +313,9 @@
     "above15": 0,
     "meanMI": 14.06,
     "duplicateLines": 0,
-    "absoluteDecisionsRevision": "fd45fd5c397949630bb2afdb26b28fec031c2527",
-    "decisionPoints": 2900,
-    "lloc": 4552
+    "absoluteDecisionsRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a",
+    "decisionPoints": 2889,
+    "lloc": 4549
   },
   "languageRatchet": {
     "measurementParentRevision": "9b01e9db61c82635635cec04835b2a34c586f790",
@@ -323,14 +323,14 @@
     "profiles": {
       "Java": {
         "analyzer": "rust-code-analysis-cli 0.0.25",
-        "functions": 55,
-        "decisionPoints": 78.0,
-        "maxCC": 6.0,
+        "functions": 56,
+        "decisionPoints": 77.0,
+        "maxCC": 5.0,
         "above15": 0,
         "meanMI": 21.58,
-        "ploc": 598.0,
-        "lloc": 318.0,
-        "measurementRevision": "fd45fd5c397949630bb2afdb26b28fec031c2527"
+        "ploc": 595.0,
+        "lloc": 313.0,
+        "measurementRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a"
       },
       "Python": {
         "analyzer": "rust-code-analysis-cli 0.0.25",
@@ -339,9 +339,9 @@
         "maxCC": 8.0,
         "above15": 0,
         "meanMI": 30.33,
-        "ploc": 786.0,
-        "lloc": 592.0,
-        "measurementRevision": "fd45fd5c397949630bb2afdb26b28fec031c2527"
+        "ploc": 785.0,
+        "lloc": 591.0,
+        "measurementRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a"
       },
       "JavaScript": {
         "analyzer": "rust-code-analysis-cli 0.0.25",
@@ -367,11 +367,11 @@
       "Swift": {
         "analyzer": "lizard 1.26.2",
         "functions": 30,
-        "decisionPoints": 66,
+        "decisionPoints": 65,
         "maxCC": 10,
         "above15": 0,
         "meanMI": null,
-        "measurementRevision": "fd45fd5c397949630bb2afdb26b28fec031c2527"
+        "measurementRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a"
       }
     }
   }

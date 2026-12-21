@@ -1,0 +1,72 @@
+from pathlib import Path
+import hashlib, json, os, random, re, statistics, struct, subprocess, sys, tempfile, time
+lab=Path(__file__).resolve().parent
+fixtures=lab/'fixtures';fixtures.mkdir(exist_ok=True)
+large=fixtures/'payload.bin';small=fixtures/'small';stub=fixtures/'module.sfx'
+if not large.exists():
+    rng=random.Random(75109)
+    with large.open('wb') as out:
+        for _ in range(96):out.write(rng.randbytes(1024*1024))
+    os.utime(large,(1700000000,1700000000))
+if not small.exists():
+    small.mkdir();rng=random.Random(75110)
+    for i in range(8):
+        p=small/f'member-{i}.bin';p.write_bytes(rng.randbytes(1024*1024)+bytes([i])*(1024*1024));os.utime(p,(1700000000,1700000000))
+    (small/'empty').write_bytes(b'');os.utime(small/'empty',(1700000000,1700000000));(small/'folder').mkdir();os.utime(small/'folder',(1700000000,1700000000));os.utime(small,(1700000000,1700000000))
+if not stub.exists():
+    b=bytearray(1024);pe=128;coff=pe+24;section=coff+240;b[:2]=b'MZ';struct.pack_into('<I',b,60,pe);b[pe:pe+4]=b'PE\0\0';struct.pack_into('<H',b,pe+6,1);struct.pack_into('<H',b,pe+20,240);struct.pack_into('<H',b,coff,0x20b);struct.pack_into('<I',b,coff+60,512);struct.pack_into('<II',b,section+16,512,512);stub.write_bytes(b)
+
+def sha(p):return hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+def tree(root):
+    return {str(p.relative_to(root)):(sha(p) if p.is_file() else None) for p in sorted(root.rglob('*'))}
+expected_single=sha(large)
+expected_tree={'small':None,**{str(Path('small')/k):v for k,v in tree(small).items()}}
+
+def verify(archive,scenario,root):
+    cmd=['7zz','t','-bd',str(archive)]
+    p=subprocess.run(cmd,capture_output=True)
+    assert p.returncode==0,(cmd,p.stdout,p.stderr)
+    if scenario.startswith('normal-'):
+        output=root/'oracle';p=subprocess.run(['7zz','x','-bd','-y',f'-o{output}',str(archive)],capture_output=True)
+        assert p.returncode==0,(p.stdout,p.stderr);actual=tree(output);assert actual==expected_tree,(actual,expected_tree);return actual
+    p=subprocess.Popen(['7zz','x','-bd','-so',str(archive)],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    h=hashlib.file_digest(p.stdout,'sha256').hexdigest();stderr=p.stderr.read();assert p.wait()==0,stderr;assert h==expected_single,(h,expected_single);return h
+
+def run(binary,scenario,check):
+    with tempfile.TemporaryDirectory(prefix='writer-',dir=lab) as tmp:
+        root=Path(tmp);archive=root/'archive.7z'
+        if scenario in ('folder-zip','folder-7z'):
+            name='archive.'+scenario.split('-')[1];output=root/'volumes';archive=output/(name+'.001');args=['create-split','--level','0',str(output),name,str(8*1024*1024),str(large)]
+        elif scenario=='beside-zip':
+            requested=root/'archive.zip';archive=root/'archive.zip.001';args=['a',str(requested),'-tzip','-mx=0','-v8388608b',str(large)]
+        elif scenario=='sfx':
+            archive=root/'archive.exe';args=['a',str(archive),f'-sfx{stub}','-mx=0',str(large)]
+        else:
+            mode=scenario.removeprefix('normal-');args=['create','--level','3','--solid',mode,str(archive),str(small)]
+        start=time.perf_counter();p=subprocess.run(['/usr/bin/time','-l',str(binary),*args],capture_output=True,text=True);elapsed=time.perf_counter()-start
+        assert p.returncode==0,(p.args,p.stdout,p.stderr)
+        m=re.search(r'(\d+\.\d+) real\s+(\d+\.\d+) user\s+(\d+\.\d+) sys',p.stderr);assert m,p.stderr
+        result={'seconds':elapsed,'cpu':{k:float(v) for k,v in zip(('real','user','sys'),m.groups())},'rss':next(int(l.split()[0]) for l in p.stderr.splitlines() if 'maximum resident set size' in l),'instructions':next((int(l.split()[0]) for l in p.stderr.splitlines() if 'instructions retired' in l),None),'stdout':p.stdout.replace(str(root),'<output>')}
+        assert not any(n.name.startswith(('.seven-create-','.seven-volumes-','.tmp')) for n in root.iterdir())
+        files=sorted(archive.parent.glob(archive.name.removesuffix('.001')+'.*')) if archive.name.endswith('.001') else [archive]
+        result['parts']=[(p.name,p.stat().st_size) for p in files]
+        if check:
+            result['hashes']={p.name:sha(p) for p in files};result['decoded']=verify(archive,scenario,root)
+        return result
+
+scenarios=sys.argv[1:] or ['folder-zip','folder-7z','beside-zip','sfx','normal-on','normal-off']
+report={'fixtures':{'large':expected_single,'small':expected_tree,'stub':sha(stub)},'scenarios':{}}
+for scenario in scenarios:
+    keys={'baseline':lab/'cratezip-baseline','candidate':lab/('cratezip-seven' if scenario.startswith('normal-') else 'cratezip-candidate')}
+    pairs=[]
+    for i in range(int(os.environ.get('CRATEZIP_BENCH_PAIRS','4'))):
+        p={}
+        for key in (['baseline','candidate'] if i%2==0 else ['candidate','baseline']): p[key]=run(keys[key],scenario,i==0)
+        assert p['baseline']['stdout']==p['candidate']['stdout'],p
+        assert p['baseline']['parts']==p['candidate']['parts'],p
+        if i==0: assert p['baseline']['hashes']==p['candidate']['hashes'] and p['baseline']['decoded']==p['candidate']['decoded'],p
+        pairs.append(p)
+    pp=[100*(p['candidate']['seconds']/p['baseline']['seconds']-1) for p in pairs]
+    report['scenarios'][scenario]={'binary_sha256':{k:sha(v) for k,v in keys.items()},'pairs':pairs,'medians_seconds':{k:statistics.median(p[k]['seconds'] for p in pairs) for k in keys},'paired_percent':statistics.median(pp),'cpu_medians_seconds':{k:statistics.median(p[k]['cpu']['user']+p[k]['cpu']['sys'] for p in pairs) for k in keys},'rss_medians':{k:statistics.median(p[k]['rss'] for p in pairs) for k in keys},'ranges_seconds':{k:[min(p[k]['seconds'] for p in pairs),max(p[k]['seconds'] for p in pairs)] for k in keys}}
+    (lab/'benchmark.json').write_text(json.dumps(report,indent=2)+'\n')
+    print(scenario,{k:v for k,v in report['scenarios'][scenario].items() if k not in ('pairs','binary_sha256')},flush=True)

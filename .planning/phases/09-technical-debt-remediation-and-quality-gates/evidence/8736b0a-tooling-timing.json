@@ -1,0 +1,85 @@
+{
+  "summary": {
+    "baseline": {
+      "median_seconds": 0.3319318749709055,
+      "median_rss_bytes": 291471360,
+      "samples": [
+        {
+          "elapsed": 0.3316071250010282,
+          "rss_bytes": 291504128
+        },
+        {
+          "elapsed": 0.3319318749709055,
+          "rss_bytes": 291356672
+        },
+        {
+          "elapsed": 0.3291697499807924,
+          "rss_bytes": 291897344
+        },
+        {
+          "elapsed": 0.3324191669235006,
+          "rss_bytes": 290930688
+        },
+        {
+          "elapsed": 0.3301849999697879,
+          "rss_bytes": 291799040
+        },
+        {
+          "elapsed": 0.3321343749994412,
+          "rss_bytes": 291078144
+        },
+        {
+          "elapsed": 0.3327884579775855,
+          "rss_bytes": 291471360
+        }
+      ]
+    },
+    "candidate": {
+      "median_seconds": 0.3175866670208052,
+      "median_rss_bytes": 23789568,
+      "samples": [
+        {
+          "elapsed": 0.32399033301044255,
+          "rss_bytes": 23511040
+        },
+        {
+          "elapsed": 0.3191047919681296,
+          "rss_bytes": 24231936
+        },
+        {
+          "elapsed": 0.3175866670208052,
+          "rss_bytes": 23429120
+        },
+        {
+          "elapsed": 0.31364841596223414,
+          "rss_bytes": 23576576
+        },
+        {
+          "elapsed": 0.3163234170060605,
+          "rss_bytes": 24051712
+        },
+        {
+          "elapsed": 0.3144232500344515,
+          "rss_bytes": 23920640
+        },
+        {
+          "elapsed": 0.32032062497455627,
+          "rss_bytes": 23789568
+        }
+      ]
+    }
+  },
+  "source_sha256": "754f5e2f62fae2228e244f5ad76870e03c37274a3755f0008ac0811ea11b7b52",
+  "expanded_sha256": "a626d17da2e502f5b4b8e3ebd23f0bf9daef6255688d8e0bb482b3ae3794a682",
+  "source_bytes": 134217784,
+  "exact_copies": {
+    "truncated-bzip2-solid.exe": "3da7e1c43c28a9f50e92692ad5814ec559afc4d8a3d1911c9947aad41c0169de",
+    "truncated-solid.esd": "ad0aef73225a8affabf04a83721c8926aa5787330aaf2be0eb4217adf2441204",
+    "damaged-nsis-crc.exe": "b6ce6e4fd0ffe1e65e5487903e59e03c1bc7d152a8818695e240c2ee3a58d9c7",
+    "damaged-sparse.simg": "27f3f85837bf9441f52e9457b945b938d252561f9b85275d0443b0615dab2b2a",
+    "damaged-deflate64.7z": "eb22e3fdf5b38da0d57b7c32216c6c3625eefe5f202a5202393cca2eb9b1566e",
+    "missing-part/split2.swm": "6f241ddfa63a7759a8e6db8c5992818b3f60f17787de91a83a2d4e2d4da5d8af",
+    "missing-part/split.swm": "43a5075be405c47fe06bd1d654eb0ce6a9eb1c0cc81f956c29f5ba4e1961a419"
+  },
+  "normalized_rejections": "Rejected split.swm: Error: Open SWM part 2: Open <work>/missing-part/split2.swm: No such file or directory (os error 2)\nRejected split2.swm: Error: SWM part 1 belongs to a different image set\nRejected damaged-sparse.simg: Error: Extract damaged-sparse.img: Android sparse chunk CRC-32 mismatch\nRejected damaged-nsis-crc.exe: Error: NSIS installer checksum mismatch\nRejected damaged-deflate64.7z: Error: Extract odd.txt: Deflate64 stream exceeds its declared size\nRejected truncated-solid.esd: Error: WIM header resource exceeds its part\nRejected truncated-bzip2-solid.exe: Error: NSIS payload exceeds the supported input size or is truncated\n"
+}

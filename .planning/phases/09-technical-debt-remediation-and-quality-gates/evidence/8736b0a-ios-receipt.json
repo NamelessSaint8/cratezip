@@ -1,0 +1,81 @@
+{
+  "sourceRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a",
+  "iOSSourceRevision": "40256fc04bf6f0c2aaed83f1f3733db9a56b9a48",
+  "sourceHashes": {
+    "mobile/ios/ArchiveWorkflow.swift": "c84863753f3f9e544c574dc221789d4be6604b18fa7cbb562c205dac7d3d79b7",
+    "mobile/ios/CrateZipApp.swift": "a67ca8b875c3d77d21f255ea4974fe736449aea73ade2de38b3894c67cec239f",
+    "mobile/ios/CrateZipBridge.h": "6d143cc4e774101df5de1d0424133ed99c22f3fd14c651ed0877718e5c366a30",
+    "mobile/ios/Info.plist": "e3b2955e891708862c9061f9dd4ce153524c5a25d0f25458d23c0f54d2362635",
+    "mobile/ios/test/WorkflowTests.swift": "9d2f51b2b5235bbd5ced3741621cc9ea35c7ddf7ce7c23bb938cbb8df0b8e4a8",
+    "mobile/ios/test/PickerTests.swift": "00b391c83523e38d0624991a2a3ef83f4ccf0ab00c2e5596b77c0f912f850043"
+  },
+  "swiftProductionCoverage": {
+    "count": 339,
+    "covered": 323,
+    "percent": 95.28
+  },
+  "testResult": {
+    "devicesAndConfigurations": [
+      {
+        "device": {
+          "architecture": "arm64",
+          "deviceId": "57212E97-332E-48CD-8961-A98BDA307674",
+          "deviceName": "CrateZip-Phase9-Coverage",
+          "modelName": "iPad Pro 13-inch (M5)",
+          "osBuildNumber": "23F77",
+          "osVersion": "26.5",
+          "platform": "iOS Simulator"
+        },
+        "expectedFailures": 0,
+        "failedTests": 0,
+        "passedTests": 11,
+        "skippedTests": 0,
+        "testPlanConfiguration": {
+          "configurationId": "1",
+          "configurationName": "Test Scheme Action"
+        }
+      }
+    ],
+    "environmentDescription": "Phase6Mobile \u00b7 Built with macOS 27.2.1",
+    "expectedFailures": 0,
+    "failedTests": 0,
+    "finishTime": 1797862347.666,
+    "passedTests": 11,
+    "result": "Passed",
+    "runtimeWarnings": [
+      {
+        "issueType": "Runtime Warning",
+        "message": "Update the Info.plist: Support for all orientations will soon be required."
+      },
+      {
+        "issueType": "Runtime Warning",
+        "message": "Update the Info.plist: Support for all orientations will soon be required."
+      },
+      {
+        "issueType": "Runtime Warning",
+        "message": "Update the Info.plist: Support for all orientations will soon be required."
+      },
+      {
+        "issueType": "Runtime Warning",
+        "message": "Update the Info.plist: Support for all orientations will soon be required."
+      },
+      {
+        "issueType": "Runtime Warning",
+        "message": "Update the Info.plist: Support for all orientations will soon be required."
+      },
+      {
+        "issueType": "Runtime Warning",
+        "message": "Update the Info.plist: Support for all orientations will soon be required."
+      }
+    ],
+    "skippedTests": 0,
+    "startTime": 1797862105.08,
+    "statistics": [],
+    "testFailures": [],
+    "title": "Test - Phase6Mobile",
+    "topInsights": [],
+    "totalTestCount": 11
+  },
+  "nativeLibrarySha256": "978d508bcf6500722c9c4ca5a782473fa8336f87bfa6c520f2a7f7b88accea6d",
+  "notes": "Explicit [URL] type fixed the initial Xcode generic inference error; all 11 tests pass in the dedicated iPad simulator. Physical Apple smoke is pending owner authorization."
+}

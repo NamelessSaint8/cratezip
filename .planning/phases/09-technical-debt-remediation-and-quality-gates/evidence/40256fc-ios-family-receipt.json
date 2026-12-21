@@ -1,0 +1,51 @@
+{
+  "sourceRevision": "40256fc04bf6f0c2aaed83f1f3733db9a56b9a48",
+  "isolatedSourceRevision": "eb00373",
+  "platform": "optimized Swift macOS host",
+  "scope": "Folder selection and validation with real Foundation URLs. 16 alternating pairs of 10 operations per sample; candidate models array removal with COW as input array remains independently retained by harness. Exact chosen URL order equal. Harness used an explicit [URL] type from the start; production type inference was corrected before the integrated simulator run.",
+  "measures": {
+    "full-family": {
+      "baselineMedianMs": 32.9917915,
+      "candidateMedianMs": 28.5439375,
+      "pairedMedianChangePercent": -14.629132222212009,
+      "baselineRangeMs": [
+        32.017375,
+        34.032083
+      ],
+      "candidateRangeMs": [
+        27.848583,
+        28.984125
+      ]
+    },
+    "mixed-folder": {
+      "baselineMedianMs": 12.5007915,
+      "candidateMedianMs": 11.5254165,
+      "pairedMedianChangePercent": -6.7420412538875265,
+      "baselineRangeMs": [
+        12.081375,
+        33.634458
+      ],
+      "candidateRangeMs": [
+        11.25325,
+        12.713875
+      ]
+    },
+    "ordinary-folder": {
+      "baselineMedianMs": 4.155792,
+      "candidateMedianMs": 4.0769795,
+      "pairedMedianChangePercent": -1.3026663658053512,
+      "baselineRangeMs": [
+        3.879625,
+        5.783375
+      ],
+      "candidateRangeMs": [
+        3.854083,
+        4.275
+      ]
+    }
+  },
+  "decisionPointsBefore": 66,
+  "decisionPointsAfter": 65,
+  "meanCCBefore": 3.2,
+  "meanCCAfter": 3.17
+}

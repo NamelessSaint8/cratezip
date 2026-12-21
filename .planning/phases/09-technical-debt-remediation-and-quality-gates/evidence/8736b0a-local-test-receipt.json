@@ -1,0 +1,32 @@
+{
+  "sourceRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a",
+  "rustToolchain": "1.99.1",
+  "full": {
+    "passed": 264,
+    "failed": 0,
+    "intentionalIgnores": 14,
+    "logSha256": "f54865080e94456004e59bb65640a28b4ab14a3176340378ed1ed283810c58d8"
+  },
+  "structural": {
+    "passed": 246,
+    "failed": 0,
+    "intentionalIgnores": 14,
+    "logSha256": "6316f5610e7a8765656c7c92138d2d22c09a14ed894f6a736eac4af77c7ef542"
+  },
+  "python": {
+    "passed": 31,
+    "skipped": 0,
+    "realNativeReports": true
+  },
+  "javascript": {
+    "passed": 7,
+    "failed": 0
+  },
+  "formatting": "stable rustfmt passed",
+  "localDirectProductionChangedCoverage": {
+    "covered": 141,
+    "count": 142,
+    "percent": 99.3
+  },
+  "headlessStructuralResult": "Expected policy failure; all test and comparable coverage floors passed. Four Rust and three language structural targets remain open."
+}

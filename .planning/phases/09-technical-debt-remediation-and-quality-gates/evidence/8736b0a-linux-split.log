@@ -1,0 +1,17 @@
+7z · 4 volume(s) · 3146086 packed bytes
+folder             0  source-folder
+folder             0  source-folder/empty-dir
+file         3145728  source-folder/payload.bin
+Verified 3 entries
+Extracted 3 entries to /lab/native-6652-session/split-out
+/lab/native-6652-session/split-out
+/lab/native-6652-session/split-out/source-folder
+/lab/native-6652-session/split-out/source-folder/empty-dir
+/lab/native-6652-session/split-out/source-folder/payload.bin
+71f3013dc9f25a34db8642168776d0fa541578e0a94e021c4a1306372f5bbebd  /lab/native-6652-session/split-out/source-folder/payload.bin
+71f3013dc9f25a34db8642168776d0fa541578e0a94e021c4a1306372f5bbebd  /lab/native-6652ccf/source-folder/payload.bin
+total 3076
+-rw-r--r-- 1 trial trial 1048576 Dec 21 14:10 inside.7z.001
+-rw-r--r-- 1 trial trial 1048576 Dec 21 14:10 inside.7z.002
+-rw-r--r-- 1 trial trial 1048576 Dec 21 14:10 inside.7z.003
+-rw-r--r-- 1 trial trial     358 Dec 21 14:10 inside.7z.004

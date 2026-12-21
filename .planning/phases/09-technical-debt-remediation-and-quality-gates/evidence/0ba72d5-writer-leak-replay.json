@@ -1,0 +1,30 @@
+{
+  "baseline": {
+    "folder": {
+      "create": "Archived 3 entries in 1 numbered volumes: <root>/source/volumes\n",
+      "listing": "ZIP \u00b7 1 volume(s) \u00b7 714 packed bytes\nfolder             0  source/\nfolder             0  source/.seven-volumes-bSDK8U/\nfile              28  source/payload\n"
+    },
+    "beside": {
+      "create": "Everything is Ok\n4 entries in 1 volumes\n",
+      "listing": "ZIP \u00b7 1 volume(s) \u00b7 960 packed bytes\nfolder             0  source/\nfolder             0  source/.tmp20R0Ti/\nfolder             0  source/.tmp20R0Ti/.seven-volumes-AAZUnC/\nfile              28  source/payload\n"
+    },
+    "sfx": {
+      "create": "Everything is Ok\n<root>/source/archive.exe\n",
+      "listing": "7z \u00b7 1 volume(s) \u00b7 1238 packed bytes\nfolder             0  source\nfolder             0  source/.tmpFC8586\nfile              28  source/payload\n"
+    }
+  },
+  "candidate": {
+    "folder": {
+      "create": "Archived 2 entries in 1 numbered volumes: <root>/source/volumes\n",
+      "listing": "ZIP \u00b7 1 volume(s) \u00b7 468 packed bytes\nfolder             0  source/\nfile              28  source/payload\n"
+    },
+    "beside": {
+      "create": "Everything is Ok\n2 entries in 1 volumes\n",
+      "listing": "ZIP \u00b7 1 volume(s) \u00b7 468 packed bytes\nfolder             0  source/\nfile              28  source/payload\n"
+    },
+    "sfx": {
+      "create": "Everything is Ok\n<root>/source/archive.exe\n",
+      "listing": "7z \u00b7 1 volume(s) \u00b7 1197 packed bytes\nfolder             0  source\nfile              28  source/payload\n"
+    }
+  }
+}
