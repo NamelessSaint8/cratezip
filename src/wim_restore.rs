@@ -1,5 +1,5 @@
 use crate::{
-    EntryKind, StagedExtraction, archive_staging::StageRequest, parent_dir, require_new_path,
+    ArchiveReadOptions, EntryKind, ExtractionControl, parent_dir, require_new_path,
     wim_image::WimArchive, wim_links,
 };
 #[cfg(windows)]
@@ -76,14 +76,20 @@ impl RestoreEntry {
     }
 }
 
+pub(crate) struct RestoreRequest<'a> {
+    pub(crate) root: &'a Path,
+    pub(crate) destination: Option<&'a Path>,
+    pub(crate) options: ArchiveReadOptions<'a>,
+    pub(crate) control: &'a ExtractionControl,
+}
+
 pub(crate) fn restore(
     archive: &mut WimArchive,
-    staging: &mut StagedExtraction,
-    request: StageRequest<'_>,
+    request: RestoreRequest<'_>,
     records: Vec<RestoreEntry>,
+    #[cfg(windows)] acls: &mut crate::wim_native::RestoreAcls,
 ) -> Result<()> {
     let mut restore = Restoration {
-        root: staging.path().to_owned(),
         request,
         absolute_root: None,
         links: HashMap::new(),
@@ -94,7 +100,7 @@ pub(crate) fn restore(
     restore.create_links()?;
     restore.restore_times()?;
     #[cfg(windows)]
-    restore.apply_security(staging)?;
+    restore.apply_security(acls)?;
     Ok(())
 }
 
@@ -115,8 +121,7 @@ struct PreparedLink {
 }
 
 struct Restoration<'a> {
-    root: PathBuf,
-    request: StageRequest<'a>,
+    request: RestoreRequest<'a>,
     absolute_root: Option<PathBuf>,
     links: HashMap<(usize, u64), LinkGroup>,
     symlinks: Vec<PreparedLink>,
@@ -152,9 +157,9 @@ impl Restoration<'_> {
                 format!("Unsupported WIM reparse point at {}", destination.display())
             })?;
         let image_root = if record.location.numbered {
-            self.root.join(record.location.image.to_string())
+            self.request.root.join(record.location.image.to_string())
         } else {
-            self.root.clone()
+            self.request.root.to_owned()
         };
         let member = destination.strip_prefix(&image_root)?;
         let hash = record.hash.context("Missing WIM symbolic link content")?;
@@ -199,7 +204,7 @@ impl Restoration<'_> {
             }
             wim_links::LinkTarget::ImageRelative(target) => {
                 let staged = image_root.join(target);
-                let relative = staged.strip_prefix(&self.root)?;
+                let relative = staged.strip_prefix(self.request.root)?;
                 let published = self.published_image_root()?.join(relative);
                 Ok((published, staged))
             }
@@ -229,7 +234,7 @@ impl Restoration<'_> {
         let group = (record.location.kind == EntryKind::File && record.link_group != 0)
             .then_some((record.location.image, record.link_group));
         if let Some(existing) = group.and_then(|group| self.links.get(&group)) {
-            return existing.restore(&self.root, &destination, &record);
+            return existing.restore(self.request.root, &destination, &record);
         }
         if self.request.options.wim_streams {
             #[cfg(windows)]
@@ -299,7 +304,7 @@ impl Restoration<'_> {
     }
 
     #[cfg(windows)]
-    fn apply_security(self, staging: &mut StagedExtraction) -> Result<()> {
+    fn apply_security(self, acls: &mut crate::wim_native::RestoreAcls) -> Result<()> {
         if !self.request.options.wim_security_enabled() {
             return Ok(());
         }
@@ -315,15 +320,11 @@ impl Restoration<'_> {
         {
             self.request.control.check_cancelled()?;
             if let Some(descriptor) = descriptor {
-                staging
-                    .acls
-                    .prepare(&path, &descriptor, self.request.options.wim_full_security)
+                acls.prepare(&path, &descriptor, self.request.options.wim_full_security)
                     .with_context(|| format!("Prepare WIM permissions for {}", path.display()))?;
             }
         }
-        staging
-            .acls
-            .apply(|| self.request.control.check_cancelled())
+        acls.apply(|| self.request.control.check_cancelled())
             .context("Restore WIM permissions")
     }
 }

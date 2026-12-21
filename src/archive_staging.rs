@@ -1,11 +1,11 @@
 #[cfg(windows)]
 use crate::wim_native;
 use crate::{
-    Archive, ArchiveMemberNotFound, ArchiveReadOptions, Entry, EntryKind, ExtractionControl,
-    ExtractionReport, ExtractionRequest, ExtractionWriter, Selection, parent_dir, safe_path,
-    wim_restore::{self, RestoreEntry},
+    Archive, ArchiveMemberNotFound, Entry, EntryKind, ExtractionReport, ExtractionRequest,
+    ExtractionWriter, parent_dir, safe_path,
+    wim_restore::{self, RestoreEntry, RestoreRequest},
 };
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::BufWriter;
@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 pub(crate) struct StagedExtraction {
     // Restore the original permissions before TempDir attempts cleanup.
     #[cfg(windows)]
-    pub(crate) acls: wim_native::RestoreAcls,
+    acls: wim_native::RestoreAcls,
     directory: tempfile::TempDir,
     pub(crate) member_paths: HashSet<PathBuf>,
 }
@@ -34,16 +34,6 @@ impl StagedExtraction {
     }
 }
 
-#[derive(Clone, Copy)]
-pub(crate) struct StageRequest<'a> {
-    pub(crate) parent: &'a Path,
-    pub(crate) destination: Option<&'a Path>,
-    pub(crate) options: ArchiveReadOptions<'a>,
-    pub(crate) control: &'a ExtractionControl,
-    pub(crate) selection: &'a Selection,
-    pub(crate) flat: bool,
-}
-
 impl ExtractionRequest<'_> {
     pub(crate) fn stage(
         self,
@@ -51,17 +41,63 @@ impl ExtractionRequest<'_> {
         parent: &Path,
         destination: Option<&Path>,
     ) -> Result<(StagedExtraction, ExtractionReport)> {
-        stage_extraction(
-            path,
-            StageRequest {
-                parent,
-                destination,
-                options: self.options,
-                control: self.control,
-                selection: self.selection,
-                flat: self.flat,
-            },
-        )
+        let Self {
+            options,
+            control,
+            flat,
+            ..
+        } = self;
+        ensure!(
+            !flat || !options.wim_links_or_security(),
+            "WIM links and ACLs require extraction with archive paths"
+        );
+        let (mut archive, _, _) = Archive::open(path, options, true)?;
+        // Nothing is written to the final destination until all entries have passed validation.
+        let directory = tempfile::Builder::new()
+            .prefix(".seven-extract-")
+            .tempdir_in(parent)
+            .with_context(|| format!("Prepare extraction in {}", parent.display()))?;
+        let mut staging = StagedExtraction {
+            #[cfg(windows)]
+            acls: wim_native::RestoreAcls::default(),
+            directory,
+            member_paths: HashSet::new(),
+        };
+        control.check_cancelled()?;
+        let mut restore = if let Archive::Wim(image) = &mut archive {
+            image.verify_integrity(|| control.check_cancelled())?;
+            std::mem::take(&mut image.restore)
+        } else {
+            Vec::new()
+        };
+        let mut stager = EntryStager::new(
+            staging.directory.path(),
+            self,
+            skips_special_entries(&archive),
+        );
+        // WIM restore records follow the member order; optional XML streams are last.
+        let mut records = restore.iter_mut();
+        let processed =
+            archive.write_members(options.password, |entry| stager.open(entry, records.next()));
+        control.check_cancelled()?;
+        processed?;
+        if let Archive::Wim(archive) = &mut archive {
+            wim_restore::restore(
+                archive,
+                RestoreRequest {
+                    root: staging.directory.path(),
+                    destination,
+                    options,
+                    control,
+                },
+                restore,
+                #[cfg(windows)]
+                &mut staging.acls,
+            )?;
+        }
+        let (report, member_paths) = stager.finish_report()?;
+        staging.member_paths = member_paths;
+        Ok((staging, report))
     }
 
     pub(crate) fn stage_existing(
@@ -84,8 +120,8 @@ impl ExtractionRequest<'_> {
 }
 
 struct EntryStager<'a> {
-    staging: PathBuf,
-    request: StageRequest<'a>,
+    staging: &'a Path,
+    request: ExtractionRequest<'a>,
     skip_special: bool,
     skipped_special: usize,
     seen: HashSet<PathBuf>,
@@ -94,9 +130,9 @@ struct EntryStager<'a> {
 }
 
 impl<'a> EntryStager<'a> {
-    fn new(staging: &Path, request: StageRequest<'a>, skip_special: bool) -> Self {
+    fn new(staging: &'a Path, request: ExtractionRequest<'a>, skip_special: bool) -> Self {
         Self {
-            staging: staging.to_owned(),
+            staging,
             request,
             skip_special,
             skipped_special: 0,
@@ -176,10 +212,16 @@ impl<'a> EntryStager<'a> {
         relative: PathBuf,
         target: &Path,
     ) -> Result<Option<BufWriter<File>>> {
-        let restoring_link = self.request.options.wim_links && entry.kind == EntryKind::Special;
-        let root_allowed = entry.kind == EntryKind::Directory || restoring_link;
+        let (directory, file) = match entry.kind {
+            EntryKind::Directory => (Some(target), false),
+            EntryKind::File => (Some(parent_dir(target)), true),
+            EntryKind::Special => (
+                self.request.options.wim_links.then(|| parent_dir(target)),
+                false,
+            ),
+        };
         ensure!(
-            !relative.as_os_str().is_empty() || root_allowed,
+            !relative.as_os_str().is_empty() || (!file && directory.is_some()),
             "Unsafe archive path: {:?}",
             entry.name
         );
@@ -188,15 +230,10 @@ impl<'a> EntryStager<'a> {
             "Duplicate archive entry: {}",
             entry.name
         );
-        let directory = match entry.kind {
-            EntryKind::Directory => target,
-            EntryKind::Special if !restoring_link => {
-                bail!("Cannot extract links or special files: {}", entry.name)
-            }
-            _ => parent_dir(target),
-        };
+        let directory = directory
+            .with_context(|| format!("Cannot extract links or special files: {}", entry.name))?;
         fs::create_dir_all(directory)?;
-        if entry.kind != EntryKind::File {
+        if !file {
             return Ok(None);
         }
         let output = OpenOptions::new()
@@ -229,56 +266,6 @@ impl<'a> EntryStager<'a> {
     }
 }
 
-pub(crate) fn stage_extraction(
-    path: &Path,
-    request: StageRequest<'_>,
-) -> Result<(StagedExtraction, ExtractionReport)> {
-    let StageRequest {
-        parent,
-        options,
-        control,
-        flat,
-        ..
-    } = request;
-    ensure!(
-        !flat || !options.wim_links_or_security(),
-        "WIM links and ACLs require extraction with archive paths"
-    );
-    let password = options.password;
-    let (mut archive, _, _) = Archive::open(path, options, true)?;
-    // Nothing is written to the final destination until all entries have passed validation.
-    let directory = tempfile::Builder::new()
-        .prefix(".seven-extract-")
-        .tempdir_in(parent)
-        .with_context(|| format!("Prepare extraction in {}", parent.display()))?;
-    let mut staging = StagedExtraction {
-        #[cfg(windows)]
-        acls: wim_native::RestoreAcls::default(),
-        directory,
-        member_paths: HashSet::new(),
-    };
-    control.check_cancelled()?;
-    let mut restore = if let Archive::Wim(image) = &mut archive {
-        image.verify_integrity(|| control.check_cancelled())?;
-        std::mem::take(&mut image.restore)
-    } else {
-        Vec::new()
-    };
-    let skip_special = skips_special_entries(&archive);
-    let mut stager = EntryStager::new(staging.path(), request, skip_special);
-    // WIM restore records follow the member order; optional XML streams are last.
-    let mut records = restore.iter_mut();
-    let processed = archive.write_members(password, |entry| stager.open(entry, records.next()));
-    control.check_cancelled()?;
-    processed?;
-    if let Archive::Wim(archive) = &mut archive {
-        wim_restore::restore(archive, &mut staging, request, restore)?;
-    }
-    let (report, member_paths) = stager.finish_report()?;
-    staging.member_paths = member_paths;
-    Ok((staging, report))
-}
-
 fn skips_special_entries(archive: &Archive) -> bool {
     match archive {
         Archive::Plain(archive) => archive.skip_special,
@@ -290,7 +277,9 @@ fn skips_special_entries(archive: &Archive) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{CreateEncryption, create_with_encryption};
+    use crate::{
+        ArchiveReadOptions, CreateEncryption, ExtractionControl, Selection, create_with_encryption,
+    };
     use sha2::{Digest, Sha256};
     use std::sync::{Arc, Mutex};
 
@@ -324,18 +313,9 @@ mod tests {
         let updates = progress.clone();
         let control =
             ExtractionControl::with_progress(move |bytes| updates.lock().unwrap().push(bytes));
-        let (staging, _) = stage_extraction(
-            &archive,
-            StageRequest {
-                parent: root,
-                destination: None,
-                options,
-                control: &control,
-                selection: &Selection::default(),
-                flat: false,
-            },
-        )
-        .unwrap();
+        let (staging, _) = ExtractionRequest::new(options, &Selection::default(), false, &control)
+            .stage(&archive, root, None)
+            .unwrap();
         assert!(staging.path().join("synthetic.txt").is_file());
         assert_eq!(*progress.lock().unwrap(), [27]);
         let staging_path = staging.path().to_owned();
@@ -350,20 +330,14 @@ mod tests {
         assert_eq!(Sha256::digest(fs::read(&sentinel).unwrap()), sentinel_hash);
 
         let control = ExtractionControl::default();
-        let (staging, _) = stage_extraction(
-            &archive,
-            StageRequest {
-                parent: root,
-                destination: None,
-                options,
-                control: &control,
-                selection: &Selection::default(),
-                flat: false,
-            },
-        )
-        .unwrap();
+        let (staging, _) = ExtractionRequest::new(options, &Selection::default(), false, &control)
+            .stage(&archive, root, None)
+            .unwrap();
         control.publish(staging.path(), &destination).unwrap();
         assert!(!control.cancel());
         assert!(destination.join("synthetic.txt").is_file());
     }
 }
+
+#[cfg(test)]
+mod native_tests;

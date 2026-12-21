@@ -87,7 +87,6 @@ pub(crate) use archive_publish::{
     publish_directory, publish_new_entries, publish_staged_entry, require_new_path,
 };
 pub(crate) use archive_read::Archive;
-pub(crate) use archive_staging::StagedExtraction;
 pub(crate) use extraction_control::ExtractionWriter;
 
 use anyhow::Context;
