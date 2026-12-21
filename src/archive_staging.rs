@@ -3,7 +3,7 @@ use crate::wim_native;
 use crate::{
     Archive, ArchiveMemberNotFound, ArchiveReadOptions, Entry, EntryKind, ExtractionControl,
     ExtractionReport, ExtractionRequest, ExtractionWriter, Selection, parent_dir, safe_path,
-    wim_restore,
+    wim_restore::{self, RestoreEntry},
 };
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashSet;
@@ -42,26 +42,6 @@ pub(crate) struct StageRequest<'a> {
     pub(crate) control: &'a ExtractionControl,
     pub(crate) selection: &'a Selection,
     pub(crate) flat: bool,
-}
-
-impl StageRequest<'_> {
-    pub(crate) fn selected_path(&self, entry: &Entry) -> Result<Option<PathBuf>> {
-        let relative = safe_path(&entry.name)?;
-        Ok(self.selection.matches(&relative).then_some(relative))
-    }
-
-    pub(crate) fn output_path(&self, entry: &Entry, relative: PathBuf) -> Result<Option<PathBuf>> {
-        if !self.flat {
-            return Ok(Some(relative));
-        }
-        if entry.kind == EntryKind::Directory {
-            return Ok(None);
-        }
-        let name = relative
-            .file_name()
-            .context("Missing archive member filename")?;
-        Ok(Some(PathBuf::from(name)))
-    }
 }
 
 impl ExtractionRequest<'_> {
@@ -147,28 +127,43 @@ impl<'a> EntryStager<'a> {
         ))
     }
 
-    fn open(&mut self, entry: &Entry) -> Result<Option<ExtractionWriter>> {
+    fn open(
+        &mut self,
+        entry: &Entry,
+        record: Option<&mut RestoreEntry>,
+    ) -> Result<Option<ExtractionWriter>> {
         self.request.control.check_cancelled()?;
-        let Some(relative) = self.request.selected_path(entry)? else {
+        let relative = safe_path(&entry.name)?;
+        if !self.request.selection.matches(&relative) {
             return Ok(None);
-        };
+        }
         if self.skip_special && entry.kind == EntryKind::Special {
             self.skipped_special += 1;
             return Ok(None);
         }
-        let Some(relative) = self.request.output_path(entry, relative)? else {
-            return Ok(None);
-        };
-        if self.request.flat {
+        let relative = if self.request.flat {
+            if entry.kind == EntryKind::Directory {
+                return Ok(None);
+            }
+            let name = relative
+                .file_name()
+                .context("Missing archive member filename")?;
             ensure!(
                 self.flat_names
-                    .insert(relative.to_string_lossy().to_ascii_lowercase()),
+                    .insert(name.to_string_lossy().to_ascii_lowercase()),
                 "Flat extraction filename collision: {}",
                 entry.name
             );
-        }
+            PathBuf::from(name)
+        } else {
+            relative
+        };
         self.check_output_bounds(&relative)?;
-        let output = self.open_staged_entry(entry, relative)?;
+        let target = self.staging.join(&relative);
+        let output = self.open_staged_entry(entry, relative, &target)?;
+        if let Some(record) = record {
+            record.destination = Some(target);
+        }
         Ok(output.map(|file| ExtractionWriter {
             file,
             control: self.request.control.clone(),
@@ -179,6 +174,7 @@ impl<'a> EntryStager<'a> {
         &mut self,
         entry: &Entry,
         relative: PathBuf,
+        target: &Path,
     ) -> Result<Option<BufWriter<File>>> {
         let restoring_link = self.request.options.wim_links && entry.kind == EntryKind::Special;
         let root_allowed = entry.kind == EntryKind::Directory || restoring_link;
@@ -187,18 +183,17 @@ impl<'a> EntryStager<'a> {
             "Unsafe archive path: {:?}",
             entry.name
         );
-        let target = self.staging.join(&relative);
         ensure!(
             self.seen.insert(relative),
             "Duplicate archive entry: {}",
             entry.name
         );
         let directory = match entry.kind {
-            EntryKind::Directory => target.as_path(),
+            EntryKind::Directory => target,
             EntryKind::Special if !restoring_link => {
                 bail!("Cannot extract links or special files: {}", entry.name)
             }
-            _ => parent_dir(&target),
+            _ => parent_dir(target),
         };
         fs::create_dir_all(directory)?;
         if entry.kind != EntryKind::File {
@@ -207,7 +202,7 @@ impl<'a> EntryStager<'a> {
         let output = OpenOptions::new()
             .write(true)
             .create_new(true)
-            .open(&target)
+            .open(target)
             .with_context(|| format!("Create {}", entry.name))?;
         Ok(Some(BufWriter::with_capacity(128 * 1024, output)))
     }
@@ -263,16 +258,21 @@ pub(crate) fn stage_extraction(
         member_paths: HashSet::new(),
     };
     control.check_cancelled()?;
-    if let Archive::Wim(archive) = &mut archive {
-        archive.verify_integrity(|| control.check_cancelled())?;
-    }
+    let mut restore = if let Archive::Wim(image) = &mut archive {
+        image.verify_integrity(|| control.check_cancelled())?;
+        std::mem::take(&mut image.restore)
+    } else {
+        Vec::new()
+    };
     let skip_special = skips_special_entries(&archive);
     let mut stager = EntryStager::new(staging.path(), request, skip_special);
-    let processed = archive.write_members(password, |entry| stager.open(entry));
+    // WIM restore records follow the member order; optional XML streams are last.
+    let mut records = restore.iter_mut();
+    let processed = archive.write_members(password, |entry| stager.open(entry, records.next()));
     control.check_cancelled()?;
     processed?;
     if let Archive::Wim(archive) = &mut archive {
-        wim_restore::restore(archive, &mut staging, request)?;
+        wim_restore::restore(archive, &mut staging, request, restore)?;
     }
     let (report, member_paths) = stager.finish_report()?;
     staging.member_paths = member_paths;

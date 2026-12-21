@@ -21,18 +21,23 @@ use std::{
 };
 
 pub(crate) struct RestoreLocation {
-    pub(crate) index: usize,
+    pub(crate) kind: EntryKind,
     pub(crate) image: usize,
     pub(crate) numbered: bool,
 }
 
 pub(crate) struct RestoreEntry {
+    pub(crate) destination: Option<PathBuf>,
     location: RestoreLocation,
     link_group: u64,
     hash: Option<Digest>,
     streams: Vec<ExtraStream>,
     reparse_tag: Option<u32>,
     fixed_link: bool,
+    metadata: RestoreMetadata,
+}
+
+struct RestoreMetadata {
     descriptor: Option<Arc<[u8]>>,
     #[cfg(windows)]
     created: u64,
@@ -48,6 +53,7 @@ impl RestoreEntry {
         fixed_link: bool,
     ) -> Self {
         Self {
+            destination: None,
             location,
             link_group: entry.hard_link_group,
             hash: entry.data_hash().copied(),
@@ -59,11 +65,13 @@ impl RestoreEntry {
                 .collect(),
             reparse_tag: entry.reparse_tag,
             fixed_link,
-            descriptor,
-            #[cfg(windows)]
-            created: entry.creation_time,
-            accessed: entry.last_access_time,
-            modified: entry.last_write_time,
+            metadata: RestoreMetadata {
+                descriptor,
+                #[cfg(windows)]
+                created: entry.creation_time,
+                accessed: entry.last_access_time,
+                modified: entry.last_write_time,
+            },
         }
     }
 }
@@ -72,6 +80,7 @@ pub(crate) fn restore(
     archive: &mut WimArchive,
     staging: &mut StagedExtraction,
     request: StageRequest<'_>,
+    records: Vec<RestoreEntry>,
 ) -> Result<()> {
     let mut restore = Restoration {
         root: staging.path().to_owned(),
@@ -81,7 +90,7 @@ pub(crate) fn restore(
         symlinks: Vec::new(),
         times: Vec::new(),
     };
-    restore.collect(archive)?;
+    restore.collect(archive, records)?;
     restore.create_links()?;
     restore.restore_times()?;
     #[cfg(windows)]
@@ -111,24 +120,20 @@ struct Restoration<'a> {
     absolute_root: Option<PathBuf>,
     links: HashMap<(usize, u64), LinkGroup>,
     symlinks: Vec<PreparedLink>,
-    times: Vec<(PathBuf, RestoreEntry)>,
+    times: Vec<(PathBuf, RestoreMetadata)>,
 }
 
 impl Restoration<'_> {
-    fn collect(&mut self, archive: &mut WimArchive) -> Result<()> {
-        for record in std::mem::take(&mut archive.restore) {
+    fn collect(&mut self, archive: &mut WimArchive, records: Vec<RestoreEntry>) -> Result<()> {
+        for mut record in records {
             self.request.control.check_cancelled()?;
-            let entry = &archive.entries[record.location.index];
-            let Some(relative) = self.request.selected_path(entry)? else {
+            let Some(destination) = record.destination.take() else {
                 continue;
             };
-            let Some(relative) = self.request.output_path(entry, relative)? else {
-                continue;
-            };
-            if entry.kind == EntryKind::Special {
-                self.prepare_link(archive, record, relative)?;
+            if record.location.kind == EntryKind::Special {
+                self.prepare_link(archive, record, destination)?;
             } else {
-                self.restore_regular(archive, record, self.root.join(relative))?;
+                self.restore_regular(archive, record, destination)?;
             }
         }
         Ok(())
@@ -138,21 +143,20 @@ impl Restoration<'_> {
         &mut self,
         archive: &mut WimArchive,
         record: RestoreEntry,
-        relative: PathBuf,
+        destination: PathBuf,
     ) -> Result<()> {
-        let destination = self.root.join(&relative);
         let tag = record
             .reparse_tag
             .filter(|_| self.request.options.wim_links)
             .with_context(|| {
                 format!("Unsupported WIM reparse point at {}", destination.display())
             })?;
-        let (image_root, member) = if record.location.numbered {
-            let image = record.location.image.to_string();
-            (self.root.join(&image), relative.strip_prefix(image)?)
+        let image_root = if record.location.numbered {
+            self.root.join(record.location.image.to_string())
         } else {
-            (self.root.clone(), relative.as_path())
+            self.root.clone()
         };
+        let member = destination.strip_prefix(&image_root)?;
         let hash = record.hash.context("Missing WIM symbolic link content")?;
         let mut data = Vec::new();
         archive.copy_edit_blob(&hash, &mut data, wim_links::MAX_REPARSE_DATA)?;
@@ -177,7 +181,7 @@ impl Restoration<'_> {
             directory: resolved.is_dir(),
             tag,
             #[cfg(windows)]
-            descriptor: record.descriptor,
+            descriptor: record.metadata.descriptor,
         });
         Ok(())
     }
@@ -218,19 +222,18 @@ impl Restoration<'_> {
 
     fn restore_regular(
         &mut self,
-        archive: &mut WimArchive,
+        _archive: &mut WimArchive,
         mut record: RestoreEntry,
         destination: PathBuf,
     ) -> Result<()> {
-        let kind = archive.entries[record.location.index].kind;
-        let group = (kind == EntryKind::File && record.link_group != 0)
+        let group = (record.location.kind == EntryKind::File && record.link_group != 0)
             .then_some((record.location.image, record.link_group));
         if let Some(existing) = group.and_then(|group| self.links.get(&group)) {
             return existing.restore(&self.root, &destination, &record);
         }
         if self.request.options.wim_streams {
             #[cfg(windows)]
-            self.restore_streams(archive, &record, &destination)?;
+            self.restore_streams(_archive, &record, &destination)?;
             #[cfg(not(windows))]
             anyhow::bail!("NTFS streams require Windows");
         }
@@ -241,11 +244,11 @@ impl Restoration<'_> {
                     target: destination.clone(),
                     hash: record.hash,
                     streams: std::mem::take(&mut record.streams),
-                    descriptor: record.descriptor.clone(),
+                    descriptor: record.metadata.descriptor.clone(),
                 },
             );
         }
-        self.times.push((destination, record));
+        self.times.push((destination, record.metadata));
         Ok(())
     }
 
@@ -330,7 +333,7 @@ impl LinkGroup {
         ensure!(
             record.hash == self.hash
                 && record.streams == self.streams
-                && record.descriptor == self.descriptor,
+                && record.metadata.descriptor == self.descriptor,
             "Conflicting WIM hard-link data for {}",
             destination.display()
         );
@@ -376,7 +379,7 @@ fn create_symlink(target: &Path, path: &Path, _directory: bool) -> Result<()> {
     Ok(())
 }
 
-fn restore_times(path: &Path, record: &RestoreEntry) -> Result<()> {
+fn restore_times(path: &Path, record: &RestoreMetadata) -> Result<()> {
     let mut times = FileTimes::new();
     if let Some(time) = system_time(record.accessed) {
         times = times.set_accessed(time);

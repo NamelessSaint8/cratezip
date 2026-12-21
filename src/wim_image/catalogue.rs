@@ -141,7 +141,7 @@ impl Catalogue {
             None
         };
         if self.extraction {
-            self.add_restore(item, image)?;
+            self.add_restore(item, image, kind)?;
         }
         let mtime = (item.last_write_time != 0)
             .then(|| MemberTime::Unix((item.last_write_time / 10_000_000) as i64 - 11_644_473_600));
@@ -156,7 +156,7 @@ impl Catalogue {
         Ok(())
     }
 
-    fn add_restore(&mut self, item: &Dentry, image: &Image) -> Result<()> {
+    fn add_restore(&mut self, item: &Dentry, image: &Image, kind: EntryKind) -> Result<()> {
         self.restore_metadata_bytes += item
             .streams
             .iter()
@@ -186,7 +186,7 @@ impl Catalogue {
                 .is_none_or(|fields| fields.reparse_tail[2..] == [0, 0]);
         self.restore.push(RestoreEntry::new(
             RestoreLocation {
-                index: self.entries.len(),
+                kind,
                 image: image.number,
                 numbered: self.numbered,
             },

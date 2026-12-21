@@ -338,3 +338,65 @@ fn numbered_wim_link_stays_within_its_image() {
         b"absolute link payload\n"
     );
 }
+
+#[test]
+fn flat_wim_restores_only_the_admitted_member_and_keeps_xml() {
+    use std::{
+        fs::FileTimes,
+        time::{Duration, UNIX_EPOCH},
+    };
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut sources = Vec::new();
+    let selected_time = UNIX_EPOCH + Duration::from_secs(86_400);
+    for (name, modified) in [
+        ("first", selected_time),
+        ("second", selected_time + Duration::from_secs(86_400)),
+    ] {
+        let directory = root.join(name);
+        fs::create_dir(&directory).unwrap();
+        let member = directory.join("same.txt");
+        fs::write(&member, name).unwrap();
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&member)
+            .unwrap()
+            .set_times(FileTimes::new().set_modified(modified))
+            .unwrap();
+        sources.push(directory);
+    }
+    let archive = root.join("selection.wim");
+    cratezip::create(&sources, &archive).unwrap();
+    let mut selection = cratezip::Selection::default();
+    selection.add("--member", "1/first/same.txt").unwrap();
+    selection.add("--member", "[1].xml").unwrap();
+    let options = cratezip::ArchiveReadOptions {
+        wim: Some(cratezip::WimImageOptions {
+            show_number: true,
+            ..Default::default()
+        }),
+        wim_xml: true,
+        ..Default::default()
+    };
+    let destination = root.join("selected");
+    let (actual, report) =
+        cratezip::ExtractionRequest::new(options, &selection, true, &Default::default())
+            .extract(&archive, Some(&destination))
+            .unwrap();
+    assert_eq!(actual, destination);
+    assert_eq!(report.entries, 2);
+    let restored = destination.join("same.txt");
+    assert_eq!(fs::read(&restored).unwrap(), b"first");
+    assert_eq!(
+        restored.metadata().unwrap().modified().unwrap(),
+        selected_time
+    );
+    let xml = Header::parse(&fs::read(&archive).unwrap(), "selection.wim")
+        .unwrap()
+        .xml;
+    let bytes = fs::read(archive).unwrap();
+    assert_eq!(
+        fs::read(destination.join("[1].xml")).unwrap(),
+        bytes[xml.offset as usize..(xml.offset + xml.stored_bytes) as usize]
+    );
+}
