@@ -1,0 +1,45 @@
+{
+  "revision": "ce220b5fc6373327c59595427903bf5964a60ec7",
+  "runId": 50693762737,
+  "attempt": 1,
+  "qualityJobId": 156426741806,
+  "windowsPythonSetup": "Successfully set up CPython (3.14.11)",
+  "languageProfileEqualsExactLocalRuntime": true,
+  "all72SourceHashesEqualPriorExactHostedProfile": true,
+  "coverage": {
+    "count": 11148,
+    "covered": 10751,
+    "percent": 96.44
+  },
+  "rustMetrics": {
+    "files": 72,
+    "ploc": 17375,
+    "lloc": 4608,
+    "functions": 1358,
+    "decisionPoints": 2924,
+    "meanCC": 3.15,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 14.06
+  },
+  "actualStructuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet",
+    "Java: mean complexity target unmet",
+    "Python: mean complexity target unmet",
+    "Swift: mean complexity target unmet",
+    "Java: exact mean complexity increased",
+    "Java: decisionPoints increased",
+    "Java: ploc increased",
+    "Java: lloc increased"
+  ],
+  "ruleset": {
+    "id": 30025902,
+    "name": "Verified CI and pull requests",
+    "enforcement": "active",
+    "sameAsPriorVerifiedConfiguration": true
+  },
+  "qualityJobLogSha256": "5ad8a93c7594eca390a621e1cfa0ca9a9edb2186e86da2007326924409d62a15"
+}
