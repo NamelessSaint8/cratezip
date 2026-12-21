@@ -311,6 +311,13 @@ jobs:
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           "$tools/avdmanager" create avd --force --name cratezip-ci --package 'system-images;android-35;google_apis;x86_64' --device pixel_6 --path "$ANDROID_AVD_HOME/cratezip-ci.avd" </dev/null
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx cratezip-ci
+      - name: Cache verified JaCoCo jars
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/cratezip-android/cli.jar
+            ${{ runner.temp }}/cratezip-android/agent.jar
+          key: cratezip-jacoco-0.8.14-0372447f54900b4e77bcb216985b7d31cf5318fc599f8f9346ee35830448c125
       - name: Run real Android Activity and native-engine coverage
         shell: bash
         run: |

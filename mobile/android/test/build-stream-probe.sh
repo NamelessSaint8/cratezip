@@ -25,20 +25,27 @@ manifest="$android/test/AndroidManifest.xml"
 if [[ -n "$coverage" ]]; then
   mkdir -p "$coverage"
   coverage="$(cd "$coverage" && pwd)"
-  jacoco="https://repo.maven.apache.org/maven2/org/jacoco"
+  release="$stage/jacoco-0.8.14.zip"
   for artifact in cli agent; do
     if [[ "$artifact" == cli ]]; then
-      classifier=nodeps
       digest=811c7f8c6b358c5d68a8973cfa867f6892be7a671b697a4b13c4b447e6daf75c
     else
-      classifier=runtime
       digest=3fb76eea65f81bd9415202bab34b6571728841dff1ab8e6bbe81adc2e299face
     fi
     jar="$coverage/$artifact.jar"
+    candidate="$jar"
     if [[ ! -f "$jar" ]]; then
-      curl --fail --silent --show-error --location --retry 3 "$jacoco/org.jacoco.$artifact/0.8.14/org.jacoco.$artifact-0.8.14-$classifier.jar" -o "$jar"
+      if [[ ! -f "$release" ]]; then
+        curl --fail --silent --show-error --location --retry 3 https://github.com/jacoco/jacoco/releases/download/v0.8.14/jacoco-0.8.14.zip -o "$release"
+        printf '%s  %s\n' 0372447f54900b4e77bcb216985b7d31cf5318fc599f8f9346ee35830448c125 "$release" | shasum -a 256 -c -
+      fi
+      candidate="$stage/$artifact.jar"
+      unzip -p "$release" "lib/jacoco$artifact.jar" > "$candidate"
     fi
-    printf '%s  %s\n' "$digest" "$jar" | shasum -a 256 -c -
+    printf '%s  %s\n' "$digest" "$candidate" | shasum -a 256 -c -
+    if [[ "$candidate" != "$jar" ]]; then
+      mv "$candidate" "$jar"
+    fi
   done
   sources+=("$android/MainActivity.java" "$android/test/CoverageActivity.java" "$android/test/CoverageProbe.java")
   javac --release 8 -cp "$platform:$coverage/agent.jar" -d "$stage/classes" "${sources[@]}"
