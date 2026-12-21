@@ -91,6 +91,7 @@ final class ArchiveJob {
             Files.createDirectory(source.toPath());
             List<String> staged = new ArrayList<>();
             long remaining = INPUT_LIMIT;
+            MobileStreams streams = new MobileStreams(() -> cancelled);
             for (DocumentStore.InputDocument document : input) {
                 check();
                 File file = new File(source, document.name);
@@ -99,7 +100,7 @@ final class ArchiveJob {
                          java.nio.file.StandardOpenOption.CREATE_NEW,
                          java.nio.file.StandardOpenOption.WRITE)) {
                     interrupt = () -> closeInput(in);
-                    remaining = MobileStreams.copy(in, out, remaining, () -> cancelled);
+                    remaining = streams.copy(in, out, remaining);
                 } finally {
                     interrupt = null;
                 }

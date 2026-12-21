@@ -89,16 +89,17 @@ public class StreamProbe extends Instrumentation {
         }
         DocumentStore documents = new DocumentStore(provider);
         ByteArrayOutputStream copied = new ByteArrayOutputStream();
+        AtomicBoolean cancelled = new AtomicBoolean();
+        MobileStreams streams = new MobileStreams(cancelled::get);
         try (InputStream stream = documents.open(PipeProvider.URI)) {
-            require(MobileStreams.copy(stream, copied, PipeProvider.PAYLOAD.length, () -> false) == 0,
+            require(streams.copy(stream, copied, PipeProvider.PAYLOAD.length) == 0,
                 "Exact size did not consume the budget.");
         }
         require(Arrays.equals(copied.toByteArray(), PipeProvider.PAYLOAD), "Wrong provider payload.");
         try (InputStream stream = documents.open(PipeProvider.URI)) {
-            expectMessage(() -> MobileStreams.copy(stream, new ByteArrayOutputStream(), 3, () -> false),
+            expectMessage(() -> streams.copy(stream, new ByteArrayOutputStream(), 3),
                 "storage limit");
         }
-        AtomicBoolean cancelled = new AtomicBoolean();
         ByteArrayOutputStream stopAfterWrite = new ByteArrayOutputStream() {
             @Override public synchronized void write(byte[] bytes, int start, int size) {
                 super.write(bytes, start, size);
@@ -106,7 +107,7 @@ public class StreamProbe extends Instrumentation {
             }
         };
         try (InputStream stream = documents.open(PipeProvider.URI)) {
-            expectMessage(() -> MobileStreams.copy(stream, stopAfterWrite, PipeProvider.PAYLOAD.length, cancelled::get),
+            expectMessage(() -> streams.copy(stream, stopAfterWrite, PipeProvider.PAYLOAD.length),
                 "Cancelled");
         }
     }
@@ -204,7 +205,7 @@ public class StreamProbe extends Instrumentation {
         ByteArrayOutputStream receipt = new ByteArrayOutputStream();
         int status;
         try (InputStream output = child.getInputStream()) {
-            MobileStreams.copy(output, receipt, 128 * 1024, () -> false);
+            new MobileStreams(() -> false).copy(output, receipt, 128 * 1024);
             status = child.waitFor();
         } finally {
             if (child.isAlive()) child.destroyForcibly();

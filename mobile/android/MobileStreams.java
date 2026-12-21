@@ -11,7 +11,9 @@ final class MobileStreams {
     // A numbered part has at least three ASCII digits, with a nonzero value.
     private static final Pattern NUMBERED = Pattern.compile("(?s)(.+)\\.(?=[0-9]{3,}\\z)0*[1-9][0-9]*");
 
-    private MobileStreams() {}
+    private final byte[] buffer = new byte[64 * 1024];
+    private final BooleanSupplier cancelled;
+    MobileStreams(BooleanSupplier cancelled) { this.cancelled = cancelled; }
 
     static String volumeStem(String name) {
         if (name == null) return null;
@@ -23,9 +25,7 @@ final class MobileStreams {
         return stem != null && stem.equals(volumeStem(name));
     }
 
-    static long copy(InputStream input, OutputStream output, long remaining,
-                     BooleanSupplier cancelled) throws IOException {
-        byte[] buffer = new byte[64 * 1024];
+    long copy(InputStream input, OutputStream output, long remaining) throws IOException {
         while (!cancelled.getAsBoolean()) {
             int count = input.read(buffer);
             if (count < 0) return remaining;

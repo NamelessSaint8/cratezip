@@ -28,7 +28,7 @@ final class DocumentStore {
     private static final String[] COLUMNS = {
         Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE
     };
-    private static final List<String> RESERVED_NAMES = Arrays.asList("", ".", "..");
+    private static final List<String> RESERVED_NAMES = Arrays.asList(null, "", ".", "..");
     private static final Pattern UNSAFE_NAME_CHARACTER = Pattern.compile("[/\\\\\\x00]");
     private final ContentResolver resolver;
 
@@ -71,7 +71,7 @@ final class DocumentStore {
     }
 
     private static boolean validName(String name) {
-        return name != null && !RESERVED_NAMES.contains(name) && !UNSAFE_NAME_CHARACTER.matcher(name).find();
+        return !RESERVED_NAMES.contains(name) && !UNSAFE_NAME_CHARACTER.matcher(name).find();
     }
 
     String export(ArchiveJob job, Uri directory, File output) throws Exception {
@@ -81,8 +81,8 @@ final class DocumentStore {
         Uri staged = createDocument(directory, kind.mime, stagingName + kind.extension);
         try {
             requireStagedSave(staged);
-            copyOutput(job, output, staged);
-            String label = availableName(directory, output, kind);
+            copyOutput(job, output, staged, new MobileStreams(() -> job.cancelled));
+            String label = availableName(directory, output.getName(), kind);
             job.beginPublication();
             requireResult(DocumentsContract.renameDocument(resolver, staged, label),
                 "The chosen folder could not save the result.");
@@ -110,21 +110,20 @@ final class DocumentStore {
             throw new IOException("This folder provider does not support staged saves.");
     }
 
-    private String availableName(Uri directory, File output, OutputKind kind) throws IOException {
+    private String availableName(Uri directory, String label, OutputKind kind) throws IOException {
         Set<String> names = children(directory, true).stream().map(file -> file.name).collect(Collectors.toSet());
-        String label = output.getName();
         for (int index = 2; names.contains(label); index++) {
             label = kind.basename + " " + index + kind.extension;
         }
         return label;
     }
 
-    private void copyOutput(ArchiveJob job, File source, Uri target) throws IOException {
+    private void copyOutput(ArchiveJob job, File source, Uri target, MobileStreams streams) throws IOException {
         job.check();
         if (!source.isDirectory()) {
             try (InputStream in = Files.newInputStream(source.toPath());
                  OutputStream out = requireResult(resolver.openOutputStream(target, "w"), "Cannot open document.")) {
-                MobileStreams.copy(in, out, Long.MAX_VALUE, () -> job.cancelled);
+                streams.copy(in, out, Long.MAX_VALUE);
             }
             return;
         }
@@ -138,7 +137,7 @@ final class DocumentStore {
             if (!name.equals(document(child).name)) {
                 throw new IOException("The provider changed an extracted filename.");
             }
-            copyOutput(job, file, child);
+            copyOutput(job, file, child, streams);
         }
     }
 
