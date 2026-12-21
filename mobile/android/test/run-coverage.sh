@@ -9,6 +9,34 @@ mkdir -p "$lab"
 lab="$(cd "$lab" && pwd)"
 package=dev.seven.coverageprobe
 android() { adb -s "$serial" "$@"; }
+emulator_window_state() {
+  android shell dumpsys window policy | tr -d '\r' | grep -E '^[[:space:]]+(showing=|mIsShowing=|secure=|screenState=|interactiveState=)' || true
+  android shell dumpsys window displays | tr -d '\r' | grep -E 'mCurrentFocus=|mFocusedApp=' || true
+}
+prepare_emulator_window() {
+  echo "Emulator window before readiness:"
+  emulator_window_state
+  android shell input keyevent KEYCODE_WAKEUP
+  android shell wm dismiss-keyguard
+  local deadline=$((SECONDS + 10)) policy
+  while :; do
+    policy="$(android shell dumpsys window policy | tr -d '\r')"
+    if grep -Eq '^[[:space:]]+showing=false$' <<< "$policy" &&
+       grep -Eq '^[[:space:]]+mIsShowing=false$' <<< "$policy" &&
+       grep -Eq '^[[:space:]]+screenState=SCREEN_STATE_ON$' <<< "$policy" &&
+       grep -Eq '^[[:space:]]+interactiveState=INTERACTIVE_STATE_AWAKE$' <<< "$policy"; then
+      echo "Emulator window ready:"
+      emulator_window_state
+      return
+    fi
+    if (( SECONDS >= deadline )); then
+      echo "Emulator window is not awake and unlocked." >&2
+      emulator_window_state
+      return 1
+    fi
+    sleep 0.2
+  done
+}
 abi="$(android shell getprop ro.product.cpu.abi | tr -d '\r')"
 case "$abi" in
   arm64-v8a) rust_target=aarch64-linux-android ;;
@@ -51,8 +79,19 @@ if [[ "$fixture_volume" != emulated ]]; then
   grep -Eq "dataDir=/mnt/expand/$adopted/" "$lab/data-paths.txt"
   grep -Fq "volumeUuid=$adopted" "$lab/data-paths.txt"
 fi
-android shell am instrument -w -r -e fixtureVolume "$fixture_volume" "$package/dev.seven.prototype.CoverageInstrumentation" | tee "$lab/probe.log"
-grep -Fxq 'INSTRUMENTATION_CODE: -1' <(tr -d '\r' < "$lab/probe.log")
+if [[ "$fixture_volume" == emulated ]]; then
+  prepare_emulator_window 2>&1 | tee "$lab/probe.log"
+else
+  : > "$lab/probe.log"
+fi
+android shell am instrument -w -r -e fixtureVolume "$fixture_volume" "$package/dev.seven.prototype.CoverageInstrumentation" | tee -a "$lab/probe.log"
+if ! grep -Fxq 'INSTRUMENTATION_CODE: -1' <(tr -d '\r' < "$lab/probe.log"); then
+  if [[ "$fixture_volume" == emulated ]]; then
+    echo "Emulator window after failed instrumentation:" | tee -a "$lab/probe.log"
+    emulator_window_state | tee -a "$lab/probe.log"
+  fi
+  exit 1
+fi
 capture="$(sed -n 's/^INSTRUMENTATION_RESULT: coverageFile=//p' "$lab/probe.log" | tr -d '\r')"
 [[ -n "$capture" && "$capture" != *$'\n'* ]]
 if [[ "$fixture_volume" != emulated ]]; then
