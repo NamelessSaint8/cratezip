@@ -148,10 +148,10 @@ impl WimArchive {
         let numbered = wim.show_number || (resources.images.len() != 1 && wim.number.is_none());
         let mut catalogue =
             Catalogue::new(numbered, options, mode == ReadMode::Extract, edit_metadata);
-        for image_number in 1..=resources.images.len() {
-            if wim.number.is_none_or(|number| number.get() == image_number) {
-                catalogue.read_image(&mut parts, &resources, image_number)?;
-            }
+        for image_number in wim.number.map_or(1..=resources.images.len(), |number| {
+            number.get()..=number.get().min(resources.images.len())
+        }) {
+            catalogue.read_image(&mut parts, &resources, image_number)?;
         }
         if options.wim_xml && numbered {
             catalogue.add_xml(&parts)?;

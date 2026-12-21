@@ -228,8 +228,34 @@ fn wim_image_switches_select_members_before_listing_and_extraction() {
         b"first\n"
     );
     assert!(!root.join("image-one/2").exists());
-    cli(&["x", "multi.wim", "-mim=9", "-omissing"], root);
-    assert!(!root.join("missing").exists());
+    let max_selector = format!("-mim={}", u32::MAX);
+    for selector in ["-mim=9", max_selector.as_str()] {
+        cli(&["x", "multi.wim", selector, "-omissing"], root);
+        assert!(!root.join("missing").exists());
+    }
+
+    // The Rust API supports the full nonzero usize range, including a
+    // requested image beyond the actual count with optional XML output.
+    for show_number in [false, true] {
+        let info = cratezip::inspect_with_options(
+            &root.join("multi.wim"),
+            cratezip::ArchiveReadOptions {
+                wim: Some(cratezip::WimImageOptions {
+                    number: std::num::NonZeroUsize::new(usize::MAX),
+                    show_number,
+                }),
+                wim_xml: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let names: Vec<_> = info
+            .entries
+            .iter()
+            .map(|entry| entry.name.as_str())
+            .collect();
+        assert_eq!(names, if show_number { vec!["[1].xml"] } else { vec![] });
+    }
 
     fs::write(root.join("seed.txt"), b"single").unwrap();
     cli(&["a", "single.wim", "-mim=1", "seed.txt"], root);

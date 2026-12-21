@@ -156,16 +156,15 @@ impl<'a> XmlUpdate<'a> {
             "Invalid WIM XML image index"
         );
         ensure!(self.seen.insert(index), "Duplicate WIM XML image index");
-        let Some((target, (_, stats))) = self
+        // Retained original image numbers stay ordered; new images are appended.
+        let Ok(target) = self
             .images
-            .iter()
-            .enumerate()
-            .find(|(_, (original, _))| *original == Some(index))
+            .binary_search_by_key(&index, |(original, _)| original.unwrap_or(usize::MAX))
         else {
             self.reader.read_to_end(start.name())?;
             return Ok(None);
         };
-        self.current_image = Some(stats);
+        self.current_image = Some(&self.images[target].1);
         if target + 1 == index {
             return Ok(Some(start));
         }
@@ -225,3 +224,6 @@ mod tests {
         assert!(update_xml("<WIM><IMAGE INDEX=\"1\"/><IMAGE INDEX=\"1\"></IMAGE><IMAGE INDEX=\"1\"></IMAGE></WIM>", 0, &[]).is_err());
     }
 }
+
+#[cfg(test)]
+mod selection_tests;
