@@ -1,0 +1,150 @@
+{
+  "sourceRevision": "06603630c133dcab02d09088ee2727e08cae94d0",
+  "run": 50899659604,
+  "attempt": 1,
+  "jobs": [
+    {
+      "completed_at": "2026-12-21T21:17:45Z",
+      "conclusion": "failure",
+      "html_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50899659604/job/157116583519",
+      "id": 157116583519,
+      "name": "Code quality non-regression",
+      "started_at": "2026-12-21T21:09:23Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-21T21:13:52Z",
+      "conclusion": "failure",
+      "html_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50899659604/job/157116583540",
+      "id": 157116583540,
+      "name": "Android emulator production coverage",
+      "started_at": "2026-12-21T21:09:23Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-21T21:22:40Z",
+      "conclusion": "success",
+      "html_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50899659604/job/157116583556",
+      "id": 157116583556,
+      "name": "test (windows-11-vs2026-arm)",
+      "started_at": "2026-12-21T21:09:23Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-21T21:13:24Z",
+      "conclusion": "success",
+      "html_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50899659604/job/157116583557",
+      "id": 157116583557,
+      "name": "Python tooling and packaging coverage",
+      "started_at": "2026-12-21T21:09:23Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-21T21:22:24Z",
+      "conclusion": "success",
+      "html_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50899659604/job/157116583582",
+      "id": 157116583582,
+      "name": "test (windows-2025)",
+      "started_at": "2026-12-21T21:09:23Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-21T21:15:54Z",
+      "conclusion": "success",
+      "html_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50899659604/job/157116583718",
+      "id": 157116583718,
+      "name": "test (ubuntu-24.04)",
+      "started_at": "2026-12-21T21:09:23Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-21T21:17:20Z",
+      "conclusion": "success",
+      "html_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50899659604/job/157116583730",
+      "id": 157116583730,
+      "name": "test (macos-15)",
+      "started_at": "2026-12-21T21:09:23Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-21T21:18:08Z",
+      "conclusion": "success",
+      "html_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50899659604/job/157116583802",
+      "id": 157116583802,
+      "name": "Native production coverage (ubuntu-24.04)",
+      "started_at": "2026-12-21T21:09:24Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-21T21:16:26Z",
+      "conclusion": "success",
+      "html_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50899659604/job/157116583891",
+      "id": 157116583891,
+      "name": "Native production coverage (macos-15)",
+      "started_at": "2026-12-21T21:09:24Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-21T21:22:50Z",
+      "conclusion": "success",
+      "html_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50899659604/job/157116584041",
+      "id": 157116584041,
+      "name": "Native production coverage (windows-2025)",
+      "started_at": "2026-12-21T21:09:23Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-21T21:21:53Z",
+      "conclusion": "success",
+      "html_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50899659604/job/157116584463",
+      "id": 157116584463,
+      "name": "iPad simulator production coverage",
+      "started_at": "2026-12-21T21:09:23Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-21T21:23:10Z",
+      "conclusion": "failure",
+      "html_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50899659604/job/157125535427",
+      "id": 157125535427,
+      "name": "CodeScene coverage integration",
+      "started_at": "2026-12-21T21:22:53Z",
+      "status": "completed"
+    }
+  ],
+  "newWindowsAclCancellationTest": {
+    "arm64": [
+      "2026-12-21T21:12:45.9699122Z test archive_staging::native_tests::cancelled_publication_restores_directory_access_before_cleanup ... ok",
+      "2026-12-21T21:19:47.0267159Z test archive_staging::native_tests::cancelled_publication_restores_directory_access_before_cleanup ... ok"
+    ],
+    "x64": [
+      "2026-12-21T21:13:21.7681943Z test archive_staging::native_tests::cancelled_publication_restores_directory_access_before_cleanup ... ok",
+      "2026-12-21T21:20:41.9136697Z test archive_staging::native_tests::cancelled_publication_restores_directory_access_before_cleanup ... ok"
+    ]
+  },
+  "iPadTestsPassed": 11,
+  "ipadProductionCoverage": {
+    "covered": 334,
+    "count": 349,
+    "percent": 95.7
+  },
+  "nativeWindowsProduction": {
+    "count": 11002,
+    "covered": 10649,
+    "percent": 96.79
+  },
+  "sameAll72ProductionSourceHashesAfterLineEndingNormalization": true,
+  "sameRustAndOtherLanguageProfiles": true,
+  "nativeCodeSceneHealthAnalysis": 8996237,
+  "nativeHealthGatesPassed": 6,
+  "androidFailure": "Maven Central 429 before instrumentation after native release build",
+  "coverageIntegration": "failed due failed Android prerequisite",
+  "retainedStructuralFailures": [
+    "physical LOC",
+    "coupling",
+    "mean CC",
+    "mean MI"
+  ],
+  "correctedWorkflowRevision": "5664e1c9d7314780e03a5f10920522cfa9961896",
+  "correctedWorkflowRun": 50901824708
+}

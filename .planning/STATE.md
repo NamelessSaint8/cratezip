@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Qualified third wave and verified checksum-cached JaCoCo APK assembly; corrected hosted validation pending.
-last_updated: "2026-12-21T21:20:00Z"
+stopped_at: Published 5664e1c passes 13/14 on first attempt; four retained Rust structural targets remain.
+last_updated: "2026-12-21T21:45:07Z"
 last_activity: 2026-12-21
-last_activity_desc: Third exact local wave removes three dependency edges, narrows restore and generic verification, improves coverage and retains performance.
+last_activity_desc: Exact hosted third wave and checksum-cached Android coverage passed; Windows reference tightened locally.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -64,7 +64,7 @@ Last activity: 2026-12-21. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Exact published `084177f` run50895163268 first attempt13/14 all native and CodeScene96.7/97.1%, Windows96.73%, Mac97.71%, Android99.18%, iPad11/95.70%; all72 exact normalized hashes and language profiles. Direct202/227 mean9.96604, zero yellow/red. Qualified local `cea6500` Rust2858/1407 exact mean3.03127, MI13.97 max15 PLOC/LLOC17249/4512 edges95 dup0, full/headless275/255, Mac97.77%, changed97/97, safeguard11/11. All five other language scopes meet <3. Actual Windows ARM64 cross typecheck and guard mock pass, combined hosted native ACL runtime verification required. Rust fixed-function mean gap45, physical2242, edges30, MI6.03. Third batch published as 0660363; Android Maven HTTP429 before instrumentation, local checksum-cached official-release fix b243f5f qualifies actual cold/warm APKs and corrupt-cache rejection. Direct204/229 mean9.96637 zero yellow/red. Publish corrected workflow and monitor protected CI; no bypass. Physical Apple and native Windows drag remain pending, isolated vendor2651991 needs full vendor compliance. Continue genuine multipart family/restore/size changes with performance qualification after latest hosted proof.
+Exact published `5664e1c` run50901824708 first attempt13/14, all four native platform tests, three native coverage jobs, Python, Android99.18%, iPad11/95.70% and native CodeScene96.7/97.1%; both Windows ARM64/x64 new ACL cancellation tests pass headless/full. Windows96.79%, local Mac97.77%, all72 exact normalized hashes and language profiles match. Official checksum-pinned JaCoCo ZIP and two-jar cache pass actual hosted instrumentation and cache save, resolving observed Maven HTTP429. Direct204/229 mean9.96637, zero red/yellow. Rust2858/1407 exact mean3.03127, MI13.97 max15 PLOC/LLOC17249/4512 edges95 dup0, full/headless275/255, changed97/97, safeguard11/11. All five other language scopes meet <3. Rust fixed-function mean gap45, physical2242, edges30, MI6.03. Continue genuine multipart family/restore/size consolidation with performance qualification; frozen structural objectives and protected merge remain enforced. Physical Apple and native Windows/Linux drag remain pending, isolated vendor2651991 needs full vendor compliance. [Exact hosted receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/5664e1c-hosted-receipt.json).
 
 ## Accumulated Context
 
@@ -75,5 +75,5 @@ Exact published `084177f` run50895163268 first attempt13/14 all native and CodeS
 ## Session Continuity
 
 Last session: 2026-12-21
-Stopped at: Qualified third wave and JaCoCo cache fix; corrected hosted coverage and native Windows ACL runtime pending.
+Stopped at: Exact 5664e1c hosted 13/14 first attempt; genuine Rust structural remediation continues.
 Resume file: .planning/phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md

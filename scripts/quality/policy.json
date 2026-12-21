@@ -214,7 +214,7 @@
       "profile": "headless-default-disabled-all-tests",
       "host": "x86_64-pc-windows-msvc",
       "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-      "production": 96.73,
+      "production": 96.79,
       "critical": {
         "src/lib.rs": 100,
         "src/split.rs": 96.47,
@@ -256,7 +256,7 @@
         "src/wim_write/image.rs": 100,
         "src/wim_write/xml.rs": 100
       },
-      "measurementRevision": "084177fa2ad3a70967fa440ea7b559a422433893"
+      "measurementRevision": "5664e1c9d7314780e03a5f10920522cfa9961896"
     }
   },
   "historicalReference": "reference-883b081.json",

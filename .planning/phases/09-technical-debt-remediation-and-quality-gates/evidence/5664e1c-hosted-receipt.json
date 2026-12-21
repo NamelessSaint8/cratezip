@@ -1,0 +1,109 @@
+{
+  "sourceRevision": "5664e1c9d7314780e03a5f10920522cfa9961896",
+  "productionRevision": "cea6500295e805cc4dc177884c57012f98a073a9",
+  "run": 50901824708,
+  "attempt": 1,
+  "completedChecks": 14,
+  "passingChecks": 13,
+  "onlyFailingCheck": "Code quality non-regression",
+  "nativeCodeScene": {
+    "analysis": 8996412,
+    "healthGatesPassed": 6,
+    "improvedFiles": 26,
+    "approvedSuppressions": 15,
+    "overallCoverage": 96.7,
+    "changedCoverage": 97.1
+  },
+  "nativeProduction": {
+    "windows": {
+      "count": 11002,
+      "covered": 10649,
+      "percent": 96.79
+    },
+    "macosLocal": {
+      "count": 10289,
+      "covered": 10060,
+      "percent": 97.77
+    },
+    "androidHosted": {
+      "covered": 362,
+      "count": 365,
+      "percent": 99.18
+    },
+    "ipadHosted": {
+      "covered": 334,
+      "count": 349,
+      "percent": 95.7,
+      "testsPassed": 11
+    }
+  },
+  "allComparableCriticalCoveragePassed": true,
+  "all72ProductionHashesMatchedAfterLineEndingNormalization": true,
+  "languageMetricsMatch": true,
+  "allAdditionalLanguageTargetsPass": true,
+  "newWindowsAclCancellationTest": {
+    "arm64": [
+      "2026-12-21T21:22:45.0871142Z test archive_staging::native_tests::cancelled_publication_restores_directory_access_before_cleanup ... ok",
+      "2026-12-21T21:27:29.7191187Z test archive_staging::native_tests::cancelled_publication_restores_directory_access_before_cleanup ... ok"
+    ],
+    "x64": [
+      "2026-12-21T21:24:29.2722404Z test archive_staging::native_tests::cancelled_publication_restores_directory_access_before_cleanup ... ok",
+      "2026-12-21T21:31:50.9688742Z test archive_staging::native_tests::cancelled_publication_restores_directory_access_before_cleanup ... ok"
+    ]
+  },
+  "androidColdReleaseAndCacheChecks": [
+    "2026-12-21T21:25:07.3991686Z /tmp/tmp.O0mqmzqEpr/jacoco-0.8.14.zip: OK",
+    "2026-12-21T21:25:07.4206433Z /tmp/tmp.O0mqmzqEpr/cli.jar: OK",
+    "2026-12-21T21:25:07.4397620Z /tmp/tmp.O0mqmzqEpr/agent.jar: OK",
+    "2026-12-21T21:25:10.2158990Z [INFO] 22 classes instrumented to /tmp/tmp.O0mqmzqEpr/instrumented.",
+    "2026-12-21T21:25:33.7383964Z INSTRUMENTATION_CODE: -1",
+    "2026-12-21T21:25:39.6425644Z Cache saved with key: cratezip-jacoco-0.8.14-0372447f54900b4e77bcb216985b7d31cf5318fc599f8f9346ee35830448c125"
+  ],
+  "githubCache": {
+    "actions_caches": [
+      {
+        "created_at": "2026-12-21T21:25:39.602657Z",
+        "key": "cratezip-jacoco-0.8.14-0372447f54900b4e77bcb216985b7d31cf5318fc599f8f9346ee35830448c125",
+        "ref": "refs/pull/2/merge",
+        "size_in_bytes": 795932
+      }
+    ],
+    "total_count": 1
+  },
+  "standaloneRustFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet"
+  ],
+  "ruleset": 30025902,
+  "bypassActors": [],
+  "mergeState": "BLOCKED",
+  "directCodeHealthInventory": {
+    "sourceInventory": "0660363-codescene.tsv",
+    "all204ScoredExactHashesMatch": true,
+    "changedUnsupportedFile": {
+      "path": "mobile/android/test/build-stream-probe.sh",
+      "score": "",
+      "sha256": "7fc7a1a2c22d96b25bd1daf673393219732f35c6eb763bdd4edfce3e3f834eea"
+    },
+    "attempted": 229,
+    "scored": 204,
+    "mean": 9.966372549019608,
+    "optimal": 184,
+    "green": 20,
+    "yellow": 0,
+    "red": 0,
+    "approvedFrameworkMinimum": 9.38
+  },
+  "normalizedHostedJsonArtifacts": {
+    "5664e1c-windows-headless.json": {
+      "rawHostedSha256": "049e5bc1886a42d79df4cd621ab488a21c6967ace5b7cb8fd51d746f93e037b2",
+      "storedLfSha256": "049e5bc1886a42d79df4cd621ab488a21c6967ace5b7cb8fd51d746f93e037b2"
+    },
+    "5664e1c-ci-language-metrics.json": {
+      "rawHostedSha256": "15b6b12054cfed021d4349ac65d1ebfd034a05194d5440afcacf04b62ab0b560",
+      "storedLfSha256": "7c51257ef13660812fbb8f7a8d4cfc6a64d648e727e4b4819b2b089b7c85fdf6"
+    }
+  }
+}
