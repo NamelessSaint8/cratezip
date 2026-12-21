@@ -189,32 +189,10 @@ pub(crate) fn create(
     );
     let mut writer = ArchiveWriter::new(BufWriter::new(file))?;
     writer.set_content_methods(vec![compression(settings.level)]);
-    if settings.solid == Some(true) {
-        return write_solid(items, writer);
-    }
-    let key = password
-        .map(|(value, _)| text_password(value))
-        .transpose()?;
-    let hide_names = password.is_some_and(|(_, hide)| hide);
-    let salt = key.as_ref().map(|_| random_block()).transpose()?;
-    writer.set_encrypt_header(hide_names);
-
-    for item in items {
-        if item.directory || item.size == 0 {
-            push_empty_entry(&mut writer, item)?;
-            continue;
-        }
-        push_file_entry(&mut writer, item, key.as_ref().zip(salt), settings.level)?;
-    }
-    // Header encryption uses this final coder configuration, irrespective of
-    // whether the archive contained any nonempty file. Give it independent salt and IV.
-    if hide_names {
-        encrypt_header(
-            &mut writer,
-            key.as_ref().context("Missing header password")?,
-            settings.level,
-        )?;
-    }
+    match settings.solid {
+        Some(true) => write_solid(items, &mut writer),
+        _ => write_independent(items, &mut writer, password, settings.level),
+    }?;
     writer
         .finish()?
         .into_inner()
@@ -222,28 +200,42 @@ pub(crate) fn create(
     Ok(())
 }
 
-fn encrypt_header<W: io::Write + Seek>(
+fn write_independent<W: io::Write + Seek>(
+    items: &[InputEntry],
     writer: &mut ArchiveWriter<W>,
-    key: &Password,
+    password: Option<(&[u8], bool)>,
     level: Option<u32>,
 ) -> Result<()> {
-    writer.set_content_methods(encrypted_methods(key, random_block()?, level)?);
-    Ok(())
-}
+    let key = password
+        .map(|(value, _)| text_password(value))
+        .transpose()?;
+    let hide_names = password.is_some_and(|(_, hide)| hide);
+    let salt = key.as_ref().map(|_| random_block()).transpose()?;
+    let encryption = key.as_ref().zip(salt);
+    writer.set_encrypt_header(hide_names);
 
-fn push_file_entry<W: io::Write + Seek>(
-    writer: &mut ArchiveWriter<W>,
-    item: &InputEntry,
-    encryption: Option<(&Password, [u8; 16])>,
-    level: Option<u32>,
-) -> Result<()> {
-    if let Some((key, salt)) = encryption {
-        // Share a salt for content in this archive only; each block has a fresh IV.
-        writer.set_content_methods(encrypted_methods(key, salt, level)?);
+    for item in items {
+        if item.directory || item.size == 0 {
+            push_empty_entry(writer, item)?;
+            continue;
+        }
+        if let Some((key, salt)) = encryption {
+            // Share a salt for content in this archive only; each block has a fresh IV.
+            writer.set_content_methods(encrypted_methods(key, salt, level)?);
+        }
+        let input = BufReader::with_capacity(128 * 1024, File::open(&item.path)?);
+        let result = writer.push_archive_entry(entry_for_input(item), Some(input))?;
+        ensure!(result.size == item.size, "Source changed: {}", item.name);
     }
-    let input = BufReader::with_capacity(128 * 1024, File::open(&item.path)?);
-    let result = writer.push_archive_entry(entry_for_input(item), Some(input))?;
-    ensure!(result.size == item.size, "Source changed: {}", item.name);
+    // Header encryption uses this final coder configuration, irrespective of
+    // whether the archive contained any nonempty file. Give it independent salt and IV.
+    if hide_names {
+        writer.set_content_methods(encrypted_methods(
+            key.as_ref().context("Missing header password")?,
+            random_block()?,
+            level,
+        )?);
+    }
     Ok(())
 }
 
@@ -266,12 +258,12 @@ fn push_empty_entry<W: io::Write + Seek>(
 
 fn write_solid<W: io::Write + Seek>(
     mut items: &[InputEntry],
-    mut writer: ArchiveWriter<W>,
+    writer: &mut ArchiveWriter<W>,
 ) -> Result<()> {
     const MAX_GROUP_BYTES: u64 = 32 * 1024 * 1024;
     while let Some(first) = items.first() {
         if first.directory || first.size == 0 {
-            push_empty_entry(&mut writer, first)?;
+            push_empty_entry(writer, first)?;
             items = &items[1..];
             continue;
         }
@@ -298,7 +290,6 @@ fn write_solid<W: io::Write + Seek>(
         writer.push_archive_entries(entries, readers)?;
         items = rest;
     }
-    writer.finish()?.flush()?;
     Ok(())
 }
 
