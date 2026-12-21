@@ -10,7 +10,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.SparseArray;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -32,23 +31,18 @@ import dev.seven.prototype.DocumentStore.InputDocument;
 import dev.seven.prototype.DocumentStore.CleanupFailure;
 
 public class MainActivity extends Activity {
-    private static final int FILES = 1, SOURCE = 2, DESTINATION = 3;
+    private static final int PICKER = 1;
     private DocumentStore documents;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final List<Button> actions = new ArrayList<>();
-    private final SparseArray<Consumer<Intent>> pickerResults = new SparseArray<>();
+    private Consumer<Intent> pickerResult;
     private TextView status;
     private Button cancel;
-    private Operation operation;
-    private List<InputDocument> selection;
     private ArchiveJob active;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         documents = new DocumentStore(getContentResolver());
-        pickerResults.put(DESTINATION, selected -> acceptDestination(selected.getData()));
-        pickerResults.put(SOURCE, selected -> readSourceFolder(selected.getData()));
-        pickerResults.put(FILES, this::readSelectedFiles);
         if (getActionBar() != null) getActionBar().hide();
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -105,15 +99,14 @@ public class MainActivity extends Activity {
         Button button = new Button(this);
         button.setText(label);
         button.setOnClickListener(v -> {
-            operation = op;
             if (op == Operation.COMPRESS) {
-                pickFiles();
+                pickFiles(op);
             } else {
                 new AlertDialog.Builder(this)
                     .setTitle("Choose archive input")
                     .setItems(new String[]{"Choose files", "Choose source folder"}, (d, index) -> {
-                        if (index == 0) pickFiles();
-                        else startActivityForResult(treeIntent(false), SOURCE);
+                        if (index == 0) pickFiles(op);
+                        else pickTree(false, folder -> readSourceFolder(op, folder));
                     }).show();
             }
         });
@@ -121,42 +114,39 @@ public class MainActivity extends Activity {
         panel.addView(button);
     }
 
-    private void pickFiles() {
+    private void pickFiles(Operation op) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*");
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        startActivityForResult(intent, FILES);
+        pick(intent, data -> readSelectedFiles(op, data));
     }
 
-    private Intent treeIntent(boolean output) {
+    private void pickTree(boolean output, Consumer<Uri> selected) {
         int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | (output ? Intent.FLAG_GRANT_WRITE_URI_PERMISSION : 0);
-        return new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(flags);
+        pick(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(flags), data -> {
+            Uri tree = data.getData();
+            if (tree != null) selected.accept(tree);
+        });
+    }
+
+    private void pick(Intent intent, Consumer<Intent> result) {
+        pickerResult = result;
+        startActivityForResult(intent, PICKER);
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        Consumer<Intent> handler = pickerResults.get(request);
-        if (handler == null) return;
+        if (request != PICKER) return;
+        Consumer<Intent> handler = pickerResult;
+        pickerResult = null;
         if (result != RESULT_OK || data == null) {
-            selection = null;
             status.setText("Cancelled.");
             return;
         }
-        handler.accept(data);
+        if (handler != null) handler.accept(data);
     }
 
-    private void acceptDestination(Uri destination) {
-        List<InputDocument> input = selection;
-        selection = null;
-        if (input != null && destination != null) {
-            Operation op = operation;
-            start(job -> job.process(input, op, DocumentStore.treeDocument(destination)), status::setText);
-        }
-    }
-
-    private void readSourceFolder(Uri folder) {
-        if (folder == null) return;
-        Operation op = operation;
+    private void readSourceFolder(Operation op, Uri folder) {
         start(job -> {
             List<InputDocument> files = documents.children(DocumentStore.treeDocument(folder), false);
             job.check();
@@ -187,8 +177,7 @@ public class MainActivity extends Activity {
         return group;
     }
 
-    private void readSelectedFiles(Intent data) {
-        Operation op = operation;
+    private void readSelectedFiles(Operation op, Intent data) {
         start(job -> {
             List<Uri> uris = selectedUris(data);
             DocumentStore.requireInputCount(uris.size(), "Choose between 1 and " + DocumentStore.MAX_DOCUMENTS + " files.");
@@ -221,9 +210,8 @@ public class MainActivity extends Activity {
             if (op == Operation.BROWSE) {
                 start(job -> job.process(inputs, op, null), status::setText);
             } else {
-                selection = inputs;
-                operation = op;
-                startActivityForResult(treeIntent(true), DESTINATION);
+                pickTree(true, destination -> start(
+                    job -> job.process(inputs, op, DocumentStore.treeDocument(destination)), status::setText));
             }
         } catch (IOException error) {
             status.setText(error.getMessage());
@@ -237,29 +225,24 @@ public class MainActivity extends Activity {
         setWorking(true);
         status.setText("Working…");
         new Thread(() -> {
-            Runnable done;
             try {
                 T value = work.run(job);
-                done = () -> {
-                    if (job.cancelled) status.setText("Cancelled.");
-                    else completed.accept(value);
-                };
+                complete(job, () -> completed.accept(value), false);
             } catch (Exception error) {
-                done = () -> status.setText(job.cancelled && !(error instanceof CleanupFailure)
-                    ? "Cancelled." : Objects.toString(error.getMessage(), "Archive operation failed."));
+                complete(job, () -> status.setText(Objects.toString(error.getMessage(), "Archive operation failed.")),
+                    error instanceof CleanupFailure);
             }
-            Runnable complete = done;
-            ui.post(() -> {
-                if (finish(job)) complete.run();
-            });
         }, "cratezip-archive").start();
     }
 
-    private boolean finish(ArchiveJob job) {
-        if (active != job || isFinishing()) return false;
-        active = null;
-        setWorking(false);
-        return true;
+    private void complete(ArchiveJob job, Runnable completed, boolean cleanupFailed) {
+        ui.post(() -> {
+            if (active != job || isFinishing()) return;
+            active = null;
+            setWorking(false);
+            if (job.cancelled && !cleanupFailed) status.setText("Cancelled.");
+            else completed.run();
+        });
     }
 
     private void setWorking(boolean working) {

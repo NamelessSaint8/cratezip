@@ -122,9 +122,7 @@ final class ArchiveJob {
 
     private String run(List<String> arguments) throws Exception {
         check();
-        List<String> command = new ArrayList<>();
-        command.add(executable);
-        command.add("mobile-worker");
+        List<String> command = new ArrayList<>(Arrays.asList(executable, "mobile-worker"));
         command.addAll(arguments);
         Process worker = new ProcessBuilder(command).redirectErrorStream(true).start();
         // The native supervisor owns the actual worker and reaps it on EOF.

@@ -16,6 +16,7 @@ final class FixtureDocuments {
     private final File root;
     private final String authority;
     private volatile ParcelFileDescriptor blockedWriter;
+    volatile boolean rewriteFileNames;
 
     FixtureDocuments(File root, String authority) throws IOException {
         this.root = root.getCanonicalFile();
@@ -65,6 +66,7 @@ final class FixtureDocuments {
     }
 
     String create(File target, boolean directory) throws FileNotFoundException {
+        if (rewriteFileNames && !directory) target = new File(target.getParentFile(), "provider-" + target.getName());
         try {
             if (directory) Files.createDirectory(target.toPath());
             else Files.createFile(target.toPath());

@@ -64,6 +64,7 @@ public class CoverageProbe extends StreamProbe {
             activity = (CoverageActivity) startActivitySync(intent);
             checkPrivacyAndCancellation();
             createAndRestore();
+            rejectRenamedMember();
             checkFolderAndSelection();
             cancelActiveCopy();
             cancelNativeWorker();
@@ -111,6 +112,17 @@ public class CoverageProbe extends StreamProbe {
         reply(Picker.FILES, new ActivityResult(Activity.RESULT_CANCELED, null));
         clickOperation(Operation.COMPRESS);
         awaitStatus("Cancelled.");
+        files(new File(input, "a.txt"));
+        reply(Picker.DESTINATION, new ActivityResult(Activity.RESULT_CANCELED, null));
+        clickOperation(Operation.COMPRESS);
+        awaitStatus("Cancelled.");
+        require(output.list().length == 0, "Cancelling the destination picker published an archive.");
+        files(new File(input, "b.bin"));
+        reply(Picker.DESTINATION, new ActivityResult(Activity.RESULT_OK, new Intent()));
+        clickOperation(Operation.COMPRESS);
+        awaitStatus("Reading selected files…");
+        waitForIdleSync();
+        require(output.list().length == 0, "An empty destination result published an archive.");
     }
 
     private void createAndRestore() throws Exception {
@@ -133,6 +145,18 @@ public class CoverageProbe extends StreamProbe {
         clickOperation(Operation.COMPRESS);
         awaitStatus("Saved Archive 2.zip.");
         require(new File(output, "Archive 2.zip").isFile(), "Existing output was overwritten.");
+    }
+
+    private void rejectRenamedMember() throws Exception {
+        Set<String> before = new HashSet<>(Arrays.asList(output.list()));
+        documents.rewriteFileNames = true;
+        try {
+            files(new File(output, "Archive.zip"));
+            folder(output, Picker.DESTINATION);
+            choose(Operation.EXTRACT, Picker.FILES);
+            awaitStatus("The provider changed an extracted filename.");
+            require(before.equals(new HashSet<>(Arrays.asList(output.list()))), "Provider rename left a staged item or changed published output.");
+        } finally { documents.rewriteFileNames = false; }
     }
 
     private void checkFolderAndSelection() throws Exception {

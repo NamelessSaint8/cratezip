@@ -105,7 +105,8 @@ final class DocumentStore {
 
     private void requireStagedSave(Uri staged) throws IOException {
         int required = Document.FLAG_SUPPORTS_RENAME | Document.FLAG_SUPPORTS_DELETE;
-        if ((documentFlags(staged) & required) != required)
+        int flags = queryValue(staged, Document.COLUMN_FLAGS, "Cannot inspect staged document.", cursor -> cursor.getInt(0));
+        if ((flags & required) != required)
             throw new IOException("This folder provider does not support staged saves.");
     }
 
@@ -162,10 +163,6 @@ final class DocumentStore {
         }
     }
 
-    private int documentFlags(Uri uri) throws IOException {
-        return queryValue(uri, Document.COLUMN_FLAGS, "Cannot inspect staged document.", cursor -> cursor.getInt(0));
-    }
-
     static Uri treeDocument(Uri tree) {
         return DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
     }
@@ -178,19 +175,14 @@ final class DocumentStore {
             int count = 0;
             while (cursor.moveToNext()) {
                 if (++count > MAX_DOCUMENTS) throw new IOException("The selected folder has too many entries.");
-                InputDocument child = childDocument(parent, cursor, includeFolders);
-                if (child != null) result.add(child);
+                String name = cursor.getString(1);
+                if (name == null) continue;
+                if (!includeFolders && Document.MIME_TYPE_DIR.equals(cursor.getString(2))) continue;
+                Uri uri = DocumentsContract.buildDocumentUriUsingTree(parent, cursor.getString(0));
+                result.add(new InputDocument(uri, name));
             }
         }
         return result;
-    }
-
-    private static InputDocument childDocument(Uri parent, Cursor cursor, boolean includeFolders) {
-        String name = cursor.getString(1);
-        if (name == null) return null;
-        if (!includeFolders && Document.MIME_TYPE_DIR.equals(cursor.getString(2))) return null;
-        Uri uri = DocumentsContract.buildDocumentUriUsingTree(parent, cursor.getString(0));
-        return new InputDocument(uri, name);
     }
 
     InputDocument document(Uri uri) throws IOException {
