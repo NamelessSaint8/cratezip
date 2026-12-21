@@ -1,0 +1,20 @@
+{
+  "sourceRevision": "7bb3aa484462e7b70b8ab47feb636a94b53e5c51",
+  "totalFiles": 225,
+  "scored": 200,
+  "unscored": 25,
+  "average": 9.9657,
+  "minimum": 9.38,
+  "optimal": 180,
+  "green": 20,
+  "yellow": 0,
+  "red": 0,
+  "belowQualityFloor": [
+    {
+      "path": "mobile/android/test/PipeProvider.java",
+      "score": 9.38
+    }
+  ],
+  "actualParentSafeguard": "passed",
+  "eligibleChangedFiles": 34
+}

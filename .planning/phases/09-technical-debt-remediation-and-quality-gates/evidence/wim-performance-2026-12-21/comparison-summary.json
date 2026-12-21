@@ -1,0 +1,2528 @@
+{
+  "host": {
+    "os": "27.2.1",
+    "osBuild": "26B131",
+    "model": "Mac16,9",
+    "logicalCpu": 16,
+    "physicalCpu": 16,
+    "memoryBytes": 68719476736,
+    "filesystemType": "apfs",
+    "cpuBrand": "Apple M4 Max",
+    "filesystemCapacity": "7.0Ti",
+    "filesystemAvailable": "709Gi",
+    "filesystemMount": "/Volumes/Data"
+  },
+  "original": {
+    "build": {
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+      "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)\n",
+      "flags": "--release --locked --no-default-features --bin cratezip",
+      "binarySha256": {
+        "before": "341f616357dc6b9113dddc635271483f0f20fef445ab0fa8b46b4869b7838cbd",
+        "after": "c9f605b404ec4700d4cc0b821ceeeab8ba59b748180d4d03f83632b941138e70",
+        "isolated": "24ed048e8ad294879f8df3387594a0cad79a5416eddb6c28b25bb0d5cd2675b9"
+      },
+      "sourceRevisions": {
+        "before": "56b0844a79d1f666f98ca2ca750f2423625a2bf5",
+        "after": "2c56475c4611c9a6dc83ef9f3fa45076c8a0daa1",
+        "isolated": "c47c0912545429f3e33f4c278609d9b02156f432"
+      }
+    },
+    "fixtureGenerator": {
+      "wimlibContainer": "sha256:0f8e5bbdd747cbb7112a8e23e3b8ebfe6b6d0d6dd3baee3fcdb22548c5dc31bd arm64",
+      "version": "1.13.5",
+      "independentValidation": "wimlib verify and 7zz 26.06 test"
+    },
+    "fixtures": {
+      "single-copy": {
+        "sha256": "2de7472c399f85cf67d19fd7e30e020d7601286ef431b1d020ce3ab29b14d39e",
+        "packedBytes": 201328368,
+        "logicalBytes": 201326592,
+        "files": 1
+      },
+      "single-lzx": {
+        "sha256": "df1261a09a85101bd390fcc57663c87df1caa39b987eaa8875b458eddee47f51",
+        "packedBytes": 101096454,
+        "logicalBytes": 201326592,
+        "files": 1
+      },
+      "many-lzx": {
+        "sha256": "3ea8b74b83f818ed6e086197fc563d79ec3939cf29999ca0469d1ffb4d408c35",
+        "packedBytes": 68281742,
+        "logicalBytes": 134217728,
+        "files": 4096
+      },
+      "single-xpress": {
+        "sha256": "020cbc72dbbfa52af180a39b0d62fcec104b36abafe291adfd8711e7040df8f6",
+        "packedBytes": 101589252,
+        "logicalBytes": 201326592,
+        "files": 1
+      },
+      "single-lzms-solid": {
+        "sha256": "5d3949e979d981b1ce5250feb185f4742fa6bdc09b38f67eab7a834af88e976e",
+        "packedBytes": 33842272,
+        "logicalBytes": 67108864,
+        "files": 1
+      }
+    },
+    "rounds": 6,
+    "results": {
+      "single-copy/test": {
+        "before": {
+          "wallSeconds": {
+            "median": 1.5687907085,
+            "min": 1.011118916,
+            "max": 3.052262959
+          },
+          "user": {
+            "median": 1.12,
+            "min": 0.97,
+            "max": 1.27
+          },
+          "sys": {
+            "median": 0.16999999999999998,
+            "min": 0.1,
+            "max": 0.22
+          },
+          "maximumRssBytes": {
+            "median": 7127040.0,
+            "min": 7110656,
+            "max": 7143424
+          },
+          "logicalMiBPerSecond": {
+            "median": 123.59161288850224,
+            "min": 62.904147702563655,
+            "max": 189.88864411671238
+          },
+          "wallRawSeconds": [
+            1.723653,
+            3.052263,
+            2.879952,
+            1.413928,
+            1.02843,
+            1.011119
+          ]
+        },
+        "after": {
+          "wallSeconds": {
+            "median": 1.1578046875,
+            "min": 0.945655583,
+            "max": 1.248987584
+          },
+          "user": {
+            "median": 0.97,
+            "min": 0.9,
+            "max": 1.09
+          },
+          "sys": {
+            "median": 0.04,
+            "min": 0.03,
+            "max": 0.05
+          },
+          "maximumRssBytes": {
+            "median": 6963200.0,
+            "min": 6963200,
+            "max": 6979584
+          },
+          "logicalMiBPerSecond": {
+            "median": 166.5275142824545,
+            "min": 153.72450651999435,
+            "max": 203.03375081961528
+          },
+          "wallRawSeconds": [
+            1.232679,
+            1.248988,
+            1.08293,
+            1.242009,
+            0.988068,
+            0.945656
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.7967826229323178,
+            "min": 0.3760237257405917,
+            "max": 0.9607541279402708
+          },
+          "medianWallPercentChangeVsBefore": -20.321737706768218
+        },
+        "isolated": {
+          "wallSeconds": {
+            "median": 1.076986167,
+            "min": 0.935253292,
+            "max": 1.122525666
+          },
+          "user": {
+            "median": 0.96,
+            "min": 0.89,
+            "max": 1.0
+          },
+          "sys": {
+            "median": 0.035,
+            "min": 0.03,
+            "max": 0.04
+          },
+          "maximumRssBytes": {
+            "median": 6782976.0,
+            "min": 6766592,
+            "max": 6782976
+          },
+          "logicalMiBPerSecond": {
+            "median": 178.5425349181245,
+            "min": 171.04285970063512,
+            "max": 205.29197987575756
+          },
+          "wallRawSeconds": [
+            1.121293,
+            1.035317,
+            1.118655,
+            1.122526,
+            0.958121,
+            0.935253
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.7222193249861038,
+            "min": 0.3391966789582234,
+            "max": 0.9316345737790864
+          },
+          "medianWallPercentChangeVsBefore": -27.778067501389625
+        }
+      },
+      "single-copy/extract": {
+        "before": {
+          "wallSeconds": {
+            "median": 1.164409896,
+            "min": 1.023725708,
+            "max": 1.779436083
+          },
+          "user": {
+            "median": 0.995,
+            "min": 0.97,
+            "max": 1.2
+          },
+          "sys": {
+            "median": 0.16,
+            "min": 0.13,
+            "max": 0.27
+          },
+          "maximumRssBytes": {
+            "median": 7479296.0,
+            "min": 7471104,
+            "max": 7487488
+          },
+          "logicalMiBPerSecond": {
+            "median": 166.50696950067683,
+            "min": 107.89935184201836,
+            "max": 187.55023782210225
+          },
+          "wallRawSeconds": [
+            1.023726,
+            1.779436,
+            1.381922,
+            1.279143,
+            1.049677,
+            1.026319
+          ]
+        },
+        "after": {
+          "wallSeconds": {
+            "median": 1.039785854,
+            "min": 1.002235667,
+            "max": 1.105975125
+          },
+          "user": {
+            "median": 0.92,
+            "min": 0.9,
+            "max": 0.96
+          },
+          "sys": {
+            "median": 0.07,
+            "min": 0.06,
+            "max": 0.08
+          },
+          "maximumRssBytes": {
+            "median": 7372800.0,
+            "min": 7372800,
+            "max": 7405568
+          },
+          "logicalMiBPerSecond": {
+            "median": 184.67850404726147,
+            "min": 173.6024578310475,
+            "max": 191.57170945104667
+          },
+          "wallRawSeconds": [
+            1.051907,
+            1.027664,
+            1.105975,
+            1.055202,
+            1.002236,
+            1.009059
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.8898666391754654,
+            "min": 0.5775225701096453,
+            "max": 1.0275283699332478
+          },
+          "medianWallPercentChangeVsBefore": -11.013336082453462
+        },
+        "isolated": {
+          "wallSeconds": {
+            "median": 1.0583742914999998,
+            "min": 0.996532084,
+            "max": 1.226421542
+          },
+          "user": {
+            "median": 0.925,
+            "min": 0.9,
+            "max": 1.0
+          },
+          "sys": {
+            "median": 0.08,
+            "min": 0.06,
+            "max": 0.11
+          },
+          "maximumRssBytes": {
+            "median": 7192576.0,
+            "min": 7176192,
+            "max": 7208960
+          },
+          "logicalMiBPerSecond": {
+            "median": 181.49511815731375,
+            "min": 156.55302310402504,
+            "max": 192.66815698429633
+          },
+          "wallRawSeconds": [
+            1.035495,
+            1.081254,
+            1.226422,
+            1.087929,
+            0.996532,
+            1.01065
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9184226464183604,
+            "min": 0.6076384312591238,
+            "max": 1.011496365587021
+          },
+          "medianWallPercentChangeVsBefore": -8.157735358163965
+        }
+      },
+      "single-lzx/test": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.7606959584999999,
+            "min": 0.75348475,
+            "max": 0.816978084
+          },
+          "user": {
+            "median": 0.735,
+            "min": 0.73,
+            "max": 0.76
+          },
+          "sys": {
+            "median": 0.03,
+            "min": 0.03,
+            "max": 0.05
+          },
+          "maximumRssBytes": {
+            "median": 7520256.0,
+            "min": 7405568,
+            "max": 7520256
+          },
+          "logicalMiBPerSecond": {
+            "median": 252.40045054788186,
+            "min": 235.01242415212693,
+            "max": 254.81603974068486
+          },
+          "wallRawSeconds": [
+            0.816978,
+            0.761634,
+            0.760606,
+            0.760785,
+            0.758025,
+            0.753485
+          ]
+        },
+        "after": {
+          "wallSeconds": {
+            "median": 0.745071583,
+            "min": 0.735823875,
+            "max": 0.7687225
+          },
+          "user": {
+            "median": 0.71,
+            "min": 0.71,
+            "max": 0.73
+          },
+          "sys": {
+            "median": 0.01,
+            "min": 0.01,
+            "max": 0.02
+          },
+          "maximumRssBytes": {
+            "median": 7241728.0,
+            "min": 7225344,
+            "max": 7258112
+          },
+          "logicalMiBPerSecond": {
+            "median": 257.6943862527387,
+            "min": 249.76503224505592,
+            "max": 260.9320063174085
+          },
+          "wallRawSeconds": [
+            0.768722,
+            0.758734,
+            0.743585,
+            0.737341,
+            0.735824,
+            0.746558
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9741664093916895,
+            "min": 0.9409340532566843,
+            "max": 0.9961927268425564
+          },
+          "medianWallPercentChangeVsBefore": -2.5833590608310475
+        },
+        "isolated": {
+          "wallSeconds": {
+            "median": 0.7367589379999999,
+            "min": 0.731105209,
+            "max": 0.747930875
+          },
+          "user": {
+            "median": 0.71,
+            "min": 0.7,
+            "max": 0.71
+          },
+          "sys": {
+            "median": 0.01,
+            "min": 0.01,
+            "max": 0.02
+          },
+          "maximumRssBytes": {
+            "median": 6987776.0,
+            "min": 6979584,
+            "max": 7028736
+          },
+          "logicalMiBPerSecond": {
+            "median": 260.6014538438217,
+            "min": 256.7082151809818,
+            "max": 262.61610180922673
+          },
+          "wallRawSeconds": [
+            0.740407,
+            0.747931,
+            0.737887,
+            0.735454,
+            0.735631,
+            0.731105
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9702144059760738,
+            "min": 0.9062752802069044,
+            "max": 0.9820081476054426
+          },
+          "medianWallPercentChangeVsBefore": -2.978559402392622
+        }
+      },
+      "single-lzx/extract": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.7659561669999999,
+            "min": 0.758397625,
+            "max": 0.785033125
+          },
+          "user": {
+            "median": 0.735,
+            "min": 0.73,
+            "max": 0.75
+          },
+          "sys": {
+            "median": 0.07500000000000001,
+            "min": 0.07,
+            "max": 0.08
+          },
+          "maximumRssBytes": {
+            "median": 7839744.0,
+            "min": 7782400,
+            "max": 7864320
+          },
+          "logicalMiBPerSecond": {
+            "median": 250.67096405671631,
+            "min": 244.57566679113063,
+            "max": 253.16534977281873
+          },
+          "wallRawSeconds": [
+            0.758398,
+            0.776039,
+            0.785033,
+            0.762943,
+            0.760584,
+            0.768969
+          ]
+        },
+        "after": {
+          "wallSeconds": {
+            "median": 0.7845687084999999,
+            "min": 0.777195291,
+            "max": 0.787084209
+          },
+          "user": {
+            "median": 0.71,
+            "min": 0.71,
+            "max": 0.72
+          },
+          "sys": {
+            "median": 0.05,
+            "min": 0.05,
+            "max": 0.05
+          },
+          "maximumRssBytes": {
+            "median": 7626752.0,
+            "min": 7585792,
+            "max": 7634944
+          },
+          "logicalMiBPerSecond": {
+            "median": 244.72051546613818,
+            "min": 243.93832045485746,
+            "max": 247.04215558609195
+          },
+          "wallRawSeconds": [
+            0.777195,
+            0.787084,
+            0.785111,
+            0.785003,
+            0.784135,
+            0.77891
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.0195097148224863,
+            "min": 1.000099412365561,
+            "max": 1.0309635306010239
+          },
+          "medianWallPercentChangeVsBefore": 1.9509714822486313
+        },
+        "isolated": {
+          "wallSeconds": {
+            "median": 0.7894424584999999,
+            "min": 0.783453125,
+            "max": 0.798279375
+          },
+          "user": {
+            "median": 0.72,
+            "min": 0.71,
+            "max": 0.72
+          },
+          "sys": {
+            "median": 0.05,
+            "min": 0.05,
+            "max": 0.05
+          },
+          "maximumRssBytes": {
+            "median": 7380992.0,
+            "min": 7372800,
+            "max": 7405568
+          },
+          "logicalMiBPerSecond": {
+            "median": 243.21040678478283,
+            "min": 240.51730009935432,
+            "max": 245.06890568596558
+          },
+          "wallRawSeconds": [
+            0.798279,
+            0.788022,
+            0.787523,
+            0.794557,
+            0.790863,
+            0.783453
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.0293225658019352,
+            "min": 1.0031712037628986,
+            "max": 1.0525868603557402
+          },
+          "medianWallPercentChangeVsBefore": 2.932256580193515
+        }
+      },
+      "many-lzx/test": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.8552258745000001,
+            "min": 0.8518575,
+            "max": 0.86225075
+          },
+          "user": {
+            "median": 0.83,
+            "min": 0.83,
+            "max": 0.84
+          },
+          "sys": {
+            "median": 0.035,
+            "min": 0.03,
+            "max": 0.04
+          },
+          "maximumRssBytes": {
+            "median": 11214848.0,
+            "min": 10862592,
+            "max": 11550720
+          },
+          "logicalMiBPerSecond": {
+            "median": 149.6681369811631,
+            "min": 148.44869662334304,
+            "max": 150.25987327692718
+          },
+          "wallRawSeconds": [
+            0.862251,
+            0.857385,
+            0.855827,
+            0.851858,
+            0.854624,
+            0.853634
+          ]
+        },
+        "after": {
+          "wallSeconds": {
+            "median": 0.8319298749999999,
+            "min": 0.825088041,
+            "max": 0.845274625
+          },
+          "user": {
+            "median": 0.805,
+            "min": 0.8,
+            "max": 0.82
+          },
+          "sys": {
+            "median": 0.01,
+            "min": 0.01,
+            "max": 0.01
+          },
+          "maximumRssBytes": {
+            "median": 10764288.0,
+            "min": 10747904,
+            "max": 11370496
+          },
+          "logicalMiBPerSecond": {
+            "median": 153.85938766034081,
+            "min": 151.43007516639932,
+            "max": 155.13495971274173
+          },
+          "wallRawSeconds": [
+            0.833023,
+            0.825088,
+            0.830836,
+            0.840808,
+            0.827609,
+            0.845275
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9695938573383636,
+            "min": 0.9623310434743835,
+            "max": 0.9902070178182283
+          },
+          "medianWallPercentChangeVsBefore": -3.0406142661636437
+        },
+        "isolated": {
+          "wallSeconds": {
+            "median": 0.79372125,
+            "min": 0.787888584,
+            "max": 0.81807075
+          },
+          "user": {
+            "median": 0.77,
+            "min": 0.76,
+            "max": 0.78
+          },
+          "sys": {
+            "median": 0.01,
+            "min": 0.01,
+            "max": 0.01
+          },
+          "maximumRssBytes": {
+            "median": 10698752.0,
+            "min": 10665984,
+            "max": 11403264
+          },
+          "logicalMiBPerSecond": {
+            "median": 161.2662465198831,
+            "min": 156.4656846611372,
+            "max": 162.45951851486657
+          },
+          "wallRawSeconds": [
+            0.791815,
+            0.797477,
+            0.818071,
+            0.792238,
+            0.787889,
+            0.795204
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9300701219748317,
+            "min": 0.9183116581806394,
+            "max": 0.9558828036573698
+          },
+          "medianWallPercentChangeVsBefore": -6.992987802516826
+        }
+      },
+      "many-lzx/extract": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.9931084375000001,
+            "min": 0.970439458,
+            "max": 1.055329292
+          },
+          "user": {
+            "median": 0.855,
+            "min": 0.84,
+            "max": 0.92
+          },
+          "sys": {
+            "median": 0.665,
+            "min": 0.63,
+            "max": 0.67
+          },
+          "maximumRssBytes": {
+            "median": 14065664.0,
+            "min": 13287424,
+            "max": 14303232
+          },
+          "logicalMiBPerSecond": {
+            "median": 128.9178867181529,
+            "min": 121.28915682556456,
+            "max": 131.89900610986905
+          },
+          "wallRawSeconds": [
+            0.978049,
+            1.008168,
+            1.055329,
+            0.970439,
+            1.01083,
+            0.97784
+          ]
+        },
+        "after": {
+          "wallSeconds": {
+            "median": 1.4674452085,
+            "min": 1.454530375,
+            "max": 1.505893333
+          },
+          "user": {
+            "median": 0.83,
+            "min": 0.82,
+            "max": 0.84
+          },
+          "sys": {
+            "median": 0.62,
+            "min": 0.61,
+            "max": 0.64
+          },
+          "maximumRssBytes": {
+            "median": 13869056.0,
+            "min": 13090816,
+            "max": 14155776
+          },
+          "logicalMiBPerSecond": {
+            "median": 87.22844049903334,
+            "min": 84.99938023166744,
+            "max": 88.00091232195821
+          },
+          "wallRawSeconds": [
+            1.474498,
+            1.505893,
+            1.495917,
+            1.455692,
+            1.460392,
+            1.45453
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.4905927250423452,
+            "min": 1.4174879379733925,
+            "max": 1.5075919877512598
+          },
+          "medianWallPercentChangeVsBefore": 49.05927250423452
+        },
+        "isolated": {
+          "wallSeconds": {
+            "median": 1.435938833,
+            "min": 1.418877,
+            "max": 1.460088209
+          },
+          "user": {
+            "median": 0.79,
+            "min": 0.79,
+            "max": 0.8
+          },
+          "sys": {
+            "median": 0.62,
+            "min": 0.61,
+            "max": 0.64
+          },
+          "maximumRssBytes": {
+            "median": 13565952.0,
+            "min": 13058048,
+            "max": 13926400
+          },
+          "logicalMiBPerSecond": {
+            "median": 89.14029666073773,
+            "min": 87.66593635302756,
+            "max": 90.21218893533407
+          },
+          "wallRawSeconds": [
+            1.428123,
+            1.460088,
+            1.436406,
+            1.418877,
+            1.454576,
+            1.435471
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.4542170409014266,
+            "min": 1.3610976392759881,
+            "max": 1.468002078720003
+          },
+          "medianWallPercentChangeVsBefore": 45.421704090142654
+        }
+      },
+      "single-xpress/test": {
+        "before": {
+          "wallSeconds": {
+            "median": 1.5697051665,
+            "min": 0.717751875,
+            "max": 2.042698791
+          },
+          "user": {
+            "median": 0.915,
+            "min": 0.69,
+            "max": 0.99
+          },
+          "sys": {
+            "median": 0.08,
+            "min": 0.03,
+            "max": 0.09
+          },
+          "maximumRssBytes": {
+            "median": 7512064.0,
+            "min": 7438336,
+            "max": 7553024
+          },
+          "logicalMiBPerSecond": {
+            "median": 122.32108592206933,
+            "min": 93.99329986679373,
+            "max": 267.50191352687165
+          },
+          "wallRawSeconds": [
+            0.717752,
+            0.796191,
+            1.559547,
+            1.811065,
+            1.579863,
+            2.042699
+          ]
+        },
+        "after": {
+          "wallSeconds": {
+            "median": 0.850607646,
+            "min": 0.70061375,
+            "max": 0.974121375
+          },
+          "user": {
+            "median": 0.765,
+            "min": 0.67,
+            "max": 0.8
+          },
+          "sys": {
+            "median": 0.02,
+            "min": 0.01,
+            "max": 0.03
+          },
+          "maximumRssBytes": {
+            "median": 7225344.0,
+            "min": 7192576,
+            "max": 7225344
+          },
+          "logicalMiBPerSecond": {
+            "median": 225.82816874189075,
+            "min": 197.10069497243094,
+            "max": 274.04543516309803
+          },
+          "wallRawSeconds": [
+            0.710861,
+            0.700614,
+            0.832077,
+            0.869138,
+            0.963137,
+            0.974121
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.5715853875344376,
+            "min": 0.47687959639077304,
+            "max": 0.9903995959606514
+          },
+          "medianWallPercentChangeVsBefore": -42.84146124655624
+        },
+        "isolated": {
+          "wallSeconds": {
+            "median": 0.8281784999999999,
+            "min": 0.6962005,
+            "max": 0.9701315
+          },
+          "user": {
+            "median": 0.725,
+            "min": 0.67,
+            "max": 0.83
+          },
+          "sys": {
+            "median": 0.02,
+            "min": 0.01,
+            "max": 0.03
+          },
+          "maximumRssBytes": {
+            "median": 6987776.0,
+            "min": 6946816,
+            "max": 6995968
+          },
+          "logicalMiBPerSecond": {
+            "median": 231.85695758133505,
+            "min": 197.91131408474004,
+            "max": 275.7826229656543
+          },
+          "wallRawSeconds": [
+            0.697088,
+            0.6962,
+            0.819952,
+            0.970132,
+            0.949992,
+            0.836405
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.5684911218870441,
+            "min": 0.40946086211297905,
+            "max": 0.9712101065566704
+          },
+          "medianWallPercentChangeVsBefore": -43.15088781129559
+        }
+      },
+      "single-xpress/extract": {
+        "before": {
+          "wallSeconds": {
+            "median": 1.4344321665000002,
+            "min": 1.262239542,
+            "max": 1.872448
+          },
+          "user": {
+            "median": 0.965,
+            "min": 0.93,
+            "max": 1.13
+          },
+          "sys": {
+            "median": 0.16,
+            "min": 0.14,
+            "max": 0.18
+          },
+          "maximumRssBytes": {
+            "median": 7856128.0,
+            "min": 7782400,
+            "max": 7913472
+          },
+          "logicalMiBPerSecond": {
+            "median": 134.53476283735208,
+            "min": 102.53956318146085,
+            "max": 152.1105888473267
+          },
+          "wallRawSeconds": [
+            1.616387,
+            1.332161,
+            1.536704,
+            1.26224,
+            1.275987,
+            1.872448
+          ]
+        },
+        "after": {
+          "wallSeconds": {
+            "median": 1.1261143335,
+            "min": 0.958147959,
+            "max": 1.3454795
+          },
+          "user": {
+            "median": 0.81,
+            "min": 0.78,
+            "max": 0.86
+          },
+          "sys": {
+            "median": 0.095,
+            "min": 0.09,
+            "max": 0.11
+          },
+          "maximumRssBytes": {
+            "median": 7602176.0,
+            "min": 7569408,
+            "max": 7651328
+          },
+          "logicalMiBPerSecond": {
+            "median": 170.5516035015935,
+            "min": 142.7000560023397,
+            "max": 200.38658768358343
+          },
+          "wallRawSeconds": [
+            1.224072,
+            1.095007,
+            1.10611,
+            1.345479,
+            0.958148,
+            1.146118
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.7540983072084211,
+            "min": 0.6120962595489969,
+            "max": 1.0659462449323267
+          },
+          "medianWallPercentChangeVsBefore": -24.59016927915789
+        },
+        "isolated": {
+          "wallSeconds": {
+            "median": 1.0917254165,
+            "min": 0.943694208,
+            "max": 1.2505025
+          },
+          "user": {
+            "median": 0.785,
+            "min": 0.76,
+            "max": 0.88
+          },
+          "sys": {
+            "median": 0.1,
+            "min": 0.07,
+            "max": 0.13
+          },
+          "maximumRssBytes": {
+            "median": 7397376.0,
+            "min": 7127040,
+            "max": 7438336
+          },
+          "logicalMiBPerSecond": {
+            "median": 175.92067765519388,
+            "min": 153.5382776123998,
+            "max": 203.45573637345032
+          },
+          "wallRawSeconds": [
+            1.218188,
+            1.072905,
+            1.250503,
+            1.110545,
+            0.981965,
+            0.943694
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.787480274793064,
+            "min": 0.5039895409645555,
+            "max": 0.879821510139317
+          },
+          "medianWallPercentChangeVsBefore": -21.251972520693595
+        }
+      },
+      "single-lzms-solid/test": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.7118516045000001,
+            "min": 0.583255083,
+            "max": 0.763000667
+          },
+          "user": {
+            "median": 0.555,
+            "min": 0.53,
+            "max": 0.6
+          },
+          "sys": {
+            "median": 0.025,
+            "min": 0.02,
+            "max": 0.03
+          },
+          "maximumRssBytes": {
+            "median": 109273088.0,
+            "min": 109035520,
+            "max": 109363200
+          },
+          "logicalMiBPerSecond": {
+            "median": 89.99116294822234,
+            "min": 83.87935000324187,
+            "max": 109.72900513924884
+          },
+          "wallRawSeconds": [
+            0.664301,
+            0.690002,
+            0.763001,
+            0.760796,
+            0.733701,
+            0.583255
+          ]
+        },
+        "after": {
+          "wallSeconds": {
+            "median": 0.6151874165,
+            "min": 0.541433292,
+            "max": 0.655350875
+          },
+          "user": {
+            "median": 0.545,
+            "min": 0.52,
+            "max": 0.58
+          },
+          "sys": {
+            "median": 0.01,
+            "min": 0.01,
+            "max": 0.02
+          },
+          "maximumRssBytes": {
+            "median": 108658688.0,
+            "min": 108363776,
+            "max": 108707840
+          },
+          "logicalMiBPerSecond": {
+            "median": 104.13361250185375,
+            "min": 97.65760974989162,
+            "max": 118.204774153415
+          },
+          "wallRawSeconds": [
+            0.596097,
+            0.59436,
+            0.634278,
+            0.646259,
+            0.655351,
+            0.541433
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.8773005996382379,
+            "min": 0.831293560323978,
+            "max": 0.928295882506694
+          },
+          "medianWallPercentChangeVsBefore": -12.269940036176209
+        },
+        "isolated": {
+          "wallSeconds": {
+            "median": 0.6640032709999999,
+            "min": 0.617448167,
+            "max": 0.720328083
+          },
+          "user": {
+            "median": 0.59,
+            "min": 0.57,
+            "max": 0.62
+          },
+          "sys": {
+            "median": 0.015,
+            "min": 0.01,
+            "max": 0.02
+          },
+          "maximumRssBytes": {
+            "median": 108191744.0,
+            "min": 108167168,
+            "max": 108494848
+          },
+          "logicalMiBPerSecond": {
+            "median": 96.3890477702581,
+            "min": 88.84840326293374,
+            "max": 103.65242528932797
+          },
+          "wallRawSeconds": [
+            0.66827,
+            0.681478,
+            0.659736,
+            0.627447,
+            0.720328,
+            0.617448
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9847097149198509,
+            "min": 0.8247243676360022,
+            "max": 1.0586245795306684
+          },
+          "medianWallPercentChangeVsBefore": -1.5290285080149069
+        }
+      },
+      "single-lzms-solid/extract": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.620133125,
+            "min": 0.600363958,
+            "max": 0.692471375
+          },
+          "user": {
+            "median": 0.53,
+            "min": 0.52,
+            "max": 0.53
+          },
+          "sys": {
+            "median": 0.03,
+            "min": 0.03,
+            "max": 0.04
+          },
+          "maximumRssBytes": {
+            "median": 109576192.0,
+            "min": 109527040,
+            "max": 109608960
+          },
+          "logicalMiBPerSecond": {
+            "median": 103.20380070255621,
+            "min": 92.42259291945462,
+            "max": 106.60200224744338
+          },
+          "wallRawSeconds": [
+            0.619376,
+            0.645385,
+            0.692471,
+            0.600364,
+            0.62089,
+            0.612369
+          ]
+        },
+        "after": {
+          "wallSeconds": {
+            "median": 0.575718437,
+            "min": 0.568524125,
+            "max": 0.587749459
+          },
+          "user": {
+            "median": 0.525,
+            "min": 0.52,
+            "max": 0.53
+          },
+          "sys": {
+            "median": 0.03,
+            "min": 0.02,
+            "max": 0.03
+          },
+          "maximumRssBytes": {
+            "median": 108765184.0,
+            "min": 108724224,
+            "max": 109035520
+          },
+          "logicalMiBPerSecond": {
+            "median": 111.16823582413356,
+            "min": 108.88993434190469,
+            "max": 112.57217976457902
+          },
+          "wallRawSeconds": [
+            0.5786,
+            0.569161,
+            0.582958,
+            0.568524,
+            0.587749,
+            0.572837
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9348050384818202,
+            "min": 0.8418511638838502,
+            "max": 0.9469657820464966
+          },
+          "medianWallPercentChangeVsBefore": -6.519496151817982
+        },
+        "isolated": {
+          "wallSeconds": {
+            "median": 0.675771729,
+            "min": 0.6513085,
+            "max": 0.69652125
+          },
+          "user": {
+            "median": 0.57,
+            "min": 0.56,
+            "max": 0.58
+          },
+          "sys": {
+            "median": 0.02,
+            "min": 0.02,
+            "max": 0.03
+          },
+          "maximumRssBytes": {
+            "median": 108650496.0,
+            "min": 108544000,
+            "max": 108740608
+          },
+          "logicalMiBPerSecond": {
+            "median": 94.71003741855466,
+            "min": 91.88520809666612,
+            "max": 98.26372602230741
+          },
+          "wallRawSeconds": [
+            0.671663,
+            0.696521,
+            0.651308,
+            0.67988,
+            0.683571,
+            0.660855
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.081826552812887,
+            "min": 0.9405565681325094,
+            "max": 1.1324468115389432
+          },
+          "medianWallPercentChangeVsBefore": 8.182655281288698
+        }
+      }
+    }
+  },
+  "corrected": {
+    "build": {
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+      "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)\n",
+      "flags": "--release --locked --no-default-features --bin cratezip",
+      "binarySha256": {
+        "before": "341f616357dc6b9113dddc635271483f0f20fef445ab0fa8b46b4869b7838cbd",
+        "corrected": "d7ffca8a762f3533677b08d4631e4bec9856a7255cdbb3788f77ec40638f8b52",
+        "isolated-corrected": "717fb2acd7004029c3bf5150919d789c054b45734003074d7f215d5f1b087010"
+      },
+      "sourceRevisions": {
+        "before": "56b0844a79d1f666f98ca2ca750f2423625a2bf5",
+        "corrected": "749d40529a7eef81d10d7ad3d848d5db0758cc85",
+        "isolated-corrected": "2fc8d281036bd3b1c4a2deef5692e697cd110764"
+      }
+    },
+    "fixtures": {
+      "many-lzx": {
+        "sha256": "3ea8b74b83f818ed6e086197fc563d79ec3939cf29999ca0469d1ffb4d408c35",
+        "packedBytes": 68281742,
+        "logicalBytes": 134217728,
+        "files": 4096
+      },
+      "single-lzx": {
+        "sha256": "df1261a09a85101bd390fcc57663c87df1caa39b987eaa8875b458eddee47f51",
+        "packedBytes": 101096454,
+        "logicalBytes": 201326592,
+        "files": 1
+      },
+      "single-copy": {
+        "sha256": "2de7472c399f85cf67d19fd7e30e020d7601286ef431b1d020ce3ab29b14d39e",
+        "packedBytes": 201328368,
+        "logicalBytes": 201326592,
+        "files": 1
+      },
+      "single-xpress": {
+        "sha256": "020cbc72dbbfa52af180a39b0d62fcec104b36abafe291adfd8711e7040df8f6",
+        "packedBytes": 101589252,
+        "logicalBytes": 201326592,
+        "files": 1
+      },
+      "single-lzms-solid": {
+        "sha256": "5d3949e979d981b1ce5250feb185f4742fa6bdc09b38f67eab7a834af88e976e",
+        "packedBytes": 33842272,
+        "logicalBytes": 67108864,
+        "files": 1
+      }
+    },
+    "rounds": 6,
+    "results": {
+      "many-lzx/extract": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.976164542,
+            "min": 0.966955375,
+            "max": 0.9798485
+          },
+          "user": {
+            "median": 0.84,
+            "min": 0.84,
+            "max": 0.85
+          },
+          "sys": {
+            "median": 0.64,
+            "min": 0.63,
+            "max": 0.66
+          },
+          "maximumRssBytes": {
+            "median": 14024704.0,
+            "min": 13189120,
+            "max": 14204928
+          },
+          "logicalMiBPerSecond": {
+            "median": 131.1254421445609,
+            "min": 130.63243960673512,
+            "max": 132.3742577055327
+          },
+          "wallRawSeconds": [
+            0.975933,
+            0.978448,
+            0.979849,
+            0.976396,
+            0.974549,
+            0.966955
+          ]
+        },
+        "corrected": {
+          "wallSeconds": {
+            "median": 0.9718822505,
+            "min": 0.961983375,
+            "max": 0.97717425
+          },
+          "user": {
+            "median": 0.835,
+            "min": 0.83,
+            "max": 0.84
+          },
+          "sys": {
+            "median": 0.645,
+            "min": 0.64,
+            "max": 0.67
+          },
+          "maximumRssBytes": {
+            "median": 13819904.0,
+            "min": 13058048,
+            "max": 14106624
+          },
+          "logicalMiBPerSecond": {
+            "median": 131.70320191328702,
+            "min": 130.98994370758336,
+            "max": 133.05843253268282
+          },
+          "wallRawSeconds": [
+            0.967942,
+            0.97553,
+            0.97206,
+            0.971705,
+            0.977174,
+            0.961983
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9950268413285958,
+            "min": 0.9918110878664583,
+            "max": 1.0026939387724398
+          },
+          "medianWallPercentChangeVsBefore": -0.4973158671404243
+        },
+        "isolated-corrected": {
+          "wallSeconds": {
+            "median": 0.957912521,
+            "min": 0.950448167,
+            "max": 0.975548084
+          },
+          "user": {
+            "median": 0.82,
+            "min": 0.82,
+            "max": 0.83
+          },
+          "sys": {
+            "median": 0.65,
+            "min": 0.64,
+            "max": 0.66
+          },
+          "maximumRssBytes": {
+            "median": 13860864.0,
+            "min": 13434880,
+            "max": 14385152
+          },
+          "logicalMiBPerSecond": {
+            "median": 133.6238981531328,
+            "min": 131.20829418798797,
+            "max": 134.6733093336588
+          },
+          "wallRawSeconds": [
+            0.957449,
+            0.950448,
+            0.975548,
+            0.95772,
+            0.959741,
+            0.958105
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9829326023394207,
+            "min": 0.9713832577207775,
+            "max": 0.9956111419265326
+          },
+          "medianWallPercentChangeVsBefore": -1.7067397660579298
+        }
+      },
+      "many-lzx/test": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.8631547915,
+            "min": 0.849067958,
+            "max": 0.937333208
+          },
+          "user": {
+            "median": 0.835,
+            "min": 0.82,
+            "max": 0.87
+          },
+          "sys": {
+            "median": 0.04,
+            "min": 0.03,
+            "max": 0.05
+          },
+          "maximumRssBytes": {
+            "median": 10969088.0,
+            "min": 10862592,
+            "max": 11501568
+          },
+          "logicalMiBPerSecond": {
+            "median": 148.29324138109294,
+            "min": 136.55762850130452,
+            "max": 150.7535395653218
+          },
+          "wallRawSeconds": [
+            0.869446,
+            0.862798,
+            0.937333,
+            0.863511,
+            0.850682,
+            0.849068
+          ]
+        },
+        "corrected": {
+          "wallSeconds": {
+            "median": 0.833796062,
+            "min": 0.8293265,
+            "max": 0.87361725
+          },
+          "user": {
+            "median": 0.805,
+            "min": 0.8,
+            "max": 0.81
+          },
+          "sys": {
+            "median": 0.01,
+            "min": 0.01,
+            "max": 0.02
+          },
+          "maximumRssBytes": {
+            "median": 10919936.0,
+            "min": 10534912,
+            "max": 11223040
+          },
+          "logicalMiBPerSecond": {
+            "median": 153.51485303906009,
+            "min": 146.5172534081716,
+            "max": 154.34210772235062
+          },
+          "wallRawSeconds": [
+            0.831711,
+            0.829326,
+            0.873617,
+            0.833137,
+            0.842354,
+            0.834455
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9630152284557885,
+            "min": 0.9320242177955569,
+            "max": 0.9902099602141028
+          },
+          "medianWallPercentChangeVsBefore": -3.6984771544211537
+        },
+        "isolated-corrected": {
+          "wallSeconds": {
+            "median": 0.8133216670000001,
+            "min": 0.798257083,
+            "max": 0.817249375
+          },
+          "user": {
+            "median": 0.785,
+            "min": 0.77,
+            "max": 0.79
+          },
+          "sys": {
+            "median": 0.01,
+            "min": 0.01,
+            "max": 0.02
+          },
+          "maximumRssBytes": {
+            "median": 10739712.0,
+            "min": 10698752,
+            "max": 11190272
+          },
+          "logicalMiBPerSecond": {
+            "median": 157.37978566493993,
+            "min": 156.6229402133223,
+            "max": 160.3493444980807
+          },
+          "wallRawSeconds": [
+            0.810469,
+            0.814741,
+            0.817249,
+            0.816852,
+            0.811903,
+            0.798257
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9422286253826571,
+            "min": 0.8718877855013539,
+            "max": 0.9544140177325099
+          },
+          "medianWallPercentChangeVsBefore": -5.777137461734294
+        }
+      },
+      "single-lzx/extract": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.753946833,
+            "min": 0.750541125,
+            "max": 0.764195167
+          },
+          "user": {
+            "median": 0.72,
+            "min": 0.72,
+            "max": 0.73
+          },
+          "sys": {
+            "median": 0.07,
+            "min": 0.07,
+            "max": 0.08
+          },
+          "maximumRssBytes": {
+            "median": 7864320.0,
+            "min": 7782400,
+            "max": 7897088
+          },
+          "logicalMiBPerSecond": {
+            "median": 254.66001031699932,
+            "min": 251.24471900775578,
+            "max": 255.81542916785537
+          },
+          "wallRawSeconds": [
+            0.759532,
+            0.753381,
+            0.750541,
+            0.751485,
+            0.754513,
+            0.764195
+          ]
+        },
+        "corrected": {
+          "wallSeconds": {
+            "median": 0.765105979,
+            "min": 0.75209,
+            "max": 0.781506333
+          },
+          "user": {
+            "median": 0.73,
+            "min": 0.72,
+            "max": 0.74
+          },
+          "sys": {
+            "median": 0.07500000000000001,
+            "min": 0.07,
+            "max": 0.08
+          },
+          "maximumRssBytes": {
+            "median": 7716864.0,
+            "min": 7667712,
+            "max": 7733248
+          },
+          "logicalMiBPerSecond": {
+            "median": 250.94572347931228,
+            "min": 245.67939105875422,
+            "max": 255.28859577976039
+          },
+          "wallRawSeconds": [
+            0.765579,
+            0.75209,
+            0.752805,
+            0.764633,
+            0.781506,
+            0.768192
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.0065955247376608,
+            "min": 0.9982868341885482,
+            "max": 1.0357758355389504
+          },
+          "medianWallPercentChangeVsBefore": 0.6595524737660785
+        },
+        "isolated-corrected": {
+          "wallSeconds": {
+            "median": 0.7809704375,
+            "min": 0.772844292,
+            "max": 0.796218458
+          },
+          "user": {
+            "median": 0.75,
+            "min": 0.74,
+            "max": 0.75
+          },
+          "sys": {
+            "median": 0.07,
+            "min": 0.07,
+            "max": 0.08
+          },
+          "maximumRssBytes": {
+            "median": 7725056.0,
+            "min": 7667712,
+            "max": 7733248
+          },
+          "logicalMiBPerSecond": {
+            "median": 245.84809349933576,
+            "min": 241.139850591105,
+            "max": 248.43296636523516
+          },
+          "wallRawSeconds": [
+            0.796218,
+            0.772844,
+            0.781514,
+            0.795398,
+            0.780427,
+            0.774945
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.0378062809441795,
+            "min": 1.0140664865000384,
+            "max": 1.0584343956907267
+          },
+          "medianWallPercentChangeVsBefore": 3.7806280944179482
+        }
+      },
+      "single-lzx/test": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.7524310415,
+            "min": 0.749739291,
+            "max": 0.7637955
+          },
+          "user": {
+            "median": 0.72,
+            "min": 0.72,
+            "max": 0.73
+          },
+          "sys": {
+            "median": 0.04,
+            "min": 0.03,
+            "max": 0.04
+          },
+          "maximumRssBytes": {
+            "median": 7454720.0,
+            "min": 7421952,
+            "max": 7503872
+          },
+          "logicalMiBPerSecond": {
+            "median": 255.17289082722755,
+            "min": 251.37618642686428,
+            "max": 256.08901961628686
+          },
+          "wallRawSeconds": [
+            0.749739,
+            0.751135,
+            0.753115,
+            0.763795,
+            0.752322,
+            0.75254
+          ]
+        },
+        "corrected": {
+          "wallSeconds": {
+            "median": 0.7394118544999999,
+            "min": 0.733394667,
+            "max": 0.745089833
+          },
+          "user": {
+            "median": 0.71,
+            "min": 0.7,
+            "max": 0.71
+          },
+          "sys": {
+            "median": 0.015,
+            "min": 0.01,
+            "max": 0.02
+          },
+          "maximumRssBytes": {
+            "median": 7053312.0,
+            "min": 7045120,
+            "max": 7077888
+          },
+          "logicalMiBPerSecond": {
+            "median": 259.6659572479473,
+            "min": 257.6870485897504,
+            "max": 261.7962860098081
+          },
+          "wallRawSeconds": [
+            0.73991,
+            0.741077,
+            0.738914,
+            0.733395,
+            0.736522,
+            0.74509
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9838768699597613,
+            "min": 0.9601976798763544,
+            "max": 0.9901003010139996
+          },
+          "medianWallPercentChangeVsBefore": -1.6123130040238687
+        },
+        "isolated-corrected": {
+          "wallSeconds": {
+            "median": 0.759530541,
+            "min": 0.754340333,
+            "max": 0.76509075
+          },
+          "user": {
+            "median": 0.725,
+            "min": 0.72,
+            "max": 0.73
+          },
+          "sys": {
+            "median": 0.02,
+            "min": 0.02,
+            "max": 0.02
+          },
+          "maximumRssBytes": {
+            "median": 7053312.0,
+            "min": 7028736,
+            "max": 7077888
+          },
+          "logicalMiBPerSecond": {
+            "median": 252.78784408064354,
+            "min": 250.95062252419075,
+            "max": 254.52702394477427
+          },
+          "wallRawSeconds": [
+            0.75434,
+            0.760045,
+            0.758865,
+            0.760401,
+            0.765091,
+            0.759016
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.008121099531003,
+            "min": 0.9955552016213765,
+            "max": 1.016972003142701
+          },
+          "medianWallPercentChangeVsBefore": 0.812109953100304
+        }
+      },
+      "single-copy/extract": {
+        "before": {
+          "wallSeconds": {
+            "median": 1.0087862295,
+            "min": 1.002568833,
+            "max": 1.062471541
+          },
+          "user": {
+            "median": 0.96,
+            "min": 0.95,
+            "max": 0.97
+          },
+          "sys": {
+            "median": 0.135,
+            "min": 0.13,
+            "max": 0.17
+          },
+          "maximumRssBytes": {
+            "median": 7471104.0,
+            "min": 7471104,
+            "max": 7487488
+          },
+          "logicalMiBPerSecond": {
+            "median": 190.32777283726017,
+            "min": 180.7107226790181,
+            "max": 191.50804780702774
+          },
+          "wallRawSeconds": [
+            1.008347,
+            1.062472,
+            1.002569,
+            1.003425,
+            1.035279,
+            1.009225
+          ]
+        },
+        "corrected": {
+          "wallSeconds": {
+            "median": 1.019187479,
+            "min": 1.00017875,
+            "max": 1.0742125
+          },
+          "user": {
+            "median": 0.955,
+            "min": 0.95,
+            "max": 0.99
+          },
+          "sys": {
+            "median": 0.14,
+            "min": 0.13,
+            "max": 0.16
+          },
+          "maximumRssBytes": {
+            "median": 7438336.0,
+            "min": 7421952,
+            "max": 7454720
+          },
+          "logicalMiBPerSecond": {
+            "median": 188.40628629546262,
+            "min": 178.7355853706785,
+            "max": 191.96568613360364
+          },
+          "wallRawSeconds": [
+            1.008446,
+            1.074213,
+            1.003768,
+            1.000179,
+            1.031772,
+            1.029929
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.000647158364774,
+            "min": 0.9966126674353004,
+            "max": 1.0205144196174236
+          },
+          "medianWallPercentChangeVsBefore": 0.06471583647740253
+        },
+        "isolated-corrected": {
+          "wallSeconds": {
+            "median": 1.044035042,
+            "min": 1.033352375,
+            "max": 1.065429667
+          },
+          "user": {
+            "median": 0.99,
+            "min": 0.99,
+            "max": 0.99
+          },
+          "sys": {
+            "median": 0.135,
+            "min": 0.13,
+            "max": 0.14
+          },
+          "maximumRssBytes": {
+            "median": 7471104.0,
+            "min": 7454720,
+            "max": 7487488
+          },
+          "logicalMiBPerSecond": {
+            "median": 183.90473990445298,
+            "min": 180.20898605219708,
+            "max": 185.80302774259363
+          },
+          "wallRawSeconds": [
+            1.048157,
+            1.06543,
+            1.04982,
+            1.039913,
+            1.038169,
+            1.033352
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.0301350791192934,
+            "min": 1.0027841931626853,
+            "max": 1.0471297655030933
+          },
+          "medianWallPercentChangeVsBefore": 3.013507911929336
+        }
+      },
+      "single-copy/test": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.989041396,
+            "min": 0.973071708,
+            "max": 0.992327375
+          },
+          "user": {
+            "median": 0.94,
+            "min": 0.94,
+            "max": 0.95
+          },
+          "sys": {
+            "median": 0.10500000000000001,
+            "min": 0.1,
+            "max": 0.11
+          },
+          "maximumRssBytes": {
+            "median": 7102464.0,
+            "min": 7094272,
+            "max": 7110656
+          },
+          "logicalMiBPerSecond": {
+            "median": 194.1277577043832,
+            "min": 193.48453427479012,
+            "max": 197.3133104389877
+          },
+          "wallRawSeconds": [
+            0.990448,
+            0.977467,
+            0.987635,
+            0.992327,
+            0.991299,
+            0.973072
+          ]
+        },
+        "corrected": {
+          "wallSeconds": {
+            "median": 0.925889792,
+            "min": 0.914216833,
+            "max": 0.989200792
+          },
+          "user": {
+            "median": 0.88,
+            "min": 0.87,
+            "max": 0.9
+          },
+          "sys": {
+            "median": 0.03,
+            "min": 0.03,
+            "max": 0.04
+          },
+          "maximumRssBytes": {
+            "median": 6815744.0,
+            "min": 6815744,
+            "max": 6815744
+          },
+          "logicalMiBPerSecond": {
+            "median": 207.36880652457222,
+            "min": 194.09608398291698,
+            "max": 210.01582236235197
+          },
+          "wallRawSeconds": [
+            0.914217,
+            0.935806,
+            0.924172,
+            0.927608,
+            0.989201,
+            0.923569
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.942435029950106,
+            "min": 0.923033417445081,
+            "max": 0.9978834165203638
+          },
+          "medianWallPercentChangeVsBefore": -5.756497004989402
+        },
+        "isolated-corrected": {
+          "wallSeconds": {
+            "median": 0.951978166,
+            "min": 0.939246625,
+            "max": 0.960191625
+          },
+          "user": {
+            "median": 0.91,
+            "min": 0.89,
+            "max": 0.91
+          },
+          "sys": {
+            "median": 0.03,
+            "min": 0.03,
+            "max": 0.03
+          },
+          "maximumRssBytes": {
+            "median": 6832128.0,
+            "min": 6832128,
+            "max": 6848512
+          },
+          "logicalMiBPerSecond": {
+            "median": 201.68542813550096,
+            "min": 199.96008609219018,
+            "max": 204.41915348910624
+          },
+          "wallRawSeconds": [
+            0.950755,
+            0.952743,
+            0.960192,
+            0.959579,
+            0.951213,
+            0.939247
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9661184067613244,
+            "min": 0.9595623574139152,
+            "max": 0.9747060138717206
+          },
+          "medianWallPercentChangeVsBefore": -3.3881593238675567
+        }
+      },
+      "single-xpress/extract": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.7380807505,
+            "min": 0.717268291,
+            "max": 0.809103125
+          },
+          "user": {
+            "median": 0.71,
+            "min": 0.69,
+            "max": 0.78
+          },
+          "sys": {
+            "median": 0.07,
+            "min": 0.07,
+            "max": 0.08
+          },
+          "maximumRssBytes": {
+            "median": 7766016.0,
+            "min": 7733248,
+            "max": 7831552
+          },
+          "logicalMiBPerSecond": {
+            "median": 260.13506065769013,
+            "min": 237.29978795966213,
+            "max": 267.6822639577692
+          },
+          "wallRawSeconds": [
+            0.747954,
+            0.809103,
+            0.739471,
+            0.736691,
+            0.717268,
+            0.723364
+          ]
+        },
+        "corrected": {
+          "wallSeconds": {
+            "median": 0.7276420834999999,
+            "min": 0.7203735,
+            "max": 0.7578615
+          },
+          "user": {
+            "median": 0.7,
+            "min": 0.69,
+            "max": 0.71
+          },
+          "sys": {
+            "median": 0.07,
+            "min": 0.06,
+            "max": 0.08
+          },
+          "maximumRssBytes": {
+            "median": 7667712.0,
+            "min": 7651328,
+            "max": 7684096
+          },
+          "logicalMiBPerSecond": {
+            "median": 263.8661946046582,
+            "min": 253.34444354278455,
+            "max": 266.5284050565436
+          },
+          "wallRawSeconds": [
+            0.757861,
+            0.727004,
+            0.755309,
+            0.72828,
+            0.723522,
+            0.720373
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.0022924020595887,
+            "min": 0.8985308059463989,
+            "max": 1.0214184192619622
+          },
+          "medianWallPercentChangeVsBefore": 0.2292402059588694
+        },
+        "isolated-corrected": {
+          "wallSeconds": {
+            "median": 0.748850375,
+            "min": 0.73611775,
+            "max": 0.752869084
+          },
+          "user": {
+            "median": 0.715,
+            "min": 0.71,
+            "max": 0.72
+          },
+          "sys": {
+            "median": 0.07,
+            "min": 0.07,
+            "max": 0.07
+          },
+          "maximumRssBytes": {
+            "median": 7708672.0,
+            "min": 7634944,
+            "max": 7716864
+          },
+          "logicalMiBPerSecond": {
+            "median": 256.3930078769869,
+            "min": 255.0244180301605,
+            "max": 260.8278363074386
+          },
+          "wallRawSeconds": [
+            0.752869,
+            0.74253,
+            0.751556,
+            0.748867,
+            0.748834,
+            0.736118
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.0164360723355865,
+            "min": 0.9177197492594037,
+            "max": 1.0440077086859538
+          },
+          "medianWallPercentChangeVsBefore": 1.6436072335586527
+        }
+      },
+      "single-xpress/test": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.7207630835000001,
+            "min": 0.715680666,
+            "max": 0.733701
+          },
+          "user": {
+            "median": 0.69,
+            "min": 0.69,
+            "max": 0.7
+          },
+          "sys": {
+            "median": 0.035,
+            "min": 0.03,
+            "max": 0.04
+          },
+          "maximumRssBytes": {
+            "median": 7397376.0,
+            "min": 7372800,
+            "max": 7471104
+          },
+          "logicalMiBPerSecond": {
+            "median": 266.3846659076619,
+            "min": 261.6869814815572,
+            "max": 268.2760749610637
+          },
+          "wallRawSeconds": [
+            0.721557,
+            0.718137,
+            0.721745,
+            0.715681,
+            0.719969,
+            0.733701
+          ]
+        },
+        "corrected": {
+          "wallSeconds": {
+            "median": 0.712014896,
+            "min": 0.7050575,
+            "max": 0.714896125
+          },
+          "user": {
+            "median": 0.68,
+            "min": 0.68,
+            "max": 0.68
+          },
+          "sys": {
+            "median": 0.015,
+            "min": 0.01,
+            "max": 0.02
+          },
+          "maximumRssBytes": {
+            "median": 7036928.0,
+            "min": 7012352,
+            "max": 7061504
+          },
+          "logicalMiBPerSecond": {
+            "median": 269.6573423555232,
+            "min": 268.5704863766047,
+            "max": 272.31821518103135
+          },
+          "wallRawSeconds": [
+            0.714896,
+            0.711672,
+            0.705058,
+            0.712358,
+            0.709905,
+            0.714473
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9883953583375424,
+            "min": 0.973793195048119,
+            "max": 0.9953572771239289
+          },
+          "medianWallPercentChangeVsBefore": -1.160464166245756
+        },
+        "isolated-corrected": {
+          "wallSeconds": {
+            "median": 0.7429062915,
+            "min": 0.735543625,
+            "max": 0.755887708
+          },
+          "user": {
+            "median": 0.71,
+            "min": 0.7,
+            "max": 0.72
+          },
+          "sys": {
+            "median": 0.02,
+            "min": 0.02,
+            "max": 0.02
+          },
+          "maximumRssBytes": {
+            "median": 7045120.0,
+            "min": 7045120,
+            "max": 7061504
+          },
+          "logicalMiBPerSecond": {
+            "median": 258.45033965181267,
+            "min": 254.0059825923244,
+            "max": 261.0314242068239
+          },
+          "wallRawSeconds": [
+            0.735712,
+            0.739357,
+            0.749403,
+            0.735544,
+            0.755888,
+            0.746456
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.0286510482734923,
+            "min": 1.017384351391098,
+            "max": 1.0498896070141934
+          },
+          "medianWallPercentChangeVsBefore": 2.8651048273492297
+        }
+      },
+      "single-lzms-solid/extract": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.5836904795,
+            "min": 0.57830975,
+            "max": 0.587771666
+          },
+          "user": {
+            "median": 0.51,
+            "min": 0.5,
+            "max": 0.51
+          },
+          "sys": {
+            "median": 0.02,
+            "min": 0.02,
+            "max": 0.02
+          },
+          "maximumRssBytes": {
+            "median": 109346816.0,
+            "min": 109297664,
+            "max": 109543424
+          },
+          "logicalMiBPerSecond": {
+            "median": 109.64745007724024,
+            "min": 108.88582029743503,
+            "max": 110.66733701100492
+          },
+          "wallRawSeconds": [
+            0.587772,
+            0.580129,
+            0.582732,
+            0.57831,
+            0.586086,
+            0.584649
+          ]
+        },
+        "corrected": {
+          "wallSeconds": {
+            "median": 0.5926349995,
+            "min": 0.581877708,
+            "max": 0.597409333
+          },
+          "user": {
+            "median": 0.52,
+            "min": 0.51,
+            "max": 0.52
+          },
+          "sys": {
+            "median": 0.03,
+            "min": 0.02,
+            "max": 0.03
+          },
+          "maximumRssBytes": {
+            "median": 109215744.0,
+            "min": 109133824,
+            "max": 109314048
+          },
+          "logicalMiBPerSecond": {
+            "median": 107.99252656639078,
+            "min": 107.12922692153522,
+            "max": 109.98874698255324
+          },
+          "wallRawSeconds": [
+            0.597409,
+            0.593545,
+            0.581878,
+            0.593693,
+            0.586521,
+            0.591725
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.0142496119349373,
+            "min": 0.9985346307573406,
+            "max": 1.0266008691708899
+          },
+          "medianWallPercentChangeVsBefore": 1.4249611934937345
+        },
+        "isolated-corrected": {
+          "wallSeconds": {
+            "median": 0.633883812,
+            "min": 0.62651525,
+            "max": 0.657076291
+          },
+          "user": {
+            "median": 0.555,
+            "min": 0.55,
+            "max": 0.58
+          },
+          "sys": {
+            "median": 0.03,
+            "min": 0.02,
+            "max": 0.03
+          },
+          "maximumRssBytes": {
+            "median": 109273088.0,
+            "min": 109182976,
+            "max": 109395968
+          },
+          "logicalMiBPerSecond": {
+            "median": 100.96623111222061,
+            "min": 97.40117072645984,
+            "max": 102.15234186238882
+          },
+          "wallRawSeconds": [
+            0.631561,
+            0.657076,
+            0.626515,
+            0.636207,
+            0.630212,
+            0.642472
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.0870954583295664,
+            "min": 1.074500443850929,
+            "max": 1.1326374283826397
+          },
+          "medianWallPercentChangeVsBefore": 8.709545832956644
+        }
+      },
+      "single-lzms-solid/test": {
+        "before": {
+          "wallSeconds": {
+            "median": 0.5302163335000001,
+            "min": 0.527648459,
+            "max": 0.563645667
+          },
+          "user": {
+            "median": 0.51,
+            "min": 0.5,
+            "max": 0.52
+          },
+          "sys": {
+            "median": 0.01,
+            "min": 0.01,
+            "max": 0.01
+          },
+          "maximumRssBytes": {
+            "median": 109019136.0,
+            "min": 108822528,
+            "max": 109084672
+          },
+          "logicalMiBPerSecond": {
+            "median": 120.70582913296934,
+            "min": 113.54651290169504,
+            "max": 121.2928776884763
+          },
+          "wallRawSeconds": [
+            0.53294,
+            0.527648,
+            0.563646,
+            0.531159,
+            0.529124,
+            0.529274
+          ]
+        },
+        "corrected": {
+          "wallSeconds": {
+            "median": 0.531448125,
+            "min": 0.516343041,
+            "max": 0.534066542
+          },
+          "user": {
+            "median": 0.51,
+            "min": 0.49,
+            "max": 0.51
+          },
+          "sys": {
+            "median": 0.01,
+            "min": 0.01,
+            "max": 0.01
+          },
+          "maximumRssBytes": {
+            "median": 108183552.0,
+            "min": 108183552,
+            "max": 108478464
+          },
+          "logicalMiBPerSecond": {
+            "median": 120.42567933638955,
+            "min": 119.83525453650304,
+            "max": 123.948605709978
+          },
+          "wallRawSeconds": [
+            0.531367,
+            0.531529,
+            0.516343,
+            0.53213,
+            0.534067,
+            0.520001
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 0.9994383814920274,
+            "min": 0.9160773713532335,
+            "max": 1.0093403528857547
+          },
+          "medianWallPercentChangeVsBefore": -0.05616185079726499
+        },
+        "isolated-corrected": {
+          "wallSeconds": {
+            "median": 0.575885479,
+            "min": 0.568400708,
+            "max": 0.585587459
+          },
+          "user": {
+            "median": 0.55,
+            "min": 0.54,
+            "max": 0.56
+          },
+          "sys": {
+            "median": 0.01,
+            "min": 0.01,
+            "max": 0.01
+          },
+          "maximumRssBytes": {
+            "median": 108249088.0,
+            "min": 108232704,
+            "max": 108544000
+          },
+          "logicalMiBPerSecond": {
+            "median": 111.13520662648828,
+            "min": 109.29195804379411,
+            "max": 112.596622592525
+          },
+          "wallRawSeconds": [
+            0.583398,
+            0.578328,
+            0.573443,
+            0.585587,
+            0.570738,
+            0.568401
+          ],
+          "pairedWallRatioVsBefore": {
+            "median": 1.0866621904435578,
+            "min": 1.017381265524747,
+            "max": 1.1024718137565472
+          },
+          "medianWallPercentChangeVsBefore": 8.666219044355783
+        }
+      }
+    }
+  },
+  "primaryCorrectionCommit": "dabb09541d2765ed142b7c538b9186194acdea36",
+  "benchmarkCorrectedCausalCommit": "749d40529a7eef81d10d7ad3d848d5db0758cc85",
+  "notes": [
+    "Initial Copy and XPRESS runs had visible unrelated host load and broad raw variance; quiet corrected repeat supersedes their magnitude for current acceptance.",
+    "All timed extraction outputs were verified outside timing against deterministic expected SHA-256/size and exact file set, then removed. All test/extract commands exited zero; each archive independently passed pinned wimlib verify and 7zz test.",
+    "Warm-cache local APFS throughput with fresh destination. No durable fsync or cold-cache claim. RSS is per-run peak, summarized median/min/max.",
+    "Serial direct extraction caused +49.06% paired wall time on 4096-file LZX. Corrected bounded packet pipeline restores overlap; direct sink remains for integrity test."
+  ],
+  "artifacts": {
+    "benchmark-direct-original.json": "c3a8f780647f3b23a8197f37258185d49d383727dda63bb5340e51d8aacdd8f8",
+    "benchmark-corrected.json": "f278cae8c6734a0ab5fedc457cbaa765467a11a6b985c8422328c5afcdd9d9bb",
+    "measure-direct-original.py": "eedffaceea17e6c1a13b7661ec07c56b5a54d0f93806f1f9e7f8448573a00e40",
+    "measure.py": "169292febedede5fe1ce2697f169177c95144112fc4767d59421d11fd0e70fb7",
+    "generate-fixtures.sh": "8eadaf357e4c1908704aa7294811b253a93d4f80c7ca7d84586ba83f806f3fac",
+    "host.json": "ccefdf4cb3d04c3674997fb106ffb37812bd0665c1b893e57838d3d766e15ec6",
+    "rustc.txt": "e003fd3d385fcd0de16bc6b049124efb20207831dd810fd4ab39ff079bbb12a5",
+    "cargo.txt": "c35608815f43d0b8788a9b826fad2bb17384f49fb328dc4fe64da9db5f5ef4d6",
+    "single-expected.json": "7072bf617ec469f4b2342736d1c4188a1ce5a2a59e8d266a09b0ab8e72fcb522",
+    "many-expected.json": "c8b344664481988b04cf802b7172d708f5d713b5fd1d8ffdb4dc9dbd89f9f376",
+    "solid-expected.json": "259aced08f29279e054518744f2b69552f6a6c40b0ef29b7f02ecc12c69c828d",
+    "fixtures-wimlib.log": "03a518c08ed2dd1d6d39ab37685aefdd5cee079e845aae6004d3423ca1d67687",
+    "additional-fixtures-wimlib.log": "fd7e8f63b1930472e7cefef191725eabf99d190569eb9ccf09b5f86ee455f70c",
+    "corrected-source-diff.txt": "c4b0b359407ac238f8e9831bffb256b79d5ca9aacec76d39ba92e58dcf3e34f6"
+  }
+}

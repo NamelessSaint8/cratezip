@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Phase 9 remediation PR #2 passes 13/14 checks at ce220b5, including corrected Windows Python setup and iPad retry. Separate pinned WIM full-quality remediation verified local health/coverage; structural and integration decisions open.
-last_updated: "2026-12-21T00:45:00Z"
+stopped_at: Local 7bb3aa4 first-party source verified coverage, CodeScene and corrected WIM performance. Standing structural objectives and hosted verification pending; isolated WIM LZMS performance review remains active.
+last_updated: "2026-12-21T02:11:45Z"
 last_activity: 2026-12-21
-last_activity_desc: All hosted behavioral and production coverage jobs, iPad retry and both native CodeScene gates pass at ce220b5. Structural objectives remain open; isolated WIM dependency quality package active.
+last_activity_desc: Corrected WIM overlapped extraction passed paired performance and correctness tests; local all comparable coverage floors and CodeScene parent safeguard pass. New branch CI pending.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -33,6 +33,8 @@ Status: The Apache-licensed desktop release is public on GitHub. The v1.0.0 tag 
 Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [draft PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
 
 ## Blockers and Concerns
+
+- Local `7bb3aa4` verifies 250 full/232 headless tests, 17 Python and seven JavaScript tests, 97.54% Mac AST production coverage and all critical floors. Exact CodeScene inventory scores 200 of 225, mean 9.96570, 180 optimal, 20 green, zero yellow/red and the existing 9.38 Android framework score. Actual parent safeguard passes all 34 eligible changed files. Rust has 2,912 decisions/1,376 functions, exact mean 3.116279, max15, MI13.98, PLOC/LLOC17381/4581, 99 edges, zero duplicates and architecture violations. JavaScript 72 decisions, MI22.76. Corrected WIM extraction preserves original performance within 1.5% across five paired workloads; the serial +49% small-file regression was rejected. Isolated vendor solid LZMS remains slower and the integration is pending. See the [continued package](phases/09-technical-debt-remediation-and-quality-gates/09-06-PLAN.md).
 
 - At published `04b82c4`, all six native CodeScene health quality gates pass, and the CodeScene overall and changed coverage gates pass at 96.4% and 96.8%. The native PR analysis includes the 15 owner-approved legacy ABI/wrapper and Android framework findings. The exact direct inventory scores 200 of 225, average 9.96570, with 180 optimal, 20 green, zero yellow/red and the approved Android framework score of 9.38. The incremental review passes four eligible files with zero findings. The raw actual-base review retains findings in 46 of 208 files. The project dashboard's 52.2% yellow analysis is scoped to the earlier `883b081` main revision.
 - Pinned Rust `04b82c4` measures 2,924 decisions, 1,358 functions, mean CC 3.15, max 15, zero above 15, MI 14.06, PLOC/LLOC 17,375/4,608, no duplicate lines or architecture violations and 98 detected module edges. Absolute decision, logical LOC and exact mean ceilings pass and are tightened. Python drops to 147 decisions, mean CC 3.23 and MI 30.23. Rust physical LOC and edge ceilings, standing Rust mean/MI and Java/Python/Swift mean targets remain open. The Java supervisor growth review remains open.

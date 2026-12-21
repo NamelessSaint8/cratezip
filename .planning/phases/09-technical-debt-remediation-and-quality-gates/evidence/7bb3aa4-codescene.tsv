@@ -1,0 +1,226 @@
+path	code_health	sha256	findings_or_unscored_reason
+assets/style.css		8f13dbd6e4225c9c2754ffaa271cff1fcb081c6cc9b7da2d805c1a2065523b81	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+mobile/android/ArchiveJob.java	10.0	fa0aae5413666940061523d0a3e941e779b9ae7db9034871260ce406fbcec2c7	None reported
+mobile/android/DocumentStore.java	10.0	bbe55633cd9a2e7ffcf3a4c313ecbf100009d7af530019abbc576f69c1bccbbe	None reported
+mobile/android/MainActivity.java	10.0	788560ea9314a2fa8ea5ea5bb37bfeee2780f099b2adfd2f11711a96f5d2467d	None reported
+mobile/android/MobileStreams.java	10.0	1e8f1e32f920a439fae78e9f8a36b33475f9085c953921f439a9b78a863d3d24	None reported
+mobile/android/build-play.sh		81de62b78e1e32f4c16eacd42c13da2b8a25f723297aafc4a3b8e6c6689334dc	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+mobile/android/build-preview.sh		c555daf1cd2f7acc618317900b0bcf997ccaaf40c4a67dba6beb1cd9d28f8ff7	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+mobile/android/compile-android.sh		d3ada6033b7b128a28cbdb93207ec38a08bc3a9f970a8c9529ca36b31233f505	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+mobile/android/test/CoverageActivity.java	10.0	b7573c7fb758deb656e4e6be7a9e1c42c0026a34ca2deb4c089f8717f88a8242	None reported
+mobile/android/test/CoverageInstrumentation.java		1cc73475c484b3152d9b59a0622d192536b51a854271cc87d4a2443ee4d467c4	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+mobile/android/test/CoverageProbe.java	10.0	89b7dd37f517169509d5a8a1bc92c4e4ae69693e3dbafd79c47d40bc3194b35b	None reported
+mobile/android/test/FixtureDocuments.java	10.0	c4515e0eb3751767c5952c630f377b7d5973337d7e6c52758b52c755f1cd458a	None reported
+mobile/android/test/PipeProvider.java	9.38	266d68a77eea2cde8682f72115998bf12406b465a166f98e91e9f22758dc1861	"[{""category"": ""Primitive Obsession"", ""description"": ""Code that uses a high degree of built-in, primitives such as integers, strings, floats, lacks a domain language that encapsulates the validation and semantics of function arguments. Primitive Obsession has several consequences: 1) In a statically typed language, the compiler will detect less erroneous assignments. 2) Security impact since the possible value range of a variable/argument isn't retricted.\n\nIn this module, 94 % of all functions have primitive types as arguments."", ""indication"": 2}, {""category"": ""String Heavy Function Arguments"", ""description"": ""String is a generic type that fail to capture the constraints of the domain object it represents. In this module, 94 % of all function arguments are string types."", ""indication"": 2}]"
+mobile/android/test/StreamProbe.java	10.0	d7570418a6340a5f0a68aef82cc51fbc60d3686ceed77cbb2d10cdbb827c8268	None reported
+mobile/android/test/build-stream-probe.sh		bfa0fb58d2432b093183655abe13748b27ca9d77a02cf924141fca48f4c0dd04	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+mobile/android/test/jacoco-to-lcov.py	10.0	68d1fddec14430efe063c578ae58dea65a5951a3ebaaf6768dd4368cd6a52835	None reported
+mobile/android/test/run-coverage.sh		70fb5de7d9f99d448ba60b4d6271eec3df085f023b3a7ed64c4a36b2cab960b7	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+mobile/ios/ArchiveWorkflow.swift	10.0	0e53fb3db33c564aa19386b128db7bd1cf082eccb35bb4cf05d43d961562cbcb	None reported
+mobile/ios/CrateZipApp.swift	10.0	ced0b1052fd954439887deb815f549786f1119159bd228018560543dc69c6114	None reported
+mobile/ios/CrateZipBridge.h		6d143cc4e774101df5de1d0424133ed99c22f3fd14c651ed0877718e5c366a30	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+mobile/ios/build-simulator.sh		d7c7d0b8776c72d993fc9a09c028281accaa1d32a1dd9344190f9d1961c959c5	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+mobile/ios/test/PickerTests.swift	10.0	0e4ccafe8af26f494f04013256110e3b31fe1c3d8e0e09424ed8d2eb31b8153a	None reported
+mobile/ios/test/WorkflowTests.swift	10.0	49082925f9103d52d228708b5299ad6ea61bc540424a70ca95f9422aaf789812	None reported
+mobile/ios/test/run-picker-tests.sh		487da494b844f069f527b80bc6844eb6f37056520a0945b7cf3f0ef6b1d799f5	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+packaging/far/src/abi.rs		5b870fd3c7ff51ff7fad4e82c6366a993549d1dd216d554ff7c5ee9ed2684d43	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+packaging/far/src/callback.rs	10.0	9d3dca8d6a10c865596d16824fa20ed9c9b7581517586a418a903cdddcfd42a3	None reported
+packaging/far/src/lib.rs	10.0	4038880943cc7ea22de801286b271e488ccde5184b3d8816f0443f29cf499e15	None reported
+packaging/far/src/panel.rs	10.0	7131e5c4db53a5ab524ac3bb507753cb54d5cce7c2e79a74a120324da8b56082	None reported
+packaging/far/src/tests.rs	10.0	dd095c4e9b98f0fdc6ae24cd07dc505f2fe3e57b92888f97fa3666d3d9151649	None reported
+packaging/install-linux.py	10.0	f9d4bb2ef447a123fdcb6db2b9d32d17ba973d37b75e7efa00ab7cb7b5d83c86	None reported
+packaging/windows.nsi		73c87e7fb96f26ad031125829bdfbe96eb8ee8fbb285529a8897424a76bb7bd6	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+packaging/windows.rc		dc93b8d62c04fdbbf60e4df2d09fb3bd493ebd7d2b4803fc3b03ac746bcd7c80	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+scripts/bundle-macos.sh		bfad948f650dea34c32894c6ced8dc21842ad8859503ff3f52534453fe69e08a	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+scripts/capture-upstream-baseline.py	10.0	7dea8e7f157830e3ee7a59de29aaa5a05bfc4d815c0ab27823e6b058ef331cc6	None reported
+scripts/fixture_evidence.py	10.0	ad63d63abab13f8e0cc5ef40897579bcaa08412ab9982f5308b8ec7792e956e9	None reported
+scripts/generate-cutover-fixture.py	10.0	71f8e13949556b6f845d12f5eab805682c4cb62a2545b6c5b7e1549a05056948	None reported
+scripts/generate-mobile-fixture.py	10.0	952ac65c9c76a8c492f955fb5ae7425c898f2134269848f69afff2fd71ea28a8	None reported
+scripts/package-linux.sh		8e67e6d6d930112cb4f22746f6826adca6773f9a49a04d398e89fefd5b3ccfb8	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+scripts/package-macos.sh		fd2024de8a132d98effe74789ac2e5374ed2bed6ee763acb7304abe48aa8da22	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+scripts/package-windows.ps1		a5b8e6e671269fcbed97eb395d75b18a460c47b8b81651a14a36d28d3bd3b6cc	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+scripts/phase5-compatibility.py	10.0	cfab6912d474b35a911cca9425bdc866632b72de765363169da495aa20dd2ef8	None reported
+scripts/quality/check.mjs	10.0	3c9940d4477db7fb24dbd756c8a057cbcc8b537ac6758b27ca5603ba02a0a597	None reported
+scripts/quality/check.test.mjs	10.0	e05a6e1c529325137fef7f91b5c8fed751219dfb100aec89b49d5b107819b4cc	None reported
+scripts/quality/headless-coverage.mjs	10.0	7acdda5af9a922ba48ece85f57abfa1bfa779d5353419b2c2bc17c52e9962a04	None reported
+scripts/quality/measure-languages.py	10.0	23fde0f9bdc11f783c85776624a61baec6df861c93bb60a713680a442cff871e	None reported
+scripts/quality/normalize-coverage.mjs	10.0	ec455b2ee5b10340ebe6d4bacb78195098b5170668714ecfb84d14a2b462a5b6	None reported
+scripts/quality/rust-metrics.mjs	10.0	3b3413242b16e7db7dffe75f12aa2457840e78d506d28a56fa97037c178d77c6	None reported
+scripts/quality/xccov-to-lcov.py	10.0	da54cd5a0ed30cbf9da86649520e5784be0a7f2614f64f12397521d6f2a84f8a	None reported
+scripts/test-codec-interoperability.sh		3d67a2b50730f7583659d72cc8b0d282814a10244cffd593b20f8e4dd6b5836c	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+scripts/test-phase5-readers.py	10.0	7e3e5b686b832741e92dbcd335112c51815d3e48ddabfe060d8df0312e023743	None reported
+scripts/verify-age-interop.py	10.0	245c35e86242a8b6c49f46c720ea2fa17188856ff236a3f4236b742f1249568d	None reported
+src/android_sparse.rs	10.0	ab710356b13eccd9bba8286398cb7f72b2777597ed641dc78b63ff79f0acdc4c	None reported
+src/android_worker.rs	10.0	194228865b80f5471f62dc41ba07fff73d44fd57b22ade854e4414dad896ebe0	None reported
+src/android_worker/tests.rs	10.0	600247653015113ff20b3ed742b98704bf1287e0af6b34a0bf9116498ddb6893	None reported
+src/apple_sparse.rs	10.0	9b4ab76dded6c8d2ccc33b28157cf63f5d27d14c763ab7d135beaef3f55137f2	None reported
+src/apple_sparse/windows.rs	10.0	851857e38721a95a2016575e5408c30bb1bf35bbcd4e64076905a58fd3cc72ec	None reported
+src/ar_cpio.rs	10.0	53552aa2e6833b056d02c38ac29452dfb59bc47a9bbb0e754b55a341982673f4	None reported
+src/archive_extract.rs	9.68	a83209febdc6d9469cda1cc8164d6d5e94cd99d45f4eabec48f68ee6473d38f3	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 5"", ""end-line"": 167, ""start-line"": 152, ""title"": ""extract_selected"", ""url"": """"}, {""details"": ""Arguments = 6"", ""end-line"": 179, ""start-line"": 170, ""title"": ""extract_selected_controlled"", ""url"": """"}], ""indication"": 2}]"
+src/archive_inputs.rs	10.0	841587ae8986551324f018438f91989781addaea26e3043f75e7290d72fd06bb	None reported
+src/archive_paths.rs	10.0	856293b3e64ce660cdab702607174bab9bf9e39afcc02b60374e517634602a41	None reported
+src/archive_publish.rs	9.68	64e1aa34ffafc64c25810c8fd7903879ee9d5db7a45b45d435953bfca0964e69	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 6"", ""end-line"": 50, ""start-line"": 33, ""title"": ""extract_into_directory"", ""url"": """"}, {""details"": ""Arguments = 7"", ""end-line"": 67, ""start-line"": 53, ""title"": ""extract_into_directory_controlled"", ""url"": """"}], ""indication"": 2}]"
+src/archive_query.rs	10.0	8f35b2e8ba357ac37bd323ce60e1cf4fd35af63757dc7565c2b1c86777e10efe	None reported
+src/archive_read.rs	10.0	8fedb92b21503ae3bc34b838cf22578e18ac304b093977272fb3289ea445b1cd	None reported
+src/archive_staging.rs	10.0	825bd6f3c63b57ee0886e5ed9cb8196850077fba15b55ad43cc7bcc131b7bfbb	None reported
+src/archive_write.rs	9.68	87aec9dc89d8d087bf2718e09a28f613374d8479ebf4d105aad78b0619b91e78	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 5"", ""end-line"": 165, ""start-line"": 157, ""title"": ""create_from_reader"", ""url"": """"}], ""indication"": 2}]"
+src/bin/cratezip-gui.rs	10.0	56da74d1192d62b0929c2060630b0bde092c5437ff775136b85846795a9c61ba	None reported
+src/cabinet.rs	10.0	9d2f6fc3df9cec2dfc80d3fb81c76dd0e7fad2a2c5b5cb9ea776da0d46b148ab	None reported
+src/cabinet/part.rs	10.0	70eaf169fc3984040889f72731498e0f88289d51f64e3e602b6f25cc9e680b9e	None reported
+src/cabinet/stream.rs	10.0	d92b880b641460a99cb1e7a1b4fa79a64938d0f9bfeaac49525ced10174cea32	None reported
+src/cli_compat.rs	10.0	6481f6e2d85b02c4c126a46cf4130fbb824b8d4bc8afaff0889cf63fd2d14430	None reported
+src/cli_compat/parser.rs	10.0	6160ebb5c176388899c2dc0122b7a74f1da8882af1ceaf47b2602a2e0cc5c76a	None reported
+src/cli_compat/parser/archive_switches.rs	10.0	50fde9fc84c19ba5b80ee11aad4a02ed81f8483bd04b2f705703cfb448b4fe5e	None reported
+src/cli_compat/parser/switches.rs	10.0	5cf815c42a88406e48a301ab1a8d110476c93799aebf6067ecad67f0dfe1fead	None reported
+src/cli_compat/source.rs	10.0	c16ba948e11b2c6fe80c1ad10387e44fc44a7edbe8b7735bd7a2a59063598622	None reported
+src/cli_hash.rs	10.0	01c211af4c4d0019ab05e823ef75b578660a9cf9dfbbb048b0cebbda09644d5c	None reported
+src/cli_listfile.rs	10.0	fd79f01ceff89e0a06784724ab1847af141340e0dd6e20c7691b68e1cdcd2ecb	None reported
+src/debian.rs	10.0	3d4624234c794ec4d4da4a1b901f58fb7b016fdbe2a11783ec78cff79014a124	None reported
+src/desktop.rs	10.0	5718cd874a28fdfe1f1478ee944e9d7fa32912070b6070d5ebeca2a0d3d86459	None reported
+src/desktop/browse.rs	10.0	f8ba22e4e3ed7f1bb6a8a6d91def7a05f57e00fea92680a7ee9861928bed6d64	None reported
+src/desktop/create.rs	10.0	c727f3e351d20b2d02b9c029dcb94f2794dde4cff6b8a27f5dd53feaf4d73ab7	None reported
+src/desktop/dialogs.rs	10.0	6a30c2211725b81ccbda706b2491e2accecce4f521257d9a9d7518455440ce65	None reported
+src/desktop/ui_tests.rs	10.0	b6566dfb059d167945f22ee619403338064efe8159aad319afe6b03d23a73c3b	None reported
+src/desktop_pq.rs	10.0	97a927d8eb9f4fb2751d62e7d96e57e93e70885540a3d5d4e9ef41c85edbdc09	None reported
+src/dmg_encrypted.rs	10.0	d58299bc09451b244de9a43c52f2710c03b1778f65a59a3de1e161f7c38d0d95	None reported
+src/dmg_image.rs	10.0	dd38fe91eec16eaaed4a340dbbbc11b142ee5b500d157be79bc7a9c25486883c	None reported
+src/edit.rs	9.68	9469758d18cb2b4c0bb7f43f0e8cf0dbce73d5a38940cb5dabfa4a73173b584b	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 5"", ""end-line"": 89, ""start-line"": 76, ""title"": ""write_update_archive"", ""url"": """"}], ""indication"": 2}]"
+src/edit_members.rs	10.0	7f99288ae42ad46afce0feaf1ce7d649c87d4e93f3ec764bf47752846b15126d	None reported
+src/edit_seven.rs	10.0	60b496637e63d4431a3bc84de1a674d421a175258a088384120463daf063c74a	None reported
+src/edit_time.rs	10.0	5dc1604da91cf5a2bb3743f8de0d5a5b1cfafef09c6ecb2bd4d75e82372898a7	None reported
+src/edit_zip.rs	10.0	ec0a0bc775ce725c86961161067d140fd3af61adca5de80acc6eb9a26424b0b1	None reported
+src/extract_overwrite.rs	9.68	838ed36c66f035ffacbee63e020cf060343c35e95d6e9fb1b194adc189505a67	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 6"", ""end-line"": 41, ""start-line"": 24, ""title"": ""extract_overwriting"", ""url"": """"}, {""details"": ""Arguments = 7"", ""end-line"": 54, ""start-line"": 44, ""title"": ""extract_overwriting_controlled"", ""url"": """"}], ""indication"": 2}]"
+src/extraction_control.rs	10.0	f682aa76a1617d9e9cfb0ce95c57f8440647a65dfc3cace62ce4438ea4187f76	None reported
+src/initramfs.rs	10.0	aa6331c68237d1434828167f1d3b666e9feae3876746cef7ce6c328bee99e2bd	None reported
+src/ios_bridge.rs	9.68	8e2af16bef801f1eafb03a35bc05b0a2225400bb01adf61bf3f670bfdaab8df3	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 5"", ""end-line"": 44, ""start-line"": 29, ""title"": ""seven_ios_run"", ""url"": """"}], ""indication"": 2}]"
+src/ios_bridge/tests.rs	10.0	a78c28c275b5a57aff2fd8d54011e1550c0f19d3bc99eb693cb925ff84c6f9a7	None reported
+src/iso_image.rs	10.0	920a8aba6569bc7ce00d032257a91ca804a8b0004f26c1dd8698c0da79c06434	None reported
+src/lib.rs	10.0	2420b921b17b315563b98e6bbfbef5d9cdeecca12712a1b76d0961ac3651c0b4	None reported
+src/mac_services.rs	10.0	6d33a3c30eddfc00dbe04e79475ec010726c4d0173d089913bc0589c832d3188	None reported
+src/main.rs	10.0	138cd1007852d92ad7dcfc7e20419394b5981c0b9f5900ab9869af0fe32b8fc2	None reported
+src/manifest.rs	10.0	a418320c979e2031451c71940fe11454235effe8ee9826055dfb1d8a26e85768	None reported
+src/nsis_archive.rs	10.0	7a21c2a182dafa129768db94a960aa2c9f837bcb3da0af99c5511578aeb3cf6b	None reported
+src/numbered_write.rs	9.68	2c37e4e2ae7524908caeae4dd4ed7553b8e3d488f32d60ff1ba97403ec0a49bb	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 5"", ""end-line"": 26, ""start-line"": 13, ""title"": ""create_numbered"", ""url"": """"}, {""details"": ""Arguments = 6"", ""end-line"": 42, ""start-line"": 28, ""title"": ""create_numbered_with_options"", ""url"": """"}, {""details"": ""Arguments = 5"", ""end-line"": 128, ""start-line"": 120, ""title"": ""create_numbered_beside"", ""url"": """"}], ""indication"": 2}]"
+src/pe_sfx.rs	9.68	108454c4004232d49e293e1192926a59714052f15f4d5a2b56aa1849c1285a20	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 5"", ""end-line"": 118, ""start-line"": 110, ""title"": ""create_self_extractor"", ""url"": """"}], ""indication"": 2}]"
+src/pq.rs	10.0	00beeda48dd8a314a064cd44f21eda2eb0661a92178893b760ba9bd72890f5a6	None reported
+src/rar.rs	10.0	a39391a82944ad3c182f922fc8921ea2d1278501ddec39ec3818dc55d4d6be69	None reported
+src/rpm_archive.rs	10.0	4e484ac97bd7fff336379e6a0e1b1c31511c20c45e5b5e9ff18db21fcbff2ad3	None reported
+src/selection.rs	10.0	235163771f98d725613d5fa9eb71883569ca97d41f5da48a7da157525ce6711f	None reported
+src/seven/mod.rs	10.0	6edba2d8e3db77aa3dc40240c8bfa791c640215beefdda7c8cf95d2139afeca4	None reported
+src/split.rs	10.0	725117d6602b172dc4c0299cfe7ab8db144aee74b283374f5ac15cadd8d5a88f	None reported
+src/squash_image.rs	10.0	138621652d458291e722dfd48f8fc34c9ed2a8ec98cefd6c8828a9f9a7fa316a	None reported
+src/streams.rs	10.0	67bcc8137b4acc1372b0893e66ac1d5f8dccfc835165afe1c25b12b72f6d364b	None reported
+src/wim_image.rs	10.0	cdaec263bd4086ca0363b6d2c642d5b08d4aa63c5475c33542d094b7e45c1e92	None reported
+src/wim_image/catalogue.rs	10.0	f24809fbcddc78056b309006ff9d3f7b608c6a9e9c30910496f3cf0e361e9858	None reported
+src/wim_image/part.rs	10.0	2c6362fbee50553fad117700c954c084ac3e41e50605aee0704505d8b1a08001	None reported
+src/wim_image/tests.rs	10.0	2918e7f3e64bfbfee0233a58c93708dcb4d5f89ae213376fe800e7aa50797863	None reported
+src/wim_image/tree.rs	10.0	4979607da7948212472e84779155937b922f7efb75d91425acca94d9e9975161	None reported
+src/wim_integrity.rs	10.0	c850fce7f7cd2b2acdc8dcd508b1fd9835e5091e55b86a263dc6d92e8d8ac874	None reported
+src/wim_integrity/tests.rs	10.0	181a21af3aa4263e104ce36c4418925a931a18eebe5039432fd028560a422d6e	None reported
+src/wim_links.rs	10.0	283f7ab884518d1dd43778d214aa3b6f809f03cb9da2f15f87228bb1cc0c42ea	None reported
+src/wim_links/tests.rs	10.0	dd56973ed7127dfb06d26b54a1eca11563af5e6c470af8bc165df2e2ee795829	None reported
+src/wim_native.rs	10.0	4a2b2c5175483bf14dcbc20bdbe62b51fbc8c3d897e595fb80b867ea26cf9669	None reported
+src/wim_native/security.rs	10.0	b5edbc9cf24ee5209d5ca1f62a7cd4f0651fc9a403837f75bb1d25e3b353a4a2	None reported
+src/wim_native/tests.rs	10.0	8ef4a0929a0376888a82599ef9c8b4c7618f580564950e1a4f0cf0f98fcb8e6e	None reported
+src/wim_restore.rs	10.0	8e5cba37c3a66b5cee4ad29ff8229091b6c1a619a12d7b9c85d122888b056795	None reported
+src/wim_write.rs	10.0	28a263ec35375313a0c83c6c94cb1049e0a98b2b4d30063af7a50a491c2fcc52	None reported
+src/wim_write/capture.rs	10.0	215a63893187902c2f0e3c1e4140ba54f48cab1bddba6b0ac34bf27193a5bf1c	None reported
+src/wim_write/directory.rs	10.0	8161471c78f8477ffa2b6ea626b28aaef2969596d53553e0d800c080a9b282ad	None reported
+src/wim_write/image.rs	10.0	d77e305d68cf228c2c990795ebadddac9ab28234fc7749f8891a7b9b36c41b2b	None reported
+src/wim_write/tests.rs	10.0	9ec945d908ad5eefe93b7f62b77937c37136945485b3ccc361660053a40d9683	None reported
+src/wim_write/tests/native.rs	10.0	a813f83612c422a93f0d7334c16dd34084f415aade4e76274166aaea22bddc27	None reported
+src/wim_write/xml.rs	10.0	fb5c8b98b50af48011772e84081fb21063706edf525aba39909a959331102669	None reported
+src/zip_span.rs	10.0	d4e02521cc98e1e326e572919a5dc8c9a9e89986f877b58bf87f70694df20dd4	None reported
+tests/android_sparse.rs	10.0	cb8ad893baa9442580e3212cb3bb8dde359cd772dc3ae5be036bebbb7e7b77e0	None reported
+tests/apple_sparse_images.rs	10.0	5bf09982d5732edcee3e79afd170091aec0a04115fc27c8ff18792d6a3adcf8c	None reported
+tests/ar_cpio_formats.rs	10.0	d7db8c434d4554b890c37cab381f9c83890808b250a3d403b3b31767b89fc442	None reported
+tests/archive.rs	10.0	c5b3fb5123d6a675fd9c7ff50332538981bfc214429428cdeab543e872de5b6a	None reported
+tests/archive_editing.rs	10.0	8dea15708d263642741a4095becbb8f3a1cddccbe8eb6b0c511e2b41f1e1e502	None reported
+tests/archive_selection.rs	10.0	3395fce25527bcabc1e8a9b6ae99055a050c4b1199893bd2c0d68c443d339014	None reported
+tests/cabinet_archives.rs	10.0	347319866faa7158d63cf20e71af42fcdad004d4bc61fb88e10b4f2bcec09047	None reported
+tests/cli_compat.rs	10.0	52891c45643861ac5ae12cc47d34c402eafba1b7c6d92e2b7d82e2b294b35466	None reported
+tests/compatibility.rs	10.0	9e93b676c2788e7e9dc59d37ca598c2e166ba3752686d162c5a57d9c987cb595	None reported
+tests/compression_settings.rs	10.0	438ef8d2be06c621a04e401c733f0e93fa8bba8e2b098acc0d40887b76cd10db	None reported
+tests/creation_compatibility.rs	10.0	b778f6d00a9c8829901298d429ef04c182705dad835900e3cb11fe3275c30d92	None reported
+tests/debian_interop.sh		7513eb5b4f6b1a155892ff7f4bdcca191738efe212df699411ba846afbe63d82	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+tests/debian_packages.rs	10.0	beaaa6e0dd2d3eaa793eb1c7d09d2e8fde352723c699cb57f57b808eec40df06	None reported
+tests/desktop_cutover.rs	10.0	5c25e088eb2ea7c72742acc3de05798985b73f7abc4fc59813a8880ee93e6089	None reported
+tests/dmg_encrypted_images.rs	10.0	af6ec929f0b265548d8bc34cd07fd8b5ab54e51224ab64efce9a7bdba51fcfa4	None reported
+tests/dmg_images.rs	10.0	4e4aa3c213976004e33ecb57e6d9c625a1f03870de43d4d32244b1785e9f4660	None reported
+tests/everyday_formats.rs	10.0	e08b29c38e54748b22a7dd15aaa2012cd228df099b3ebd2d9055ef53c028c87d	None reported
+tests/fixtures/nsis/reader.nsi		417ec850fceea337ce6e6c7fd53a56f83a5156bc210c7a5fd6c6cd2bba174174	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+tests/initramfs_archives.rs	10.0	520aac97a963a3723b9f363e325a1dd10e1ddf4427abd47c0da552ae71363454	None reported
+tests/iso_image_interop.sh		6ecae0668b586717427ee3f270ce626b225985a1482aad18511aab825082f362	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+tests/iso_images.rs	10.0	7a114ab52027508fd884ec6283660151e6b2496aaedd14a3bdabff24992eaead	None reported
+tests/mobile_extraction.rs	10.0	cd51a2b148f843ca10fd7fd2fbdf67085f351209fdbaa316e1d5483789120882	None reported
+tests/modern_cli.rs	10.0	582eb8f97c369cee7d2e50e7deb1bd8cb5b156ad59e1b3817533dc20815a5fcf	None reported
+tests/native_encryption.rs	10.0	ab5f522ee7944cb726820b4e5acc7292501343d4417538625f662fd7abbe5007	None reported
+tests/nsis_archives.rs	10.0	cb6f8378cbb1e5144d6b6556d7fcfb44d11edb0c6d67bc4d58d298fba8b30cac	None reported
+tests/numbered_writes.rs	10.0	3e230815da46454e103162118cc532c6f3572facbbd6ea226c18c041fb962b3d	None reported
+tests/phase2_failures.rs	10.0	4c5c82e13541472ebcde39bfeedb82059474d918810e8ee7f394d0b2dcc4c723	None reported
+tests/post_quantum.rs	10.0	109cd728aaeab83c1ed14adc4698687856eaa9dc1e94b6c30871ae016cb4a6b5	None reported
+tests/publication.rs	10.0	33573362fffdd1649e147e525f3f2386115c013c34986b10aad875a148bbe817	None reported
+tests/rar_archives.rs	10.0	2d7dfd05b9b4fb946140a8e11ff8270c6212000aebac2de2187b87085d8dcc0e	None reported
+tests/rpm_archives.rs	10.0	8f9ac4001ee1403ced2f9d1c81940b644c869785b3e3f279cb8dd8aea7730fb7	None reported
+tests/rpm_fixtures/fixture.spec		765cd8c1661551c888306a4b4aa8f1ba2b0364a43c95ee9ac36550842f424c77	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+tests/sevenz_writer.rs	10.0	48f07d324c83d412dc83037d852a029a6b8cb8c269891edfdc4112062e392ec9	None reported
+tests/sfx_archives.rs	10.0	223a0783a2cbeb4af31d9c21ec8514f87ef5419d9e470e10fda9c14e615bef3c	None reported
+tests/squash_images.rs	10.0	69ee08a1bfe472e54b93a58cf163a83afeddbf9887fe4b53a90c7a0e2e966574	None reported
+tests/stream_archives.rs	10.0	1b71e8946ca7347913edd23ab5a25006b5f09b348a666caba3cb21cdf542e981	None reported
+tests/support/apple_images.rs	10.0	5b3397384f3e1b05508ef78543a6ac7c9c735a177219b03fabb35c5acc029d1c	None reported
+tests/support/cpio.rs	10.0	3c065d2a9db978df3d600a0ae3085a42c0782a2482649b136e60a38f16b74670	None reported
+tests/support/phase2.rs	10.0	22e20496712cc29cc7b3045f740add37a0e5a670cb788982c71aa7846fdba49c	None reported
+tests/support/phase3.rs	10.0	f598ec9b2295116385f16cbbded9cb23bba9211e284cb5c8eccd709f2ee93fb5	None reported
+tests/test_jacoco_quality.py	10.0	99c4e963075d0a9c65edce14385569a6495e19c132f3b8b0a68b593fc2af2054	None reported
+tests/test_language_quality.py	10.0	ba509ed2812e008dfb30045a587ae580c1e9263252c6be551d0406f346e22e7c	None reported
+tests/test_tooling_quality.py	10.0	e3339f9aede401c47be3a3849bf3619bc3692ed21d433869641f8476a4b30953	None reported
+tests/test_xccov_quality.py	10.0	7889c5708136fa1092ba8920a0b296e7ae4b2cae18bf57f47e3969a407b8321b	None reported
+tests/wim_parts.rs	10.0	2a8394ad88d57fc1b60dc2ccf868e50d60200cd5a005ba33eba70e4d9b903f09	None reported
+tests/wim_writes.rs	10.0	664e13f8b7ce1e21bb28f44975f25c070ef2ec8d97db7b14a2e768146bc48482	None reported
+tests/zip_span_infozip.rs	10.0	b2838a96a8199e705a70999997c9ba440627b843d4cc716be7478ba36b1e3675	None reported
+vendor/sevenz-rust2/src/archive.rs	9.51	14e228e15819d6d102e89cbb6491e9bf00a66f53b56b5b782dbe812994129a7d	"[{""category"": ""Bumpy Road Ahead"", ""description"": ""A Bumpy Road is a function that contains multiple chunks of nested conditional logic inside the same function. The deeper the nesting and the more bumps, the lower the code health.\n\nA bumpy code road represents a lack of encapsulation which becomes an obstacle to comprehension. In imperative languages there’s also an increased risk for feature entanglement, which leads to complex state management. CodeScene considers the following rules for the code health impact: 1) The deeper the nested conditional logic of each bump, the higher the tax on our working memory. 2) The more bumps inside a function, the more expensive it is to refactor as each bump represents a missing abstraction. 3) The larger each bump – that is, the more lines of code it spans – the harder it is to build up a mental model of the function. The nesting depth for what is considered a bump is 2 levels of conditionals."", ""functions"": [{""details"": ""bumps = 2"", ""end-line"": 261, ""start-line"": 207, ""title"": ""ArchiveEntry.from_path"", ""url"": """"}], ""indication"": 3}, {""category"": ""Complex Method"", ""description"": ""A Complex Method has a high cyclomatic complexity. The recommended threshold for the Rust language is a cyclomatic complexity lower than 9.\n\nSeverity: Brain Method - Complex Method - Long Method."", ""functions"": [{""details"": ""cc = 12"", ""end-line"": 261, ""start-line"": 207, ""title"": ""ArchiveEntry.from_path"", ""url"": """"}], ""indication"": 2}]"
+vendor/sevenz-rust2/src/bitset.rs	10.0	f78d7493cd0d5f005b268760d9bb295ad78b90156e8ae60565431c387937e466	None reported
+vendor/sevenz-rust2/src/block.rs	10.0	799fc6be95f69372acd3680649054bcee6fe93258e25f0748b5ec48dfdc2674d	None reported
+vendor/sevenz-rust2/src/codec.rs		3f8a4a14a2786fee66290ed3f81de5e53d7e21c6a9ed70fd08be7373eb0e8882	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+vendor/sevenz-rust2/src/codec/brotli.rs	10.0	1bba2e44b2aec59d9b13ce3dc034b63622edd3c6905a3951c356bb580c871005	None reported
+vendor/sevenz-rust2/src/codec/lz4.rs	10.0	d3d998257b7406c8c06ae58d6929fc2d1e6bd0fb8c9fe095fc0198a23a2d8922	None reported
+vendor/sevenz-rust2/src/codec/zstd.rs	10.0	cb7a0f780c0e232b70316337d5510c13cfa8ab3526eae9faefc817e7633f6c30	None reported
+vendor/sevenz-rust2/src/decoder.rs	9.68	fc9abb92676df6aa72667e53123aec05918aecd7e8a8064a4861cbc5eaeceee2	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 6"", ""end-line"": 262, ""start-line"": 241, ""title"": ""add_decoder"", ""url"": """"}], ""indication"": 2}]"
+vendor/sevenz-rust2/src/decoder/deflate64.rs	10.0	7124bfca8597616f4fd5757fa0e0955db411d3283ed986c159d0cbd95f41a4fa	None reported
+vendor/sevenz-rust2/src/encoder.rs	10.0	e7d365a469490176e6737e789c7da868262ddfe6bde190c1af5665897cf1ae40	None reported
+vendor/sevenz-rust2/src/encoder_options.rs	9.68	2901a1f86a12ff9abd81dda2bfd4a5a4dda3683cb0acbf26fb78f8f5fbce1a11	"[{""category"": ""Primitive Obsession"", ""description"": ""Code that uses a high degree of built-in, primitives such as integers, strings, floats, lacks a domain language that encapsulates the validation and semantics of function arguments. Primitive Obsession has several consequences: 1) In a statically typed language, the compiler will detect less erroneous assignments. 2) Security impact since the possible value range of a variable/argument isn't retricted.\n\nIn this module, 37 % of all functions have primitive types as arguments."", ""indication"": 2}]"
+vendor/sevenz-rust2/src/encryption.rs		d1ac958b82c1923666588030cd48282c2987b4131fe87be52901be279f7f2bcb	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+vendor/sevenz-rust2/src/encryption/aes.rs	9.53	77d88435adba43d6dd8cf49c06d958c7b79ab9594ef394bc2eea2ecdd918be5a	"[{""category"": ""Bumpy Road Ahead"", ""description"": ""A Bumpy Road is a function that contains multiple chunks of nested conditional logic inside the same function. The deeper the nesting and the more bumps, the lower the code health.\n\nA bumpy code road represents a lack of encapsulation which becomes an obstacle to comprehension. In imperative languages there’s also an increased risk for feature entanglement, which leads to complex state management. CodeScene considers the following rules for the code health impact: 1) The deeper the nested conditional logic of each bump, the higher the tax on our working memory. 2) The more bumps inside a function, the more expensive it is to refactor as each bump represents a missing abstraction. 3) The larger each bump – that is, the more lines of code it spans – the harder it is to build up a mental model of the function. The nesting depth for what is considered a bump is 2 levels of conditionals."", ""functions"": [{""details"": ""bumps = 2"", ""end-line"": 373, ""start-line"": 334, ""title"": ""Aes256Sha256Encoder.write"", ""url"": """"}], ""indication"": 3}, {""category"": ""Primitive Obsession"", ""description"": ""Code that uses a high degree of built-in, primitives such as integers, strings, floats, lacks a domain language that encapsulates the validation and semantics of function arguments. Primitive Obsession has several consequences: 1) In a statically typed language, the compiler will detect less erroneous assignments. 2) Security impact since the possible value range of a variable/argument isn't retricted.\n\nIn this module, 38 % of all functions have primitive types as arguments."", ""indication"": 2}]"
+vendor/sevenz-rust2/src/encryption/password.rs	10.0	798d0e4e73b31becff4b91bf5902b9e35a8b6fccb0af3c15e00924c31354cd99	None reported
+vendor/sevenz-rust2/src/error.rs	10.0	2de893615c2bf8f39ee4a46fd1f7fe5996f1596eea54f43a7a126907e270ffd8	None reported
+vendor/sevenz-rust2/src/lib.rs	10.0	76fa9467b6a02e8c6b78c23a2630709e63aa01052e6b0c9170d092e3a05b7e38	None reported
+vendor/sevenz-rust2/src/reader.rs	10.0	d7738be7c83b0956c07bb4322e95d1b4d9f35a67f32752d37de5743bc40ee54f	None reported
+vendor/sevenz-rust2/src/reader/bcj2_completion_tests.rs	10.0	f2b5e796f505e2253ca490c3f865eeb1206cb1034dd044a87188f10040048a82	None reported
+vendor/sevenz-rust2/src/reader/block_header.rs	10.0	dc2ce7a67fa1eb32fab02a210f2e6d0850179f09224280198e33aff563535103	None reported
+vendor/sevenz-rust2/src/reader/coder_graph.rs	10.0	5b55e5314c95a94f673bd3f417f0193f103f66aff17661896b0e76d2de15a155	None reported
+vendor/sevenz-rust2/src/reader/decode.rs	10.0	4028efe7aa178490d667de8549b46c700fad33ee0330de84663559460c574b1f	None reported
+vendor/sevenz-rust2/src/reader/entries.rs	9.68	d267e0ad20f93fb64a6328695189cdb8446fa3096d7eb301722063631a63fec7	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 5"", ""end-line"": 37, ""start-line"": 22, ""title"": ""BlockDecoder.new"", ""url"": """"}, {""details"": ""Arguments = 6"", ""end-line"": 61, ""start-line"": 43, ""title"": ""BlockDecoder.new_with_memory_limit"", ""url"": """"}], ""indication"": 2}]"
+vendor/sevenz-rust2/src/reader/files.rs	10.0	45df58ef59b51f6e49b1dbdd67187b536b5fb9a3d6348f9171aee4ca1b3297e6	None reported
+vendor/sevenz-rust2/src/reader/framing.rs	9.68	130f5c2e5fdb98d705020105aa5013bc3ca19aea97a7621e552863b74706c749	"[{""category"": ""Complex Method"", ""description"": ""A Complex Method has a high cyclomatic complexity. The recommended threshold for the Rust language is a cyclomatic complexity lower than 9.\n\nSeverity: Brain Method - Complex Method - Long Method."", ""functions"": [{""details"": ""cc = 9"", ""end-line"": 285, ""start-line"": 234, ""title"": ""DeclaredSizeReader.read"", ""url"": """"}], ""indication"": 2}]"
+vendor/sevenz-rust2/src/reader/header.rs	9.68	2d7a401f4c36cc20dd2f01c55b9021a88fa2ace56b3c9dd2544c0afbe47a543f	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 5"", ""end-line"": 263, ""start-line"": 230, ""title"": ""Archive.init_archive"", ""url"": """"}, {""details"": ""Arguments = 5"", ""end-line"": 350, ""start-line"": 300, ""title"": ""Archive.read_encoded_header"", ""url"": """"}], ""indication"": 2}]"
+vendor/sevenz-rust2/src/reader/header_primitives.rs	9.84	01b00edc92fef91ed6ed6fcdeb76afd1d448fcfdde71bd04f514571e0714cdc5	"[{""category"": ""Bumpy Road Ahead"", ""description"": ""A Bumpy Road is a function that contains multiple chunks of nested conditional logic inside the same function. The deeper the nesting and the more bumps, the lower the code health.\n\nA bumpy code road represents a lack of encapsulation which becomes an obstacle to comprehension. In imperative languages there’s also an increased risk for feature entanglement, which leads to complex state management. CodeScene considers the following rules for the code health impact: 1) The deeper the nested conditional logic of each bump, the higher the tax on our working memory. 2) The more bumps inside a function, the more expensive it is to refactor as each bump represents a missing abstraction. 3) The larger each bump – that is, the more lines of code it spans – the harder it is to build up a mental model of the function. The nesting depth for what is considered a bump is 2 levels of conditionals."", ""functions"": [{""details"": ""bumps = 2"", ""end-line"": 276, ""start-line"": 244, ""title"": ""NamesReader.next"", ""url"": """"}], ""indication"": 3}]"
+vendor/sevenz-rust2/src/reader/stream_headers.rs	10.0	f2fb79d9c61ddb6fb0cf6b38d63257e0286f68080179d2c69a44f6744efcfc39	None reported
+vendor/sevenz-rust2/src/reader/stream_map.rs	10.0	bd7072afd5ad433c728bfd8058e18656a29878b3efdb52a3b43e87c8544b8636	None reported
+vendor/sevenz-rust2/src/reader/streaming_hardening_tests.rs	10.0	56224fcc4e8dff5a87e416c48bf9bd5cab22c34bb0541d08be8efd3ed2ca9f91	None reported
+vendor/sevenz-rust2/src/reader/tests.rs	10.0	b95745e85cf42afc4f514e5fe64dfa18ab992d8ad8c9e18df8b7a28c0a5aefa7	None reported
+vendor/sevenz-rust2/src/time.rs	10.0	fc20daa40e624739f0d59c30496f8c9eadf1cce850644cc1984dc026c458ddd1	None reported
+vendor/sevenz-rust2/src/util.rs		fa2ca273a4ef385ae2cc84ded37e5376d18b83fb7a868208b2e59f354c362a69	Unscored by CodeHealth MCP 1.5.28 (unsupported file type)
+vendor/sevenz-rust2/src/util/compress.rs	10.0	f629477546a5517d67f280697a5a42352d086e015f27c44a520f38f776414f09	None reported
+vendor/sevenz-rust2/src/util/decompress.rs	9.68	c4df057b6121b0d619e7ab5eeba433800230a4c6d4418bc01c17ea6e6af020c4	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 5"", ""end-line"": 210, ""start-line"": 202, ""title"": ""decompress_with_extract_fn_password_and_limits"", ""url"": """"}], ""indication"": 2}]"
+vendor/sevenz-rust2/src/util/entry_path.rs	10.0	c07f6235cc4bce61cc6198b5191ff849688ea6c960c132b6bf12c89eb41d0f14	None reported
+vendor/sevenz-rust2/src/util/limits.rs	10.0	a2cc041c14dfd9432ade61a4d926abc0a950d007d1f9a3a5a73aa637701c851b	None reported
+vendor/sevenz-rust2/src/util/wasm.rs	9.68	229b8d5fd3b0525d1754ebc57359666d279bbc44737d3c520a4bea563852da05	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 6"", ""end-line"": 55, ""start-line"": 36, ""title"": ""decompress_with_limits"", ""url"": """"}], ""indication"": 2}]"
+vendor/sevenz-rust2/src/writer.rs	9.68	d94316bad7eb250c4a20119c5a9f455c8a2727eea0647ae233e40daa54eaf8c2	"[{""category"": ""Excess Number of Function Arguments"", ""description"": ""Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments."", ""functions"": [{""details"": ""Arguments = 5"", ""end-line"": 270, ""start-line"": 255, ""title"": ""ArchiveWriter.push_raw_block"", ""url"": """"}, {""details"": ""Arguments = 5"", ""end-line"": 542, ""start-line"": 519, ""title"": ""write_file_bits"", ""url"": """"}], ""indication"": 2}]"
+vendor/sevenz-rust2/src/writer/counting_writer.rs	10.0	35dbcd53bb78f636bda0119b853a6d8eaa893c5865c1705a2f0c6e3d7621fdf9	None reported
+vendor/sevenz-rust2/src/writer/encoded.rs	10.0	7006ea2af0e593c8633d45631249990d72c85ffa81089a3e8c0b7b854106c4c2	None reported
+vendor/sevenz-rust2/src/writer/lazy_file_reader.rs	10.0	18bf4ec82497d573be8d09178c4e724dae04d84a7bd4eedf7dc1b26d928fbcc1	None reported
+vendor/sevenz-rust2/src/writer/pack_info.rs	10.0	0483e6a1693e22bbcc8c2692c7cc48ad23d4869247265d2507a988a4295012a9	None reported
+vendor/sevenz-rust2/src/writer/raw.rs	10.0	3ea3ad63b83f408f5224fb5150abea2c6e074d6ce10f80ba9d1a95ce34173e3b	None reported
+vendor/sevenz-rust2/src/writer/seq_reader.rs	10.0	80a4cd627bd7f728ca28f65f249f60cff2407841e5f03b1bee8cd75cbba5861b	None reported
+vendor/sevenz-rust2/src/writer/source_reader.rs	10.0	5535ce9495e0b87863822fdcb43334867d9517a4de3ed8ec31ae3a7d55d1492a	None reported
+vendor/sevenz-rust2/src/writer/unpack_info.rs	10.0	af291134bf7bbd3c1d5cd748b29c86f9365d145cba21633b2388ec8f31efa1de	None reported
