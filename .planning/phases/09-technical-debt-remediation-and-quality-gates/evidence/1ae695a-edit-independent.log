@@ -1,0 +1,8 @@
+zip noop 7-Zip verified 32768 members, archive SHA-256 9b6e5ddfc5d479fb168691e23d6efa40c6b3ae7698bd069c2ca35e908b93f47c
+zip delete 7-Zip verified 32767 members, archive SHA-256 061984c51263411ae11339ff227fec096a3218eba625e87fe7d6d45249820e3e
+zip rename renamed member SHA-256 74d37c029776f28d93bae9ec2f5852e60f88a3debaf66571a35322d917526b60
+zip rename 7-Zip verified 32768 members, archive SHA-256 0ff0476cb576a711ce57848b2b796c9183f7a6c1d9806a4639f9b911959f2296
+7z noop 7-Zip verified 32768 members, archive SHA-256 5fdd623eec4cbf968688b5abaf191ff54aab5e2cdfc92f79b0f5a71d04adf96c
+7z delete 7-Zip verified 32767 members, archive SHA-256 552bb2f597c02d4e155eabcbc4041b5d7ee16c3250030bec7a37fdb8e75834e2
+7z rename renamed member SHA-256 74d37c029776f28d93bae9ec2f5852e60f88a3debaf66571a35322d917526b60
+7z rename 7-Zip verified 32768 members, archive SHA-256 7c70e8101ff3a3536da617295a494c2aeaf79c02707414724228a3e9bcb62358

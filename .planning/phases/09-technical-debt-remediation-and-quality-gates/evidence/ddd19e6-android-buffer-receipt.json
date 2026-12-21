@@ -1,0 +1,160 @@
+{
+  "sourceRevision": "ddd19e6c80bd5d79e410d053a39b5c8cbf095567",
+  "device": "Dedicated ARM64 API36 read-only test emulator, no physical install",
+  "sourceHashes": [
+    "d09cadcfed656b1c510aa8f3a3028e460340470a950420be47249c233948a96b  mobile/android/ArchiveJob.java",
+    "b790c193f9d156ace6fdd5a22c62678c7b7a9d7db19b6793d2cc161a4abb5b42  mobile/android/DocumentStore.java",
+    "efb92eacf83b4c4523c4d3c559b90680bfa708acf2558393372abb24f8c8fa27  mobile/android/MainActivity.java",
+    "e94896afe6d2b68f2d7ff476b5b85b33fd0597ff55f0927676c677ae0480ca6d  mobile/android/MobileStreams.java",
+    "b7573c7fb758deb656e4e6be7a9e1c42c0026a34ca2deb4c089f8717f88a8242  mobile/android/test/CoverageActivity.java",
+    "1cc73475c484b3152d9b59a0622d192536b51a854271cc87d4a2443ee4d467c4  mobile/android/test/CoverageInstrumentation.java",
+    "b458981650f360d36240cfdd3dbff11f6fb814d6d37be5aac4384348c825d95e  mobile/android/test/CoverageProbe.java",
+    "70f5c63b6e48cbb3d40f26a6a809d0cf1c04205692bfc3bef987710dfb4e23be  mobile/android/test/FixtureDocuments.java",
+    "266d68a77eea2cde8682f72115998bf12406b465a166f98e91e9f22758dc1861  mobile/android/test/PipeProvider.java",
+    "4544633157e5857ec0d8f3fb9fe574eb8075e0fd1d31fc3cda15a932e6a4fa22  mobile/android/test/StreamProbe.java"
+  ],
+  "production": {
+    "covered": 365,
+    "total": 368,
+    "percent": 99.18
+  },
+  "byFile": {
+    "ArchiveJob.java": [
+      85,
+      85
+    ],
+    "DocumentStore.java": [
+      98,
+      99
+    ],
+    "MainActivity.java": [
+      167,
+      169
+    ],
+    "MobileStreams.java": [
+      15,
+      15
+    ]
+  },
+  "java": {
+    "files": 4,
+    "functions": 55,
+    "decisionPoints": 78.0,
+    "meanCC": 2.42,
+    "maxCC": 6.0,
+    "above15": 0,
+    "hotspots": [
+      {
+        "file": "mobile/android/DocumentStore.java",
+        "name": "children",
+        "cc": 6.0
+      },
+      {
+        "file": "mobile/android/ArchiveJob.java",
+        "name": "run",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/DocumentStore.java",
+        "name": "copyOutput",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/MainActivity.java",
+        "name": "onCreate",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/MainActivity.java",
+        "name": "onActivityResult",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/MainActivity.java",
+        "name": "complete",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/ArchiveJob.java",
+        "name": "reapWorker",
+        "cc": 4.0
+      },
+      {
+        "file": "mobile/android/ArchiveJob.java",
+        "name": "process",
+        "cc": 4.0
+      },
+      {
+        "file": "mobile/android/DocumentStore.java",
+        "name": "validateFilenames",
+        "cc": 4.0
+      },
+      {
+        "file": "mobile/android/MainActivity.java",
+        "name": "selectedUris",
+        "cc": 4.0
+      }
+    ],
+    "analyzer": "rust-code-analysis-cli 0.0.25",
+    "meanMI": 21.58,
+    "ploc": 598.0,
+    "lloc": 318.0,
+    "byFile": [
+      {
+        "file": "mobile/android/ArchiveJob.java",
+        "ploc": 147.0,
+        "lloc": 80.0,
+        "mi": 20.14076232656639
+      },
+      {
+        "file": "mobile/android/DocumentStore.java",
+        "ploc": 179.0,
+        "lloc": 89.0,
+        "mi": 13.621709324288835
+      },
+      {
+        "file": "mobile/android/MainActivity.java",
+        "ploc": 241.0,
+        "lloc": 134.0,
+        "mi": 11.038099862743763
+      },
+      {
+        "file": "mobile/android/MobileStreams.java",
+        "ploc": 31.0,
+        "lloc": 15.0,
+        "mi": 41.50502615957701
+      }
+    ]
+  },
+  "probeResults": [
+    "INSTRUMENTATION_RESULT: activity=Real archive browse, compression, extraction, multipart folder, picker, held-provider and paused-worker cancellation verified.",
+    "INSTRUMENTATION_RESULT: archive=Native Android ZIP create, multipart browse and extraction, payload and missing-part cleanup passed.",
+    "INSTRUMENTATION_RESULT: stream=Android provider pipe has unknown length; bounded copy and cancellation passed.",
+    "INSTRUMENTATION_RESULT: workflow=Input validation, cancellation and provider staging failures passed.",
+    "INSTRUMENTATION_CODE: -1"
+  ],
+  "codeScene": "All four changed files 10.0; staged safeguard passes",
+  "benchmark": {
+    "4096": {
+      "baseline": {
+        "medianMs": 4.517041,
+        "medianAllocatedBytes": 268599328
+      },
+      "candidate": {
+        "medianMs": 0.555666,
+        "medianAllocatedBytes": 163904
+      }
+    },
+    "1": {
+      "baseline": {
+        "medianMs": 5.193584,
+        "medianAllocatedBytes": 65608
+      },
+      "candidate": {
+        "medianMs": 4.412667,
+        "medianAllocatedBytes": 65624
+      }
+    }
+  },
+  "benchmarkContext": "OpenJDK27.0.1.1 desktop JVM, five balanced pairs, three measured iterations after three warmups, CRC and byte budget exact. Allocation is thread-allocated bytes, not peak RSS or measured Android throughput."
+}

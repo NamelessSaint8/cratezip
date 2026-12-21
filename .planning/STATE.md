@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Exact published 5d5026c passes 13/14 after Android retry. Structural gate enforced and merge blocked. Isolated WIM private API migration and performance verification complete, with scope targets open.
-last_updated: "2026-12-21T03:55:08Z"
+stopped_at: Integrated fd45fd5 source passes local behavioral, coverage and CodeScene checks; protected structural gate remains open. Next hosted run pending.
+last_updated: "2026-12-21T05:27:06Z"
 last_activity: 2026-12-21
-last_activity_desc: Verified exact hosted primary revision, completed private WIM API migration and lookup-table optimization, and measured isolated desktop and stdout prototypes.
+last_activity_desc: Integrated nine qualified first-party source commits, verified exact native and tooling coverage, and retained the isolated WIM dependency for further scope work.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -33,6 +33,8 @@ Status: The Apache-licensed desktop release is public on GitHub. The v1.0.0 tag 
 Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
 
 ## Blockers and Concerns
+
+- Exact local `fd45fd5` passes 260/242 full/headless tests and all 29 Python and seven JavaScript tests. Rust 2,900/1,386 decisions/functions, PLOC/LLOC 17,294/4,552, MI 13.98, 99 edges, zero duplicates/violations, Mac97.59% and changed production98.74%. All 38 staged source files pass CodeScene safeguard; direct inventory 200/225, mean9.96570, zero red/yellow. Java78/55, Python145/66, Swift66/30. Measured references tightened; structural goals still open. Native Linux Browse/Create drag verified, top toolbar and Windows native delivery pending. Prior Android emulator and iPad simulator probes pass. [Integrated evidence](phases/09-technical-debt-remediation-and-quality-gates/09-06-PLAN.md).
 
 - Owner chose to keep required-check enforcement. Exact published `5d5026c` [run 50721012295](https://github.com/NamelessSaint8/cratezip/actions/runs/50721012295) passes 13/14 after an identical Android retry (first job Maven Central HTTP 429). All native platform, coverage, tooling and CodeScene checks pass. CodeScene six health gates, 26 improving files, 96.5% overall and 97.0% changed coverage. Windows96.57%, Mac97.55%, Android99.18%, iPad95.07%, all critical and comparable language references pass. Root 2,912/1,376 decisions/functions, PLOC/LLOC17,376/4,579, MI13.98, 99 edges, zero duplicates/violations. Java79/55, Python146/66, Swift67/30. Standing Rust/Java/Python/Swift mean, Rust MI/PLOC/coupling remain open. Active ruleset retains required status checks with no bypass. [Hosted receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/5d5026c-hosted-receipt.json).
 
@@ -60,7 +62,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Exact primary source `5d5026c` passes all 13 native behavioral, coverage and CodeScene checks. Keep the structural check enforced. Continue the larger measured 09-06 architecture work (Rust mean, historical size/coupling, MI and three language means), verify the desktop candidate in a combined native build, and redesign the stdout read session with preserved diagnostics. Continue the local 09-07 vendor MI/size/coupling and absolute objectives before integration and full exact native verification. Windows/Linux drag delivery remains unverified and physical Apple smoke is owner-deferred. Merge requires passing evidence. Store packaging retains its prior separate authorization boundary.
+Publish exact locally verified first-party package, monitor real GitHub and CodeScene checks, and enforce all required contexts. Continue cohesive 09-06 architecture work for the remaining Rust mean/MI, historical physical size/coupling, and three language means; current fixed-function Rust decision gap is 1,515. Isolated WIM vendor SHA-1 and decoder performance passes, all vendor direct health 10.0, vendor coverage 99.29%, but retained PLOC/coupling and absolute mean/MI remain open. Windows/compact Linux native drop and physical mobile acceptance are pending. Protected merge requires actual passing evidence.
 
 ## Accumulated Context
 

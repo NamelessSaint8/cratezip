@@ -1,0 +1,126 @@
+{
+  "files": 10,
+  "functions": 66,
+  "decisionPoints": 145.0,
+  "meanCC": 3.2,
+  "maxCC": 8.0,
+  "above15": 0,
+  "hotspots": [
+    {
+      "file": "packaging/install-linux.py",
+      "name": "main",
+      "cc": 8.0
+    },
+    {
+      "file": "scripts/quality/measure-languages.py",
+      "name": "regression_failures",
+      "cc": 8.0
+    },
+    {
+      "file": "scripts/test-phase5-readers.py",
+      "name": "compare",
+      "cc": 6.0
+    },
+    {
+      "file": "packaging/install-linux.py",
+      "name": "menu_scripts",
+      "cc": 5.0
+    },
+    {
+      "file": "packaging/install-linux.py",
+      "name": "remove_installation",
+      "cc": 5.0
+    },
+    {
+      "file": "scripts/capture-upstream-baseline.py",
+      "name": "format_fields",
+      "cc": 5.0
+    },
+    {
+      "file": "scripts/capture-upstream-baseline.py",
+      "name": "inventory",
+      "cc": 5.0
+    },
+    {
+      "file": "scripts/capture-upstream-baseline.py",
+      "name": "write_inventory",
+      "cc": 5.0
+    },
+    {
+      "file": "scripts/phase5-compatibility.py",
+      "name": "main",
+      "cc": 5.0
+    },
+    {
+      "file": "scripts/quality/measure-languages.py",
+      "name": "summarize",
+      "cc": 5.0
+    }
+  ],
+  "analyzer": "rust-code-analysis-cli 0.0.25",
+  "meanMI": 30.33,
+  "ploc": 786.0,
+  "lloc": 592.0,
+  "byFile": [
+    {
+      "file": "packaging/install-linux.py",
+      "ploc": 99.0,
+      "lloc": 79.0,
+      "mi": 23.42002543954058
+    },
+    {
+      "file": "scripts/capture-upstream-baseline.py",
+      "ploc": 119.0,
+      "lloc": 95.0,
+      "mi": 20.55377856718201
+    },
+    {
+      "file": "scripts/fixture_evidence.py",
+      "ploc": 12.0,
+      "lloc": 11.0,
+      "mi": 54.75825917126648
+    },
+    {
+      "file": "scripts/generate-cutover-fixture.py",
+      "ploc": 107.0,
+      "lloc": 70.0,
+      "mi": 24.444313792103106
+    },
+    {
+      "file": "scripts/generate-mobile-fixture.py",
+      "ploc": 43.0,
+      "lloc": 35.0,
+      "mi": 38.39843464648642
+    },
+    {
+      "file": "scripts/phase5-compatibility.py",
+      "ploc": 61.0,
+      "lloc": 46.0,
+      "mi": 31.944293749569837
+    },
+    {
+      "file": "scripts/quality/measure-languages.py",
+      "ploc": 100.0,
+      "lloc": 65.0,
+      "mi": 21.4966728258712
+    },
+    {
+      "file": "scripts/quality/xccov-to-lcov.py",
+      "ploc": 39.0,
+      "lloc": 27.0,
+      "mi": 39.34212539116382
+    },
+    {
+      "file": "scripts/test-phase5-readers.py",
+      "ploc": 101.0,
+      "lloc": 70.0,
+      "mi": 25.790723966539893
+    },
+    {
+      "file": "scripts/verify-age-interop.py",
+      "ploc": 105.0,
+      "lloc": 94.0,
+      "mi": 23.179147793311433
+    }
+  ]
+}

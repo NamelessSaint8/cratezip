@@ -1,0 +1,45 @@
+import Darwin
+import Foundation
+
+let manager = FileManager.default
+let root = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+let payload = Data((0..<1024).map { UInt8($0 % 251) })
+let count = 4096
+func prior(_ output: URL) throws -> FileHandle {
+    guard !manager.fileExists(atPath: output.path), manager.createFile(atPath: output.path, contents: nil) else {
+        throw CocoaError(.fileWriteFileExists)
+    }
+    return try FileHandle(forWritingTo: output)
+}
+func candidate(_ output: URL) throws -> FileHandle {
+    let descriptor = open(output.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o666)
+    guard descriptor >= 0 else { throw CocoaError(.fileWriteFileExists) }
+    return FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+}
+var expectedMode: NSNumber?
+for pair in 0..<6 {
+    for variant in pair.isMultiple(of: 2) ? ["baseline", "candidate"] : ["candidate", "baseline"] {
+        let folder = root.appendingPathComponent("\(pair)-\(variant)", isDirectory: true)
+        try manager.createDirectory(at: folder, withIntermediateDirectories: false)
+        let paths = (0..<count).map { folder.appendingPathComponent("file-\($0)") }
+        let create = variant == "baseline" ? prior : candidate
+        let start = DispatchTime.now().uptimeNanoseconds
+        for path in paths {
+            let writer = try create(path)
+            try writer.write(contentsOf: payload)
+            try writer.close()
+        }
+        let elapsed = DispatchTime.now().uptimeNanoseconds - start
+        for path in paths {
+            guard try Data(contentsOf: path) == payload else { fatalError("Payload mismatch") }
+            let attrs = try manager.attributesOfItem(atPath: path.path)
+            let mode = attrs[.posixPermissions] as! NSNumber
+            if expectedMode == nil { expectedMode = mode }
+            guard mode == expectedMode else { fatalError("Mode mismatch") }
+        }
+        do { let f = try create(paths[0]); try f.close(); fatalError("Occupied output accepted") } catch {}
+        guard try Data(contentsOf: paths[0]) == payload else { fatalError("Occupied output changed") }
+        print("\(pair) \(variant) \(elapsed) \(expectedMode!)")
+        try manager.removeItem(at: folder)
+    }
+}

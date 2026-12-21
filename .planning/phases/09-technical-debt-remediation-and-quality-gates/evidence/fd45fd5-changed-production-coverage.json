@@ -1,0 +1,123 @@
+{
+  "base": "5d5026c",
+  "source": "fd45fd5",
+  "profile": "headless AST production changed additions",
+  "count": 317,
+  "covered": 313,
+  "percent": 98.73817034700315,
+  "files": {
+    "src/android_sparse.rs": {
+      "count": 5,
+      "covered": 5,
+      "missed": []
+    },
+    "src/ar_cpio.rs": {
+      "count": 6,
+      "covered": 6,
+      "missed": []
+    },
+    "src/archive_publish.rs": {
+      "count": 26,
+      "covered": 26,
+      "missed": []
+    },
+    "src/archive_query.rs": {
+      "count": 49,
+      "covered": 48,
+      "missed": [
+        72
+      ]
+    },
+    "src/archive_staging.rs": {
+      "count": 62,
+      "covered": 62,
+      "missed": []
+    },
+    "src/cabinet/part.rs": {
+      "count": 1,
+      "covered": 1,
+      "missed": []
+    },
+    "src/cli_compat.rs": {
+      "count": 22,
+      "covered": 22,
+      "missed": []
+    },
+    "src/debian.rs": {
+      "count": 7,
+      "covered": 7,
+      "missed": []
+    },
+    "src/dmg_image.rs": {
+      "count": 8,
+      "covered": 7,
+      "missed": [
+        321
+      ]
+    },
+    "src/edit.rs": {
+      "count": 6,
+      "covered": 6,
+      "missed": []
+    },
+    "src/edit_members.rs": {
+      "count": 21,
+      "covered": 21,
+      "missed": []
+    },
+    "src/extract_overwrite.rs": {
+      "count": 21,
+      "covered": 21,
+      "missed": []
+    },
+    "src/initramfs.rs": {
+      "count": 7,
+      "covered": 6,
+      "missed": [
+        73
+      ]
+    },
+    "src/iso_image.rs": {
+      "count": 2,
+      "covered": 2,
+      "missed": []
+    },
+    "src/lib.rs": {
+      "count": 30,
+      "covered": 30,
+      "missed": []
+    },
+    "src/nsis_archive.rs": {
+      "count": 1,
+      "covered": 1,
+      "missed": []
+    },
+    "src/rar.rs": {
+      "count": 1,
+      "covered": 1,
+      "missed": []
+    },
+    "src/squash_image.rs": {
+      "count": 5,
+      "covered": 4,
+      "missed": [
+        156
+      ]
+    },
+    "src/streams.rs": {
+      "count": 1,
+      "covered": 1,
+      "missed": []
+    },
+    "src/wim_image/catalogue.rs": {
+      "count": 8,
+      "covered": 8,
+      "missed": []
+    },
+    "src/wim_restore.rs": {
+      "count": 28,
+      "covered": 28,
+      "missed": []
+    }
+  }
+}

@@ -1,0 +1,75 @@
+test_insufficient_critical_coverage_fails (test_jacoco_quality.AndroidCoverageTests.test_insufficient_critical_coverage_fails) ... StreamProbe.java: 147/159 executable lines
+ArchiveJob.java: 85/85 executable lines
+CoverageProbe.java: 264/279 executable lines
+ok
+test_invalid_instruction_counts_fail (test_jacoco_quality.AndroidCoverageTests.test_invalid_instruction_counts_fail) ... StreamProbe.java: 147/159 executable lines
+ArchiveJob.java: 85/85 executable lines
+CoverageProbe.java: 264/279 executable lines
+ok
+test_missing_executable_lines_fail (test_jacoco_quality.AndroidCoverageTests.test_missing_executable_lines_fail) ... StreamProbe.java: 147/159 executable lines
+ArchiveJob.java: 85/85 executable lines
+CoverageProbe.java: 264/279 executable lines
+ok
+test_missing_production_source_fails (test_jacoco_quality.AndroidCoverageTests.test_missing_production_source_fails) ... StreamProbe.java: 147/159 executable lines
+ArchiveJob.java: 85/85 executable lines
+CoverageProbe.java: 264/279 executable lines
+MobileStreams.java: 15/15 executable lines
+FixtureDocuments.java: 49/56 executable lines
+PipeProvider.java: 38/43 executable lines
+DocumentStore.java: 98/99 executable lines
+CoverageActivity.java: 23/24 executable lines
+ok
+test_out_of_range_line_fails (test_jacoco_quality.AndroidCoverageTests.test_out_of_range_line_fails) ... StreamProbe.java: 147/159 executable lines
+ArchiveJob.java: 85/85 executable lines
+CoverageProbe.java: 264/279 executable lines
+ok
+test_unrecognized_source_fails (test_jacoco_quality.AndroidCoverageTests.test_unrecognized_source_fails) ... StreamProbe.java: 147/159 executable lines
+ArchiveJob.java: 85/85 executable lines
+CoverageProbe.java: 264/279 executable lines
+ok
+test_independent_ratchets (test_language_quality.LanguageQualityTests.test_independent_ratchets) ... ok
+test_ratio_and_decisions_are_independent (test_language_quality.LanguageQualityTests.test_ratio_and_decisions_are_independent) ... ok
+test_unsupported_metrics_and_missing_scope (test_language_quality.LanguageQualityTests.test_unsupported_metrics_and_missing_scope) ... ok
+test_age_detects_wrong_digest_and_existing_refusal_output (test_tooling_quality.ArchiveFixtureTests.test_age_detects_wrong_digest_and_existing_refusal_output) ... ok
+test_age_inspection_rejects_classical_envelope (test_tooling_quality.ArchiveFixtureTests.test_age_inspection_rejects_classical_envelope) ... ok
+test_age_interoperability_replays_real_pinned_tools (test_tooling_quality.ArchiveFixtureTests.test_age_interoperability_replays_real_pinned_tools) ... ok
+test_age_rejects_an_unpinned_reference (test_tooling_quality.ArchiveFixtureTests.test_age_rejects_an_unpinned_reference) ... ok
+test_cutover_corpus_replays_through_existing_cli_acceptance (test_tooling_quality.ArchiveFixtureTests.test_cutover_corpus_replays_through_existing_cli_acceptance) ...    Compiling cratezip v1.0.0 (/Volumes/Data/Dev/cratezip/cratezip-phase9)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.20s
+     Running tests/desktop_cutover.rs (target/debug/deps/desktop_cutover-17534c9aeb9e6eb9)
+
+running 1 test
+test installed_archive_replay ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 19.25s
+
+ok
+test_mobile_split_fixture_contains_expected_bytes_and_rejects_missing_part (test_tooling_quality.ArchiveFixtureTests.test_mobile_split_fixture_contains_expected_bytes_and_rejects_missing_part) ... Rejected mobile.zip.001: Error: Missing volume 002 of mobile.zip
+ok
+test_failed_atomic_file_replacement_cleans_staging (test_tooling_quality.InstallerTests.test_failed_atomic_file_replacement_cleans_staging) ... ok
+test_install_and_uninstall_preserve_legacy_user_files (test_tooling_quality.InstallerTests.test_install_and_uninstall_preserve_legacy_user_files) ... ok
+test_install_preserves_symlinks_and_unowned_files (test_tooling_quality.InstallerTests.test_install_preserves_symlinks_and_unowned_files) ... ok
+test_interrupted_source_stream_preserves_installed_file (test_tooling_quality.InstallerTests.test_interrupted_source_stream_preserves_installed_file) ... ok
+test_missing_bundle_and_invalid_data_root_fail_without_writes (test_tooling_quality.InstallerTests.test_missing_bundle_and_invalid_data_root_fail_without_writes) ... usage: install.py [-h] [--uninstall]
+install.py: error: Extract the CrateZip installer archive before running this script
+ok
+test_real_pinned_analyzers_write_report_and_report_target_failures (test_tooling_quality.LanguageReportTests.test_real_pinned_analyzers_write_report_and_report_target_failures) ... ok
+test_matrix_joins_pinned_cases_with_evidence (test_tooling_quality.MatrixTests.test_matrix_joins_pinned_cases_with_evidence) ... ok
+test_matrix_rejects_different_pinned_reference (test_tooling_quality.MatrixTests.test_matrix_rejects_different_pinned_reference) ... ok
+test_matrix_rejects_duplicate_unknown_and_incomplete_receipts (test_tooling_quality.MatrixTests.test_matrix_rejects_duplicate_unknown_and_incomplete_receipts) ... ok
+test_capture_rejects_mismatched_and_duplicate_transcripts (test_tooling_quality.ReferenceTests.test_capture_rejects_mismatched_and_duplicate_transcripts) ... ok
+test_pinned_platform_transcripts_reproduce_inventory_rows (test_tooling_quality.ReferenceTests.test_pinned_platform_transcripts_reproduce_inventory_rows) ... ok
+test_reference_capture_uses_pinned_real_cli (test_tooling_quality.ReferenceTests.test_reference_capture_uses_pinned_real_cli) ... ok
+test_rejects_executable_lines_outside_the_source (test_xccov_quality.XcodeCoverageTests.test_rejects_executable_lines_outside_the_source) ... ok
+test_rejects_source_that_differs_from_the_real_result (test_xccov_quality.XcodeCoverageTests.test_rejects_source_that_differs_from_the_real_result) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 70.188s
+
+OK
+Installed CrateZip under /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-tooling-kc6riudf/data with $% 'quotes'/seven
+To uninstall, run '/var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-tooling-kc6riudf/data with $% '"'"'quotes'"'"'/seven/uninstall.py' --uninstall
+CrateZip and its file-manager actions were removed.
+Installed CrateZip under /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-tooling-ccl1rdwf/data with $% 'quotes'/seven
+To uninstall, run '/var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-tooling-ccl1rdwf/data with $% '"'"'quotes'"'"'/seven/uninstall.py' --uninstall
+CrateZip and its file-manager actions were removed.

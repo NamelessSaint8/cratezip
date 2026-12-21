@@ -1,0 +1,35 @@
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling quality-fixture v0.1.0 (/private/var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-quality-EL8rtw)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s
+     Running unittests src/lib.rs (target/llvm-cov-target/debug/deps/quality_fixture-b79dcd981d027211)
+
+running 5 tests
+test excluded::excluded ... ok
+test test_only::test_display ... ok
+test nested::deeper::nested_test ... ok
+test tests::negative ... ok
+test tests::positive ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+    Finished report saved to /private/var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-quality-EL8rtw/target/quality/coverage.lcov
+Quality policy passed.
+Quality policy passed.
+Static quality policy passed (coverage not measured).
+Quality policy passed.
+✔ real metrics and coverage enforce the comparable reference (648.576375ms)
+✔ coverage parser merges repeated source records and masks only test lines (0.995583ms)
+✔ normalization retains real source records and rejects missing or outside sources (36.586ms)
+✔ vendor report includes local patched dependency records only (0.97825ms)
+✔ unfiltered workspace report retains actual source and test records only (43.924209ms)
+✔ critical coverage retains relocated archive core and WIM production modules (0.151541ms)
+✔ merge of measured platform reports preserves covered and uncovered executable lines (39.074708ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 827.569583

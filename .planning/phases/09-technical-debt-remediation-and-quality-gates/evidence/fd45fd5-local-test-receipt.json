@@ -1,0 +1,30 @@
+{
+  "full": {
+    "passed": 260,
+    "failed": 0,
+    "intentionalIgnores": 14,
+    "logSha256": "82b61a96980b3cb733797fec850711eca2e6febc6b7202644b13af61a3c5e683"
+  },
+  "structural": {
+    "passed": 242,
+    "failed": 0,
+    "intentionalIgnores": 14,
+    "logSha256": "ae5741f1b386c1ad198d39b661643929ce47c04324860b4bfd72edeb9e457c27"
+  },
+  "python": {
+    "passed": 29,
+    "skipped": 0
+  },
+  "javascript": {
+    "passed": 7,
+    "failed": 0
+  },
+  "sourceRevision": "fd45fd5c397949630bb2afdb26b28fec031c2527",
+  "rustToolchain": "1.99.1",
+  "localDirectProductionChangedCoverage": {
+    "covered": 313,
+    "count": 317,
+    "percent": 98.74
+  },
+  "headlessStructuralResult": "Expected policy failure; all test and coverage floors passed"
+}

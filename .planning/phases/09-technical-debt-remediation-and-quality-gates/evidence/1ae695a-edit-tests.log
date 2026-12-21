@@ -1,0 +1,101 @@
+   Compiling cratezip v1.0.0 (/Volumes/Data/Dev/cratezip/cratezip-phase9-edit-next)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.76s
+     Running tests/archive_editing.rs (target/debug/deps/archive_editing-881922cf7c5ae68c)
+
+running 9 tests
+test alternate_update_cannot_omit_an_existing_unscanned_source ... ok
+test edit_rejects_a_zip_name_without_an_archive_signature ... ok
+test editing_a_source_folder_excludes_its_temporary_archive ... ok
+test phase3_editing_acceptance ... ok
+test phase3_zip_update_transaction ... ok
+test removing_a_conflict_from_an_invalid_layout_still_rejects_the_original ... ok
+test unchanged_updates_preserve_the_exact_archive_bytes ... ok
+test update_plans_reject_type_and_name_collisions_without_publication ... ok
+test update_without_disk_sources_creates_only_the_requested_output ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.24s
+
+     Running tests/cli_compat.rs (target/debug/deps/cli_compat-f20d962f01db5145)
+
+running 27 tests
+test explicit_overwrite_modes_merge_nested_files_like_7zip ... ok
+test hashes_match_7zip_26_06_for_all_advertised_algorithms ... ok
+test listfiles_select_and_exclude_unicode_relative_paths ... ok
+test replacement_refuses_to_move_the_input_archive_or_an_existing_directory ... ok
+test shared_digest_states_match_7zip_across_multiple_read_buffers ... ok
+test short_cli_benchmark_reports_disconnected_output_consumer ... ok
+test short_cli_closed_warning_and_no_match_channels_report_failure ... ok
+test short_cli_creates_and_verifies_header_encrypted_7z ... ok
+test short_cli_creates_numbered_siblings_and_streams_selected_data ... ok
+test short_cli_fails_source_metadata_errors_without_creating_an_empty_archive ... ok
+test short_cli_freshens_and_synchronizes_selected_zip_and_7z_members ... ok
+test short_cli_password_stdin_protects_archive_names_and_rejects_double_sources ... ok
+test short_cli_rejects_invalid_source_search_and_incompatible_archive_types ... ok
+test short_cli_rejects_non_unicode_default_stdin_member_name ... ok
+test short_cli_reports_closed_output_without_losing_published_archive_data ... ok
+test short_cli_reports_formats_and_runs_a_bounded_benchmark ... ok
+test short_cli_reports_scan_warnings_and_leaves_unmatched_operations_as_noops ... ok
+test short_cli_routes_messages_without_mixing_them_with_binary_output ... ok
+test short_cli_selected_tests_and_literal_recursion_preserve_member_scope ... ok
+test short_cli_streams_stdin_into_a_named_member ... ok
+test short_cli_volume_units_preserve_small_archives_and_reject_invalid_suffixes ... ok
+test short_cli_writes_alternate_update_archives_without_replacing_existing_files ... ok
+test short_command_catalogue_preserves_operand_roles_and_switch_admission ... ok
+test short_commands_create_list_update_and_extract_with_native_paths ... ok
+test short_update_preserves_newer_and_unchanged_members_in_each_writable_archive ... ok
+test wim_image_number_aliases_apply_in_argument_order ... ok
+test wim_metadata_switches_preserve_mode_and_last_value ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.36s
+
+     Running tests/publication.rs (target/debug/deps/publication-ef97f6a830bb354e)
+
+running 13 tests
+test archive_panel_publishes_folder_contents_only_and_preflights_all_collisions ... ok
+test cancellation_prevents_merge_publication ... ok
+test extraction_rejects_destination_metadata_errors_before_staging ... ok
+test merge_skip_counts_a_complete_conflicting_subtree ... ok
+test overwrite_never_follows_or_replaces_a_symbolic_link ... ok
+test overwrite_refuses_to_move_an_input_archive_or_a_sibling_volume ... ok
+test publication_refuses_invalid_destinations_and_wim_link_options ... ok
+test rename_incoming_rejects_an_overlong_generated_name_without_publication ... ok
+test renaming_does_not_overwrite_existing_or_incoming_numbered_names ... ok
+test replacing_merges_directories_but_never_replaces_a_directory_with_a_file ... ok
+test sevenzip_extracts_stored_pipe_payload_but_refuses_empty_fifo ... ok
+test v1_directory_and_overwrite_wrappers_keep_their_publication_contract ... ok
+test v1_selected_extraction_wrappers_preserve_payloads ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/wim_parts.rs (target/debug/deps/wim_parts-4c29d990ae781bb9)
+
+running 7 tests
+test conflicting_wim_blob_lengths_are_rejected ... ok
+test flattened_wim_extract_restores_pre_epoch_file_time ... ok
+test malformed_solid_resources_fail_before_publication ... ok
+test numbered_wim_link_stays_within_its_image ... ok
+test solid_wim_reads_streams_across_chunks ... ok
+test split_wim_names_and_resources_resolve_from_either_part ... ok
+test split_wim_rejects_missing_foreign_and_misnamed_parts ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/wim_writes.rs (target/debug/deps/wim_writes-1cc47c8e42cfbe98)
+
+running 14 tests
+test failed_wim_edit_keeps_the_archive_bytes ... ok
+test invalid_multi_image_wim_edits_preserve_the_original ... ok
+test multi_image_wim_edits_preserve_both_trees_and_boot_index ... ok
+test numbered_wim_rename_moves_members_between_images ... ok
+test older_wim_updates_preserve_archive_bytes ... ok
+test selecting_a_wim_relative_link_without_its_target_is_rejected ... ok
+test wim_can_create_append_clear_and_remove_images_and_extract_xml ... ok
+test wim_captures_hard_links_and_restores_relative_symlinks ... ok
+test wim_create_and_edit_preserve_the_expected_tree ... ok
+test wim_edits_keep_integrity_and_restore_selected_hard_links ... ok
+test wim_image_switches_scope_edits_and_protect_other_images ... ok
+test wim_image_switches_select_members_before_listing_and_extraction ... ok
+test wim_rebases_fixed_absolute_links_to_the_published_directory ... ok
+test wim_xml_member_is_the_exact_stored_bytes ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.82s

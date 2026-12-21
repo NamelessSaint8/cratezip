@@ -1,0 +1,582 @@
+{
+  "baseCommit": "9c02a9d",
+  "sourcePatchSha256": "eedeb378da6083516f77aca61c1aef344e1f022f6bc7fa762711ce4a16465254",
+  "baselineBinarySha256": "01b619ece7facb5ad6879b17ecd0af010e34cb8c750f698d927dc3e6b99e8e48",
+  "candidateBinarySha256": "67fed69a6dbadabe0895622d0a17bfa95ba3719a29d0ea8c5c3756292fc58169",
+  "compiler": "Rust 1.99.1",
+  "build": "cargo build --release --locked --no-default-features --bin cratezip",
+  "structural": {
+    "before": {
+      "files": 72,
+      "ploc": 17376,
+      "lloc": 4579,
+      "functions": 1376,
+      "decisionPoints": 2912,
+      "meanCC": 3.12,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.98
+    },
+    "after": {
+      "files": 72,
+      "ploc": 17311,
+      "lloc": 4567,
+      "functions": 1377,
+      "decisionPoints": 2908,
+      "meanCC": 3.11,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.98
+    },
+    "beforeEdges": 99,
+    "afterEdges": 99,
+    "beforeDuplicates": 0,
+    "afterDuplicates": 0
+  },
+  "benchmark": [
+    {
+      "format": "ar",
+      "op": "l",
+      "samples": {
+        "baseline": {
+          "wallMinMs": 492.08225,
+          "wallMedianMs": 506.70875,
+          "wallMaxMs": 578.638292,
+          "medianUserSeconds": 0.08,
+          "medianSystemSeconds": 0.41,
+          "medianPeakRssBytes": 18432000
+        },
+        "candidate": {
+          "wallMinMs": 486.570875,
+          "wallMedianMs": 499.557,
+          "wallMaxMs": 516.326916,
+          "medianUserSeconds": 0.08,
+          "medianSystemSeconds": 0.4,
+          "medianPeakRssBytes": 18415616
+        }
+      },
+      "pairedWallPercent": {
+        "candidate": -3.442809934475166
+      }
+    },
+    {
+      "format": "cpio",
+      "op": "l",
+      "samples": {
+        "baseline": {
+          "wallMinMs": 492.551542,
+          "wallMedianMs": 546.278041,
+          "wallMaxMs": 661.385625,
+          "medianUserSeconds": 0.09,
+          "medianSystemSeconds": 0.43,
+          "medianPeakRssBytes": 18464768
+        },
+        "candidate": {
+          "wallMinMs": 495.789875,
+          "wallMedianMs": 534.766417,
+          "wallMaxMs": 1315.184084,
+          "medianUserSeconds": 0.09,
+          "medianSystemSeconds": 0.43,
+          "medianPeakRssBytes": 18464768
+        }
+      },
+      "pairedWallPercent": {
+        "candidate": 3.394763417166713
+      }
+    },
+    {
+      "format": "initramfs",
+      "op": "l",
+      "samples": {
+        "baseline": {
+          "wallMinMs": 535.016125,
+          "wallMedianMs": 544.569292,
+          "wallMaxMs": 568.818708,
+          "medianUserSeconds": 0.09,
+          "medianSystemSeconds": 0.43,
+          "medianPeakRssBytes": 18841600
+        },
+        "candidate": {
+          "wallMinMs": 529.212958,
+          "wallMedianMs": 543.980917,
+          "wallMaxMs": 567.150584,
+          "medianUserSeconds": 0.09,
+          "medianSystemSeconds": 0.43,
+          "medianPeakRssBytes": 18759680
+        }
+      },
+      "pairedWallPercent": {
+        "candidate": -1.988865358203118
+      }
+    },
+    {
+      "format": "iso",
+      "op": "l",
+      "samples": {
+        "baseline": {
+          "wallMinMs": 516.57425,
+          "wallMedianMs": 520.581417,
+          "wallMaxMs": 571.768416,
+          "medianUserSeconds": 0.07,
+          "medianSystemSeconds": 0.43,
+          "medianPeakRssBytes": 33603584
+        },
+        "candidate": {
+          "wallMinMs": 526.176958,
+          "wallMedianMs": 529.165417,
+          "wallMaxMs": 641.638083,
+          "medianUserSeconds": 0.07,
+          "medianSystemSeconds": 0.44,
+          "medianPeakRssBytes": 33554432
+        }
+      },
+      "pairedWallPercent": {
+        "candidate": 1.7906412454947507
+      }
+    },
+    {
+      "format": "wim",
+      "op": "l",
+      "samples": {
+        "baseline": {
+          "wallMinMs": 34.553875,
+          "wallMedianMs": 35.717292,
+          "wallMaxMs": 46.806167,
+          "medianUserSeconds": 0.0,
+          "medianSystemSeconds": 0.01,
+          "medianPeakRssBytes": 10829824
+        },
+        "candidate": {
+          "wallMinMs": 31.212458,
+          "wallMedianMs": 34.990708,
+          "wallMaxMs": 40.823583,
+          "medianUserSeconds": 0.0,
+          "medianSystemSeconds": 0.01,
+          "medianPeakRssBytes": 10731520
+        }
+      },
+      "pairedWallPercent": {
+        "candidate": -4.7004927751382315
+      }
+    },
+    {
+      "format": "cpio",
+      "op": "t",
+      "samples": {
+        "baseline": {
+          "wallMinMs": 43.053,
+          "wallMedianMs": 49.003333,
+          "wallMaxMs": 55.862584,
+          "medianUserSeconds": 0.03,
+          "medianSystemSeconds": 0.0,
+          "medianPeakRssBytes": 6602752
+        },
+        "candidate": {
+          "wallMinMs": 48.981333,
+          "wallMedianMs": 55.736083,
+          "wallMaxMs": 63.114791,
+          "medianUserSeconds": 0.03,
+          "medianSystemSeconds": 0.0,
+          "medianPeakRssBytes": 6569984
+        }
+      },
+      "pairedWallPercent": {
+        "candidate": 13.769848791025009
+      }
+    },
+    {
+      "format": "initramfs",
+      "op": "t",
+      "samples": {
+        "baseline": {
+          "wallMinMs": 44.617375,
+          "wallMedianMs": 46.007292,
+          "wallMaxMs": 55.186708,
+          "medianUserSeconds": 0.03,
+          "medianSystemSeconds": 0.0,
+          "medianPeakRssBytes": 6979584
+        },
+        "candidate": {
+          "wallMinMs": 45.389042,
+          "wallMedianMs": 48.019,
+          "wallMaxMs": 56.861042,
+          "medianUserSeconds": 0.03,
+          "medianSystemSeconds": 0.0,
+          "medianPeakRssBytes": 6881280
+        }
+      },
+      "pairedWallPercent": {
+        "candidate": 4.372585111073257
+      }
+    },
+    {
+      "format": "wim",
+      "op": "t",
+      "samples": {
+        "baseline": {
+          "wallMinMs": 840.918542,
+          "wallMedianMs": 866.69075,
+          "wallMaxMs": 916.41175,
+          "medianUserSeconds": 0.83,
+          "medianSystemSeconds": 0.01,
+          "medianPeakRssBytes": 10715136
+        },
+        "candidate": {
+          "wallMinMs": 849.874083,
+          "wallMedianMs": 855.571042,
+          "wallMaxMs": 876.890042,
+          "medianUserSeconds": 0.83,
+          "medianSystemSeconds": 0.01,
+          "medianPeakRssBytes": 10747904
+        }
+      },
+      "pairedWallPercent": {
+        "candidate": -0.7369259614760093
+      }
+    }
+  ],
+  "retiming": [
+    {
+      "archive": "ordinary.cpio",
+      "samples": {
+        "baseline": {
+          "wallMinMs": 39.696375,
+          "wallMedianMs": 45.2085,
+          "wallMaxMs": 69.955125,
+          "medianUserSeconds": 0.033492999999999995,
+          "medianSystemSeconds": 0.003687999999999997
+        },
+        "candidate": {
+          "wallMinMs": 40.031792,
+          "wallMedianMs": 47.056875,
+          "wallMaxMs": 58.86875,
+          "medianUserSeconds": 0.03436499999999998,
+          "medianSystemSeconds": 0.004048999999999997
+        }
+      },
+      "pairedWallPercent": {
+        "candidate": 4.719297516085752
+      }
+    },
+    {
+      "archive": "initramfs-large.img",
+      "samples": {
+        "baseline": {
+          "wallMinMs": 43.249875,
+          "wallMedianMs": 54.1665,
+          "wallMaxMs": 84.670792,
+          "medianUserSeconds": 0.04063099999999986,
+          "medianSystemSeconds": 0.0034420000000000006
+        },
+        "candidate": {
+          "wallMinMs": 48.06425,
+          "wallMedianMs": 58.398958,
+          "wallMaxMs": 85.79725,
+          "medianUserSeconds": 0.04037000000000024,
+          "medianSystemSeconds": 0.003506000000000009
+        }
+      },
+      "pairedWallPercent": {
+        "candidate": 3.989580382375091
+      }
+    }
+  ],
+  "inlineExperiment": "Discarded: no consistent benefit across CPIO/initramfs; verified source patch identical to no-inline candidate.",
+  "oracle": "120,000-entry AR, CRC-CPIO and gzip-initramfs listings matched independent bsdtar, 120,000 ISO listing matched 7-Zip, all baseline/candidate listings and integrity outputs byte-identical including 4,160-member independent WIM fixture. Over-count CPIO, over-count and long-name ISO error status and text identical.",
+  "inlineRetiming": [
+    {
+      "archive": "ordinary.cpio",
+      "samples": {
+        "baseline": {
+          "wallMinMs": 44.1285,
+          "wallMedianMs": 53.522,
+          "wallMaxMs": 102.351041,
+          "medianUserSeconds": 0.03651950000000001,
+          "medianSystemSeconds": 0.005549999999999989
+        },
+        "candidate": {
+          "wallMinMs": 45.399583,
+          "wallMedianMs": 52.5460205,
+          "wallMaxMs": 70.559791,
+          "medianUserSeconds": 0.03657099999999999,
+          "medianSystemSeconds": 0.005217000000000013
+        },
+        "inline": {
+          "wallMinMs": 45.324542,
+          "wallMedianMs": 53.06825,
+          "wallMaxMs": 61.574958,
+          "medianUserSeconds": 0.036739500000000036,
+          "medianSystemSeconds": 0.005407499999999975
+        }
+      },
+      "pairedWallPercent": {
+        "candidate": 0.40468455471828757,
+        "inline": -2.610006110927854
+      }
+    },
+    {
+      "archive": "initramfs-large.img",
+      "samples": {
+        "baseline": {
+          "wallMinMs": 47.508334,
+          "wallMedianMs": 72.07345799999999,
+          "wallMaxMs": 175.3005,
+          "medianUserSeconds": 0.041754499999999695,
+          "medianSystemSeconds": 0.003363000000000005
+        },
+        "candidate": {
+          "wallMinMs": 47.114291,
+          "wallMedianMs": 67.8807705,
+          "wallMaxMs": 200.850125,
+          "medianUserSeconds": 0.04078749999999998,
+          "medianSystemSeconds": 0.003044999999999992
+        },
+        "inline": {
+          "wallMinMs": 50.002083,
+          "wallMedianMs": 73.754625,
+          "wallMaxMs": 259.421709,
+          "medianUserSeconds": 0.04108149999999977,
+          "medianSystemSeconds": 0.003270999999999996
+        }
+      },
+      "pairedWallPercent": {
+        "candidate": -2.291725387623883,
+        "inline": -1.555196693937888
+      }
+    }
+  ],
+  "commit": "5a4d1f6857ce311af143cca65890ba0ef936d171",
+  "finalWithTestsPatchSha256": "b5029980f53f99724d1bbdd8a1d39f546161cabd41ff27973c181379c6a93a62",
+  "coverage": {
+    "production": {
+      "covered": 10121,
+      "count": 10372,
+      "percent": 97.58
+    },
+    "changedProduction": {
+      "covered": 124,
+      "count": 128,
+      "percent": 96.88
+    },
+    "criticalFailures": [],
+    "critical": {
+      "src/archive_extract.rs": {
+        "covered": 158,
+        "count": 165,
+        "percent": 95.76
+      },
+      "src/archive_inputs.rs": {
+        "covered": 81,
+        "count": 86,
+        "percent": 94.19
+      },
+      "src/archive_paths.rs": {
+        "covered": 48,
+        "count": 48,
+        "percent": 100
+      },
+      "src/archive_publish.rs": {
+        "covered": 118,
+        "count": 119,
+        "percent": 99.16
+      },
+      "src/archive_query.rs": {
+        "covered": 101,
+        "count": 102,
+        "percent": 99.02
+      },
+      "src/archive_read.rs": {
+        "covered": 302,
+        "count": 308,
+        "percent": 98.05
+      },
+      "src/archive_staging.rs": {
+        "covered": 188,
+        "count": 188,
+        "percent": 100
+      },
+      "src/archive_write.rs": {
+        "covered": 212,
+        "count": 214,
+        "percent": 99.07
+      },
+      "src/dmg_encrypted.rs": {
+        "covered": 97,
+        "count": 97,
+        "percent": 100
+      },
+      "src/dmg_image.rs": {
+        "covered": 274,
+        "count": 286,
+        "percent": 95.8
+      },
+      "src/edit.rs": {
+        "covered": 488,
+        "count": 491,
+        "percent": 99.39
+      },
+      "src/edit_members.rs": {
+        "covered": 287,
+        "count": 290,
+        "percent": 98.97
+      },
+      "src/edit_seven.rs": {
+        "covered": 102,
+        "count": 102,
+        "percent": 100
+      },
+      "src/edit_time.rs": {
+        "covered": 78,
+        "count": 81,
+        "percent": 96.3
+      },
+      "src/edit_zip.rs": {
+        "covered": 115,
+        "count": 119,
+        "percent": 96.64
+      },
+      "src/extract_overwrite.rs": {
+        "covered": 235,
+        "count": 237,
+        "percent": 99.16
+      },
+      "src/extraction_control.rs": {
+        "covered": 93,
+        "count": 96,
+        "percent": 96.88
+      },
+      "src/lib.rs": {
+        "covered": 58,
+        "count": 58,
+        "percent": 100
+      },
+      "src/numbered_write.rs": {
+        "covered": 116,
+        "count": 117,
+        "percent": 99.15
+      },
+      "src/pq.rs": {
+        "covered": 113,
+        "count": 113,
+        "percent": 100
+      },
+      "src/rar.rs": {
+        "covered": 225,
+        "count": 240,
+        "percent": 93.75
+      },
+      "src/seven/mod.rs": {
+        "covered": 247,
+        "count": 248,
+        "percent": 99.6
+      },
+      "src/split.rs": {
+        "covered": 273,
+        "count": 283,
+        "percent": 96.47
+      },
+      "src/wim_image.rs": {
+        "covered": 222,
+        "count": 222,
+        "percent": 100
+      },
+      "src/wim_image/catalogue.rs": {
+        "covered": 183,
+        "count": 199,
+        "percent": 91.96
+      },
+      "src/wim_image/part.rs": {
+        "covered": 255,
+        "count": 256,
+        "percent": 99.61
+      },
+      "src/wim_image/tree.rs": {
+        "covered": 131,
+        "count": 131,
+        "percent": 100
+      },
+      "src/wim_integrity.rs": {
+        "covered": 78,
+        "count": 79,
+        "percent": 98.73
+      },
+      "src/wim_links.rs": {
+        "covered": 90,
+        "count": 90,
+        "percent": 100
+      },
+      "src/wim_native.rs": null,
+      "src/wim_native/security.rs": null,
+      "src/wim_restore.rs": {
+        "covered": 209,
+        "count": 212,
+        "percent": 98.58
+      },
+      "src/wim_write.rs": {
+        "covered": 279,
+        "count": 282,
+        "percent": 98.94
+      },
+      "src/wim_write/capture.rs": {
+        "covered": 165,
+        "count": 167,
+        "percent": 98.8
+      },
+      "src/wim_write/directory.rs": {
+        "covered": 103,
+        "count": 103,
+        "percent": 100
+      },
+      "src/wim_write/image.rs": {
+        "covered": 185,
+        "count": 185,
+        "percent": 100
+      },
+      "src/wim_write/xml.rs": {
+        "covered": 145,
+        "count": 145,
+        "percent": 100
+      },
+      "src/zip_span.rs": {
+        "covered": 174,
+        "count": 177,
+        "percent": 98.31
+      },
+      "archive-core": {
+        "count": 1501,
+        "covered": 1475,
+        "percent": 98.27
+      }
+    },
+    "profile": "headless-default-disabled-all-tests",
+    "compiler": "Rust1.99.1",
+    "tool": "cargo-llvm-cov0.9.4"
+  },
+  "testResults": {
+    "finalReleaseHeadless": {
+      "passed": 236,
+      "ignored": 14
+    },
+    "additionalCoverageRegressionTests": {
+      "passed": 21,
+      "ignored": 0
+    },
+    "finalCoverageHeadless": {
+      "passed": 239,
+      "ignored": 14
+    }
+  },
+  "codeScene": {
+    "directAllTouched": 10.0,
+    "safeguard": {
+      "metadata": {
+        "checked-file-count": 17,
+        "code-health-eligible-file-count": 17,
+        "status": "no-issues-found",
+        "total-modified-file-count": 17
+      },
+      "quality_gates": "passed",
+      "results": []
+    }
+  }
+}

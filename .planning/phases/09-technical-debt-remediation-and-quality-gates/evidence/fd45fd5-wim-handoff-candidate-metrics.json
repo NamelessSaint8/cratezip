@@ -1,0 +1,26 @@
+{
+  "src/archive_staging.rs": {
+    "ploc": 277,
+    "lloc": 67,
+    "decisions": 38,
+    "functions": 17,
+    "max": 12,
+    "MI": 8.376563296194805
+  },
+  "src/wim_image/catalogue.rs": {
+    "ploc": 268,
+    "lloc": 56,
+    "decisions": 33,
+    "functions": 18,
+    "max": 13,
+    "MI": 11.705996860398939
+  },
+  "src/wim_restore.rs": {
+    "ploc": 398,
+    "lloc": 96,
+    "decisions": 67,
+    "functions": 31,
+    "max": 10,
+    "MI": 0
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "target/wim-handoff-lab/baseline/archive_staging.rs": {
+    "path": "target/wim-handoff-lab/baseline/archive_staging.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "target/wim-handoff-lab/baseline/wim_restore.rs": {
+    "path": "target/wim-handoff-lab/baseline/wim_restore.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "target/wim-handoff-lab/baseline/catalogue.rs": {
+    "path": "target/wim-handoff-lab/baseline/catalogue.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "target/wim-handoff-lab/baseline/wim_parts.rs": {
+    "path": "target/wim-handoff-lab/baseline/wim_parts.rs",
+    "review": [],
+    "score": 10.0
+  }
+}

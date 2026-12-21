@@ -1,0 +1,353 @@
+{
+  "scenarios": {
+    "zip": {
+      "pairs": [
+        {
+          "baseline": {
+            "seconds": 0.29771674994844943,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9175040,
+            "time_cpu": {
+              "real": 0.29,
+              "user": 0.01,
+              "sys": 0.25
+            },
+            "instructions": 2877056971,
+            "tree": {
+              "files": 4096,
+              "dirs": 17,
+              "sha256": "867749e1c5f4421e107a9207f49b32bc88a68077812f49f7452080e90d8025f1"
+            }
+          },
+          "candidate": {
+            "seconds": 0.2755973329767585,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9224192,
+            "time_cpu": {
+              "real": 0.27,
+              "user": 0.01,
+              "sys": 0.23
+            },
+            "instructions": 2853929171,
+            "tree": {
+              "files": 4096,
+              "dirs": 17,
+              "sha256": "867749e1c5f4421e107a9207f49b32bc88a68077812f49f7452080e90d8025f1"
+            }
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.26855799998156726,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9273344,
+            "time_cpu": {
+              "real": 0.26,
+              "user": 0.01,
+              "sys": 0.23
+            },
+            "instructions": 2869739881
+          },
+          "baseline": {
+            "seconds": 0.27792845794465393,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9256960,
+            "time_cpu": {
+              "real": 0.27,
+              "user": 0.01,
+              "sys": 0.25
+            },
+            "instructions": 2885836321
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.2614063749788329,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9256960,
+            "time_cpu": {
+              "real": 0.25,
+              "user": 0.01,
+              "sys": 0.23
+            },
+            "instructions": 2855558828
+          },
+          "candidate": {
+            "seconds": 0.27608724997844547,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9338880,
+            "time_cpu": {
+              "real": 0.27,
+              "user": 0.01,
+              "sys": 0.24
+            },
+            "instructions": 2854101337
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.2724867920624092,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9273344,
+            "time_cpu": {
+              "real": 0.26,
+              "user": 0.01,
+              "sys": 0.24
+            },
+            "instructions": 2863631911
+          },
+          "baseline": {
+            "seconds": 0.26535245799459517,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9175040,
+            "time_cpu": {
+              "real": 0.26,
+              "user": 0.01,
+              "sys": 0.23
+            },
+            "instructions": 2863179420
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.2682377079036087,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9191424,
+            "time_cpu": {
+              "real": 0.26,
+              "user": 0.01,
+              "sys": 0.24
+            },
+            "instructions": 2886654533
+          },
+          "candidate": {
+            "seconds": 0.2868516669841483,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9306112,
+            "time_cpu": {
+              "real": 0.28,
+              "user": 0.01,
+              "sys": 0.25
+            },
+            "instructions": 2856858908
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.2809690829599276,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9207808,
+            "time_cpu": {
+              "real": 0.27,
+              "user": 0.01,
+              "sys": 0.24
+            },
+            "instructions": 2864867255
+          },
+          "baseline": {
+            "seconds": 0.29142120806500316,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9240576,
+            "time_cpu": {
+              "real": 0.28,
+              "user": 0.01,
+              "sys": 0.23
+            },
+            "instructions": 2868871900
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.3140589160611853,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9224192,
+            "time_cpu": {
+              "real": 0.31,
+              "user": 0.01,
+              "sys": 0.24
+            },
+            "instructions": 2856588601
+          },
+          "candidate": {
+            "seconds": 0.26206879201345146,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9240576,
+            "time_cpu": {
+              "real": 0.25,
+              "user": 0.01,
+              "sys": 0.23
+            },
+            "instructions": 2870483761
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.26368462503887713,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9256960,
+            "time_cpu": {
+              "real": 0.26,
+              "user": 0.01,
+              "sys": 0.23
+            },
+            "instructions": 2858509982
+          },
+          "baseline": {
+            "seconds": 0.2626692079938948,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9175040,
+            "time_cpu": {
+              "real": 0.25,
+              "user": 0.01,
+              "sys": 0.24
+            },
+            "instructions": 2852485953
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.2771841670619324,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9191424,
+            "time_cpu": {
+              "real": 0.27,
+              "user": 0.01,
+              "sys": 0.25
+            },
+            "instructions": 2860089581
+          },
+          "candidate": {
+            "seconds": 0.25112179201096296,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9240576,
+            "time_cpu": {
+              "real": 0.24,
+              "user": 0.01,
+              "sys": 0.23
+            },
+            "instructions": 2858842062
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.25317100004758686,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9240576,
+            "time_cpu": {
+              "real": 0.25,
+              "user": 0.01,
+              "sys": 0.23
+            },
+            "instructions": 2850181766
+          },
+          "baseline": {
+            "seconds": 0.2595053749391809,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9158656,
+            "time_cpu": {
+              "real": 0.25,
+              "user": 0.01,
+              "sys": 0.23
+            },
+            "instructions": 2871279615
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.2763026669854298,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9256960,
+            "time_cpu": {
+              "real": 0.27,
+              "user": 0.01,
+              "sys": 0.25
+            },
+            "instructions": 2882991687
+          },
+          "candidate": {
+            "seconds": 0.25756345805712044,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9306112,
+            "time_cpu": {
+              "real": 0.25,
+              "user": 0.01,
+              "sys": 0.23
+            },
+            "instructions": 2844927422
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.2610107089858502,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9289728,
+            "time_cpu": {
+              "real": 0.25,
+              "user": 0.01,
+              "sys": 0.24
+            },
+            "instructions": 2860595126
+          },
+          "baseline": {
+            "seconds": 0.3071442910004407,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9191424,
+            "time_cpu": {
+              "real": 0.3,
+              "user": 0.01,
+              "sys": 0.24
+            },
+            "instructions": 2845347843
+          }
+        }
+      ],
+      "medians": {
+        "baseline": 0.2767434170236811,
+        "candidate": 0.2661213125102222
+      },
+      "paired_change_percent": -3.479070059457107,
+      "ranges": {
+        "baseline": [
+          0.2595053749391809,
+          0.3140589160611853
+        ],
+        "candidate": [
+          0.25112179201096296,
+          0.2868516669841483
+        ]
+      }
+    }
+  },
+  "zip_sha256": "ac902d0c6d3db9eebcf1a25df61c0f2787158e663752d6329748f8e05b399e51",
+  "wim_sha256": "3ea8b74b83f818ed6e086197fc563d79ec3939cf29999ca0469d1ffb4d408c35",
+  "entries": 4096,
+  "binaries": {
+    "baseline": "070d9d8be840cdae6fdc7b0a6b99347117486d378c40de6203e3a5c8b1f4fbfb",
+    "candidate": "a98fe2cb1047be426c26b3dfff6c37564c5965c5f2c5de769d699223f97c1eea"
+  },
+  "output_volume": "/tmp"
+}

@@ -1,0 +1,92 @@
+bench.simg 5d6a57d519a1efaf9bf39973adc8b91ac0b0a2c3b5e6dc8a0272fac5343e2b81
+Android sparse image · 1 volume(s) · 4180 packed bytes
+file           12288  bench.img
+Verified 1 entries
+Extracted 1 entries to /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-phase5-mo3zxdz2/cratezip-bench.simg
+50f247326e7dc67d2c050a2f6793abd560b0a3cd15e1a749d14db14299620abe  bench.img
+ordinary.wim 314013b29b0cc4f4aa135b7b175c4367c1dffa1c7dfbd47a11d6ec670339ef19
+Windows Imaging Format · 1 volume(s) · 189932 packed bytes
+file               0  empty
+folder             0  folder
+file          188422  folder/odd.txt
+Verified 3 entries
+Extracted 3 entries to /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-phase5-mo3zxdz2/cratezip-ordinary.wim
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty
+0149a80fe97cadca7e9a91fdb29e3416419b0491c8d9f0604109b10924cdc290  folder/odd.txt
+xpress.wim fce75868a78368356fbdc954e4ee9c39b4de4d9362c8c289026b80931093d10e
+Windows Imaging Format · 1 volume(s) · 3209 packed bytes
+file               0  empty
+folder             0  folder
+file          188422  folder/odd.txt
+Verified 3 entries
+Extracted 3 entries to /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-phase5-mo3zxdz2/cratezip-xpress.wim
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty
+0149a80fe97cadca7e9a91fdb29e3416419b0491c8d9f0604109b10924cdc290  folder/odd.txt
+lzx.wim 14853df02ac80bfa63796ca98afb697b0ece804146b246c34dcddbb831a6455c
+Windows Imaging Format · 1 volume(s) · 2048 packed bytes
+file               0  empty
+folder             0  folder
+file          188422  folder/odd.txt
+Verified 3 entries
+Extracted 3 entries to /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-phase5-mo3zxdz2/cratezip-lzx.wim
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty
+0149a80fe97cadca7e9a91fdb29e3416419b0491c8d9f0604109b10924cdc290  folder/odd.txt
+solid.esd 5f50ad560a5e1c485abe71de3808e0bb5449f96955b4e485e9d1dd88d225dd9a
+Windows Imaging Format · 1 volume(s) · 1362 packed bytes
+file               0  empty
+folder             0  folder
+file          188422  folder/odd.txt
+Verified 3 entries
+Extracted 3 entries to /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-phase5-mo3zxdz2/cratezip-solid.esd
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty
+0149a80fe97cadca7e9a91fdb29e3416419b0491c8d9f0604109b10924cdc290  folder/odd.txt
+split.swm 43a5075be405c47fe06bd1d654eb0ce6a9eb1c0cc81f956c29f5ba4e1961a419
+Windows Imaging Format · 2 volume(s) · 190846 packed bytes
+file               0  empty
+folder             0  folder
+file          188422  folder/odd.txt
+Verified 3 entries
+Extracted 3 entries to /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-phase5-mo3zxdz2/cratezip-split.swm
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty
+0149a80fe97cadca7e9a91fdb29e3416419b0491c8d9f0604109b10924cdc290  folder/odd.txt
+split2.swm e0a2ad5106bc8fa251455c11274ea71787bc8ecbc37647e81bcd5a0f2dca445c
+Windows Imaging Format · 2 volume(s) · 190846 packed bytes
+file               0  empty
+folder             0  folder
+file          188422  folder/odd.txt
+Verified 3 entries
+Extracted 3 entries to /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-phase5-mo3zxdz2/cratezip-split2.swm
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty
+0149a80fe97cadca7e9a91fdb29e3416419b0491c8d9f0604109b10924cdc290  folder/odd.txt
+lzma-solid.exe 1a76d6eaad1293f11f627aea0b4bfdd751348892b0f741352ec812d58e791ad7
+NSIS installer · 1 volume(s) · 97584 packed bytes
+file          188422  folder/odd.txt
+Verified 1 entries
+Extracted 1 entries to /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-phase5-mo3zxdz2/cratezip-lzma-solid.exe
+0149a80fe97cadca7e9a91fdb29e3416419b0491c8d9f0604109b10924cdc290  folder/odd.txt
+bzip2-solid.exe 662659f8683d36a9c52a9e399e392d8801beb9ee1d0a810e1c58546ad71b2efb
+NSIS installer · 1 volume(s) · 91534 packed bytes
+file          188422  folder/odd.txt
+Verified 1 entries
+Extracted 1 entries to /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-phase5-mo3zxdz2/cratezip-bzip2-solid.exe
+0149a80fe97cadca7e9a91fdb29e3416419b0491c8d9f0604109b10924cdc290  folder/odd.txt
+deflate.exe 5cc65da539a008dabcc649be1f4619821a1d4a6221883866a483b38dacb6f3a4
+NSIS installer · 1 volume(s) · 92517 packed bytes
+file          188422  folder/odd.txt
+Verified 1 entries
+Extracted 1 entries to /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-phase5-mo3zxdz2/cratezip-deflate.exe
+0149a80fe97cadca7e9a91fdb29e3416419b0491c8d9f0604109b10924cdc290  folder/odd.txt
+Deflate64.7z d3fb5d44eed296dce8fe62c8df7602be5e821f366960800109f05d69847a0ddc
+7z · 1 volume(s) · 1244 packed bytes
+file          188422  odd.txt
+Verified 1 entries
+Extracted 1 entries to /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-phase5-mo3zxdz2/cratezip-Deflate64.7z
+0149a80fe97cadca7e9a91fdb29e3416419b0491c8d9f0604109b10924cdc290  odd.txt
+Rejected split.swm: Error: Open SWM part 2: Open /var/folders/y4/pzg3mx4x7nbgk9ygzz7vb1zm0000gn/T/cratezip-phase5-mo3zxdz2/missing-part/split2.swm: No such file or directory (os error 2)
+Rejected split2.swm: Error: SWM part 1 belongs to a different image set
+Rejected damaged-sparse.simg: Error: Extract damaged-sparse.img: Android sparse chunk CRC-32 mismatch
+Rejected damaged-nsis-crc.exe: Error: NSIS installer checksum mismatch
+Rejected damaged-deflate64.7z: Error: Extract odd.txt: Deflate64 stream exceeds its declared size
+Rejected truncated-solid.esd: Error: WIM header resource exceeds its part
+Rejected truncated-bzip2-solid.exe: Error: NSIS payload exceeds the supported input size or is truncated
+All fixture listings, payload hashes, and rejection checks passed.

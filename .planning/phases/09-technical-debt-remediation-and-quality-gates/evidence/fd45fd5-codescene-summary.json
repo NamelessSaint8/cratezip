@@ -1,0 +1,15 @@
+{
+  "sourceRevision": "fd45fd5c397949630bb2afdb26b28fec031c2527",
+  "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+  "attempted": 225,
+  "scored": 200,
+  "unscored": 25,
+  "mean": 9.9657,
+  "optimal": 180,
+  "green": 20,
+  "yellow": 0,
+  "red": 0,
+  "below9_50": {
+    "mobile/android/test/PipeProvider.java": 9.38
+  }
+}

@@ -1,0 +1,38 @@
+package dev.seven.prototype;
+import java.io.*;
+import java.lang.management.ManagementFactory;
+import java.util.Random;
+import java.util.zip.CRC32;
+import com.sun.management.ThreadMXBean;
+
+public class TransferBench {
+    static final ThreadMXBean ALLOC = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+    static final long THREAD = Thread.currentThread().threadId();
+    static class Sink extends OutputStream {
+        final CRC32 crc = new CRC32();
+        @Override public void write(int b) { crc.update(b); }
+        @Override public void write(byte[] b, int start, int size) { crc.update(b, start, size); }
+    }
+    public static void main(String[] args) throws Exception {
+        int count = Integer.parseInt(args[0]);
+        int size = Integer.parseInt(args[1]);
+        byte[] payload = new byte[size];
+        new Random(19).nextBytes(payload);
+        CRC32 expected = new CRC32();
+        for (int i = 0; i < count; i++) expected.update(payload);
+        for (int iteration = 0; iteration < 6; iteration++) {
+            long before = ALLOC.getThreadAllocatedBytes(THREAD);
+            long start = System.nanoTime();
+            Sink sink = new Sink();
+            PREPARE
+            long budget = (long)count * size;
+            for (int i = 0; i < count; i++) {
+                budget = COPY;
+            }
+            long nanos = System.nanoTime() - start;
+            long bytes = ALLOC.getThreadAllocatedBytes(THREAD) - before;
+            if (budget != 0 || sink.crc.getValue() != expected.getValue()) throw new AssertionError("Different output or budget");
+            if (iteration >= 3) System.out.println(nanos + " " + bytes + " " + sink.crc.getValue());
+        }
+    }
+}

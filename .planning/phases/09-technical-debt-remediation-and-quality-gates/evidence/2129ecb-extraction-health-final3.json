@@ -1,0 +1,61 @@
+{
+  "src/archive_publish.rs": {
+    "path": "src/archive_publish.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 6",
+            "end-line": 46,
+            "start-line": 29,
+            "title": "extract_into_directory",
+            "url": ""
+          },
+          {
+            "details": "Arguments = 7",
+            "end-line": 63,
+            "start-line": 49,
+            "title": "extract_into_directory_controlled",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "src/archive_staging.rs": {
+    "path": "src/archive_staging.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/extract_overwrite.rs": {
+    "path": "src/extract_overwrite.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 6",
+            "end-line": 41,
+            "start-line": 24,
+            "title": "extract_overwriting",
+            "url": ""
+          },
+          {
+            "details": "Arguments = 7",
+            "end-line": 54,
+            "start-line": 44,
+            "title": "extract_overwriting_controlled",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  }
+}

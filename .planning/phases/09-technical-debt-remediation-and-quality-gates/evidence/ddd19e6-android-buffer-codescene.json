@@ -1,0 +1,22 @@
+{
+  "mobile/android/ArchiveJob.java": {
+    "path": "mobile/android/ArchiveJob.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/DocumentStore.java": {
+    "path": "mobile/android/DocumentStore.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/MobileStreams.java": {
+    "path": "mobile/android/MobileStreams.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/test/StreamProbe.java": {
+    "path": "mobile/android/test/StreamProbe.java",
+    "review": [],
+    "score": 10.0
+  }
+}

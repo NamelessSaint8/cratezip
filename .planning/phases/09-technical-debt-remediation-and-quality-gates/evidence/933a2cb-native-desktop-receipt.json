@@ -1,0 +1,25 @@
+{
+  "sourceRevision": "933a2cbe426b35472ca3938caf2bf2d06d360e6b",
+  "rustCompiler": "1.95.0",
+  "platform": "native ARM64 Linux WebKitGTK with Nautilus; ARM64 Windows VM with Explorer",
+  "linux": {
+    "guiSha256": "c602e8783e128eab102794ac1891a3a10e561b12a25e0486364e54157e352d80",
+    "expectedPayloadSha256": "e70d58dc1c593b5e421d667d1877f774609dc6ac4b1120ca897283626b691e80",
+    "browseDrag": "Passed real Nautilus drop, test and Extract Here",
+    "createDrag": "Passed real Nautilus drop, save 7z, integrity test and extraction",
+    "compactToolbarDrop": "Pending native delivery verification",
+    "payloadHashes": {
+      "fixtures/native-drop/native-drop/payload.bin": "e70d58dc1c593b5e421d667d1877f774609dc6ac4b1120ca897283626b691e80"
+    },
+    "createdPayloadHashes": {
+      "session/create-extracted/create-source.bin": "e70d58dc1c593b5e421d667d1877f774609dc6ac4b1120ca897283626b691e80"
+    }
+  },
+  "windows": {
+    "guiSha256": "6f380c443b0cc72a46f0f933110d69b8fb52a4498ecb5f32abe96d8fdfd03f01",
+    "cliSha256": "42f410f7906a29ddc8e9cfdeb681c1d71a125d468c51bd5b39f679bf23558864",
+    "expectedPayloadSha256": "e70d58dc1c593b5e421d667d1877f774609dc6ac4b1120ca897283626b691e80",
+    "runtime": "Guest file hashes matched; native CLI verified 1 entry, GUI launched",
+    "nativeDrag": "Pending native delivery verification"
+  }
+}

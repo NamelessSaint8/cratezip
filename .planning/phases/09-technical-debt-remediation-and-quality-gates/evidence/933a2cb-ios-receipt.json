@@ -1,0 +1,27 @@
+{
+  "sourceRevision": "933a2cbe426b35472ca3938caf2bf2d06d360e6b",
+  "platform": "Xcode 27.3, iOS 26.5 dedicated iPad simulator",
+  "testsPassed": 11,
+  "pickerTests": 6,
+  "workflowTests": 5,
+  "skipped": 0,
+  "production": {
+    "covered": 321,
+    "total": 337,
+    "percent": 95.25
+  },
+  "rustStaticLibrarySha256": "63b97fbf9b6e45ee8d5cad4af4e47d9814ef98b23fee4a518c579e647d0d6871",
+  "rustLinkedSource": "Pinned Rust1.99.1 headless staticlib built before the catalogue changes and unchanged ABI; combined exact root linkage follows hosted CI.",
+  "benchmark": {
+    "files": 4096,
+    "bytesPerFile": 1024,
+    "pairedRounds": 6,
+    "baselineMedianMs": 1086.2142505,
+    "candidateMedianMs": 297.083229,
+    "pairedMedianChangePercent": -74.01078237389063,
+    "mode": "0644 on both variants",
+    "verified": "All payloads byte equal; occupied file left intact. macOS/APFS Swift optimized harness."
+  },
+  "testNote": "FileManager case-alias existence check did not reflect actual exclusive creation on simulator. Final focused probe verifies underlying collision behavior and normal archive job rejection without source modification or publication. All eleven tests passed exact checked-out Swift source.",
+  "codeScene": "Both changed files 10.0, staged safeguard passes."
+}

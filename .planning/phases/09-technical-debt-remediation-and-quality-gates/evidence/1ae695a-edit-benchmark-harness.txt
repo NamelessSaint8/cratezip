@@ -1,0 +1,68 @@
+use cratezip::{ArchiveEdit, Selection, UpdatePolicy};
+use sevenz_rust2::{ArchiveEntry, ArchiveWriter, EncoderConfiguration, EncoderMethod};
+use sha2::{Digest, Sha256};
+use std::{fs, io::{BufWriter, Write}, path::Path, time::Instant};
+use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
+
+const COUNT: usize = 32_768;
+const PAYLOAD: &[u8] = b"CrateZip member transition benchmark payload";
+
+fn fixture(path: &Path, format: &str) {
+    if path.exists() { return; }
+    let file = BufWriter::new(fs::File::create(path).unwrap());
+    if format == "zip" {
+        let mut writer = ZipWriter::new(file);
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        for index in 0..COUNT {
+            writer.start_file(format!("member-{index:06}.txt"), options).unwrap();
+            if index % 256 == 0 { writer.write_all(PAYLOAD).unwrap(); }
+        }
+        writer.finish().unwrap().flush().unwrap();
+    } else {
+        let mut writer = ArchiveWriter::new(file).unwrap();
+        writer.set_content_methods(vec![EncoderConfiguration::new(EncoderMethod::COPY)]);
+        for index in 0..COUNT {
+            let entry = ArchiveEntry::new_file(&format!("member-{index:06}.txt"));
+            writer.push_archive_entry(entry, (index % 256 == 0).then_some(PAYLOAD)).unwrap();
+        }
+        writer.finish().unwrap().flush().unwrap();
+    }
+}
+
+fn hash(path: &Path) -> String {
+    format!("{:x}", Sha256::digest(fs::read(path).unwrap()))
+}
+
+#[test]
+fn benchmark_many_members() {
+    let root = std::path::PathBuf::from(std::env::var_os("CRATEZIP_EDIT_BENCH_DIR").unwrap());
+    fs::create_dir_all(&root).unwrap();
+    let variant = std::env::var("CRATEZIP_EDIT_BENCH_VARIANT").unwrap();
+    let round = std::env::var("CRATEZIP_EDIT_BENCH_ROUND").unwrap();
+    let scope = Selection::default();
+    let edits = [
+        ("noop", ArchiveEdit::ApplyUpdate { sources: &[], scope: &scope, policy: UpdatePolicy::new(true) }),
+        ("delete", ArchiveEdit::Delete { member: "member-000256.txt", recursive: false }),
+        ("rename", ArchiveEdit::Rename { from: "member-000256.txt", to: "renamed-000256.txt" }),
+    ];
+    for format in ["zip", "7z"] {
+        let source = root.join(format!("fixture.{format}"));
+        fixture(&source, format);
+        let before = hash(&source);
+        assert_eq!(cratezip::inspect(&source).unwrap().entries.len(), COUNT);
+        for (name, edit) in edits {
+            let destination = root.join(format!("{variant}-{round}-{name}.{format}"));
+            fs::copy(&source, &destination).unwrap();
+            let start = Instant::now();
+            cratezip::edit_archive(&destination, edit).unwrap();
+            let milliseconds = start.elapsed().as_secs_f64()*1000.0;
+            let after = hash(&destination);
+            let info = cratezip::inspect(&destination).unwrap();
+            if name == "noop" { assert_eq!(before, after); }
+            if name == "delete" { assert_eq!(info.entries.len(), COUNT-1); }
+            else { assert_eq!(info.entries.len(), COUNT); }
+            if name == "rename" { assert!(info.entries.iter().any(|entry| entry.name == "renamed-000256.txt")); }
+            eprintln!("editbench {variant} {round} {format} {name} {milliseconds:.6} {after}");
+        }
+    }
+}

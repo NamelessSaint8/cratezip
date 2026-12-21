@@ -107,3 +107,26 @@ The isolated local branch `quality/phase-9-wim-bounded` reaches verified product
 The lookup-table parser removes the temporary resource table without changing ordering, sharing or malformed-run rejection. Million-entry ordinary parsing takes 10.252→7.538 ms (−26.5%), with peak RSS 165.61→133.58 MB. Mixed tables take 10.746→7.924 ms (−26.3%), with peak RSS 165.46→133.41 MB. Malformed missing-run rejection takes 2.879→0.651 ms (−77.4%) with peak RSS 84.18→52.15 MB. Five independent paired WIM extraction workload changes range −4.00% to +0.00%, while integrity checks improve 0.57–7.79%. All timed file hashes agree. Compared with the earlier first-party plus pristine vendor scopes, the final performance-qualified candidate removes 70 decisions and 233 logical LOC and adds 89 physical LOC. Vendor measures 413 decisions/339 functions, exact mean 2.218289, max15, PLOC/LLOC3,218/1,099, MI17.09, edges19 and zero duplication. The retained decision and exact mean references pass. Vendor MI, physical/logical size, coupling and standing mean/MI remain outstanding. Integration stays isolated pending this work and exact primary rebase/verification. Detailed receipts are committed on the [isolated 09-07 plan](/Volumes/Data/Dev/cratezip/cratezip-phase9-wim-bounded/.planning/phases/09-technical-debt-remediation-and-quality-gates/09-07-PLAN.md).
 
 The desktop performance and stdout prototypes remain isolated. The [continued plan](09-06-PLAN.md) records their actual measured outcomes, behavioral limitations, and outstanding structural objectives. Phase 9 remains in progress and protected main remains blocked.
+
+
+### Integrated performance and maintainability package at `fd45fd5`
+
+Nine first-party source commits were combined after exact independent, benchmark and coverage reviews. The complete pinned macOS build passes 260 full-feature and 242 headless tests, with 14 intentional ignores in each profile. All 29 Python tests (including actual Android JaCoCo and iPad Xcode report tests) and seven Node tests pass. Stable rustfmt check passes. The AST production coverage is 10,111/10,361 (97.59%), all comparable critical floors pass, and changed executable production coverage relative to `5d5026c` is 313/317 (98.74%). The direct CodeScene inventory scores 200 of 225, with mean 9.96570, 180 optimal, 20 green, zero red/yellow and the retained approved Android framework signature at 9.38. All 38 files in the actual staged incremental safeguard pass. Twenty-five unscored files retain their recorded reasons.
+
+| Measurement | Previous primary `5d5026c` | Current `fd45fd5` |
+|---|---:|---:|
+| Rust absolute decisions | 2,912 | 2,900 |
+| Rust functions | 1,376 | 1,386 |
+| Rust mean CC | 3.12 | 3.09 |
+| Rust physical / logical LOC | 17,376 / 4,579 | 17,294 / 4,552 |
+| Rust MI | 13.98 | 13.98 |
+| Rust max CC / above 15 | 15 / 0 | 15 / 0 |
+| Coupling edges / duplicate lines | 99 / 0 | 99 / 0 |
+| Java / Python / Swift mean CC | 2.44 / 3.21 / 3.23 | 2.42 / 3.20 / 3.20 |
+| macOS production coverage | 97.55% | 97.59% |
+
+The decision, logical-size, exact mean ratio, three language profiles and six improved critical coverage references are tightened. The frozen historical physical-size/coupling reference, existing stronger MI references and standing targets remain enforced. Strict Rust mean below two still requires 1,515 fewer decisions at the current function count. Physical size exceeds its retained ceiling by 2,287 lines and edges by 34. Standing Rust MI 20 and Java/Python/Swift mean below two remain open. The isolated WIM dependency has complete direct health and excellent performance but its scale references and absolute objectives remain open. The original first-party and vendor scopes are retained.
+
+[Local test receipt](evidence/fd45fd5-local-test-receipt.json) · [Pinned Rust metrics](evidence/fd45fd5-macos-headless.json) · [Languages](evidence/fd45fd5-language-metrics.json) · [Changed production coverage](evidence/fd45fd5-changed-production-coverage.json) · [CodeScene file inventory](evidence/fd45fd5-codescene.tsv) · [Actual staged safeguard](evidence/fd45fd5-batch-safeguard.json).
+
+See the [continued package](09-06-PLAN.md) for the paired benchmark results and native acceptance receipts.

@@ -1,0 +1,61 @@
+   Compiling sevenz-rust2 v0.28.0 (/Volumes/Data/Dev/cratezip/cratezip-phase9/vendor/sevenz-rust2)
+   Compiling cratezip v1.0.0 (/Volumes/Data/Dev/cratezip/cratezip-phase9)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.98s
+     Running tests/archive_selection.rs (target/debug/deps/archive_selection-fda72b8f4209a1b3)
+
+running 4 tests
+test wim_manifest_hashes_empty_members_and_xml ... ok
+test phase3_selected_zip_manifest ... ok
+test manifest_hashes_empty_files_and_unknown_stream_lengths ... ok
+test phase3_selection_and_collision_acceptance ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.62s
+
+     Running tests/cli_compat.rs (target/debug/deps/cli_compat-f20d962f01db5145)
+
+running 27 tests
+test short_cli_rejects_non_unicode_default_stdin_member_name ... ok
+test short_cli_fails_source_metadata_errors_without_creating_an_empty_archive ... ok
+test hashes_match_7zip_26_06_for_all_advertised_algorithms ... ok
+test short_cli_rejects_invalid_source_search_and_incompatible_archive_types ... ok
+test short_cli_closed_warning_and_no_match_channels_report_failure ... ok
+test replacement_refuses_to_move_the_input_archive_or_an_existing_directory ... ok
+test short_cli_creates_numbered_siblings_and_streams_selected_data ... ok
+test short_cli_selected_tests_and_literal_recursion_preserve_member_scope ... ok
+test short_cli_streams_stdin_into_a_named_member ... ok
+test short_cli_routes_messages_without_mixing_them_with_binary_output ... ok
+test short_cli_reports_closed_output_without_losing_published_archive_data ... ok
+test wim_image_number_aliases_apply_in_argument_order ... ok
+test short_cli_volume_units_preserve_small_archives_and_reject_invalid_suffixes ... ok
+test wim_metadata_switches_preserve_mode_and_last_value ... ok
+test shared_digest_states_match_7zip_across_multiple_read_buffers ... ok
+test short_cli_reports_formats_and_runs_a_bounded_benchmark ... ok
+test short_cli_reports_scan_warnings_and_leaves_unmatched_operations_as_noops ... ok
+test short_command_catalogue_preserves_operand_roles_and_switch_admission ... ok
+test explicit_overwrite_modes_merge_nested_files_like_7zip ... ok
+test listfiles_select_and_exclude_unicode_relative_paths ... ok
+test short_cli_benchmark_reports_disconnected_output_consumer ... ok
+test short_commands_create_list_update_and_extract_with_native_paths ... ok
+test short_cli_freshens_and_synchronizes_selected_zip_and_7z_members ... ok
+test short_cli_writes_alternate_update_archives_without_replacing_existing_files ... ok
+test short_update_preserves_newer_and_unchanged_members_in_each_writable_archive ... ok
+test short_cli_password_stdin_protects_archive_names_and_rejects_double_sources ... ok
+test short_cli_creates_and_verifies_header_encrypted_7z ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.96s
+
+     Running tests/compatibility.rs (target/debug/deps/compatibility-641cc3145fc236b1)
+
+running 1 test
+test pinned_upstream_round_trips ... ignored, explicit compatibility check requires the pinned upstream 7-Zip binary
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sfx_archives.rs (target/debug/deps/sfx_archives-d53e4d315a37cc18)
+
+running 3 tests
+test static_sfx_reads_pe32_and_pe32_plus_and_refuses_incomplete_overlay ... ok
+test sfx_writes_a_valid_archive_and_preserves_an_occupied_destination ... ok
+test short_cli_creates_sfx_and_rejects_incompatible_archive_type ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
