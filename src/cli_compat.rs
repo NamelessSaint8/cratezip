@@ -9,6 +9,7 @@ use cratezip::{
 mod parser;
 mod source;
 use std::{
+    borrow::Cow,
     ffi::OsString,
     io::{self, Write},
     path::{Path, PathBuf},
@@ -284,12 +285,11 @@ enum Operand {
 }
 
 impl Operand {
-    fn paths(self, charset: Charset) -> Result<impl Iterator<Item = PathBuf>> {
-        let (single, list) = match self {
-            Self::Path(path) => (Some(path), Vec::new()),
-            Self::Listfile(path) => (None, charset.read(&path)?),
-        };
-        Ok(single.into_iter().chain(list))
+    fn visit(self, charset: Charset, mut visit: impl FnMut(PathBuf) -> Result<()>) -> Result<bool> {
+        match self {
+            Self::Path(path) => visit(path).map(|()| true),
+            Self::Listfile(path) => charset.visit(&path, visit),
+        }
     }
 }
 
@@ -575,10 +575,10 @@ impl Arguments {
         Ok(path.with_added_extension(extension))
     }
 
-    fn expand_sources(&self, sources: &[PathBuf]) -> Result<Vec<PathBuf>> {
+    fn expand_sources<'a>(&self, sources: &'a [PathBuf]) -> Result<Cow<'a, [PathBuf]>> {
         if self.matching.literal {
             // Literal operands already passed the parser's operand limit.
-            return Ok(sources.to_vec());
+            return Ok(Cow::Borrowed(sources));
         }
         let mut paths = Vec::new();
         for source in sources {
@@ -595,7 +595,7 @@ impl Arguments {
                 source::append_path(&mut paths, source.clone())?;
             }
         }
-        Ok(paths)
+        Ok(Cow::Owned(paths))
     }
 
     fn list(&self, path: &Path, read: ArchiveReadOptions<'_>) -> Result<()> {
@@ -639,7 +639,7 @@ impl Arguments {
         let mut present = Vec::new();
         let mut missing = 0;
         let mut diagnostics = self.messages.errors;
-        for path in self.expand_sources(sources)? {
+        for path in self.expand_sources(sources)?.into_owned() {
             match path.symlink_metadata() {
                 Ok(_) => present.push(path),
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {

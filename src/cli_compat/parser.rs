@@ -75,8 +75,8 @@ impl<'a> ArgumentParser<'a> {
 
     pub(super) fn finish(mut self) -> Result<Arguments> {
         self.assign_operands()?;
-        let includes = self.add_filters()?;
-        self.validate_arguments(includes)?;
+        let has_include = self.add_filters()?;
+        self.validate_arguments(has_include)?;
         self.configure_update_scope()?;
         self.read_password()?;
         self.configure_output()?;
@@ -90,44 +90,42 @@ impl<'a> ArgumentParser<'a> {
             "Provide an archive name"
         );
         for operand in self.operands.drain(..) {
-            let mut paths = operand.paths(self.charset)?.peekable();
-            ensure!(
-                paths.peek().is_some(),
-                "A positional listfile must contain a path"
-            );
-            self.parsed.paths.extend(paths);
-            ensure!(
-                self.parsed.paths.len() <= 32_768,
-                "Too many command operands"
-            );
+            let has_paths = operand.visit(self.charset, |path| {
+                ensure!(
+                    self.parsed.paths.len() < 32_768,
+                    "Too many command operands"
+                );
+                self.parsed.paths.push(path);
+                Ok(())
+            })?;
+            ensure!(has_paths, "A positional listfile must contain a path");
         }
         Ok(())
     }
 
-    fn add_filters(&mut self) -> Result<usize> {
-        let mut includes = 0;
+    fn add_filters(&mut self) -> Result<bool> {
+        let mut has_include = false;
         for (exclude, recursive, operand) in self.filters.drain(..) {
-            let mut paths = operand.paths(self.charset)?.peekable();
+            let matching = PathMatching {
+                recursion: recursive.unwrap_or(self.parsed.matching.recursion),
+                ..self.parsed.matching
+            };
+            let has_paths = operand.visit(self.charset, |name| {
+                matching.add_filter(&mut self.parsed.selection, &name, exclude)
+            })?;
             ensure!(
-                exclude || paths.peek().is_some(),
+                exclude || has_paths,
                 "An include listfile must contain a path"
             );
-            for name in paths {
-                PathMatching {
-                    recursion: recursive.unwrap_or(self.parsed.matching.recursion),
-                    ..self.parsed.matching
-                }
-                .add_filter(&mut self.parsed.selection, &name, exclude)?;
-                includes += usize::from(!exclude);
-            }
+            has_include |= !exclude;
         }
-        Ok(includes)
+        Ok(has_include)
     }
 
-    fn validate_arguments(&mut self, includes: usize) -> Result<()> {
+    fn validate_arguments(&mut self, has_include: bool) -> Result<()> {
         let count = self.parsed.paths.len();
         let additional = match self.mode.action {
-            Action::Delete => usize::from(includes > 0),
+            Action::Delete => usize::from(has_include),
             Action::Add { .. } => usize::from(self.parsed.stdin_name.is_some()),
             _ => 0,
         };

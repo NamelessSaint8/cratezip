@@ -42,7 +42,11 @@ impl Charset {
         })
     }
 
-    pub(super) fn read(self, path: &Path) -> Result<Vec<PathBuf>> {
+    pub(super) fn visit(
+        self,
+        path: &Path,
+        mut visit: impl FnMut(PathBuf) -> Result<()>,
+    ) -> Result<bool> {
         const MAX_BYTES: u64 = 4 * 1024 * 1024;
         ensure!(
             path.metadata()
@@ -86,7 +90,7 @@ impl Charset {
             Self::Windows(code_page) => Cow::Owned(decode_windows(&bytes, code_page)?),
         };
         ensure!(!decoded.contains('\0'), "NUL in listfile");
-        Ok(decoded
+        decoded
             .split(['\r', '\n'])
             .map(str::trim)
             .map(|line| {
@@ -95,8 +99,7 @@ impl Charset {
                     .unwrap_or(line)
             })
             .filter(|line| !line.is_empty())
-            .map(PathBuf::from)
-            .collect())
+            .try_fold(false, |_, line| visit(PathBuf::from(line)).map(|()| true))
     }
 }
 

@@ -737,7 +737,17 @@ fn short_cli_listfile_order_limits_and_hash_switch_precedence() {
     list.push(b' ');
     fs::write(path.join("limit.lst"), list).unwrap();
     fs::write(path.join("invalid.lst"), b"a.txt\n\xff").unwrap();
+    let mut excessive_paths = b"a.txt\n".repeat(32_769);
+    fs::write(path.join("excessive.lst"), &excessive_paths).unwrap();
+    excessive_paths.push(0);
+    fs::write(path.join("nul.lst"), excessive_paths).unwrap();
     for (args, diagnostic) in [
+        (&["h", "@excessive.lst"][..], "Too many command operands"),
+        (
+            &["l", "unused.zip", "-i@excessive.lst"][..],
+            "Choose at most 128 member selectors",
+        ),
+        (&["h", "@nul.lst"][..], "NUL in listfile"),
         (&["h", "@limit.lst"][..], "Listfile exceeds 4 MiB"),
         (&["h", "@invalid.lst"][..], "Invalid UTF-8 listfile"),
         (
