@@ -46,8 +46,7 @@ def matrix_row(platform, case_id, case, receipt, evidence_dir):
         status = receipt["cratezip_status"]
         evidence = receipt["cratezip_evidence"]
         coverage = receipt["coverage"]
-        complete = all((evidence, coverage, (evidence_dir / evidence).is_file()))
-        if status not in ADMITTED or not complete:
+        if not all((status in ADMITTED, evidence, coverage, (evidence_dir / evidence).is_file())):
             raise ValueError(f"Incomplete receipt: {platform}/{case_id}")
     return {
         "platform": platform,

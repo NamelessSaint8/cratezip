@@ -77,12 +77,10 @@ def verify_rejected_restores(cli, restore, wrong_identity):
     run("Reject incorrect identity", cli, "pq-open", restore.envelope, wrong_identity, refused, success=False)
     truncated = directory / "truncated.age"
     shutil.copyfile(restore.envelope, truncated)
-    with truncated.open("r+b") as stream:
-        stream.truncate(truncated.stat().st_size - 1)
+    os.truncate(truncated, truncated.stat().st_size - 1)
     run("Reject truncated envelope", cli, "pq-open", truncated, restore.identity, refused, success=False)
     run("Reject occupied destination", cli, "pq-open", restore.envelope, restore.identity, restore.output, success=False)
-    remains = any((refused.exists(), digest(restore.output) != restore.expected, list(directory.glob(".cratezip-age-*"))))
-    if remains:
+    if any((refused.exists(), digest(restore.output) != restore.expected, list(directory.glob(".cratezip-age-*")))):
         raise RuntimeError("Restore failure left unexpected output")
 
 

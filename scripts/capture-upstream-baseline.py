@@ -16,6 +16,7 @@ VERSION = "26.06"
 HEADERS = ("Formats:", "Codecs:", "Hashers:", "<Commands>", "<Switches>")
 BANNER = re.compile(rf"^7-Zip(?: \([^)]*\))? {re.escape(VERSION)} \([^)]+\)", re.MULTILINE)
 SECTION_HEADER = re.compile(r"^(" + "|".join(map(re.escape, HEADERS)) + r")\n", re.MULTILINE)
+EXTENSION_TOKEN = re.compile(r"(\S+)(?:\s+\(([^)\s]+)\)(?!\S))?")
 
 
 def capture(tool, *args):
@@ -57,15 +58,13 @@ def format_fields(line):
     # Long extensions and parenthesized additional extensions can overflow.
     extension_start = fields.start(2) + max(8, len(name)) + 1
     extensions = []
-    for token in re.finditer(r"\S+", line[3 + extension_start:]):
-        value = token.group()
-        if token.start() >= 13 and not re.fullmatch(r"[a-z][a-z0-9-]{2,}|\([^)]+\)", value):
+    for token in EXTENSION_TOKEN.finditer(line[3 + extension_start:]):
+        extension, additional = token.groups("")
+        if token.start() >= 13 and not re.fullmatch(r"[a-z][a-z0-9-]{2,}|\([^)]+\)", extension):
             break
-        if value.startswith("("):
-            extension, _ = extensions[-1]
-            extensions[-1] = (extension, value[1:-1])
-        else:
-            extensions.append((value, ""))
+        if extension.startswith("("):
+            raise ValueError(f"Unrecognized extension: {extension!r}")
+        extensions.append((extension, additional))
     return flags, name, extensions
 
 

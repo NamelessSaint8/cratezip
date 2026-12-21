@@ -150,8 +150,23 @@ class InstallerTests(IsolatedFiles):
         directory = self.work / "directory"
         directory.mkdir()
         with self.assertRaises(OSError):
-            self.installer.put(directory, b"file", 0o644)
+            self.installer.put(directory, io.BytesIO(b"file"), 0o644)
         self.assertCountEqual(self.work.iterdir(), [self.bundle, directory])
+
+    def test_interrupted_source_stream_preserves_installed_file(self):
+        class InterruptedInput(io.BytesIO):
+            def read(self, size=-1):
+                chunk = super().read(size)
+                if not chunk:
+                    raise OSError("Interrupted installer input")
+                return chunk
+
+        installed = self.work / "installed.bin"
+        installed.write_bytes(b"original payload")
+        with self.assertRaisesRegex(OSError, "Interrupted installer input"):
+            self.installer.put(installed, InterruptedInput(b"partial new data"), 0o755)
+        self.assertEqual(installed.read_bytes(), b"original payload")
+        self.assertCountEqual(self.work.iterdir(), [self.bundle, installed])
 
 
 class ReferenceTests(IsolatedFiles):
@@ -171,6 +186,11 @@ class ReferenceTests(IsolatedFiles):
             capture.format_fields("invalid row")
         with self.assertRaisesRegex(ValueError, "Unrecognized switch"):
             capture.switch_name("invalid syntax")
+        lines = (BASELINE / "macos-arm64/7zip-i.txt").read_text().splitlines()
+        swf = next(line for line in lines if "SWFc" in line)
+        self.assertEqual(capture.format_fields(swf)[2], [("swf", "~.swf")])
+        with self.assertRaisesRegex(ValueError, "Unrecognized extension"):
+            capture.format_fields(swf.replace("swf (~.swf)", "(~.swf) swf"))
 
     def test_reference_capture_uses_pinned_real_cli(self):
         script = "scripts/capture-upstream-baseline.py"

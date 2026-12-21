@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Install or uninstall CrateZip for the current Linux desktop user."""
 import argparse
+import io
 import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import tempfile
 
 
@@ -19,7 +21,7 @@ def put(path, contents, mode):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as staged:
         staging_path = Path(staged.name)
         try:
-            staged.write(contents)
+            shutil.copyfileobj(contents, staged)
             staged.flush()
             staging_path.chmod(mode)
             os.replace(staging_path, path)
@@ -94,9 +96,10 @@ Exec={command} extract-here %f
 
 def install_files(sources, entries):
     for path, (source, mode) in sources.items():
-        put(path, source.read_bytes(), mode)
+        with source.open("rb") as contents:
+            put(path, contents, mode)
     for path, (contents, mode) in entries.items():
-        put(path, contents, mode)
+        put(path, io.BytesIO(contents), mode)
 
 
 def main():
