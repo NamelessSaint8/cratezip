@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Owner kept required structural gate enforced. Published 4e6546b and PR ready; local 2214adf passes all comparable references and direct health. Standing structural and native acceptance objectives remain open. Isolated private WIM API migration authorized.
-last_updated: "2026-12-21T03:24:26Z"
+stopped_at: Exact published 5d5026c passes 13/14 after Android retry. Structural gate enforced and merge blocked. Isolated WIM private API migration and performance verification complete, with scope targets open.
+last_updated: "2026-12-21T03:55:08Z"
 last_activity: 2026-12-21
-last_activity_desc: Restored Java reference compliance, improved Swift/Python, simplified RAR registry and verified performance, coverage and CodeScene. Owner approved private WIM API migration.
+last_activity_desc: Verified exact hosted primary revision, completed private WIM API migration and lookup-table optimization, and measured isolated desktop and stdout prototypes.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -34,7 +34,9 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Blockers and Concerns
 
-- Owner chose to keep required-check enforcement. Local 2214adf all comparable language references pass: Java 79/55, MI21.58, PLOC/LLOC598/318; Python 146/66, MI30.31, 787/592; Swift 67/30. Root 2,912/1,376, PLOC/LLOC17,376/4,579, MI13.98, 99 edges, zero duplicates/violations. Local 252/234 pass, Mac97.55%, Android99.18%, iPad94.99%, all direct scores green or optimal. Exact hosted verification of new tightened policy pending. [Continued package](phases/09-technical-debt-remediation-and-quality-gates/09-06-PLAN.md).
+- Owner chose to keep required-check enforcement. Exact published `5d5026c` [run 50721012295](https://github.com/NamelessSaint8/cratezip/actions/runs/50721012295) passes 13/14 after an identical Android retry (first job Maven Central HTTP 429). All native platform, coverage, tooling and CodeScene checks pass. CodeScene six health gates, 26 improving files, 96.5% overall and 97.0% changed coverage. Windows96.57%, Mac97.55%, Android99.18%, iPad95.07%, all critical and comparable language references pass. Root 2,912/1,376 decisions/functions, PLOC/LLOC17,376/4,579, MI13.98, 99 edges, zero duplicates/violations. Java79/55, Python146/66, Swift67/30. Standing Rust/Java/Python/Swift mean, Rust MI/PLOC/coupling remain open. Active ruleset retains required status checks with no bypass. [Hosted receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/5d5026c-hosted-receipt.json).
+
+- The approved isolated WIM source `fd654cf` retires three upstream-only wrappers and corrects XML nesting stack overflow. All 30 scored vendor files 10.0, all four inherited actual-base findings resolved, 46 eligible CodeScene files pass. 242/224/108 full/headless/standalone and original Rust minimum108 pass, vendor99.19% coverage and all critical floors. Million-entry ordinary/mixed parsing ~26% faster and ~32 MB less peak RSS, five full extraction workloads same or faster. Vendor413/339, retained decision/mean pass, remaining vendor MI/size/edges and standing absolute goals open. Local desktop `610a520` mounted tests18 pass and 100k broad filter paging/select interactions 184.196→11.644ms, removes three decisions. Single-pass stdout prototype improves five workload medians by 16–31%, but diagnostic precedence and structural regressions require redesign. Both remain isolated. [Current package](phases/09-technical-debt-remediation-and-quality-gates/09-06-PLAN.md).
 
 - Exact published `91417a4` [run 50715497712](https://github.com/NamelessSaint8/cratezip/actions/runs/50715497712) passes 13/14 after retrying a transient Android Activity-focus timeout. All platform tests, coverage jobs, Python, eight iPad tests, CodeScene health (six gates, 26 improving files) and coverage (96.5% overall, 96.9% changed) pass. Windows production 96.56%, overwrite 98.31%; local Mac 97.54%, overwrite 99.16%; all comparable critical floors pass. Local full/headless 251/233, 14 intentional ignores each. Independent structural gate retains the existing size, coupling, Rust mean/MI, language mean and Java growth deficits. [Receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/91417a4-hosted-receipt.json).
 
@@ -58,7 +60,7 @@ Last activity: 2026-12-20. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-The primary branch passes all native behavioral and coverage checks. Continue the standing 09-06 structural objectives through real shared logic and measured performance. The locally verified 09-07 candidate is undergoing owner-approved private upstream API migration and XML depth safety correction; remaining scope-reference and standing structural reviews precede integration, then a rebase and full native verification. Java pre-supervisor reference compliance is restored. The standing language means, Windows/Linux native drag delivery and deferred physical Apple smoke remain open. Existing required checks stay enforced and merging requires passing evidence. Store packaging retains its prior separate authorization boundary.
+Exact primary source `5d5026c` passes all 13 native behavioral, coverage and CodeScene checks. Keep the structural check enforced. Continue the larger measured 09-06 architecture work (Rust mean, historical size/coupling, MI and three language means), verify the desktop candidate in a combined native build, and redesign the stdout read session with preserved diagnostics. Continue the local 09-07 vendor MI/size/coupling and absolute objectives before integration and full exact native verification. Windows/Linux drag delivery remains unverified and physical Apple smoke is owner-deferred. Merge requires passing evidence. Store packaging retains its prior separate authorization boundary.
 
 ## Accumulated Context
 
@@ -69,5 +71,5 @@ The primary branch passes all native behavioral and coverage checks. Continue th
 ## Session Continuity
 
 Last session: 2026-12-20
-Stopped at: Active Phase 9 remediation, published draft PR #2 with verified local behavior and remaining open gate objectives.
+Stopped at: Active Phase 9 remediation, exact published PR #2 passes 13/14 and protected main is blocked on the standing structural objectives.
 Resume file: .planning/phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md

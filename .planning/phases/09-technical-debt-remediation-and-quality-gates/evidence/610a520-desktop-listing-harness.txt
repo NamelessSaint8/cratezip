@@ -1,0 +1,50 @@
+
+#[test]
+fn benchmark_large_listing_interactions() {
+    let lab = tempfile::tempdir().unwrap();
+    for count in [32_768usize, 100_000] {
+        let archive = lab.path().join(format!("listing-{count}.zip"));
+        let mut zip = zip::ZipWriter::new(fs::File::create(&archive).unwrap());
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        for index in 0..count {
+            zip.start_file(format!("member-{index:06}.txt"), options).unwrap();
+        }
+        zip.finish().unwrap();
+        let mut ui = Ui::new();
+        ui.shell("open", archive);
+        let first_page = format!("Page 1 of {}", count.div_ceil(150));
+        ui.wait(&first_page);
+        for query in ["", "member-"] {
+            ui.form("input", "Filter contents", query);
+            if !query.is_empty() {
+                ui.wait(&format!("{count} matches"));
+            }
+            ui.click("Next");
+            ui.form("change", "Select member-000150.txt", "true");
+            ui.wait("Clear selection (1)");
+            ui.form("change", "Select member-000150.txt", "false");
+            ui.click("Previous");
+            ui.wait(&first_page);
+            let start = Instant::now();
+            for _ in 0..20 {
+                ui.click("Next");
+                ui.form("change", "Select member-000150.txt", "true");
+                ui.form("change", "Select member-000150.txt", "false");
+                ui.click("Previous");
+            }
+            let elapsed = start.elapsed();
+            assert!(ui.text().contains(&first_page));
+            assert!(!ui.text().contains("Clear selection"));
+            eprintln!("listing benchmark {count} query {query:?} 80 UI events: {} ms", elapsed.as_secs_f64() * 1_000.0);
+        }
+        let start = Instant::now();
+        for _ in 0..20 {
+            ui.form("input", "Filter contents", "member-000");
+            ui.form("input", "Filter contents", "member-");
+        }
+        let elapsed = start.elapsed();
+        assert!(ui.text().contains(&format!("{count} matches")));
+        eprintln!("listing benchmark {count} 40 filter events: {} ms", elapsed.as_secs_f64() * 1_000.0);
+    }
+}
