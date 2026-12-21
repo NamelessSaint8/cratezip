@@ -43,7 +43,7 @@ fn seven_entries(archive: &seven::SevenArchive<&mut File>) -> Result<Vec<Existin
                 "Cannot edit a 7z containing links or special files"
             );
             Ok(ExistingMember {
-                name: canonical_member(&entry.name)?,
+                name: canonical_member(&entry.name)?.to_owned(),
                 directory: entry.kind == EntryKind::Directory,
                 size: entry.size,
                 modified: member
@@ -78,9 +78,9 @@ fn copy_seven_member(
     member: &ArchiveEntry,
     data: &mut impl io::Read,
 ) -> Result<()> {
-    let original_name = canonical_member(&member.name)?;
+    // The decoder visits the same header entries admitted by seven_entries.
     let name = names
-        .remove(&original_name)
+        .remove(member.name.trim_end_matches('/'))
         .context("Unexpected 7z member during edit")?;
     match name {
         Some(name) => write_seven_member(writer, member, data, name),

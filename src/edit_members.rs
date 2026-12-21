@@ -1,7 +1,7 @@
 use super::{ArchiveEdit, ArchiveMemberNotFound};
 use crate::{
     InputEntry, InputPaths, Selection, archive_paths::validate_layout, edit_time::UpdateTime,
-    existing_metadata, safe_path, selection::slash_path,
+    existing_metadata, safe_path,
 };
 use anyhow::{Context, Result, ensure};
 use std::{
@@ -191,10 +191,11 @@ fn selected_update_member(name: &str, scope: &Selection, policy: UpdatePolicy) -
             .any(|parent| scope.matches(parent))
 }
 
-pub(super) fn canonical_member(value: &str) -> Result<String> {
-    let canonical = slash_path(&safe_path(value)?);
+pub(super) fn canonical_member(value: &str) -> Result<&str> {
+    let path = safe_path(value)?;
+    let canonical = value.trim_end_matches('/');
     ensure!(
-        !canonical.is_empty() && canonical == value.trim_end_matches('/'),
+        !canonical.is_empty() && path.iter().eq(canonical.split('/')),
         "Unsupported archive member name: {value:?}"
     );
     Ok(canonical)
@@ -277,7 +278,7 @@ fn plan_replacement(
         .context("Update requires an existing archive member")?;
     ensure!(!entry.directory, "Update requires a regular file member");
     retained[index] = None;
-    Ok(vec![file_input(input, name)?])
+    Ok(vec![file_input(input, name.to_owned())?])
 }
 
 fn plan_deletion(
@@ -289,7 +290,7 @@ fn plan_deletion(
     let member = canonical_member(member)?;
     let mut found = false;
     for (index, entry) in entries.iter().enumerate() {
-        if member_matches(entry, &member) {
+        if member_matches(entry, member) {
             ensure!(
                 recursive || (entry.name == member && !entry.directory),
                 "Deleting a directory requires --recursive"
@@ -337,14 +338,14 @@ fn plan_rename(
 ) -> Result<()> {
     let from = canonical_member(from)?;
     let to = canonical_member(to)?;
-    ensure_rename_source(entries, &from)?;
+    ensure_rename_source(entries, from)?;
     ensure!(
-        from != to && !descendant(&to, &from),
+        from != to && !descendant(to, from),
         "Choose a different member destination"
     );
     let destination = to.to_ascii_lowercase();
     for (index, entry) in entries.iter().enumerate() {
-        if member_matches(entry, &from) {
+        if member_matches(entry, from) {
             retained[index] = Some(format!("{to}{}", &entry.name[from.len()..]));
         } else {
             let name = entry.name.to_ascii_lowercase();
@@ -412,6 +413,47 @@ fn descendant(name: &str, parent: &str) -> bool {
 mod tests {
     use super::*;
     use std::time::{Duration, UNIX_EPOCH};
+
+    #[test]
+    fn member_paths_match_the_previous_canonicalization() {
+        for name in [
+            "",
+            ".",
+            "/",
+            "\\",
+            "folder",
+            "folder//",
+            "folder//member",
+            "folder/./member",
+            "folder\\member",
+            "folder/../member",
+            "member\0name",
+            "member:name",
+            "CON",
+            "NUL.txt",
+            "COM¹",
+            "member.",
+            "member ",
+            "directory/文件/é/📦",
+            "directory/é/",
+        ] {
+            let previous = || -> Result<String> {
+                let canonical = crate::selection::slash_path(&safe_path(name)?);
+                ensure!(
+                    !canonical.is_empty() && canonical == name.trim_end_matches('/'),
+                    "Unsupported archive member name: {name:?}"
+                );
+                Ok(canonical)
+            };
+            assert_eq!(
+                canonical_member(name)
+                    .map(str::to_owned)
+                    .map_err(|error| error.to_string()),
+                previous().map_err(|error| error.to_string()),
+                "{name:?}"
+            );
+        }
+    }
 
     #[test]
     fn disk_only_and_archive_only_update_actions_preserve_diagnostics() {

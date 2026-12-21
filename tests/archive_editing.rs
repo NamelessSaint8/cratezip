@@ -233,6 +233,40 @@ fn editing_a_source_folder_excludes_its_temporary_archive() {
 }
 
 #[test]
+fn sevenzip_edit_retains_members_with_trailing_directory_slashes() {
+    use cratezip::ArchiveEdit;
+    use sevenz_rust2::{ArchiveEntry, ArchiveWriter};
+    let temp = tempfile::tempdir().unwrap();
+    let archive = temp.path().join("directories.7z");
+    let mut writer = ArchiveWriter::create(&archive).unwrap();
+    writer
+        .push_archive_entry(ArchiveEntry::new_directory("folder/"), None::<&[u8]>)
+        .unwrap();
+    writer
+        .push_archive_entry(
+            ArchiveEntry::new_file("folder/member"),
+            Some(b"contents".as_slice()),
+        )
+        .unwrap();
+    writer.finish().unwrap();
+    cratezip::edit_archive(
+        &archive,
+        ArchiveEdit::Rename {
+            from: "folder/",
+            to: "renamed/",
+        },
+    )
+    .unwrap();
+    let output = temp.path().join("out");
+    cratezip::extract(&archive, &output).unwrap();
+    assert_eq!(
+        fs::read(output.join("renamed/member")).unwrap(),
+        b"contents"
+    );
+    assert!(!output.join("folder").exists());
+}
+
+#[test]
 fn edit_rejects_a_zip_name_without_an_archive_signature() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("invalid.zip");

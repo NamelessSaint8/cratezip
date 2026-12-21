@@ -518,7 +518,7 @@ fn wim_entries(
         .map(|entry| {
             let item = attributes.get(&entry.name).map(|item| &item.entry);
             Ok(ExistingMember {
-                name: canonical_member(&entry.name)?,
+                name: canonical_member(&entry.name)?.to_owned(),
                 directory: item.map_or(true, |item| item.is_directory()),
                 size: entry.size,
                 modified: item

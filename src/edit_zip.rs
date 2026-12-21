@@ -53,7 +53,7 @@ fn zip_entry(archive: &mut ZipArchive<&mut File>, index: usize) -> Result<Existi
     zip_metadata_fields(&member.extra_data().unwrap_or_default())
         .with_context(|| format!("Preserve ZIP metadata for {name}"))?;
     Ok(ExistingMember {
-        name: canonical_member(&name)?,
+        name: canonical_member(&name)?.to_owned(),
         directory,
         size: member.size(),
         modified: zip_update_time(member.last_modified(), member.extra_data_fields()),
