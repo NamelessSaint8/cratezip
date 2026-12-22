@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Exact published b9d03a7 passes13/14 first attempt; mandatory Rust mean gap six decisions and four structural targets remain.
-last_updated: "2026-12-21T23:33:57Z"
-last_activity: 2026-12-21
-last_activity_desc: Seven exact qualified packages passed native tests/coverage and CodeScene; Windows reference strengthened locally.
+stopped_at: Exact local 170a72f passes mandatory Rust mean <3; three structural targets remain and exact hosted validation pending.
+last_updated: "2026-12-22T02:54:30Z"
+last_activity: 2026-12-22
+last_activity_desc: Archive signature and path allocation cleanup passes local full/headless tests, performance and CodeScene; approved mean reference tightened.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md
 Phase: 09 of 9 (Technical Debt Remediation and Quality Gates)
 Plan: 09-01 through 09-04 complete; 09-05 and 09-06 executing. See the [execution record](phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md).
 Status: The Apache-licensed desktop release is public on GitHub. The v1.0.0 tag points to commit 5a8c1721d76730ea6f5d057d651069f5f6f47e31.
-Last activity: 2026-12-21. Dedicated branch quality/phase-9-remediation and [PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
+Last activity: 2026-12-22. Dedicated branch quality/phase-9-remediation and [PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
 
 ## Blockers and Concerns
 
@@ -64,7 +64,7 @@ Last activity: 2026-12-21. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Exact published `b9d03a7` run50922790823 first attempt13/14, all four native platform tests, three native coverage jobs, Python, Android99.18%, iPad11/95.70%, native CodeScene96.8/97.2%; actual warm cache checksum verification and Linux nonUnicode/numbered initramfs tests pass headless/full; both Windows new ACL tests pass headless/full. Windows96.92%, local Mac97.98%, all72 exact normalized source hashes, all additional language profiles match. Direct206/231 mean9.96670 zero red/yellow, all25 changed safeguard pass. Rust2833/1414 exact mean3.003536, MI14.02 max15 PLOC/LLOC17222/4489 edges92 dup0, full/headless289/268, changed363/364. All five other language scopes meet <3. Fixed-function mean gap6, physical2215, edges27, MI5.98. Retained structural and protected merge requirements. Windows drag owner-confirmed, Linux scoped native drop verification complete. Physical Apple smoke owner-deferred. Isolated vendor ef2ac2f needs full vendor compliance (PLOC176, edges2, MI2.32), no integration yet. Continue genuine source/architecture simplification and exact performance qualification. [Exact hosted receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/b9d03a7-hosted-receipt.json).
+Exact local `170a72f` passes mandatory Rust mean <3 (D2831/F1417, exact2.997883). Full290/headless269 tests pass, Mac97.98%, changed26/26, all critical floors pass; CodeScene eight updated files10.0 and actual-parent safeguard passes. Direct206/231 mean9.96670 zero red/yellow, previous actual main-base result file set unchanged. DMG listing −3.75% time/−9.67% RSS, ZIP listing unchanged, ZIP creation +1.55% elapsed, true admission −25.00% allocation calls/−6.13% median time. Approved tighter decision, exact mean and logical LOC references. Three standing structural targets: frozen physical2215, coupling27, MI5.99 (14.01 actual, within measured tolerance). Publish for exact protected hosted verification; remove remaining debt with genuine shared logic consolidation and representative performance tests. Prior `b9d03a7` hosted13/14 all native and CodeScene checks passed, Windows drag owner-confirmed and Linux scoped native drop complete. Physical Apple smoke owner-deferred. Isolated vendor ef2ac2f requires PLOC176, edges2 and MI2.32 improvements before integration. [Exact local receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/170a72f-path-probe-receipt.json).
 
 ## Accumulated Context
 

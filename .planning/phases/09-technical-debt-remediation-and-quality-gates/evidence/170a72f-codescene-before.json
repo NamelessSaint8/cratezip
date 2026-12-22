@@ -1,0 +1,42 @@
+{
+  "src/archive_read.rs": {
+    "path": "src/archive_read.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/dmg_encrypted.rs": {
+    "path": "src/dmg_encrypted.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/archive_paths.rs": {
+    "path": "src/archive_paths.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/archive_inputs.rs": {
+    "path": "src/archive_inputs.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/dmg_image.rs": {
+    "path": "src/dmg_image.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_links.rs": {
+    "path": "src/wim_links.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/lib.rs": {
+    "path": "src/lib.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/dmg_encrypted_images.rs": {
+    "path": "tests/dmg_encrypted_images.rs",
+    "review": [],
+    "score": 10.0
+  }
+}
