@@ -29,7 +29,7 @@ try {
     } else {
         $compiler = Join-Path "${env:ProgramFiles(x86)}" "NSIS/makensis.exe"
     }
-    & $compiler "/DBIN_DIR=$build" "/DINSTALLER_OUT=$base-setup.exe" "/DCRATEZIP_VERSION=$version" "packaging/windows.nsi"
+    & $compiler "/DBIN_DIR=$build" "/DINSTALLER_OUT=$base-setup.exe" "/DCRATEZIP_VERSION=$version" (Join-Path $root "packaging/windows.nsi")
     if ($LASTEXITCODE -ne 0) { throw "NSIS failed with exit code $LASTEXITCODE" }
 } finally {
     Pop-Location
