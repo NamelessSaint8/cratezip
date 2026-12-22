@@ -1,6 +1,6 @@
 ---
 phase: 09-technical-debt-remediation-and-quality-gates
-verified: 2026-12-22T03:45:51Z
+verified: 2026-12-22T04:10:04Z
 status: gaps_found
 score: 5/7 must-haves verified
 behavior_unverified: 2
@@ -8,19 +8,19 @@ overrides_applied: 0
 gaps:
   - truth: "Comparable production metrics meet the standing complexity, MI, duplication, architecture, LOC and coupling objectives."
     status: failed
-    reason: "Exact hosted add2c49 and local 77eb5f3 Rust 2830 decisions/1417 functions, exact mean2.997177 passes mandatory <3; MI14.02, PLOC17222, edges91. Max15, zero above15, LLOC4485, duplication and explicit violations0 pass. All five unchanged other production-language scopes pass mandatory mean <3 in exact add2c49 hosted language job. Three structural targets remain: physical2215, coupling26, MI5.98. Owner-approved tighter D/LLOC/exact mean references. Exact second-package Windows report matches all72 normalized source hashes and all language profiles."
+    reason: "Exact hosted 26a557d and local 77eb5f3 Rust 2830 decisions/1417 functions, exact mean2.997177 passes mandatory <3; MI14.02, PLOC17222, edges91. Max15, zero above15, LLOC4485, duplication and explicit violations0 pass. All five unchanged other production-language scopes pass mandatory mean <3 in exact 26a557d hosted language job. Three structural targets remain: physical2215, coupling26, MI5.98. Owner-approved tighter D/LLOC/exact mean references. Exact latest Windows report matches all72 normalized source hashes and all language profiles."
     artifacts:
       - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/77eb5f3-macos-headless.json"
       - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/77eb5f3-iso-catalogue-receipt.json"
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/add2c49-ci-language-metrics.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/26a557d-ci-language-metrics.json"
     missing: ["Further genuine shared logic consolidation and measured target compliance."]
   - truth: "Affected behavior and actual CI and native CodeScene gates pass without weakened scope."
     status: failed
-    reason: "Prior b9d03a7 hosted 13/14 included both CodeScene gates and 11 iPad tests. Exact ce53232 hosted 10/13 because iPad step timeout after five tests passed. Exact add2c49 hosted 10/13 confirms all four native tests, three coverage jobs, Python, Android99.18% and six CodeScene health gates, Windows96.94%. iPad ten tests pass and the create-from-files test hits a slow accessibility selection waiter, subsequent snapshot shows selected file. Both runs lack iPad artifact, blocking combined coverage. Local test-only 6f1d739 extends the bounded selection waiter, passes all11 and 95.63% local iPad coverage. Structural gate fails only physical LOC, coupling and MI. Physical Apple smoke owner-deferred and exact newer hosted validation remains open."
+    reason: "Exact 26a557d passes all four native platform tests, three coverage jobs, Python, Android99.18%, six native CodeScene health gates and all eleven iPad tests (zero failed assertions). iPad step reaches 20-minute timeout after the tests pass but before publishing coverage; combined integration requires missing artifact. Owner-approved b469419 raises job timeout30→45 and step20→35; all tests/checks retained. Windows96.94%, local Mac97.99%, local iPad95.63%. Structural gate reports only physical LOC, coupling and MI. Physical Apple smoke deferred; exact newer hosted coverage pending."
     artifacts:
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/add2c49-hosted-receipt.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/26a557d-hosted-receipt.json"
+      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/b469419-ipad-ci-timeout-review.json"
       - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/6f1d739-ipad-selection-receipt.json"
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/77eb5f3-iso-catalogue-receipt.json"
     missing: ["Physical Apple smoke when available and structural target compliance before protected merge."]
 ---
 
@@ -213,3 +213,9 @@ Exact `77eb5f3` local dedicated iPad simulator replay passes all six picker and 
 Exact second-package [run 50963209468](https://github.com/NamelessSaint8/cratezip/actions/runs/50963209468) completes ten of thirteen reported checks successfully. All four native platform tests, three native coverage jobs, Python, Android and CodeScene six health gates pass; CodeScene analysis9000087 reports26 improvements, 15 existing approved suppressions. Windows10649/10985 (96.94%), all72 normalized source hashes and all five additional language profiles match; comparable critical floors pass. The standing mean is confirmed on Windows at exact2.997177 and only physical LOC, coupling and MI fail independent structural targets. Android362/365 (99.18%), actual verified cache hit. The iPad retry executes all eleven tests, ten pass, and `testCreateFromFiles` hits the eight-second accessibility selection waiter at line49 while the snapshot query is slow. The later debug snapshot records `hello, txt` Selected, and the test continues through archive publication without another assertion failure. Combined CodeScene coverage correctly fails its missing iPad artifact check. [Exact hosted receipt](evidence/add2c49-hosted-receipt.json) · [Windows report](evidence/add2c49-windows-headless.json).
 
 Test-only `6f1d739` uses a bounded 30-second wait for the identical file-selection predicate, reflecting the observed hosted accessibility delay. The tap, selected-file verification, archive creation and publication assertions and all eleven tests remain. All eleven pass in the exact dedicated local iPad replay; measured local Xcode328/343 production lines (95.63%), copied Swift source hashes match. Direct test CodeScene remains10.0, isolated staged and actual-parent safeguard pass the single eligible file; exact inventory206/231 mean9.96670 zero yellow/red, raw main-base result file set unchanged. Production source and all measured structural references are unchanged from `77eb5f3`. Exact hosted iPad step/job timeout owner review remains pending; publish the test synchronization fix with current workflow and verify actual hosted coverage. [Local validation and CodeScene receipt](evidence/6f1d739-ipad-selection-receipt.json).
+
+### Hosted `26a557d` validates all eleven iPad tests and owner-approved CI timeout correction
+
+Exact [run 50965998034](https://github.com/NamelessSaint8/cratezip/actions/runs/50965998034) again passes ten of thirteen reported checks: all four platform tests, three native production coverage jobs, Python, Android and six CodeScene health gates (analysis9000268,26 improvements,15 existing approved suppressions). Windows10649/10985 (96.94%), all72 normalized source hashes and five other language profiles match. Structural gate remains precisely physical LOC, coupling and MI failures. The stabilized iPad picker and workflow suite passes all eleven actual hosted tests with zero failed assertions, including create-from-files and individual out-of-order parts. The overall step reaches its 20-minute timeout after all eleven are reported passing, before the coverage artifact is uploaded. Combined CodeScene coverage correctly rejects the missing report.
+
+Owner explicitly approved extending the iPad job limit30→45 minutes and build/test/coverage step20→35 minutes. Exact `b469419` changes only those two integers; YAML parsed full-structure equality verifies the remaining workflow data, and CodeScene identifies YAML as unsupported before/after. All test definitions and coverage gates are preserved. Publish for real exact coverage confirmation; no rule bypass. [Hosted receipt](evidence/26a557d-hosted-receipt.json) · [Owner-reviewed workflow validation](evidence/b469419-ipad-ci-timeout-review.json).

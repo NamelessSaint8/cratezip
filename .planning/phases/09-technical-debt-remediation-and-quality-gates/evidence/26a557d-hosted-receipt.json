@@ -1,0 +1,115 @@
+{
+  "sourceRevision": "26a557dfe70084c581e230db3846009c6cc13e54",
+  "productionRevision": "77eb5f3d991b0b58f9219e9aed309055bc18ec18",
+  "testRevision": "6f1d73939c94c72a862796a2a5164e6a1a0c9e28",
+  "run": 50965998034,
+  "attempt": 1,
+  "completedChecks": 13,
+  "passingChecks": 10,
+  "failedChecks": [
+    "CodeScene coverage integration",
+    "Code quality non-regression",
+    "iPad simulator production coverage"
+  ],
+  "nativeCodeScene": {
+    "analysis": 9000268,
+    "healthGatesPassed": 6,
+    "improvedFiles": 26,
+    "approvedSuppressions": 15,
+    "coverageIntegrationFailure": "iPad artifact missing after test/coverage step timeout"
+  },
+  "nativeProduction": {
+    "windows": {
+      "count": 10985,
+      "covered": 10649,
+      "percent": 96.94
+    },
+    "macosLocal": {
+      "count": 10272,
+      "covered": 10066,
+      "percent": 97.99
+    },
+    "androidHosted": {
+      "covered": 362,
+      "count": 365,
+      "percent": 99.18
+    },
+    "iPadHosted": {
+      "testsPassed": 11,
+      "testsFailed": 0,
+      "testCases": [
+        {
+          "name": "-[Phase6UITests.PickerTests testBrowseGrantedFolderAfterCancellingSelection]",
+          "seconds": 115.566
+        },
+        {
+          "name": "-[Phase6UITests.PickerTests testCancelDestination]",
+          "seconds": 59.885
+        },
+        {
+          "name": "-[Phase6UITests.PickerTests testCancelFilesPicker]",
+          "seconds": 24.95
+        },
+        {
+          "name": "-[Phase6UITests.PickerTests testCreateFromFiles]",
+          "seconds": 108.147
+        },
+        {
+          "name": "-[Phase6UITests.PickerTests testFolderGrantedRoundtripAndMissingPart]",
+          "seconds": 142.634
+        },
+        {
+          "name": "-[Phase6UITests.PickerTests testIndividualPartsOutOfOrder]",
+          "seconds": 97.166
+        },
+        {
+          "name": "-[Phase6WorkflowTests.WorkflowTests testCancelledJobRejectsWork]",
+          "seconds": 0.01
+        },
+        {
+          "name": "-[Phase6WorkflowTests.WorkflowTests testInputValidation]",
+          "seconds": 0.009
+        },
+        {
+          "name": "-[Phase6WorkflowTests.WorkflowTests testPublicationNamesAndLateCancellation]",
+          "seconds": 0.172
+        },
+        {
+          "name": "-[Phase6WorkflowTests.WorkflowTests testStagingDoesNotReplaceCaseCollidingInput]",
+          "seconds": 0.025
+        },
+        {
+          "name": "-[Phase6WorkflowTests.WorkflowTests testStaleFolderSelectionAndNonRegularInput]",
+          "seconds": 0.039
+        }
+      ],
+      "timeoutAfterAllTestsPassed": true,
+      "timeoutLine": "iPad simulator production coverage\tRun iPad picker and workflow tests\t2026-12-22T04:08:37.1303330Z ##[error]The action 'Run iPad picker and workflow tests' has timed out after 20 minutes.",
+      "coverageArtifactAvailable": false
+    }
+  },
+  "all72ProductionHashesMatchedAfterLineEndingNormalization": true,
+  "allAdditionalLanguageTargetsPass": true,
+  "languageMetricsMatchPrevious": true,
+  "allComparableCriticalCoveragePassed": true,
+  "structuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing Rust maintainability target unmet"
+  ],
+  "exactRust": {
+    "files": 72,
+    "ploc": 17222,
+    "lloc": 4485,
+    "functions": 1417,
+    "decisionPoints": 2830,
+    "meanCC": 3,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 14.02
+  },
+  "ruleset": 30025902,
+  "bypassActors": [],
+  "enforcement": "active",
+  "ownerApprovedTimeoutCorrection": "b46941909c84ac70ea1726153c44378b18b9e0bc"
+}
