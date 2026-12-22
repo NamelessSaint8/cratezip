@@ -1,0 +1,62 @@
+{
+  "base": "6833fd7",
+  "source": "8736b0a",
+  "profile": "headless AST production changed additions",
+  "count": 142,
+  "covered": 141,
+  "files": {
+    "src/archive_write.rs": {
+      "count": 11,
+      "covered": 11,
+      "missed": []
+    },
+    "src/cli_compat.rs": {
+      "count": 11,
+      "covered": 11,
+      "missed": []
+    },
+    "src/cli_compat/parser.rs": {
+      "count": 6,
+      "covered": 6,
+      "missed": []
+    },
+    "src/cli_compat/parser/switches.rs": {
+      "count": 1,
+      "covered": 1,
+      "missed": []
+    },
+    "src/cli_compat/source.rs": {
+      "count": 2,
+      "covered": 2,
+      "missed": []
+    },
+    "src/cli_hash.rs": {
+      "count": 33,
+      "covered": 33,
+      "missed": []
+    },
+    "src/cli_listfile.rs": {
+      "count": 5,
+      "covered": 5,
+      "missed": []
+    },
+    "src/numbered_write.rs": {
+      "count": 40,
+      "covered": 40,
+      "missed": []
+    },
+    "src/pe_sfx.rs": {
+      "count": 3,
+      "covered": 3,
+      "missed": []
+    },
+    "src/seven/mod.rs": {
+      "count": 30,
+      "covered": 29,
+      "missed": [
+        237
+      ]
+    }
+  },
+  "percent": 99.29577464788733
+}

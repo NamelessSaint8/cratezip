@@ -1,0 +1,155 @@
+{
+  "schema": 1,
+  "sourceRevision": "883b0817eed2153e0a5ef3ea0692ac32cd1ac9ce",
+  "versions": {
+    "rca": "0.0.25",
+    "astGrep": "0.51.4",
+    "rustGrammar": "0.0.8",
+    "jscpd": "5.4.4",
+    "llvmCov": "0.9.4"
+  },
+  "objectives": {
+    "codeHealthAverage": 9.75,
+    "codeHealthMinimum": 9.5,
+    "nativeNewCodeHealth": 10,
+    "meanCyclomaticBelow": 2,
+    "maxCyclomatic": 15,
+    "meanMaintainability": 20,
+    "intermediateMeanMaintainability": 25,
+    "stretchMeanMaintainabilityAbove": 30,
+    "productionCoverage": 80,
+    "criticalCoverage": 90,
+    "nativeOverallCoverage": 80,
+    "nativeNewChangedCoverage": 95,
+    "duplicateLines": 0,
+    "architectureCompliance": 100
+  },
+  "ratchet": {
+    "rust": {
+      "files": 24,
+      "ploc": 6148,
+      "lloc": 1883,
+      "functions": 401,
+      "decisionPoints": 1240,
+      "meanCC": 4.09,
+      "maxCC": 48,
+      "above15": 22,
+      "meanMI": 15.13
+    },
+    "duplicateLines": 54,
+    "edges": 26,
+    "fileComplexity": {
+      "src/apple_sparse.rs": {
+        "max": 14,
+        "above15": 0
+      },
+      "src/apple_sparse/windows.rs": {
+        "max": 10,
+        "above15": 0
+      },
+      "src/ar_cpio.rs": {
+        "max": 28,
+        "above15": 2
+      },
+      "src/bin/seven-gui.rs": {
+        "max": 6,
+        "above15": 0
+      },
+      "src/cabinet.rs": {
+        "max": 21,
+        "above15": 1
+      },
+      "src/debian.rs": {
+        "max": 36,
+        "above15": 1
+      },
+      "src/desktop.rs": {
+        "max": 36,
+        "above15": 2
+      },
+      "src/desktop_pq.rs": {
+        "max": 6,
+        "above15": 0
+      },
+      "src/dmg_encrypted.rs": {
+        "max": 6,
+        "above15": 0
+      },
+      "src/dmg_image.rs": {
+        "max": 21,
+        "above15": 1
+      },
+      "src/initramfs.rs": {
+        "max": 15,
+        "above15": 0
+      },
+      "src/ios_bridge.rs": {
+        "max": 9,
+        "above15": 0
+      },
+      "src/iso_image.rs": {
+        "max": 27,
+        "above15": 1
+      },
+      "src/lib.rs": {
+        "max": 48,
+        "above15": 5
+      },
+      "src/mac_services.rs": {
+        "max": 10,
+        "above15": 0
+      },
+      "src/main.rs": {
+        "max": 48,
+        "above15": 1
+      },
+      "src/pq.rs": {
+        "max": 8,
+        "above15": 0
+      },
+      "src/rar.rs": {
+        "max": 18,
+        "above15": 1
+      },
+      "src/rpm_archive.rs": {
+        "max": 13,
+        "above15": 0
+      },
+      "src/seven/mod.rs": {
+        "max": 20,
+        "above15": 1
+      },
+      "src/split.rs": {
+        "max": 11,
+        "above15": 0
+      },
+      "src/squash_image.rs": {
+        "max": 16,
+        "above15": 2
+      },
+      "src/streams.rs": {
+        "max": 28,
+        "above15": 3
+      },
+      "src/zip_span.rs": {
+        "max": 36,
+        "above15": 1
+      }
+    },
+    "coverage": {
+      "profile": "headless-default-disabled-all-tests",
+      "host": "x86_64-pc-windows-msvc",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "production": 82.31,
+      "critical": {
+        "src/lib.rs": 89.4,
+        "src/split.rs": 91.58,
+        "src/zip_span.rs": 17.9,
+        "src/pq.rs": 100,
+        "src/rar.rs": 90.59,
+        "src/dmg_image.rs": 91.64,
+        "src/dmg_encrypted.rs": 88.39
+      }
+    }
+  }
+}

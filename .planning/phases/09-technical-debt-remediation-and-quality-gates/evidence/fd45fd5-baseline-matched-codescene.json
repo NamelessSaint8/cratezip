@@ -1,0 +1,13 @@
+{
+  "baselineScored": 113,
+  "currentScored": 200,
+  "matchingPaths": 113,
+  "baselineMatchedMean": 9.034247787610619,
+  "currentMatchedMean": 9.966017699115044,
+  "improved": 68,
+  "unchanged": 45,
+  "declined": [],
+  "missingBaselinePaths": [],
+  "baselineYellowOrRed": 39,
+  "currentYellowOrRed": 0
+}

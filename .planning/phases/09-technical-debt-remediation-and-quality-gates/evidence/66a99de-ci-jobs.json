@@ -1,0 +1,1292 @@
+{
+  "conclusion": "failure",
+  "headSha": "66a99de55b4cf92c4cbf2b740c73d36bc66d9158",
+  "jobs": [
+    {
+      "completedAt": "2026-12-20T22:47:56Z",
+      "conclusion": "success",
+      "databaseId": 156412653151,
+      "name": "test (windows-11-vs2026-arm)",
+      "startedAt": "2026-12-20T22:35:01Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-20T22:35:03Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-20T22:35:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:10Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-12-20T22:35:03Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:20Z",
+          "conclusion": "success",
+          "name": "Run rustup toolchain install 1.95.0 --profile minimal --component rustfmt",
+          "number": 3,
+          "startedAt": "2026-12-20T22:35:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:20Z",
+          "conclusion": "skipped",
+          "name": "Run sudo apt-get update",
+          "number": 4,
+          "startedAt": "2026-12-20T22:35:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:22Z",
+          "conclusion": "success",
+          "name": "Run cargo +1.95.0 fmt --all -- --check",
+          "number": 5,
+          "startedAt": "2026-12-20T22:35:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:40:50Z",
+          "conclusion": "success",
+          "name": "Run cargo +1.95.0 test --locked --no-default-features --no-fail-fast",
+          "number": 6,
+          "startedAt": "2026-12-20T22:35:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:47:50Z",
+          "conclusion": "success",
+          "name": "Run cargo +1.95.0 test --locked --no-fail-fast",
+          "number": 7,
+          "startedAt": "2026-12-20T22:40:50Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:47:55Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 14,
+          "startedAt": "2026-12-20T22:47:50Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:47:55Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "startedAt": "2026-12-20T22:47:55Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653/job/156412653151"
+    },
+    {
+      "completedAt": "2026-12-20T22:53:05Z",
+      "conclusion": "success",
+      "databaseId": 156412653384,
+      "name": "iPad simulator production coverage",
+      "startedAt": "2026-12-20T22:35:02Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-20T22:35:05Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-20T22:35:04Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:08Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 2,
+          "startedAt": "2026-12-20T22:35:05Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:10Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-node@v4",
+          "number": 3,
+          "startedAt": "2026-12-20T22:35:08Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:10Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-python@v5",
+          "number": 4,
+          "startedAt": "2026-12-20T22:35:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:13Z",
+          "conclusion": "success",
+          "name": "Run python -m pip install coverage==7.18.0",
+          "number": 5,
+          "startedAt": "2026-12-20T22:35:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:23Z",
+          "conclusion": "success",
+          "name": "Run rustup toolchain install 1.99.1 --profile minimal --target aarch64-apple-ios-sim",
+          "number": 6,
+          "startedAt": "2026-12-20T22:35:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:24Z",
+          "conclusion": "success",
+          "name": "Install verified XcodeGen",
+          "number": 7,
+          "startedAt": "2026-12-20T22:35:23Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:36:53Z",
+          "conclusion": "success",
+          "name": "Create and boot dedicated iPad simulator",
+          "number": 8,
+          "startedAt": "2026-12-20T22:35:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:52:50Z",
+          "conclusion": "success",
+          "name": "Run iPad picker and workflow tests",
+          "number": 9,
+          "startedAt": "2026-12-20T22:36:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:52:57Z",
+          "conclusion": "success",
+          "name": "Delete dedicated simulator",
+          "number": 10,
+          "startedAt": "2026-12-20T22:52:50Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:52:59Z",
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 11,
+          "startedAt": "2026-12-20T22:52:57Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:52:59Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-python@v5",
+          "number": 20,
+          "startedAt": "2026-12-20T22:52:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:52:59Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-node@v4",
+          "number": 21,
+          "startedAt": "2026-12-20T22:52:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:53:00Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 22,
+          "startedAt": "2026-12-20T22:52:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:53:02Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 23,
+          "startedAt": "2026-12-20T22:53:00Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653/job/156412653384"
+    },
+    {
+      "completedAt": "2026-12-20T22:43:45Z",
+      "conclusion": "failure",
+      "databaseId": 156412653405,
+      "name": "Code quality non-regression",
+      "startedAt": "2026-12-20T22:35:01Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-20T22:35:03Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-20T22:35:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:12Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 2,
+          "startedAt": "2026-12-20T22:35:03Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:16Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-node@v4",
+          "number": 3,
+          "startedAt": "2026-12-20T22:35:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:32Z",
+          "conclusion": "success",
+          "name": "Run rustup toolchain install 1.99.1 --profile minimal --component llvm-tools-preview",
+          "number": 4,
+          "startedAt": "2026-12-20T22:35:16Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:37:00Z",
+          "conclusion": "success",
+          "name": "Run cargo install rust-code-analysis-cli --version 0.0.25 --locked",
+          "number": 5,
+          "startedAt": "2026-12-20T22:35:32Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:38:40Z",
+          "conclusion": "success",
+          "name": "Run cargo install cargo-llvm-cov --version 0.9.4 --locked",
+          "number": 6,
+          "startedAt": "2026-12-20T22:37:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:38:44Z",
+          "conclusion": "success",
+          "name": "Run npm ci --prefix scripts/quality --no-audit --no-fund --ignore-scripts",
+          "number": 7,
+          "startedAt": "2026-12-20T22:38:40Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:38:50Z",
+          "conclusion": "success",
+          "name": "Test quality tooling and collect JavaScript coverage",
+          "number": 8,
+          "startedAt": "2026-12-20T22:38:44Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:27Z",
+          "conclusion": "failure",
+          "name": "Run node scripts/quality/check.mjs --coverage --targets",
+          "number": 9,
+          "startedAt": "2026-12-20T22:38:50Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:31Z",
+          "conclusion": "failure",
+          "name": "Run actions/setup-python@v5",
+          "number": 10,
+          "startedAt": "2026-12-20T22:43:27Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:40Z",
+          "conclusion": "failure",
+          "name": "Check separately measured production languages",
+          "number": 11,
+          "startedAt": "2026-12-20T22:43:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:40Z",
+          "conclusion": "success",
+          "name": "Prepare repository-relative CodeScene LCOV report",
+          "number": 12,
+          "startedAt": "2026-12-20T22:43:40Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:41Z",
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 13,
+          "startedAt": "2026-12-20T22:43:40Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:41Z",
+          "conclusion": "skipped",
+          "name": "Post Run actions/setup-python@v5",
+          "number": 24,
+          "startedAt": "2026-12-20T22:43:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:41Z",
+          "conclusion": "skipped",
+          "name": "Post Run actions/setup-node@v4",
+          "number": 25,
+          "startedAt": "2026-12-20T22:43:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:43Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 26,
+          "startedAt": "2026-12-20T22:43:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:43Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 27,
+          "startedAt": "2026-12-20T22:43:43Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653/job/156412653405"
+    },
+    {
+      "completedAt": "2026-12-20T22:43:59Z",
+      "conclusion": "success",
+      "databaseId": 156412653407,
+      "name": "Native production coverage (ubuntu-24.04)",
+      "startedAt": "2026-12-20T22:35:02Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-20T22:35:04Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-20T22:35:03Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:08Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 2,
+          "startedAt": "2026-12-20T22:35:04Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:11Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-node@v4",
+          "number": 3,
+          "startedAt": "2026-12-20T22:35:08Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:48Z",
+          "conclusion": "success",
+          "name": "Run sudo apt-get update",
+          "number": 4,
+          "startedAt": "2026-12-20T22:35:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:58Z",
+          "conclusion": "success",
+          "name": "Run rustup toolchain install 1.99.1 --profile minimal --component llvm-tools-preview",
+          "number": 5,
+          "startedAt": "2026-12-20T22:35:48Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:36:43Z",
+          "conclusion": "success",
+          "name": "Run cargo install cargo-llvm-cov --version 0.9.4 --locked",
+          "number": 6,
+          "startedAt": "2026-12-20T22:35:58Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:40:02Z",
+          "conclusion": "success",
+          "name": "Measure and normalize native code",
+          "number": 7,
+          "startedAt": "2026-12-20T22:36:43Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:42:10Z",
+          "conclusion": "success",
+          "name": "Run pinned interoperability workflows with native coverage",
+          "number": 8,
+          "startedAt": "2026-12-20T22:40:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:54Z",
+          "conclusion": "success",
+          "name": "Measure and normalize vendored code",
+          "number": 9,
+          "startedAt": "2026-12-20T22:42:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:56Z",
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 10,
+          "startedAt": "2026-12-20T22:43:54Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:56Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-node@v4",
+          "number": 19,
+          "startedAt": "2026-12-20T22:43:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:56Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 20,
+          "startedAt": "2026-12-20T22:43:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:56Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 21,
+          "startedAt": "2026-12-20T22:43:56Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653/job/156412653407"
+    },
+    {
+      "completedAt": "2026-12-20T22:40:49Z",
+      "conclusion": "success",
+      "databaseId": 156412653409,
+      "name": "test (ubuntu-24.04)",
+      "startedAt": "2026-12-20T22:35:02Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-20T22:35:03Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-20T22:35:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:07Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-12-20T22:35:03Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:15Z",
+          "conclusion": "success",
+          "name": "Run rustup toolchain install 1.95.0 --profile minimal --component rustfmt",
+          "number": 3,
+          "startedAt": "2026-12-20T22:35:07Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:53Z",
+          "conclusion": "success",
+          "name": "Run sudo apt-get update",
+          "number": 4,
+          "startedAt": "2026-12-20T22:35:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:53Z",
+          "conclusion": "success",
+          "name": "Run cargo +1.95.0 fmt --all -- --check",
+          "number": 5,
+          "startedAt": "2026-12-20T22:35:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:37:44Z",
+          "conclusion": "success",
+          "name": "Run cargo +1.95.0 test --locked --no-default-features --no-fail-fast",
+          "number": 6,
+          "startedAt": "2026-12-20T22:35:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:40:48Z",
+          "conclusion": "success",
+          "name": "Run cargo +1.95.0 test --locked --no-fail-fast",
+          "number": 7,
+          "startedAt": "2026-12-20T22:37:44Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:40:48Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 14,
+          "startedAt": "2026-12-20T22:40:48Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:40:48Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "startedAt": "2026-12-20T22:40:48Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653/job/156412653409"
+    },
+    {
+      "completedAt": "2026-12-20T22:40:54Z",
+      "conclusion": "success",
+      "databaseId": 156412653413,
+      "name": "Android emulator production coverage",
+      "startedAt": "2026-12-20T22:35:02Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-20T22:35:03Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-20T22:35:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:04Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 2,
+          "startedAt": "2026-12-20T22:35:03Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:13Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-python@v5",
+          "number": 3,
+          "startedAt": "2026-12-20T22:35:04Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:14Z",
+          "conclusion": "success",
+          "name": "Run python -m pip install coverage==7.18.0",
+          "number": 4,
+          "startedAt": "2026-12-20T22:35:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:25Z",
+          "conclusion": "success",
+          "name": "Run rustup toolchain install 1.99.1 --profile minimal --target x86_64-linux-android",
+          "number": 5,
+          "startedAt": "2026-12-20T22:35:14Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:36:38Z",
+          "conclusion": "success",
+          "name": "Prepare Android SDK and dedicated emulator",
+          "number": 6,
+          "startedAt": "2026-12-20T22:35:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:40:50Z",
+          "conclusion": "success",
+          "name": "Run real Android Activity and native-engine coverage",
+          "number": 7,
+          "startedAt": "2026-12-20T22:36:38Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:40:51Z",
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 8,
+          "startedAt": "2026-12-20T22:40:50Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:40:52Z",
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 9,
+          "startedAt": "2026-12-20T22:40:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:40:52Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-python@v5",
+          "number": 17,
+          "startedAt": "2026-12-20T22:40:52Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:40:52Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 18,
+          "startedAt": "2026-12-20T22:40:52Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:40:52Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 19,
+          "startedAt": "2026-12-20T22:40:52Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653/job/156412653413"
+    },
+    {
+      "completedAt": "2026-12-20T22:41:29Z",
+      "conclusion": "success",
+      "databaseId": 156412653454,
+      "name": "Native production coverage (macos-15)",
+      "startedAt": "2026-12-20T22:35:02Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-20T22:35:03Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-20T22:35:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:05Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 2,
+          "startedAt": "2026-12-20T22:35:03Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:06Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-node@v4",
+          "number": 3,
+          "startedAt": "2026-12-20T22:35:05Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:06Z",
+          "conclusion": "skipped",
+          "name": "Run sudo apt-get update",
+          "number": 4,
+          "startedAt": "2026-12-20T22:35:06Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:13Z",
+          "conclusion": "success",
+          "name": "Run rustup toolchain install 1.99.1 --profile minimal --component llvm-tools-preview",
+          "number": 5,
+          "startedAt": "2026-12-20T22:35:06Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:36:01Z",
+          "conclusion": "success",
+          "name": "Run cargo install cargo-llvm-cov --version 0.9.4 --locked",
+          "number": 6,
+          "startedAt": "2026-12-20T22:35:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:39:35Z",
+          "conclusion": "success",
+          "name": "Measure and normalize native code",
+          "number": 7,
+          "startedAt": "2026-12-20T22:36:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:39:35Z",
+          "conclusion": "skipped",
+          "name": "Run pinned interoperability workflows with native coverage",
+          "number": 8,
+          "startedAt": "2026-12-20T22:39:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:41:23Z",
+          "conclusion": "success",
+          "name": "Measure and normalize vendored code",
+          "number": 9,
+          "startedAt": "2026-12-20T22:39:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:41:25Z",
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 10,
+          "startedAt": "2026-12-20T22:41:23Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:41:25Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-node@v4",
+          "number": 19,
+          "startedAt": "2026-12-20T22:41:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:41:26Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 20,
+          "startedAt": "2026-12-20T22:41:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:41:28Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 21,
+          "startedAt": "2026-12-20T22:41:26Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653/job/156412653454"
+    },
+    {
+      "completedAt": "2026-12-20T22:40:01Z",
+      "conclusion": "success",
+      "databaseId": 156412653589,
+      "name": "test (macos-15)",
+      "startedAt": "2026-12-20T22:35:02Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-20T22:35:02Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-20T22:35:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:03Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-12-20T22:35:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:10Z",
+          "conclusion": "success",
+          "name": "Run rustup toolchain install 1.95.0 --profile minimal --component rustfmt",
+          "number": 3,
+          "startedAt": "2026-12-20T22:35:03Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:10Z",
+          "conclusion": "skipped",
+          "name": "Run sudo apt-get update",
+          "number": 4,
+          "startedAt": "2026-12-20T22:35:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:10Z",
+          "conclusion": "success",
+          "name": "Run cargo +1.95.0 fmt --all -- --check",
+          "number": 5,
+          "startedAt": "2026-12-20T22:35:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:37:16Z",
+          "conclusion": "success",
+          "name": "Run cargo +1.95.0 test --locked --no-default-features --no-fail-fast",
+          "number": 6,
+          "startedAt": "2026-12-20T22:35:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:39:57Z",
+          "conclusion": "success",
+          "name": "Run cargo +1.95.0 test --locked --no-fail-fast",
+          "number": 7,
+          "startedAt": "2026-12-20T22:37:16Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:39:57Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 14,
+          "startedAt": "2026-12-20T22:39:57Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:39:59Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "startedAt": "2026-12-20T22:39:57Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653/job/156412653589"
+    },
+    {
+      "completedAt": "2026-12-20T22:46:57Z",
+      "conclusion": "success",
+      "databaseId": 156412653636,
+      "name": "Native production coverage (windows-2025)",
+      "startedAt": "2026-12-20T22:35:01Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-20T22:35:03Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-20T22:35:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:11Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 2,
+          "startedAt": "2026-12-20T22:35:03Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:15Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-node@v4",
+          "number": 3,
+          "startedAt": "2026-12-20T22:35:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:15Z",
+          "conclusion": "skipped",
+          "name": "Run sudo apt-get update",
+          "number": 4,
+          "startedAt": "2026-12-20T22:35:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:31Z",
+          "conclusion": "success",
+          "name": "Run rustup toolchain install 1.99.1 --profile minimal --component llvm-tools-preview",
+          "number": 5,
+          "startedAt": "2026-12-20T22:35:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:37:04Z",
+          "conclusion": "success",
+          "name": "Run cargo install cargo-llvm-cov --version 0.9.4 --locked",
+          "number": 6,
+          "startedAt": "2026-12-20T22:35:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:31Z",
+          "conclusion": "success",
+          "name": "Measure and normalize native code",
+          "number": 7,
+          "startedAt": "2026-12-20T22:37:04Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:43:31Z",
+          "conclusion": "skipped",
+          "name": "Run pinned interoperability workflows with native coverage",
+          "number": 8,
+          "startedAt": "2026-12-20T22:43:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:46:51Z",
+          "conclusion": "success",
+          "name": "Measure and normalize vendored code",
+          "number": 9,
+          "startedAt": "2026-12-20T22:43:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:46:53Z",
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 10,
+          "startedAt": "2026-12-20T22:46:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:46:53Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-node@v4",
+          "number": 19,
+          "startedAt": "2026-12-20T22:46:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:46:55Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 20,
+          "startedAt": "2026-12-20T22:46:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:46:55Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 21,
+          "startedAt": "2026-12-20T22:46:55Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653/job/156412653636"
+    },
+    {
+      "completedAt": "2026-12-20T22:42:37Z",
+      "conclusion": "success",
+      "databaseId": 156412653698,
+      "name": "test (windows-2025)",
+      "startedAt": "2026-12-20T22:35:02Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-20T22:35:03Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-20T22:35:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:09Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-12-20T22:35:03Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:20Z",
+          "conclusion": "success",
+          "name": "Run rustup toolchain install 1.95.0 --profile minimal --component rustfmt",
+          "number": 3,
+          "startedAt": "2026-12-20T22:35:09Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:20Z",
+          "conclusion": "skipped",
+          "name": "Run sudo apt-get update",
+          "number": 4,
+          "startedAt": "2026-12-20T22:35:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:22Z",
+          "conclusion": "success",
+          "name": "Run cargo +1.95.0 fmt --all -- --check",
+          "number": 5,
+          "startedAt": "2026-12-20T22:35:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:38:20Z",
+          "conclusion": "success",
+          "name": "Run cargo +1.95.0 test --locked --no-default-features --no-fail-fast",
+          "number": 6,
+          "startedAt": "2026-12-20T22:35:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:42:33Z",
+          "conclusion": "success",
+          "name": "Run cargo +1.95.0 test --locked --no-fail-fast",
+          "number": 7,
+          "startedAt": "2026-12-20T22:38:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:42:35Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 14,
+          "startedAt": "2026-12-20T22:42:33Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:42:35Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "startedAt": "2026-12-20T22:42:35Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653/job/156412653698"
+    },
+    {
+      "completedAt": "2026-12-20T22:39:14Z",
+      "conclusion": "success",
+      "databaseId": 156412653709,
+      "name": "Python tooling and packaging coverage",
+      "startedAt": "2026-12-20T22:35:02Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-20T22:35:04Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-20T22:35:03Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:05Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 2,
+          "startedAt": "2026-12-20T22:35:04Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:06Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-node@v4",
+          "number": 3,
+          "startedAt": "2026-12-20T22:35:05Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:16Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-python@v5",
+          "number": 4,
+          "startedAt": "2026-12-20T22:35:06Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:19Z",
+          "conclusion": "success",
+          "name": "Run python -m pip install coverage==7.18.0 lizard==1.26.2",
+          "number": 5,
+          "startedAt": "2026-12-20T22:35:16Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:35:27Z",
+          "conclusion": "success",
+          "name": "Run rustup toolchain install 1.99.1 --profile minimal",
+          "number": 6,
+          "startedAt": "2026-12-20T22:35:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:36:07Z",
+          "conclusion": "success",
+          "name": "Run cargo install rust-code-analysis-cli --version 0.0.25 --locked",
+          "number": 7,
+          "startedAt": "2026-12-20T22:35:27Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:36:08Z",
+          "conclusion": "success",
+          "name": "Run npm ci --prefix scripts/quality --no-audit --no-fund --ignore-scripts",
+          "number": 8,
+          "startedAt": "2026-12-20T22:36:07Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:36:09Z",
+          "conclusion": "success",
+          "name": "Install verified interoperability references",
+          "number": 9,
+          "startedAt": "2026-12-20T22:36:08Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:39:10Z",
+          "conclusion": "success",
+          "name": "Run real tooling workflows and collect Python coverage",
+          "number": 10,
+          "startedAt": "2026-12-20T22:36:09Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:39:11Z",
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 11,
+          "startedAt": "2026-12-20T22:39:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:39:11Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-python@v5",
+          "number": 20,
+          "startedAt": "2026-12-20T22:39:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:39:11Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-node@v4",
+          "number": 21,
+          "startedAt": "2026-12-20T22:39:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:39:11Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 22,
+          "startedAt": "2026-12-20T22:39:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:39:12Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 23,
+          "startedAt": "2026-12-20T22:39:12Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653/job/156412653709"
+    },
+    {
+      "completedAt": "2026-12-20T22:53:31Z",
+      "conclusion": "success",
+      "databaseId": 156418589852,
+      "name": "CodeScene coverage integration",
+      "startedAt": "2026-12-20T22:53:08Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-20T22:53:10Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-20T22:53:09Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:53:11Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 2,
+          "startedAt": "2026-12-20T22:53:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:53:12Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-node@v4",
+          "number": 3,
+          "startedAt": "2026-12-20T22:53:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:53:13Z",
+          "conclusion": "success",
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "number": 4,
+          "startedAt": "2026-12-20T22:53:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:53:13Z",
+          "conclusion": "success",
+          "name": "Require CodeScene credential",
+          "number": 5,
+          "startedAt": "2026-12-20T22:53:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:53:16Z",
+          "conclusion": "success",
+          "name": "Install verified CodeScene coverage CLI",
+          "number": 6,
+          "startedAt": "2026-12-20T22:53:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:53:28Z",
+          "conclusion": "success",
+          "name": "Submit pull request coverage result to CodeScene",
+          "number": 7,
+          "startedAt": "2026-12-20T22:53:16Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:53:28Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-node@v4",
+          "number": 13,
+          "startedAt": "2026-12-20T22:53:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:53:29Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 14,
+          "startedAt": "2026-12-20T22:53:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-20T22:53:29Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "startedAt": "2026-12-20T22:53:29Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653/job/156418589852"
+    }
+  ],
+  "status": "completed",
+  "url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50689321653"
+}

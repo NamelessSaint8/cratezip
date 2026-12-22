@@ -1,0 +1,2707 @@
+{
+  "archives": {
+    "ar": {
+      "path": "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/ordinary.a",
+      "sha256": "53b73152cbfb742dc4225304772211078e892a5dc4116aebf64c2a172f538236"
+    },
+    "cpio": {
+      "path": "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/ordinary.cpio",
+      "sha256": "4b62ee095c7ce764051c1197bd5c7f0d51b5de9a71a773e7e80d669a865e09af"
+    },
+    "initramfs": {
+      "path": "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/initramfs-large.img",
+      "sha256": "44cd4f03ba2f905db493b97418264754d4a96e04580492f48e6495d8117c3fa9"
+    },
+    "iso": {
+      "path": "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/ordinary.iso",
+      "sha256": "38766c5a4b09bb2abd96fb21f76be72ba0c319b45842c82d1d7811f667e76ac8"
+    },
+    "tar": {
+      "path": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.tar.gz",
+      "sha256": "e586af2e59ca9c22eb3d5702101d6e67bf849553cab9e738916408de0006e020"
+    },
+    "deb": {
+      "path": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.deb",
+      "sha256": "9910a095b1432f61dd6997216528161721c100313f44658fbcd49280fc436475"
+    },
+    "gzip": {
+      "path": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.bin.gz",
+      "sha256": "f42d1fc86c495251aef2548c6fd0acd92b60d15fbc33812d13d981fbb969ad0b"
+    },
+    "sparse": {
+      "path": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.simg",
+      "sha256": "78498697ac38cf039e37e34e1b31c468bf81ac7040a841baef66fd75a8900ca4"
+    },
+    "cab": {
+      "path": "/Volumes/Data/Dev/cratezip/cratezip-phase9-core-next/tests/fixtures/cab-quantum-multiframe.cab",
+      "sha256": "94b094481d40fea169651dc03384a5ca6625804c5f2da120950d920c87156644"
+    },
+    "rpm": {
+      "path": "/Volumes/Data/Dev/cratezip/cratezip-phase9-core-next/tests/rpm_fixtures/cratezip-fixture-1.0-1.noarch.rpm",
+      "sha256": "8475cb0781205f3230deff2684bfa2d77413e1132e1178e4926ff7643da5de27"
+    },
+    "nsis": {
+      "path": "/Volumes/Data/Dev/cratezip/cratezip-phase9-core-next/tests/fixtures/nsis/mixed.exe",
+      "sha256": "0582dee0eee5fb98f438857c2dae937458818252290de5c165f2ecbecc4a01d2"
+    }
+  },
+  "binaries": {
+    "baseline": "93e9c23d63fae888163adf5fb3a46ab8fe3ae225f238c3095eba053bbaad2137",
+    "candidate": "4e8c7b0adbbd4b1b3e9abb5ef44f67fd21249e07f66291c4f35e8e9d153b304d"
+  },
+  "differential": {
+    "ar": {
+      "list": {
+        "status": 0,
+        "stdout_sha256": "acb762f4d85c4a5748969f08aca129133fa886eff0f1e46e22f2e716a9b44a93",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "test": {
+        "status": 0,
+        "stdout_sha256": "69fdfaabd47a3d601e72afa0d1cff43b87fe378b93bc73aed3320d113dbede6f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_list": {
+        "status": 0,
+        "stdout_sha256": "30bc01b56f0fcee89c88cf0da2db03e2cd31399c0eff5c8bcebeef5c2bcf8ef4",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_test": {
+        "status": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "cf2c4df498669b3eb705f2cfee3e0a97fefb3665f2eaf968696abf4dd02d77d3",
+        "stderr": "Error: This archive format does not use passwords\n"
+      },
+      "independent_list_count": 120000,
+      "reference_7zz_test": true,
+      "independent_payload_sha256": "fdfb3e0a0b66cb1d5c9e3bfcd87a2f40635bb65187cd3357276578dbba42d8ab"
+    },
+    "cpio": {
+      "list": {
+        "status": 0,
+        "stdout_sha256": "213930624d932e9e17d4cde7f5a6f507e049c9d7a63c03fb44a2b238c05212ee",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "test": {
+        "status": 0,
+        "stdout_sha256": "69fdfaabd47a3d601e72afa0d1cff43b87fe378b93bc73aed3320d113dbede6f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_list": {
+        "status": 0,
+        "stdout_sha256": "e961b23b21549a8eaa8a786b91def6602978aef97b451d6396497069df0c9a4a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_test": {
+        "status": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "cf2c4df498669b3eb705f2cfee3e0a97fefb3665f2eaf968696abf4dd02d77d3",
+        "stderr": "Error: This archive format does not use passwords\n"
+      },
+      "independent_list_count": 120000,
+      "reference_7zz_test": true,
+      "independent_payload_sha256": "fdfb3e0a0b66cb1d5c9e3bfcd87a2f40635bb65187cd3357276578dbba42d8ab",
+      "manifest": {
+        "status": 0,
+        "stdout_sha256": "fa58fd190d3af90132b730ee7259c12dd170143b0fd5b4309d3adab2fd4e5101",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      }
+    },
+    "initramfs": {
+      "list": {
+        "status": 0,
+        "stdout_sha256": "1067bb0b40519de3a37cf208754bb2d24940bfc819a2f61daa775683f47b558c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "test": {
+        "status": 0,
+        "stdout_sha256": "69fdfaabd47a3d601e72afa0d1cff43b87fe378b93bc73aed3320d113dbede6f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_list": {
+        "status": 0,
+        "stdout_sha256": "486250150b88c26b21fc15ce1261d7a30083302c9deecb694188561be60eb6d6",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_test": {
+        "status": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "8e94c8168fc78d8fda6e3adf0a237afa489f11704a4fb7334889a418ee16a828",
+        "stderr": "Error: Initramfs does not use passwords\n"
+      },
+      "independent_list_count": 120000,
+      "independent_payload_sha256": "fdfb3e0a0b66cb1d5c9e3bfcd87a2f40635bb65187cd3357276578dbba42d8ab"
+    },
+    "iso": {
+      "list": {
+        "status": 0,
+        "stdout_sha256": "1157eb10e6cf7a187335691aa60a8a9d79cec29f4f8e710f5671155c4110dac1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "test": {
+        "status": 0,
+        "stdout_sha256": "69fdfaabd47a3d601e72afa0d1cff43b87fe378b93bc73aed3320d113dbede6f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_list": {
+        "status": 0,
+        "stdout_sha256": "dfbbb17ae052f8bc20764c0e42840b82db98bcb572fa088367f1a1c65e6ad3cd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_test": {
+        "status": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "8638d42aa4ea4ad88768c07b1aaf93465f22e993b27f2a05afe46912b263a535",
+        "stderr": "Error: ISO9660 does not use passwords\n"
+      },
+      "independent_list_count": 120000,
+      "reference_7zz_test": true,
+      "independent_payload_sha256": "fdfb3e0a0b66cb1d5c9e3bfcd87a2f40635bb65187cd3357276578dbba42d8ab"
+    },
+    "tar": {
+      "list": {
+        "status": 0,
+        "stdout_sha256": "437443bfc0f1361ba838be84bca96413a04ab31ef02ff7a4218863178160a9b3",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "test": {
+        "status": 0,
+        "stdout_sha256": "69fdfaabd47a3d601e72afa0d1cff43b87fe378b93bc73aed3320d113dbede6f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_list": {
+        "status": 0,
+        "stdout_sha256": "7fca00186d639420415691f9deaac984904a9c066e24245224cb4f63a81cf592",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_test": {
+        "status": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "cf2c4df498669b3eb705f2cfee3e0a97fefb3665f2eaf968696abf4dd02d77d3",
+        "stderr": "Error: This archive format does not use passwords\n"
+      },
+      "independent_list_count": 120000,
+      "reference_7zz_test": true,
+      "independent_payload_sha256": "fdfb3e0a0b66cb1d5c9e3bfcd87a2f40635bb65187cd3357276578dbba42d8ab",
+      "manifest": {
+        "status": 0,
+        "stdout_sha256": "7a45727bab48b587d5cedfbabec08a9b0d0d8c43a380e769e94018c534196b13",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      }
+    },
+    "deb": {
+      "list": {
+        "status": 0,
+        "stdout_sha256": "a36cbffa16625dff421802ba15ca12203c6680b0d05965cc50cb6442eb433d03",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "test": {
+        "status": 0,
+        "stdout_sha256": "8aea4671bb5fd7e850e3a09ff1c17c7cf7e19fd1ceef8e1d4478b6764df139fd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_list": {
+        "status": 0,
+        "stdout_sha256": "2c56457fbf3a418769e0efa1c624c3f89bf0cb7d7149607858874ebe1caa3c51",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_test": {
+        "status": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "1df7d0c916f5cce21275415db69af727c3ed2be4f9afe0965d807f48ee30f379",
+        "stderr": "Error: Debian packages do not use passwords\n"
+      },
+      "independent_list_count": 120002,
+      "reference_7zz_test": true
+    },
+    "gzip": {
+      "list": {
+        "status": 0,
+        "stdout_sha256": "fa09e44edbfdd1aca4f703b49ee18fd9974c0c6a11585484814385a48f3a8f13",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "test": {
+        "status": 0,
+        "stdout_sha256": "a45e1ae20dec7e436898e63d947f4141a2f0b92b36c086262d6cf8a0ed701be1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_list": {
+        "status": 0,
+        "stdout_sha256": "33b60098997cd377d324b0c7483cb820e531b60d8a4b29a9d676f87f67786395",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_test": {
+        "status": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "cf2c4df498669b3eb705f2cfee3e0a97fefb3665f2eaf968696abf4dd02d77d3",
+        "stderr": "Error: This archive format does not use passwords\n"
+      },
+      "reference_7zz_test": true
+    },
+    "sparse": {
+      "list": {
+        "status": 0,
+        "stdout_sha256": "f364ec33c79da323bbe0e78f85bad166537d9f182089a61d23b0f176774145e6",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "test": {
+        "status": 0,
+        "stdout_sha256": "a45e1ae20dec7e436898e63d947f4141a2f0b92b36c086262d6cf8a0ed701be1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_list": {
+        "status": 0,
+        "stdout_sha256": "7da57489cabd21633b406afc51ebc5280613e60748d38e4fe9030ed4f0ee5965",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_test": {
+        "status": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "0f6a3dfafc7db2923a3e856d64a0b7f37177962239760aab261485851c8c6136",
+        "stderr": "Error: Android sparse images do not use passwords\n"
+      },
+      "reference_7zz_test": true
+    },
+    "cab": {
+      "list": {
+        "status": 0,
+        "stdout_sha256": "da3fe86446673e7798ad31b40e3790f43b91292f9c7fcc99324b204801816299",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "test": {
+        "status": 0,
+        "stdout_sha256": "929c500a5e423b380178fffb6fefa502e36866f83e355ba30b0854df885136d6",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_list": {
+        "status": 0,
+        "stdout_sha256": "23e7c74cbbb3594b6ca2a1cff0804440f3d38a329206114c1b7ece4f82229ad8",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_test": {
+        "status": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "3fe9dd9fb704a084b1aeb00d7175f4995e1cd49d7dd57beb319b34f9b19976e5",
+        "stderr": "Error: CAB does not use passwords\n"
+      },
+      "reference_7zz_test": true,
+      "manifest": {
+        "status": 0,
+        "stdout_sha256": "2f610b3505bebd6abbc0b52a749de54f05becae7d766dc6966025bef73ac9f49",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      }
+    },
+    "rpm": {
+      "list": {
+        "status": 0,
+        "stdout_sha256": "46d9d5e9a1d54ed0eff7ff4289811eb425a8766c3f69451becbdc5b8be7e5da1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "test": {
+        "status": 0,
+        "stdout_sha256": "a45e1ae20dec7e436898e63d947f4141a2f0b92b36c086262d6cf8a0ed701be1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_list": {
+        "status": 0,
+        "stdout_sha256": "ce2e8dbb4a335d4b0efb3f0acfd537c14a9d11b5e7171f4776778ac43cb0bebd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_test": {
+        "status": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "9d7cef4de0f1bb17efa87e4bdaf9d5933f7d2ed627f83fd9f75f4dd6dd15cc5e",
+        "stderr": "Error: RPM does not use passwords\n"
+      },
+      "reference_7zz_test": true
+    },
+    "nsis": {
+      "list": {
+        "status": 0,
+        "stdout_sha256": "40ec6f8b038fabf69e1b784be16053ca07ba20e26c20db57d045177a7c9f8f80",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "test": {
+        "status": 0,
+        "stdout_sha256": "929c500a5e423b380178fffb6fefa502e36866f83e355ba30b0854df885136d6",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_list": {
+        "status": 0,
+        "stdout_sha256": "2611e5a5aa338d37963beb4060af4c10eadafd45e04bda9c4e3757984c2135bf",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": ""
+      },
+      "password_test": {
+        "status": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "149a786873e32483a0342b60b439085e3993b9e26438822b16321f9e35466fe5",
+        "stderr": "Error: NSIS installers do not use passwords\n"
+      },
+      "reference_7zz_test": true
+    },
+    "too-many-cpio": {
+      "list": {
+        "status": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "81a2f3524e98c0c68a92ec60372233e97a2a361c909a79049dd16a6c4a24058e",
+        "stderr": "Error: Archive metadata limit exceeded\n"
+      }
+    },
+    "too-many-iso": {
+      "list": {
+        "status": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "96604bc9c97acc4f8755e6a99d1d3e73678dc5119f6a7ddeb46dff00f30fba0d",
+        "stderr": "Error: ISO9660 name limit or duplicate member\n"
+      }
+    },
+    "long-iso": {
+      "list": {
+        "status": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "96604bc9c97acc4f8755e6a99d1d3e73678dc5119f6a7ddeb46dff00f30fba0d",
+        "stderr": "Error: ISO9660 name limit or duplicate member\n"
+      }
+    },
+    "broken-gzip": {
+      "list": {
+        "status": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "6cc42ebc2adc6a532e454189be12cc06e96ca76069ee03479196f9d56e705cd1",
+        "stderr": "Error: incomplete deflate stream\n"
+      },
+      "extract": {
+        "status": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e6f13d50277079cdf9a1e5a1d2bc45dd2543631cdee37e4e594270a02d273d4d",
+        "stderr": "Error: Extract f0000009.txt: incomplete deflate stream\n"
+      }
+    }
+  },
+  "scenarios": {
+    "ar-l": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 280715875,
+            "rss_bytes": 18448384,
+            "user_s": 0.05,
+            "sys_s": 0.21,
+            "instructions": 4963827534
+          },
+          "candidate": {
+            "wall_ns": 273381666,
+            "rss_bytes": 18350080,
+            "user_s": 0.05,
+            "sys_s": 0.21,
+            "instructions": 4951999098
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 259149291,
+            "rss_bytes": 18350080,
+            "user_s": 0.05,
+            "sys_s": 0.19,
+            "instructions": 4951093311
+          },
+          "baseline": {
+            "wall_ns": 271279875,
+            "rss_bytes": 18415616,
+            "user_s": 0.05,
+            "sys_s": 0.2,
+            "instructions": 4954897257
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 257086250,
+            "rss_bytes": 18415616,
+            "user_s": 0.05,
+            "sys_s": 0.19,
+            "instructions": 4961384970
+          },
+          "candidate": {
+            "wall_ns": 258549500,
+            "rss_bytes": 18366464,
+            "user_s": 0.05,
+            "sys_s": 0.19,
+            "instructions": 4956002925
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 260059959,
+            "rss_bytes": 18382848,
+            "user_s": 0.05,
+            "sys_s": 0.19,
+            "instructions": 4956737238
+          },
+          "baseline": {
+            "wall_ns": 259908083,
+            "rss_bytes": 18415616,
+            "user_s": 0.05,
+            "sys_s": 0.19,
+            "instructions": 4955354949
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 260416416,
+            "rss_bytes": 18432000,
+            "user_s": 0.05,
+            "sys_s": 0.19,
+            "instructions": 4963136397
+          },
+          "candidate": {
+            "wall_ns": 259829417,
+            "rss_bytes": 18366464,
+            "user_s": 0.05,
+            "sys_s": 0.19,
+            "instructions": 4957246997
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 273322417,
+            "rss_bytes": 18366464,
+            "user_s": 0.05,
+            "sys_s": 0.2,
+            "instructions": 4958078751
+          },
+          "baseline": {
+            "wall_ns": 262093208,
+            "rss_bytes": 18432000,
+            "user_s": 0.05,
+            "sys_s": 0.2,
+            "instructions": 4968374577
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 269127500,
+            "rss_bytes": 18432000,
+            "user_s": 0.05,
+            "sys_s": 0.2,
+            "instructions": 4970403698
+          },
+          "candidate": {
+            "wall_ns": 278321167,
+            "rss_bytes": 18366464,
+            "user_s": 0.05,
+            "sys_s": 0.21,
+            "instructions": 4958588715
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 262093208,
+          "rss_bytes": 18432000,
+          "user_s": 0.05,
+          "sys_s": 0.2,
+          "instructions": 4963136397
+        },
+        "candidate": {
+          "wall_ns": 260059959,
+          "rss_bytes": 18366464,
+          "user_s": 0.05,
+          "sys_s": 0.19,
+          "instructions": 4956737238
+        }
+      },
+      "pairedPercent": 0.058434504324367254,
+      "ranges_ns": {
+        "baseline": [
+          257086250,
+          280715875
+        ],
+        "candidate": [
+          258549500,
+          278321167
+        ]
+      }
+    },
+    "ar-t": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 33935958,
+            "rss_bytes": 6553600,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 367529058
+          },
+          "candidate": {
+            "wall_ns": 33859666,
+            "rss_bytes": 6520832,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 366328852
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 33891291,
+            "rss_bytes": 6520832,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 365359791
+          },
+          "baseline": {
+            "wall_ns": 46078333,
+            "rss_bytes": 6569984,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 369484305
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 43995584,
+            "rss_bytes": 6553600,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 369676218
+          },
+          "candidate": {
+            "wall_ns": 34845167,
+            "rss_bytes": 6504448,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 366717629
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 51916042,
+            "rss_bytes": 6569984,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 367252100
+          },
+          "baseline": {
+            "wall_ns": 35608125,
+            "rss_bytes": 6569984,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 367793837
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 34500125,
+            "rss_bytes": 6553600,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 367472132
+          },
+          "candidate": {
+            "wall_ns": 32980000,
+            "rss_bytes": 6504448,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 365413164
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 34236750,
+            "rss_bytes": 6520832,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 365849848
+          },
+          "baseline": {
+            "wall_ns": 34819958,
+            "rss_bytes": 6553600,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 367080707
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 33404125,
+            "rss_bytes": 6586368,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 367230796
+          },
+          "candidate": {
+            "wall_ns": 32798875,
+            "rss_bytes": 6537216,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 365423989
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 34819958,
+          "rss_bytes": 6553600,
+          "user_s": 0.02,
+          "sys_s": 0.0,
+          "instructions": 367529058
+        },
+        "candidate": {
+          "wall_ns": 33891291,
+          "rss_bytes": 6520832,
+          "user_s": 0.02,
+          "sys_s": 0.0,
+          "instructions": 365849848
+        }
+      },
+      "pairedPercent": -1.8119019731844488,
+      "ranges_ns": {
+        "baseline": [
+          33404125,
+          46078333
+        ],
+        "candidate": [
+          32798875,
+          51916042
+        ]
+      }
+    },
+    "cpio-l": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 270303541,
+            "rss_bytes": 18448384,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5168139070
+          },
+          "candidate": {
+            "wall_ns": 293726166,
+            "rss_bytes": 18366464,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5168807188
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 323182208,
+            "rss_bytes": 18350080,
+            "user_s": 0.06,
+            "sys_s": 0.22,
+            "instructions": 5182833980
+          },
+          "baseline": {
+            "wall_ns": 323223959,
+            "rss_bytes": 18448384,
+            "user_s": 0.06,
+            "sys_s": 0.22,
+            "instructions": 5177477365
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 432126625,
+            "rss_bytes": 18481152,
+            "user_s": 0.07,
+            "sys_s": 0.23,
+            "instructions": 5192259158
+          },
+          "candidate": {
+            "wall_ns": 319883834,
+            "rss_bytes": 18366464,
+            "user_s": 0.06,
+            "sys_s": 0.22,
+            "instructions": 5176860443
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 307836291,
+            "rss_bytes": 18382848,
+            "user_s": 0.06,
+            "sys_s": 0.22,
+            "instructions": 5175723541
+          },
+          "baseline": {
+            "wall_ns": 282087458,
+            "rss_bytes": 18448384,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5174597590
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 289222125,
+            "rss_bytes": 18448384,
+            "user_s": 0.06,
+            "sys_s": 0.21,
+            "instructions": 5171018362
+          },
+          "candidate": {
+            "wall_ns": 279188958,
+            "rss_bytes": 18333696,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5165170115
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 292861667,
+            "rss_bytes": 18382848,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5177052310
+          },
+          "baseline": {
+            "wall_ns": 286591875,
+            "rss_bytes": 18448384,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5167319994
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 284963208,
+            "rss_bytes": 18448384,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5166619933
+          },
+          "candidate": {
+            "wall_ns": 272787041,
+            "rss_bytes": 18350080,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5163107327
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 286591875,
+          "rss_bytes": 18448384,
+          "user_s": 0.06,
+          "sys_s": 0.2,
+          "instructions": 5171018362
+        },
+        "candidate": {
+          "wall_ns": 293726166,
+          "rss_bytes": 18366464,
+          "user_s": 0.06,
+          "sys_s": 0.2,
+          "instructions": 5175723541
+        }
+      },
+      "pairedPercent": -0.012917049877481102,
+      "ranges_ns": {
+        "baseline": [
+          270303541,
+          432126625
+        ],
+        "candidate": [
+          272787041,
+          323182208
+        ]
+      }
+    },
+    "cpio-t": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 41328750,
+            "rss_bytes": 6619136,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 573312009
+          },
+          "candidate": {
+            "wall_ns": 41042958,
+            "rss_bytes": 6553600,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 575286827
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 38766250,
+            "rss_bytes": 6537216,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 572981806
+          },
+          "baseline": {
+            "wall_ns": 39685042,
+            "rss_bytes": 6619136,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 573332651
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 41561333,
+            "rss_bytes": 6619136,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 573514637
+          },
+          "candidate": {
+            "wall_ns": 40887292,
+            "rss_bytes": 6553600,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 573350774
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 40472209,
+            "rss_bytes": 6537216,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 572499742
+          },
+          "baseline": {
+            "wall_ns": 45538542,
+            "rss_bytes": 6619136,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 573986335
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 46306458,
+            "rss_bytes": 6619136,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 573515965
+          },
+          "candidate": {
+            "wall_ns": 42414708,
+            "rss_bytes": 6537216,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 573594446
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 41883542,
+            "rss_bytes": 6553600,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 573427869
+          },
+          "baseline": {
+            "wall_ns": 40067584,
+            "rss_bytes": 6635520,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 573336862
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 41031708,
+            "rss_bytes": 6619136,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 573428801
+          },
+          "candidate": {
+            "wall_ns": 39703917,
+            "rss_bytes": 6553600,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 572996757
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 41328750,
+          "rss_bytes": 6619136,
+          "user_s": 0.03,
+          "sys_s": 0.0,
+          "instructions": 573428801
+        },
+        "candidate": {
+          "wall_ns": 40887292,
+          "rss_bytes": 6553600,
+          "user_s": 0.03,
+          "sys_s": 0.0,
+          "instructions": 573350774
+        }
+      },
+      "pairedPercent": -2.315209846571409,
+      "ranges_ns": {
+        "baseline": [
+          39685042,
+          46306458
+        ],
+        "candidate": [
+          38766250,
+          42414708
+        ]
+      }
+    },
+    "initramfs-l": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 267033584,
+            "rss_bytes": 18808832,
+            "user_s": 0.06,
+            "sys_s": 0.19,
+            "instructions": 5143437324
+          },
+          "candidate": {
+            "wall_ns": 277897709,
+            "rss_bytes": 18776064,
+            "user_s": 0.06,
+            "sys_s": 0.19,
+            "instructions": 5146274007
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 273903416,
+            "rss_bytes": 18743296,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5146126768
+          },
+          "baseline": {
+            "wall_ns": 277522500,
+            "rss_bytes": 18808832,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5145422201
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 291586708,
+            "rss_bytes": 18825216,
+            "user_s": 0.06,
+            "sys_s": 0.21,
+            "instructions": 5146415157
+          },
+          "candidate": {
+            "wall_ns": 297202416,
+            "rss_bytes": 18743296,
+            "user_s": 0.06,
+            "sys_s": 0.22,
+            "instructions": 5148315718
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 273423625,
+            "rss_bytes": 18743296,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5146418384
+          },
+          "baseline": {
+            "wall_ns": 285402667,
+            "rss_bytes": 18808832,
+            "user_s": 0.06,
+            "sys_s": 0.21,
+            "instructions": 5147932022
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 274159042,
+            "rss_bytes": 18808832,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5148574510
+          },
+          "candidate": {
+            "wall_ns": 270750209,
+            "rss_bytes": 18743296,
+            "user_s": 0.06,
+            "sys_s": 0.19,
+            "instructions": 5145923952
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 267465000,
+            "rss_bytes": 18743296,
+            "user_s": 0.06,
+            "sys_s": 0.19,
+            "instructions": 5147932543
+          },
+          "baseline": {
+            "wall_ns": 274135167,
+            "rss_bytes": 18808832,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5146009449
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 265009875,
+            "rss_bytes": 18808832,
+            "user_s": 0.06,
+            "sys_s": 0.19,
+            "instructions": 5149998747
+          },
+          "candidate": {
+            "wall_ns": 270162375,
+            "rss_bytes": 18743296,
+            "user_s": 0.06,
+            "sys_s": 0.19,
+            "instructions": 5146211686
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 274159042,
+          "rss_bytes": 18808832,
+          "user_s": 0.06,
+          "sys_s": 0.2,
+          "instructions": 5146415157
+        },
+        "candidate": {
+          "wall_ns": 273423625,
+          "rss_bytes": 18743296,
+          "user_s": 0.06,
+          "sys_s": 0.19,
+          "instructions": 5146274007
+        }
+      },
+      "pairedPercent": -1.2433779222207786,
+      "ranges_ns": {
+        "baseline": [
+          265009875,
+          291586708
+        ],
+        "candidate": [
+          267465000,
+          297202416
+        ]
+      }
+    },
+    "initramfs-t": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 42973750,
+            "rss_bytes": 6995968,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 554823580
+          },
+          "candidate": {
+            "wall_ns": 38422917,
+            "rss_bytes": 6930432,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 557030494
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 42578917,
+            "rss_bytes": 6914048,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 557145984
+          },
+          "baseline": {
+            "wall_ns": 44166417,
+            "rss_bytes": 6995968,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 554774295
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 45207291,
+            "rss_bytes": 6995968,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 554857555
+          },
+          "candidate": {
+            "wall_ns": 42100250,
+            "rss_bytes": 6946816,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 557207838
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 42279333,
+            "rss_bytes": 6914048,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 557181217
+          },
+          "baseline": {
+            "wall_ns": 45271208,
+            "rss_bytes": 6995968,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 555191661
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 43487584,
+            "rss_bytes": 6995968,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 555063640
+          },
+          "candidate": {
+            "wall_ns": 43845584,
+            "rss_bytes": 6946816,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 558568897
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 41365875,
+            "rss_bytes": 6914048,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 557208947
+          },
+          "baseline": {
+            "wall_ns": 43331250,
+            "rss_bytes": 6995968,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 555010007
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 44562208,
+            "rss_bytes": 7012352,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 554904802
+          },
+          "candidate": {
+            "wall_ns": 42848875,
+            "rss_bytes": 6930432,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 557309102
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 44166417,
+          "rss_bytes": 6995968,
+          "user_s": 0.03,
+          "sys_s": 0.0,
+          "instructions": 554904802
+        },
+        "candidate": {
+          "wall_ns": 42279333,
+          "rss_bytes": 6930432,
+          "user_s": 0.03,
+          "sys_s": 0.0,
+          "instructions": 557207838
+        }
+      },
+      "pairedPercent": -4.535698831674595,
+      "ranges_ns": {
+        "baseline": [
+          42973750,
+          45271208
+        ],
+        "candidate": [
+          38422917,
+          43845584
+        ]
+      }
+    },
+    "iso-l": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 273455125,
+            "rss_bytes": 33521664,
+            "user_s": 0.04,
+            "sys_s": 0.21,
+            "instructions": 4837251303
+          },
+          "candidate": {
+            "wall_ns": 267281791,
+            "rss_bytes": 34537472,
+            "user_s": 0.04,
+            "sys_s": 0.21,
+            "instructions": 4838432826
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 256942625,
+            "rss_bytes": 33570816,
+            "user_s": 0.04,
+            "sys_s": 0.2,
+            "instructions": 4830867316
+          },
+          "baseline": {
+            "wall_ns": 277966416,
+            "rss_bytes": 33505280,
+            "user_s": 0.04,
+            "sys_s": 0.21,
+            "instructions": 4839037052
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 259167833,
+            "rss_bytes": 33554432,
+            "user_s": 0.04,
+            "sys_s": 0.2,
+            "instructions": 4834579816
+          },
+          "candidate": {
+            "wall_ns": 254440625,
+            "rss_bytes": 33603584,
+            "user_s": 0.04,
+            "sys_s": 0.2,
+            "instructions": 4833028135
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 256697750,
+            "rss_bytes": 33538048,
+            "user_s": 0.04,
+            "sys_s": 0.2,
+            "instructions": 4838112323
+          },
+          "baseline": {
+            "wall_ns": 255316500,
+            "rss_bytes": 33521664,
+            "user_s": 0.04,
+            "sys_s": 0.2,
+            "instructions": 4839380883
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 256510834,
+            "rss_bytes": 33554432,
+            "user_s": 0.04,
+            "sys_s": 0.2,
+            "instructions": 4837178115
+          },
+          "candidate": {
+            "wall_ns": 257104917,
+            "rss_bytes": 33587200,
+            "user_s": 0.04,
+            "sys_s": 0.2,
+            "instructions": 4835878610
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 252499875,
+            "rss_bytes": 33701888,
+            "user_s": 0.04,
+            "sys_s": 0.2,
+            "instructions": 4833054566
+          },
+          "baseline": {
+            "wall_ns": 251204000,
+            "rss_bytes": 33505280,
+            "user_s": 0.04,
+            "sys_s": 0.2,
+            "instructions": 4830107100
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 252842625,
+            "rss_bytes": 33538048,
+            "user_s": 0.04,
+            "sys_s": 0.2,
+            "instructions": 4830794532
+          },
+          "candidate": {
+            "wall_ns": 250680167,
+            "rss_bytes": 35241984,
+            "user_s": 0.04,
+            "sys_s": 0.19,
+            "instructions": 4831008718
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 256510834,
+          "rss_bytes": 33521664,
+          "user_s": 0.04,
+          "sys_s": 0.2,
+          "instructions": 4837178115
+        },
+        "candidate": {
+          "wall_ns": 256697750,
+          "rss_bytes": 33603584,
+          "user_s": 0.04,
+          "sys_s": 0.2,
+          "instructions": 4833054566
+        }
+      },
+      "pairedPercent": -0.855258483414334,
+      "ranges_ns": {
+        "baseline": [
+          251204000,
+          277966416
+        ],
+        "candidate": [
+          250680167,
+          267281791
+        ]
+      }
+    },
+    "iso-t": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 104142833,
+            "rss_bytes": 33603584,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1260753442
+          },
+          "candidate": {
+            "wall_ns": 102551292,
+            "rss_bytes": 33570816,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1258970413
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 102923625,
+            "rss_bytes": 33587200,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1259575701
+          },
+          "baseline": {
+            "wall_ns": 101370958,
+            "rss_bytes": 33636352,
+            "user_s": 0.03,
+            "sys_s": 0.05,
+            "instructions": 1259409544
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 102792125,
+            "rss_bytes": 33603584,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1259517167
+          },
+          "candidate": {
+            "wall_ns": 101988167,
+            "rss_bytes": 33587200,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1259706663
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 101166333,
+            "rss_bytes": 34160640,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1259525858
+          },
+          "baseline": {
+            "wall_ns": 102292083,
+            "rss_bytes": 34832384,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1260502944
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 104659250,
+            "rss_bytes": 33636352,
+            "user_s": 0.03,
+            "sys_s": 0.05,
+            "instructions": 1262179994
+          },
+          "candidate": {
+            "wall_ns": 104854041,
+            "rss_bytes": 35241984,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1261832083
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 104595958,
+            "rss_bytes": 33554432,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1262221911
+          },
+          "baseline": {
+            "wall_ns": 105203916,
+            "rss_bytes": 34570240,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1262931151
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 101517250,
+            "rss_bytes": 33669120,
+            "user_s": 0.03,
+            "sys_s": 0.05,
+            "instructions": 1260165658
+          },
+          "candidate": {
+            "wall_ns": 101458667,
+            "rss_bytes": 33570816,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1260314678
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 102792125,
+          "rss_bytes": 33636352,
+          "user_s": 0.04,
+          "sys_s": 0.05,
+          "instructions": 1260502944
+        },
+        "candidate": {
+          "wall_ns": 102551292,
+          "rss_bytes": 33587200,
+          "user_s": 0.04,
+          "sys_s": 0.05,
+          "instructions": 1259706663
+        }
+      },
+      "pairedPercent": -0.5778853327094824,
+      "ranges_ns": {
+        "baseline": [
+          101370958,
+          105203916
+        ],
+        "candidate": [
+          101166333,
+          104854041
+        ]
+      }
+    },
+    "tar-l": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 368867292,
+            "rss_bytes": 18874368,
+            "user_s": 0.15,
+            "sys_s": 0.2,
+            "instructions": 6421673052
+          },
+          "candidate": {
+            "wall_ns": 361273458,
+            "rss_bytes": 18776064,
+            "user_s": 0.14,
+            "sys_s": 0.2,
+            "instructions": 6409143578
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 363824750,
+            "rss_bytes": 18759680,
+            "user_s": 0.14,
+            "sys_s": 0.2,
+            "instructions": 6414699034
+          },
+          "baseline": {
+            "wall_ns": 388610042,
+            "rss_bytes": 18874368,
+            "user_s": 0.16,
+            "sys_s": 0.21,
+            "instructions": 6423602877
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 372872334,
+            "rss_bytes": 18890752,
+            "user_s": 0.15,
+            "sys_s": 0.2,
+            "instructions": 6423103700
+          },
+          "candidate": {
+            "wall_ns": 373971417,
+            "rss_bytes": 18792448,
+            "user_s": 0.15,
+            "sys_s": 0.2,
+            "instructions": 6411368373
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 399069875,
+            "rss_bytes": 18776064,
+            "user_s": 0.15,
+            "sys_s": 0.2,
+            "instructions": 6410499663
+          },
+          "baseline": {
+            "wall_ns": 397875917,
+            "rss_bytes": 18890752,
+            "user_s": 0.16,
+            "sys_s": 0.22,
+            "instructions": 6425070312
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 413093084,
+            "rss_bytes": 18890752,
+            "user_s": 0.16,
+            "sys_s": 0.24,
+            "instructions": 6423853468
+          },
+          "candidate": {
+            "wall_ns": 369199042,
+            "rss_bytes": 18792448,
+            "user_s": 0.15,
+            "sys_s": 0.2,
+            "instructions": 6412041780
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 364009334,
+            "rss_bytes": 18776064,
+            "user_s": 0.15,
+            "sys_s": 0.2,
+            "instructions": 6410527278
+          },
+          "baseline": {
+            "wall_ns": 401648958,
+            "rss_bytes": 18874368,
+            "user_s": 0.16,
+            "sys_s": 0.22,
+            "instructions": 6429267885
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 387680417,
+            "rss_bytes": 18890752,
+            "user_s": 0.16,
+            "sys_s": 0.21,
+            "instructions": 6423784552
+          },
+          "candidate": {
+            "wall_ns": 366808833,
+            "rss_bytes": 18792448,
+            "user_s": 0.14,
+            "sys_s": 0.21,
+            "instructions": 6408162984
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 388610042,
+          "rss_bytes": 18890752,
+          "user_s": 0.16,
+          "sys_s": 0.21,
+          "instructions": 6423784552
+        },
+        "candidate": {
+          "wall_ns": 366808833,
+          "rss_bytes": 18776064,
+          "user_s": 0.15,
+          "sys_s": 0.2,
+          "instructions": 6410527278
+        }
+      },
+      "pairedPercent": -5.383708612756677,
+      "ranges_ns": {
+        "baseline": [
+          368867292,
+          413093084
+        ],
+        "candidate": [
+          361273458,
+          399069875
+        ]
+      }
+    },
+    "tar-t": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 137897083,
+            "rss_bytes": 7061504,
+            "user_s": 0.12,
+            "sys_s": 0.0,
+            "instructions": 1823615457
+          },
+          "candidate": {
+            "wall_ns": 140690375,
+            "rss_bytes": 6946816,
+            "user_s": 0.13,
+            "sys_s": 0.0,
+            "instructions": 1819109074
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 138037625,
+            "rss_bytes": 6946816,
+            "user_s": 0.13,
+            "sys_s": 0.0,
+            "instructions": 1818520465
+          },
+          "baseline": {
+            "wall_ns": 136950667,
+            "rss_bytes": 7061504,
+            "user_s": 0.13,
+            "sys_s": 0.0,
+            "instructions": 1822011798
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 140835125,
+            "rss_bytes": 7061504,
+            "user_s": 0.13,
+            "sys_s": 0.0,
+            "instructions": 1823739697
+          },
+          "candidate": {
+            "wall_ns": 141549375,
+            "rss_bytes": 6930432,
+            "user_s": 0.13,
+            "sys_s": 0.0,
+            "instructions": 1819314287
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 140745792,
+            "rss_bytes": 6930432,
+            "user_s": 0.13,
+            "sys_s": 0.0,
+            "instructions": 1819485090
+          },
+          "baseline": {
+            "wall_ns": 141984959,
+            "rss_bytes": 7061504,
+            "user_s": 0.13,
+            "sys_s": 0.0,
+            "instructions": 1824131955
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 139670750,
+            "rss_bytes": 7045120,
+            "user_s": 0.13,
+            "sys_s": 0.0,
+            "instructions": 1823461305
+          },
+          "candidate": {
+            "wall_ns": 141277042,
+            "rss_bytes": 6930432,
+            "user_s": 0.13,
+            "sys_s": 0.0,
+            "instructions": 1819350265
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 136090709,
+            "rss_bytes": 6946816,
+            "user_s": 0.12,
+            "sys_s": 0.0,
+            "instructions": 1818576523
+          },
+          "baseline": {
+            "wall_ns": 134019333,
+            "rss_bytes": 7061504,
+            "user_s": 0.12,
+            "sys_s": 0.0,
+            "instructions": 1822347036
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 134736500,
+            "rss_bytes": 7061504,
+            "user_s": 0.12,
+            "sys_s": 0.0,
+            "instructions": 1822334383
+          },
+          "candidate": {
+            "wall_ns": 136525833,
+            "rss_bytes": 6930432,
+            "user_s": 0.12,
+            "sys_s": 0.0,
+            "instructions": 1818789510
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 137897083,
+          "rss_bytes": 7061504,
+          "user_s": 0.13,
+          "sys_s": 0.0,
+          "instructions": 1823461305
+        },
+        "candidate": {
+          "wall_ns": 140690375,
+          "rss_bytes": 6930432,
+          "user_s": 0.13,
+          "sys_s": 0.0,
+          "instructions": 1819109074
+        }
+      },
+      "pairedPercent": 1.1500561141112309,
+      "ranges_ns": {
+        "baseline": [
+          134019333,
+          141984959
+        ],
+        "candidate": [
+          136090709,
+          141549375
+        ]
+      }
+    },
+    "deb-l": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 394779375,
+            "rss_bytes": 20922368,
+            "user_s": 0.17,
+            "sys_s": 0.2,
+            "instructions": 6879710921
+          },
+          "candidate": {
+            "wall_ns": 379375750,
+            "rss_bytes": 20840448,
+            "user_s": 0.17,
+            "sys_s": 0.19,
+            "instructions": 6897488936
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 390407334,
+            "rss_bytes": 20791296,
+            "user_s": 0.17,
+            "sys_s": 0.21,
+            "instructions": 6894194500
+          },
+          "baseline": {
+            "wall_ns": 401972083,
+            "rss_bytes": 20922368,
+            "user_s": 0.17,
+            "sys_s": 0.21,
+            "instructions": 6879278165
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 395405833,
+            "rss_bytes": 20938752,
+            "user_s": 0.18,
+            "sys_s": 0.2,
+            "instructions": 6888369907
+          },
+          "candidate": {
+            "wall_ns": 405797167,
+            "rss_bytes": 20774912,
+            "user_s": 0.17,
+            "sys_s": 0.21,
+            "instructions": 6896353246
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 387859667,
+            "rss_bytes": 20807680,
+            "user_s": 0.17,
+            "sys_s": 0.2,
+            "instructions": 6887213778
+          },
+          "baseline": {
+            "wall_ns": 389625166,
+            "rss_bytes": 20922368,
+            "user_s": 0.18,
+            "sys_s": 0.19,
+            "instructions": 6895261455
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 394230875,
+            "rss_bytes": 20922368,
+            "user_s": 0.18,
+            "sys_s": 0.2,
+            "instructions": 6880308711
+          },
+          "candidate": {
+            "wall_ns": 382625500,
+            "rss_bytes": 20824064,
+            "user_s": 0.17,
+            "sys_s": 0.2,
+            "instructions": 6879485066
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 385107458,
+            "rss_bytes": 20807680,
+            "user_s": 0.17,
+            "sys_s": 0.2,
+            "instructions": 6899759200
+          },
+          "baseline": {
+            "wall_ns": 391860083,
+            "rss_bytes": 20922368,
+            "user_s": 0.17,
+            "sys_s": 0.2,
+            "instructions": 6885037475
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 410739500,
+            "rss_bytes": 20938752,
+            "user_s": 0.18,
+            "sys_s": 0.2,
+            "instructions": 6892261047
+          },
+          "candidate": {
+            "wall_ns": 399832709,
+            "rss_bytes": 20824064,
+            "user_s": 0.18,
+            "sys_s": 0.2,
+            "instructions": 6900878519
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 394779375,
+          "rss_bytes": 20922368,
+          "user_s": 0.18,
+          "sys_s": 0.2,
+          "instructions": 6885037475
+        },
+        "candidate": {
+          "wall_ns": 387859667,
+          "rss_bytes": 20807680,
+          "user_s": 0.17,
+          "sys_s": 0.2,
+          "instructions": 6896353246
+        }
+      },
+      "pairedPercent": -2.655403485664276,
+      "ranges_ns": {
+        "baseline": [
+          389625166,
+          410739500
+        ],
+        "candidate": [
+          379375750,
+          405797167
+        ]
+      }
+    },
+    "deb-t": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 152303416,
+            "rss_bytes": 7176192,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2196118500
+          },
+          "candidate": {
+            "wall_ns": 164968083,
+            "rss_bytes": 7061504,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2198470089
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 164889042,
+            "rss_bytes": 7061504,
+            "user_s": 0.15,
+            "sys_s": 0.0,
+            "instructions": 2201959715
+          },
+          "baseline": {
+            "wall_ns": 157060625,
+            "rss_bytes": 7208960,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2200346333
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 151267417,
+            "rss_bytes": 7159808,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2187850916
+          },
+          "candidate": {
+            "wall_ns": 154404541,
+            "rss_bytes": 7077888,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2198895340
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 152086458,
+            "rss_bytes": 7061504,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2201779835
+          },
+          "baseline": {
+            "wall_ns": 151186542,
+            "rss_bytes": 7176192,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2196127835
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 154957625,
+            "rss_bytes": 7208960,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2191537025
+          },
+          "candidate": {
+            "wall_ns": 159220333,
+            "rss_bytes": 7045120,
+            "user_s": 0.15,
+            "sys_s": 0.0,
+            "instructions": 2189778620
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 152568417,
+            "rss_bytes": 7077888,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2197447489
+          },
+          "baseline": {
+            "wall_ns": 182946584,
+            "rss_bytes": 7208960,
+            "user_s": 0.15,
+            "sys_s": 0.0,
+            "instructions": 2206692213
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 150317750,
+            "rss_bytes": 7159808,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2187295528
+          },
+          "candidate": {
+            "wall_ns": 154800750,
+            "rss_bytes": 7045120,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2189650135
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 152303416,
+          "rss_bytes": 7176192,
+          "user_s": 0.14,
+          "sys_s": 0.0,
+          "instructions": 2196118500
+        },
+        "candidate": {
+          "wall_ns": 154800750,
+          "rss_bytes": 7061504,
+          "user_s": 0.14,
+          "sys_s": 0.0,
+          "instructions": 2198470089
+        }
+      },
+      "pairedPercent": 2.7508862503539344,
+      "ranges_ns": {
+        "baseline": [
+          150317750,
+          182946584
+        ],
+        "candidate": [
+          152086458,
+          164968083
+        ]
+      }
+    },
+    "gzip-l": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 18746334,
+            "rss_bytes": 6930432,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137077498
+          },
+          "candidate": {
+            "wall_ns": 18605125,
+            "rss_bytes": 6815744,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137107422
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 18682000,
+            "rss_bytes": 6815744,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137006660
+          },
+          "baseline": {
+            "wall_ns": 18773375,
+            "rss_bytes": 6930432,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137090763
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 19345917,
+            "rss_bytes": 6930432,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137234472
+          },
+          "candidate": {
+            "wall_ns": 23572333,
+            "rss_bytes": 6815744,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137518782
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 22114417,
+            "rss_bytes": 6815744,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137017177
+          },
+          "baseline": {
+            "wall_ns": 18627041,
+            "rss_bytes": 6930432,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137064054
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 18600458,
+            "rss_bytes": 6930432,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137133465
+          },
+          "candidate": {
+            "wall_ns": 18848917,
+            "rss_bytes": 6815744,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137091490
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 18581042,
+            "rss_bytes": 6815744,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 136984274
+          },
+          "baseline": {
+            "wall_ns": 18499000,
+            "rss_bytes": 6930432,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137005112
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 17779709,
+            "rss_bytes": 6930432,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 136961679
+          },
+          "candidate": {
+            "wall_ns": 18545916,
+            "rss_bytes": 6815744,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137032675
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 18627041,
+          "rss_bytes": 6930432,
+          "user_s": 0.01,
+          "sys_s": 0.0,
+          "instructions": 137077498
+        },
+        "candidate": {
+          "wall_ns": 18682000,
+          "rss_bytes": 6815744,
+          "user_s": 0.01,
+          "sys_s": 0.0,
+          "instructions": 137032675
+        }
+      },
+      "pairedPercent": 1.3357681837726787,
+      "ranges_ns": {
+        "baseline": [
+          17779709,
+          19345917
+        ],
+        "candidate": [
+          18545916,
+          23572333
+        ]
+      }
+    },
+    "gzip-t": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 18597709,
+            "rss_bytes": 6914048,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137901857
+          },
+          "candidate": {
+            "wall_ns": 18059750,
+            "rss_bytes": 6782976,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137082746
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 17622333,
+            "rss_bytes": 6782976,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137020242
+          },
+          "baseline": {
+            "wall_ns": 18503583,
+            "rss_bytes": 6914048,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137011103
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 17457833,
+            "rss_bytes": 6914048,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 136996932
+          },
+          "candidate": {
+            "wall_ns": 18226125,
+            "rss_bytes": 6782976,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 136977226
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 17305458,
+            "rss_bytes": 6766592,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 136998973
+          },
+          "baseline": {
+            "wall_ns": 17931250,
+            "rss_bytes": 6914048,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137012331
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 17018375,
+            "rss_bytes": 6914048,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137006862
+          },
+          "candidate": {
+            "wall_ns": 18728042,
+            "rss_bytes": 6782976,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137058766
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 17823250,
+            "rss_bytes": 6766592,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137181978
+          },
+          "baseline": {
+            "wall_ns": 18057959,
+            "rss_bytes": 6914048,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137338552
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 17743833,
+            "rss_bytes": 6914048,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137263985
+          },
+          "candidate": {
+            "wall_ns": 18703334,
+            "rss_bytes": 6766592,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137337186
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 17931250,
+          "rss_bytes": 6914048,
+          "user_s": 0.01,
+          "sys_s": 0.0,
+          "instructions": 137012331
+        },
+        "candidate": {
+          "wall_ns": 18059750,
+          "rss_bytes": 6782976,
+          "user_s": 0.01,
+          "sys_s": 0.0,
+          "instructions": 137058766
+        }
+      },
+      "pairedPercent": -1.299753754009525,
+      "ranges_ns": {
+        "baseline": [
+          17018375,
+          18597709
+        ],
+        "candidate": [
+          17305458,
+          18728042
+        ]
+      }
+    },
+    "sparse-l": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 8724666,
+            "rss_bytes": 6324224,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 31615258
+          },
+          "candidate": {
+            "wall_ns": 8037333,
+            "rss_bytes": 6340608,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30517245
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 7803709,
+            "rss_bytes": 6356992,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 32029022
+          },
+          "baseline": {
+            "wall_ns": 7467667,
+            "rss_bytes": 6324224,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30126419
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 7416500,
+            "rss_bytes": 6324224,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30171256
+          },
+          "candidate": {
+            "wall_ns": 8452583,
+            "rss_bytes": 6340608,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30231266
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 9351417,
+            "rss_bytes": 6356992,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30407674
+          },
+          "baseline": {
+            "wall_ns": 7545958,
+            "rss_bytes": 6340608,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30157613
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 7663667,
+            "rss_bytes": 6324224,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30153425
+          },
+          "candidate": {
+            "wall_ns": 7734500,
+            "rss_bytes": 6373376,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30142255
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 7470583,
+            "rss_bytes": 6356992,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30194329
+          },
+          "baseline": {
+            "wall_ns": 7551250,
+            "rss_bytes": 6324224,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30130859
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 7464416,
+            "rss_bytes": 6324224,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30153856
+          },
+          "candidate": {
+            "wall_ns": 7178000,
+            "rss_bytes": 6356992,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30197972
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 7545958,
+          "rss_bytes": 6324224,
+          "user_s": 0.0,
+          "sys_s": 0.0,
+          "instructions": 30153856
+        },
+        "candidate": {
+          "wall_ns": 7803709,
+          "rss_bytes": 6356992,
+          "user_s": 0.0,
+          "sys_s": 0.0,
+          "instructions": 30231266
+        }
+      },
+      "pairedPercent": 0.9242703264638275,
+      "ranges_ns": {
+        "baseline": [
+          7416500,
+          8724666
+        ],
+        "candidate": [
+          7178000,
+          9351417
+        ]
+      }
+    },
+    "sparse-t": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 25433042,
+            "rss_bytes": 6406144,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 521551494
+          },
+          "candidate": {
+            "wall_ns": 25717750,
+            "rss_bytes": 6356992,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 521648218
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 27087583,
+            "rss_bytes": 6373376,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 521652914
+          },
+          "baseline": {
+            "wall_ns": 27002458,
+            "rss_bytes": 6406144,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 521907138
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 26403000,
+            "rss_bytes": 6406144,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 521592445
+          },
+          "candidate": {
+            "wall_ns": 26167708,
+            "rss_bytes": 6373376,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 521637065
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 26689209,
+            "rss_bytes": 6356992,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 523364979
+          },
+          "baseline": {
+            "wall_ns": 26539041,
+            "rss_bytes": 6406144,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 521562624
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 27431083,
+            "rss_bytes": 6406144,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 521797091
+          },
+          "candidate": {
+            "wall_ns": 26864958,
+            "rss_bytes": 6356992,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 521535621
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 26952917,
+            "rss_bytes": 6356992,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 521627360
+          },
+          "baseline": {
+            "wall_ns": 25873292,
+            "rss_bytes": 6406144,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 521526408
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 25924000,
+            "rss_bytes": 6406144,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 521434559
+          },
+          "candidate": {
+            "wall_ns": 26683375,
+            "rss_bytes": 6373376,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 521582920
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 26403000,
+          "rss_bytes": 6406144,
+          "user_s": 0.01,
+          "sys_s": 0.0,
+          "instructions": 521562624
+        },
+        "candidate": {
+          "wall_ns": 26689209,
+          "rss_bytes": 6356992,
+          "user_s": 0.01,
+          "sys_s": 0.0,
+          "instructions": 521637065
+        }
+      },
+      "pairedPercent": 0.5658380798311491,
+      "ranges_ns": {
+        "baseline": [
+          25433042,
+          27431083
+        ],
+        "candidate": [
+          25717750,
+          27087583
+        ]
+      }
+    }
+  }
+}

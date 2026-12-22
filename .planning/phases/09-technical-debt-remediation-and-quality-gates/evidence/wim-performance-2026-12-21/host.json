@@ -1,0 +1,13 @@
+{
+  "os": "27.2.1",
+  "osBuild": "26B131",
+  "model": "Mac16,9",
+  "logicalCpu": 16,
+  "physicalCpu": 16,
+  "memoryBytes": 68719476736,
+  "filesystemType": "apfs",
+  "cpuBrand": "Apple M4 Max",
+  "filesystemCapacity": "7.0Ti",
+  "filesystemAvailable": "709Gi",
+  "filesystemMount": "/Volumes/Data"
+}

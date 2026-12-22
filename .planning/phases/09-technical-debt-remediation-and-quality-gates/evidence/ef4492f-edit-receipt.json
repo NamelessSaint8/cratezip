@@ -1,0 +1,742 @@
+{
+  "base": "a79c8403b54c944e6718aa2f4729b88f5c4479dc",
+  "commit": "a997d38c1cea78bf42e5ad95745ff70b30d91d78",
+  "branch": "quality/phase9-edit-state-next",
+  "scope": [
+    "src/edit.rs",
+    "src/edit_members.rs",
+    "src/edit_seven.rs",
+    "src/edit_zip.rs",
+    "tests/archive_editing.rs"
+  ],
+  "changes": [
+    "Compare validated path components against trimmed archive text instead of allocating a separately joined path. Return borrowed canonical text.",
+    "Reuse the prevalidated 7z header member key during decoder callbacks, rather than allocating and normalizing its name again.",
+    "Preserve the original path admission and diagnostics, and test canonicalization against the original implementation plus a real 7z directory rename."
+  ],
+  "versions": {
+    "rca": "0.0.25",
+    "astGrep": "0.51.4",
+    "rustGrammar": "0.0.8",
+    "jscpd": "5.4.4",
+    "llvmCov": "0.9.4"
+  },
+  "rust": {
+    "before": {
+      "files": 72,
+      "ploc": 17304,
+      "lloc": 4528,
+      "functions": 1402,
+      "decisionPoints": 2867,
+      "meanCC": 3.04,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.96
+    },
+    "after": {
+      "files": 72,
+      "ploc": 17304,
+      "lloc": 4528,
+      "functions": 1402,
+      "decisionPoints": 2866,
+      "meanCC": 3.04,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.96
+    },
+    "exactMeanBefore": 3.044935805991441,
+    "exactMeanAfter": 3.044222539229672
+  },
+  "edges": {
+    "before": 99,
+    "after": 98,
+    "removed": [
+      "edit_members -> selection"
+    ]
+  },
+  "duplication": {
+    "lines": 0,
+    "percent": 0,
+    "clones": 0
+  },
+  "staticGateKnownRemaining": [
+    "Production physical LOC increased relative to frozen 15007 limit (unchanged 17304 from exact package base)",
+    "Detected module coupling increased relative to frozen 65 limit (reduced 99 to 98 from exact package base)",
+    "Standing mean CC <3 not yet achieved",
+    "Standing MI objective remains unmet"
+  ],
+  "coverage": {
+    "profile": "headless-default-disabled-all-tests",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "host": "aarch64-apple-darwin",
+    "production": {
+      "covered": 10072,
+      "count": 10308,
+      "percent": 97.71
+    },
+    "changedProduction": {
+      "covered": 13,
+      "count": 13,
+      "percent": 100
+    },
+    "changed": {
+      "src/edit.rs": {
+        "covered": 487,
+        "count": 490,
+        "percent": 99.39
+      },
+      "src/edit_members.rs": {
+        "covered": 287,
+        "count": 289,
+        "percent": 99.31
+      },
+      "src/edit_seven.rs": {
+        "covered": 101,
+        "count": 101,
+        "percent": 100
+      },
+      "src/edit_zip.rs": {
+        "covered": 115,
+        "count": 119,
+        "percent": 96.64
+      }
+    },
+    "criticalFailures": [],
+    "testsPassed": 251,
+    "testsFailed": 0,
+    "testsIgnored": 14,
+    "report": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/qualified-macos-headless.json"
+  },
+  "oracle": {
+    "version": "7-Zip 26.06",
+    "passed": 2,
+    "log": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/archive-edit-oracles.log"
+  },
+  "codeScene": {
+    "before": {
+      "src/edit.rs": {
+        "path": "src/edit.rs",
+        "review": [
+          {
+            "category": "Excess Number of Function Arguments",
+            "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+            "functions": [
+              {
+                "details": "Arguments = 5",
+                "end-line": 89,
+                "start-line": 76,
+                "title": "write_update_archive",
+                "url": ""
+              }
+            ],
+            "indication": 2
+          }
+        ],
+        "score": 9.68
+      },
+      "src/edit_members.rs": {
+        "path": "src/edit_members.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/edit_zip.rs": {
+        "path": "src/edit_zip.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/edit_seven.rs": {
+        "path": "src/edit_seven.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "after": {
+      "src/edit.rs": {
+        "path": "src/edit.rs",
+        "review": [
+          {
+            "category": "Excess Number of Function Arguments",
+            "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+            "functions": [
+              {
+                "details": "Arguments = 5",
+                "end-line": 89,
+                "start-line": 76,
+                "title": "write_update_archive",
+                "url": ""
+              }
+            ],
+            "indication": 2
+          }
+        ],
+        "score": 9.68
+      },
+      "src/edit_members.rs": {
+        "path": "src/edit_members.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/edit_seven.rs": {
+        "path": "src/edit_seven.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/edit_zip.rs": {
+        "path": "src/edit_zip.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/archive_editing.rs": {
+        "path": "tests/archive_editing.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "safeguard": {
+      "metadata": {
+        "checked-file-count": 5,
+        "code-health-eligible-file-count": 5,
+        "status": "no-issues-found",
+        "total-modified-file-count": 5
+      },
+      "quality_gates": "passed",
+      "results": []
+    }
+  },
+  "performance": {
+    "method": "Actual release CLI, locked Rust1.99.1, no default features, fresh copy outside timed interval, one warmup per variant verified by 7zz t and detailed listing, seven alternating paired runs, exact archive/output SHA and CLI stderr across variants and repeats, Darwin time wall/user/sys/RSS plus monotonic elapsed",
+    "fixtures": {
+      "zip": "9b6e5ddfc5d479fb168691e23d6efa40c6b3ae7698bd069c2ca35e908b93f47c",
+      "7z": "5fdd623eec4cbf968688b5abaf191ff54aab5e2cdfc92f79b0f5a71d04adf96c"
+    },
+    "binaries": {
+      "baseline": "4e8c7b0adbbd4b1b3e9abb5ef44f67fd21249e07f66291c4f35e8e9d153b304d",
+      "candidate": "cd67082dcb2ee5f96f0c81eb5db3f73ec42bd42600fb66c440bf5ac922a5ee71"
+    },
+    "commands": {
+      "noop": [
+        "u",
+        "{archive}",
+        "-ur0",
+        "*.absent"
+      ],
+      "delete": [
+        "d",
+        "{archive}",
+        "member-000256.txt"
+      ],
+      "rename": [
+        "rn",
+        "{archive}",
+        "member-000256.txt",
+        "renamed-000256.txt"
+      ]
+    },
+    "scenarios": {
+      "zip-noop": {
+        "elapsed": {
+          "median": {
+            "baseline": 0.07444008404854685,
+            "candidate": 0.07350645796395838
+          },
+          "range": {
+            "baseline": [
+              0.07303504191804677,
+              0.0752832080470398
+            ],
+            "candidate": [
+              0.071890874998644,
+              0.07441300002392381
+            ]
+          },
+          "paired_median_percent": -1.6442473055715445
+        },
+        "user": {
+          "median": {
+            "baseline": 0.02,
+            "candidate": 0.02
+          },
+          "range": {
+            "baseline": [
+              0.02,
+              0.02
+            ],
+            "candidate": [
+              0.02,
+              0.02
+            ]
+          },
+          "paired_median_percent": 0.0
+        },
+        "sys": {
+          "median": {
+            "baseline": 0.03,
+            "candidate": 0.03
+          },
+          "range": {
+            "baseline": [
+              0.03,
+              0.04
+            ],
+            "candidate": [
+              0.03,
+              0.04
+            ]
+          },
+          "paired_median_percent": 0.0
+        },
+        "rss": {
+          "median": {
+            "baseline": 23756800,
+            "candidate": 23871488
+          },
+          "range": {
+            "baseline": [
+              23740416,
+              24035328
+            ],
+            "candidate": [
+              23838720,
+              24117248
+            ]
+          },
+          "paired_median_percent": 0.4135079255685792
+        }
+      },
+      "zip-delete": {
+        "elapsed": {
+          "median": {
+            "baseline": 0.3796578749315813,
+            "candidate": 0.37717283400706947
+          },
+          "range": {
+            "baseline": [
+              0.37237674999050796,
+              0.4083528339397162
+            ],
+            "candidate": [
+              0.3727459160145372,
+              0.38453566702082753
+            ]
+          },
+          "paired_median_percent": -0.4463386135701297
+        },
+        "user": {
+          "median": {
+            "baseline": 0.08,
+            "candidate": 0.08
+          },
+          "range": {
+            "baseline": [
+              0.08,
+              0.08
+            ],
+            "candidate": [
+              0.08,
+              0.08
+            ]
+          },
+          "paired_median_percent": 0.0
+        },
+        "sys": {
+          "median": {
+            "baseline": 0.27,
+            "candidate": 0.27
+          },
+          "range": {
+            "baseline": [
+              0.27,
+              0.29
+            ],
+            "candidate": [
+              0.27,
+              0.28
+            ]
+          },
+          "paired_median_percent": 0.0
+        },
+        "rss": {
+          "median": {
+            "baseline": 31424512,
+            "candidate": 30539776
+          },
+          "range": {
+            "baseline": [
+              29933568,
+              34291712
+            ],
+            "candidate": [
+              29835264,
+              32735232
+            ]
+          },
+          "paired_median_percent": 0.05387931034481763
+        }
+      },
+      "zip-rename": {
+        "elapsed": {
+          "median": {
+            "baseline": 0.3725315830670297,
+            "candidate": 0.3712134169181809
+          },
+          "range": {
+            "baseline": [
+              0.363277708995156,
+              0.37846941605675966
+            ],
+            "candidate": [
+              0.3645350419683382,
+              0.3772938749752939
+            ]
+          },
+          "paired_median_percent": -0.41332228831645335
+        },
+        "user": {
+          "median": {
+            "baseline": 0.08,
+            "candidate": 0.08
+          },
+          "range": {
+            "baseline": [
+              0.08,
+              0.08
+            ],
+            "candidate": [
+              0.08,
+              0.08
+            ]
+          },
+          "paired_median_percent": 0.0
+        },
+        "sys": {
+          "median": {
+            "baseline": 0.27,
+            "candidate": 0.27
+          },
+          "range": {
+            "baseline": [
+              0.26,
+              0.27
+            ],
+            "candidate": [
+              0.26,
+              0.27
+            ]
+          },
+          "paired_median_percent": 0.0
+        },
+        "rss": {
+          "median": {
+            "baseline": 31752192,
+            "candidate": 31277056
+          },
+          "range": {
+            "baseline": [
+              30998528,
+              34226176
+            ],
+            "candidate": [
+              30359552,
+              32489472
+            ]
+          },
+          "paired_median_percent": -1.189860320744951
+        }
+      },
+      "7z-noop": {
+        "elapsed": {
+          "median": {
+            "baseline": 0.02159387490246445,
+            "candidate": 0.02076795801986009
+          },
+          "range": {
+            "baseline": [
+              0.021251374972052872,
+              0.02209025004412979
+            ],
+            "candidate": [
+              0.020162625005468726,
+              0.021265459014102817
+            ]
+          },
+          "paired_median_percent": -3.733733336559264
+        },
+        "user": {
+          "median": {
+            "baseline": 0.01,
+            "candidate": 0.01
+          },
+          "range": {
+            "baseline": [
+              0.01,
+              0.01
+            ],
+            "candidate": [
+              0.01,
+              0.01
+            ]
+          },
+          "paired_median_percent": 0.0
+        },
+        "sys": {
+          "median": {
+            "baseline": 0.0,
+            "candidate": 0.0
+          },
+          "range": {
+            "baseline": [
+              0.0,
+              0.0
+            ],
+            "candidate": [
+              0.0,
+              0.0
+            ]
+          },
+          "paired_median_percent": null
+        },
+        "rss": {
+          "median": {
+            "baseline": 25788416,
+            "candidate": 25804800
+          },
+          "range": {
+            "baseline": [
+              25460736,
+              26624000
+            ],
+            "candidate": [
+              25772032,
+              25804800
+            ]
+          },
+          "paired_median_percent": 0.06353240152476847
+        }
+      },
+      "7z-delete": {
+        "elapsed": {
+          "median": {
+            "baseline": 0.3432146670529619,
+            "candidate": 0.33811466593760997
+          },
+          "range": {
+            "baseline": [
+              0.33495641697663814,
+              0.3456464170012623
+            ],
+            "candidate": [
+              0.33322983304969966,
+              0.34445908293128014
+            ]
+          },
+          "paired_median_percent": -0.9660228922759417
+        },
+        "user": {
+          "median": {
+            "baseline": 0.32,
+            "candidate": 0.31
+          },
+          "range": {
+            "baseline": [
+              0.31,
+              0.32
+            ],
+            "candidate": [
+              0.31,
+              0.31
+            ]
+          },
+          "paired_median_percent": -3.125
+        },
+        "sys": {
+          "median": {
+            "baseline": 0.01,
+            "candidate": 0.01
+          },
+          "range": {
+            "baseline": [
+              0.01,
+              0.01
+            ],
+            "candidate": [
+              0.01,
+              0.01
+            ]
+          },
+          "paired_median_percent": 0.0
+        },
+        "rss": {
+          "median": {
+            "baseline": 76808192,
+            "candidate": 77168640
+          },
+          "range": {
+            "baseline": [
+              75022336,
+              77414400
+            ],
+            "candidate": [
+              73744384,
+              77430784
+            ]
+          },
+          "paired_median_percent": 0.6444683136412444
+        }
+      },
+      "7z-rename": {
+        "elapsed": {
+          "median": {
+            "baseline": 0.3382885840255767,
+            "candidate": 0.3391733339522034
+          },
+          "range": {
+            "baseline": [
+              0.3248383329482749,
+              0.3588901659240946
+            ],
+            "candidate": [
+              0.3267985410057008,
+              0.34706725005526096
+            ]
+          },
+          "paired_median_percent": -2.7146020320918507
+        },
+        "user": {
+          "median": {
+            "baseline": 0.31,
+            "candidate": 0.3
+          },
+          "range": {
+            "baseline": [
+              0.3,
+              0.32
+            ],
+            "candidate": [
+              0.3,
+              0.31
+            ]
+          },
+          "paired_median_percent": 0.0
+        },
+        "sys": {
+          "median": {
+            "baseline": 0.01,
+            "candidate": 0.01
+          },
+          "range": {
+            "baseline": [
+              0.01,
+              0.01
+            ],
+            "candidate": [
+              0.01,
+              0.01
+            ]
+          },
+          "paired_median_percent": 0.0
+        },
+        "rss": {
+          "median": {
+            "baseline": 78249984,
+            "candidate": 74956800
+          },
+          "range": {
+            "baseline": [
+              74825728,
+              78479360
+            ],
+            "candidate": [
+              73629696,
+              77234176
+            ]
+          },
+          "paired_median_percent": -2.802760928676007
+        }
+      }
+    },
+    "fixtureRecipe": "See prior 1ae695a-edit-benchmark-harness.txt, 32768 ordinary members per archive, fixed payload every 256 entries; runtime pair receipt contains exact SHA-256.",
+    "source": "/Volumes/Data/Dev/cratezip/cratezip-phase9-edit-next/target/edit-plan-timing/fixture.{zip,7z}"
+  },
+  "rejectedPrototypes": [
+    "Explicit Keep/Remove/Rename state +36 PLOC, +9 decisions and -2 functions; rejected",
+    "Cow retained names +23 PLOC, +6 decisions and -3 functions; rejected",
+    "Shared member-tail logic removed one function but did not improve exact mean; rejected"
+  ],
+  "materialChecksPending": [
+    "New exact combined all-feature and hosted CI, including Windows canonical path differential, remain parent-owned."
+  ],
+  "artifacts": {
+    "metric-baseline.json": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/metric-baseline.json",
+      "sha256": "e590b55528bf019cc0084a77f7ba2d56ed1fe5f2dcb4b588d0d2ea3bfabb7243"
+    },
+    "metric-final.json": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/metric-final.json",
+      "sha256": "d1ad61ad83d5bbd3aa42931784699545f0a0fccb5f2dba31624362a208a42f43"
+    },
+    "coverage-summary.json": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/coverage-summary.json",
+      "sha256": "930ab67f22d2ae995bcde35474ea6a0a18580ec4400033193c42b1e02159392c"
+    },
+    "qualified-macos-headless.json": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/qualified-macos-headless.json",
+      "sha256": "304fcf27a6c8355daf8895a5769bc9965a550e4fa76d3888b56182c0a2251d8f"
+    },
+    "coverage.lcov": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/coverage.lcov",
+      "sha256": "4a721d61a2b94b9dd07d0ee6196ef30f495d31b0166d4db353295af95e785994"
+    },
+    "coverage.log": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/coverage.log",
+      "sha256": "89b779001d8a241b6000579ef3cb81367b6931edef2c1a2f1bf8cbb327150cd6"
+    },
+    "archive-edit-oracles.log": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/archive-edit-oracles.log",
+      "sha256": "2496fdba3a0663211eba7cba8aab9661f19aa9e2c3110bc0be274a59dfab2f3f"
+    },
+    "health-before.json": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/health-before.json",
+      "sha256": "2204521cc2bc5752a929cd99b2aa323860b065585258275df2ef498af60a16f0"
+    },
+    "health-final.json": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/health-final.json",
+      "sha256": "3c4e9032191cbe4a849f3317fd0eca8d22e090ac6ccff8cc1afb20d430be6a35"
+    },
+    "safeguard-final.json": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/safeguard-final.json",
+      "sha256": "7b6e8164e985dd27229d646a214a64a4ef17693648758470de78de7ddabce215"
+    },
+    "benchmark.py": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/benchmark.py",
+      "sha256": "26900d24ec3f3d1fbd42020e65d331cb36143ac0f12685bb93e6376e9f6fd166"
+    },
+    "benchmark.json": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/benchmark.json",
+      "sha256": "f51461e038f1bee86848445d2e9bd0f9ca68aee4cdedb0c484a9cfbb47494594"
+    },
+    "benchmark-summary.txt": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/benchmark-summary.txt",
+      "sha256": "f59b53327ac5c52182902989a98fc00eaa693afccdca9b1ec4d5d4fda7c454c2"
+    },
+    "binaries.sha256": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/binaries.sha256",
+      "sha256": "65cdd4465ec4a83676b94328cd1d7f6696b4b73146e8c991ed4eeebe7caa2f0b"
+    },
+    "host.txt": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/host.txt",
+      "sha256": "7a3648bbece1e14200c8a4c8373acea608cd53f2d229bd2226d5d007e807d2f6"
+    },
+    "explicit-disposition.patch": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/explicit-disposition.patch",
+      "sha256": "408bb36adc066436f9d04389364f863578cbdeffa7ac5f6cb6c6ccd8209051b0"
+    },
+    "cow-disposition.patch": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/cow-disposition.patch",
+      "sha256": "2bc03b8387126491d760bc444f1aa582226689477f45ba1ef7ea04080253f3e1"
+    },
+    "member-tail.patch": {
+      "path": "/Volumes/Data/Dev/cratezip/edit-state-lab.u48M02/member-tail.patch",
+      "sha256": "c44e0c5325ee1c51ecb275c434d90129f8c77910d1d1a4cdfb72afacff15fc96"
+    }
+  }
+}

@@ -1,4 +1,5 @@
-use super::{ArchiveSource, Entry, EntryKind};
+use super::{ArchiveSource, Entry, EntryBudget, EntryKind};
+use crate::{MemberVisitor, PlainReader};
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashSet;
 use std::io::{self, Read, Seek, SeekFrom};
@@ -6,13 +7,13 @@ use std::io::{self, Read, Seek, SeekFrom};
 const SECTOR: u64 = 2048;
 const START: u64 = 16 * SECTOR;
 
-pub(super) struct IsoArchive {
+pub(crate) struct IsoArchive {
     source: ArchiveSource,
-    pub(super) entries: Vec<Entry>,
+    entries: Vec<Entry>,
     offsets: Vec<u64>,
 }
 
-pub(super) fn is_iso(source: &mut ArchiveSource) -> Result<bool> {
+pub(crate) fn is_iso(source: &mut ArchiveSource) -> Result<bool> {
     if source.length() < START + SECTOR {
         return Ok(false);
     }
@@ -112,152 +113,193 @@ fn check_system(mut bytes: &[u8], dir: bool) -> Result<()> {
     Ok(())
 }
 
-impl IsoArchive {
-    pub(super) fn open(mut source: ArchiveSource) -> Result<Self> {
+fn read_primary(source: &mut ArchiveSource) -> Result<(u64, u64, u64)> {
+    let mut sector = [0; SECTOR as usize];
+    let mut primary = None;
+    source.seek(SeekFrom::Start(START))?;
+    for _ in 0..64 {
+        source
+            .read_exact(&mut sector)
+            .context("Read ISO9660 volume descriptor")?;
+        ensure!(
+            sector[1..7] == *b"CD001\x01",
+            "Invalid ISO9660 volume descriptor"
+        );
+        match sector[0] {
+            1 => {
+                ensure!(primary.is_none(), "Unsupported ISO9660 volume geometry");
+                primary = Some(primary_geometry(&sector, source.length())?);
+            }
+            255 => return primary.context("No ISO9660 primary descriptor"),
+            0 | 2 | 3 => {}
+            _ => bail!("Unsupported ISO9660 volume descriptor"),
+        }
+    }
+    bail!("Missing ISO9660 descriptor terminator")
+}
+
+fn primary_geometry(sector: &[u8; SECTOR as usize], length: u64) -> Result<(u64, u64, u64)> {
+    ensure!(
+        both16(&sector[128..132])? == SECTOR as u16
+            && both16(&sector[120..124])? == 1
+            && both16(&sector[124..128])? == 1,
+        "Unsupported ISO9660 volume geometry"
+    );
+    let volume = both32(&sector[80..88])? * SECTOR;
+    ensure!(
+        (START + SECTOR..=length).contains(&volume),
+        "Truncated ISO9660 volume"
+    );
+    let len = usize::from(sector[156]);
+    let root = record(&sector[156..156 + len], volume)?;
+    ensure!(root.dir && root.name == [0], "Invalid ISO9660 root record");
+    Ok((volume, root.offset, root.size))
+}
+
+struct Directory {
+    offset: u64,
+    size: u64,
+    parent: Option<usize>,
+    depth: usize,
+}
+
+#[derive(Default)]
+struct Index {
+    entries: Vec<Entry>,
+    offsets: Vec<u64>,
+    pending: Vec<Directory>,
+    directories: HashSet<u64>,
+    names: HashSet<String>,
+    directory_bytes: u64,
+    budget: EntryBudget<200_000, { 16 * 1024 * 1024 }>,
+}
+
+impl Index {
+    fn read_directory(
+        &mut self,
+        source: &mut ArchiveSource,
+        dir: Directory,
+        volume: u64,
+    ) -> Result<()> {
+        ensure!(
+            dir.depth <= 64
+                && dir.size > 0
+                && dir.size % SECTOR == 0
+                && self.directories.insert(dir.offset),
+            "Invalid, repeated or overly deep ISO9660 directory"
+        );
+        self.directory_bytes += dir.size;
+        ensure!(
+            self.directory_bytes <= 64 * 1024 * 1024,
+            "ISO9660 directory data limit exceeded"
+        );
+        self.names.clear();
+        source.seek(SeekFrom::Start(dir.offset))?;
         let mut sector = [0; SECTOR as usize];
-        let mut primary = None;
-        let mut terminated = false;
-        source.seek(SeekFrom::Start(START))?;
-        for _ in 0..64 {
-            source
-                .read_exact(&mut sector)
-                .context("Read ISO9660 volume descriptor")?;
+        for _ in 0..dir.size / SECTOR {
+            source.read_exact(&mut sector)?;
+            self.read_sector(&sector, &dir, volume)?;
+        }
+        Ok(())
+    }
+
+    fn read_sector(&mut self, mut sector: &[u8], dir: &Directory, volume: u64) -> Result<()> {
+        while let Some(&len) = sector.first().filter(|&&len| len != 0) {
+            let size = usize::from(len);
             ensure!(
-                sector[1..7] == *b"CD001\x01",
-                "Invalid ISO9660 volume descriptor"
+                size <= sector.len(),
+                "ISO9660 record crosses a sector boundary"
             );
-            match sector[0] {
-                1 => {
-                    ensure!(
-                        primary.is_none()
-                            && both16(&sector[128..132])? == SECTOR as u16
-                            && both16(&sector[120..124])? == 1
-                            && both16(&sector[124..128])? == 1,
-                        "Unsupported ISO9660 volume geometry"
-                    );
-                    let volume = both32(&sector[80..88])? * SECTOR;
-                    ensure!(
-                        volume >= START + SECTOR && volume <= source.length(),
-                        "Truncated ISO9660 volume"
-                    );
-                    let len = usize::from(sector[156]);
-                    let root = record(&sector[156..156 + len], volume)?;
-                    ensure!(root.dir && root.name == [0], "Invalid ISO9660 root record");
-                    primary = Some((volume, root.offset, root.size));
-                }
-                255 => {
-                    terminated = true;
-                    break;
-                }
-                0 | 2 | 3 => {}
-                _ => bail!("Unsupported ISO9660 volume descriptor"),
+            let r = record(&sector[..size], volume)?;
+            sector = &sector[size..];
+            check_system(r.system, r.dir)?;
+            if !matches!(r.name, [0] | [1]) {
+                self.add_member(r, dir)?;
             }
         }
-        ensure!(terminated, "Missing ISO9660 descriptor terminator");
-        let (volume, root_offset, root_size) = primary.context("No ISO9660 primary descriptor")?;
-        let mut entries = Vec::new();
-        let mut offsets = Vec::new();
-        let mut pending = vec![(root_offset, root_size, String::new(), 0usize)];
-        let mut directories = HashSet::new();
-        let mut names = HashSet::new();
-        let mut directory_bytes = 0;
-        let mut name_bytes = 0;
-        while let Some((offset, size, prefix, depth)) = pending.pop() {
-            ensure!(
-                depth <= 64 && size > 0 && size % SECTOR == 0 && directories.insert(offset),
-                "Invalid, repeated or overly deep ISO9660 directory"
-            );
-            directory_bytes += size;
-            ensure!(
-                directory_bytes <= 64 * 1024 * 1024,
-                "ISO9660 directory data limit exceeded"
-            );
-            source.seek(SeekFrom::Start(offset))?;
-            for _ in 0..size / SECTOR {
-                source.read_exact(&mut sector)?;
-                let mut index = 0;
-                while index < sector.len() && sector[index] != 0 {
-                    let end = index + usize::from(sector[index]);
-                    ensure!(
-                        end <= sector.len(),
-                        "ISO9660 record crosses a sector boundary"
-                    );
-                    let r = record(&sector[index..end], volume)?;
-                    index = end;
-                    check_system(r.system, r.dir)?;
-                    if r.name == [0] || r.name == [1] {
-                        continue;
-                    }
-                    let name = std::str::from_utf8(r.name).context("ISO9660 name is not UTF-8")?;
-                    ensure!(
-                        name.is_ascii()
-                            && !name.contains(['/', '\\', ':'])
-                            && !name.chars().any(char::is_control),
-                        "Invalid ISO9660 name"
-                    );
-                    let name = if !r.dir {
-                        name.rsplit_once(';')
-                            .filter(|(_, suffix)| {
-                                !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit())
-                            })
-                            .map_or(name, |(part, _)| part)
-                            .trim_end_matches('.')
-                    } else {
-                        name
-                    };
-                    ensure!(
-                        !name.is_empty() && name != "." && name != "..",
-                        "Invalid ISO9660 name"
-                    );
-                    let path = if prefix.is_empty() {
-                        name.to_owned()
-                    } else {
-                        format!("{prefix}/{name}")
-                    };
-                    name_bytes += path.len();
-                    ensure!(
-                        entries.len() < 200_000
-                            && name_bytes <= 16 * 1024 * 1024
-                            && names.insert(path.clone()),
-                        "ISO9660 name limit or duplicate member"
-                    );
-                    if r.dir {
-                        pending.push((r.offset, r.size, path.clone(), depth + 1));
-                    }
-                    entries.push(Entry {
-                        name: path,
-                        kind: if r.dir {
-                            EntryKind::Directory
-                        } else {
-                            EntryKind::File
-                        },
-                        size: if r.dir { 0 } else { r.size },
-                        has_stream: !r.dir,
-                    });
-                    offsets.push(r.offset);
-                }
-            }
+        Ok(())
+    }
+
+    fn add_member(&mut self, r: Record<'_>, dir: &Directory) -> Result<()> {
+        let name = member_name(&r)?;
+        let path = if let Some(index) = dir.parent {
+            format!("{}/{name}", self.entries[index].name)
+        } else {
+            name.to_owned()
+        };
+        ensure!(
+            self.budget.record(path.len()) && self.names.insert(name.to_owned()),
+            "ISO9660 name limit or duplicate member"
+        );
+        let (kind, size) = if r.dir {
+            self.pending.push(Directory {
+                offset: r.offset,
+                size: r.size,
+                parent: Some(self.entries.len()),
+                depth: dir.depth + 1,
+            });
+            (EntryKind::Directory, 0)
+        } else {
+            (EntryKind::File, r.size)
+        };
+        self.entries.push(Entry::new(path, kind, size));
+        self.offsets.push(r.offset);
+        Ok(())
+    }
+}
+
+fn member_name<'a>(r: &Record<'a>) -> Result<&'a str> {
+    let name = std::str::from_utf8(r.name).context("ISO9660 name is not UTF-8")?;
+    ensure!(
+        name.bytes()
+            .all(|b| (b' '..=b'~').contains(&b) && !b"/\\:".contains(&b)),
+        "Invalid ISO9660 name"
+    );
+    let name = if !r.dir {
+        name.rsplit_once(';')
+            .filter(|(_, suffix)| !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit()))
+            .map_or(name, |(part, _)| part)
+            .trim_end_matches('.')
+    } else {
+        name
+    };
+    ensure!(!["", ".", ".."].contains(&name), "Invalid ISO9660 name");
+    Ok(name)
+}
+
+impl IsoArchive {
+    pub(crate) fn open(mut source: ArchiveSource) -> Result<Self> {
+        let (volume, offset, size) = read_primary(&mut source)?;
+        let mut index = Index::default();
+        index.pending.push(Directory {
+            offset,
+            size,
+            parent: None,
+            depth: 0,
+        });
+        while let Some(dir) = index.pending.pop() {
+            index.read_directory(&mut source, dir, volume)?;
         }
         Ok(Self {
             source,
-            entries,
-            offsets,
+            entries: index.entries,
+            offsets: index.offsets,
         })
     }
+}
 
-    pub(super) fn process(
-        &mut self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
+impl PlainReader for IsoArchive {
+    fn into_entries(self: Box<Self>) -> Result<Vec<Entry>> {
+        Ok(self.entries)
+    }
+
+    fn process(&mut self, mut visit: &mut MemberVisitor<'_>) -> Result<usize> {
         for (entry, offset) in self.entries.iter().zip(&self.offsets) {
             if entry.kind == EntryKind::Directory {
                 visit(entry, &mut io::empty())?;
             } else {
                 self.source.seek(SeekFrom::Start(*offset))?;
-                let mut member = (&mut self.source).take(entry.size);
-                visit(entry, &mut member)?;
-                io::copy(&mut member, &mut io::sink())?;
-                ensure!(member.limit() == 0, "Truncated ISO9660 member");
+                entry.visit_exact(&mut self.source, &mut visit)?;
             }
         }
         Ok(self.entries.len())

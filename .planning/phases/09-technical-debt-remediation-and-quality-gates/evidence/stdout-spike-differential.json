@@ -1,0 +1,310 @@
+[
+  {
+    "name": "tar order",
+    "equal": true,
+    "baseline": {
+      "status": 0,
+      "bytes": 11,
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "bytes": 11,
+      "stderr": ""
+    }
+  },
+  {
+    "name": "tar all",
+    "equal": true,
+    "baseline": {
+      "status": 0,
+      "bytes": 11,
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "bytes": 11,
+      "stderr": ""
+    }
+  },
+  {
+    "name": "directory",
+    "equal": true,
+    "baseline": {
+      "status": 0,
+      "bytes": 0,
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "bytes": 0,
+      "stderr": ""
+    }
+  },
+  {
+    "name": "missing",
+    "equal": true,
+    "baseline": {
+      "status": 0,
+      "bytes": 0,
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "bytes": 0,
+      "stderr": ""
+    }
+  },
+  {
+    "name": "password",
+    "equal": true,
+    "baseline": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: This archive format does not use passwords\n"
+    },
+    "candidate": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: This archive format does not use passwords\n"
+    }
+  },
+  {
+    "name": "password missing",
+    "equal": true,
+    "baseline": {
+      "status": 0,
+      "bytes": 0,
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "bytes": 0,
+      "stderr": ""
+    }
+  },
+  {
+    "name": "duplicate",
+    "equal": true,
+    "baseline": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: Duplicate archive entry: z.txt\n"
+    },
+    "candidate": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: Duplicate archive entry: z.txt\n"
+    }
+  },
+  {
+    "name": "unsafe selected",
+    "equal": true,
+    "baseline": {
+      "status": 7,
+      "bytes": 0,
+      "stderr": "Command line error: Unsafe archive path: \"../bad\"\n"
+    },
+    "candidate": {
+      "status": 7,
+      "bytes": 0,
+      "stderr": "Command line error: Unsafe archive path: \"../bad\"\n"
+    }
+  },
+  {
+    "name": "unsafe unselected",
+    "equal": true,
+    "baseline": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: Unsafe archive path: \"../bad\"\n"
+    },
+    "candidate": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: Unsafe archive path: \"../bad\"\n"
+    }
+  },
+  {
+    "name": "special selected",
+    "equal": true,
+    "baseline": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: Cannot extract links or special files: alias\n"
+    },
+    "candidate": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: Cannot extract links or special files: alias\n"
+    }
+  },
+  {
+    "name": "special unselected",
+    "equal": true,
+    "baseline": {
+      "status": 0,
+      "bytes": 5,
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "bytes": 5,
+      "stderr": ""
+    }
+  },
+  {
+    "name": "corrupt selected",
+    "equal": true,
+    "baseline": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: corrupt gzip stream does not have a matching checksum\n"
+    },
+    "candidate": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: corrupt gzip stream does not have a matching checksum\n"
+    }
+  },
+  {
+    "name": "truncated selected",
+    "equal": true,
+    "baseline": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: unexpected end of file\n"
+    },
+    "candidate": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: unexpected end of file\n"
+    }
+  },
+  {
+    "name": "raw",
+    "equal": true,
+    "baseline": {
+      "status": 0,
+      "bytes": 60000,
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "bytes": 60000,
+      "stderr": ""
+    }
+  },
+  {
+    "name": "raw crc",
+    "equal": false,
+    "baseline": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: corrupt gzip stream does not have a matching checksum\n"
+    },
+    "candidate": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: Extract badraw: corrupt gzip stream does not have a matching checksum\n"
+    }
+  },
+  {
+    "name": "empty",
+    "equal": true,
+    "baseline": {
+      "status": 0,
+      "bytes": 0,
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "bytes": 0,
+      "stderr": ""
+    }
+  },
+  {
+    "name": "cpio",
+    "equal": true,
+    "baseline": {
+      "status": 0,
+      "bytes": 11,
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "bytes": 11,
+      "stderr": ""
+    }
+  },
+  {
+    "name": "cpio corrupt unselected",
+    "equal": true,
+    "baseline": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: CPIO checksum did not match\n"
+    },
+    "candidate": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: CPIO checksum did not match\n"
+    }
+  },
+  {
+    "name": "initramfs",
+    "equal": true,
+    "baseline": {
+      "status": 0,
+      "bytes": 14,
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "bytes": 14,
+      "stderr": ""
+    }
+  },
+  {
+    "name": "initramfs special",
+    "equal": true,
+    "baseline": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: No extractable archive members match\n"
+    },
+    "candidate": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: No extractable archive members match\n"
+    }
+  },
+  {
+    "name": "initramfs bad",
+    "equal": true,
+    "baseline": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: unexpected end of file\n"
+    },
+    "candidate": {
+      "status": 2,
+      "bytes": 0,
+      "stderr": "Error: unexpected end of file\n"
+    }
+  },
+  {
+    "name": "rpm",
+    "equal": true,
+    "baseline": {
+      "status": 0,
+      "bytes": 11,
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "bytes": 11,
+      "stderr": ""
+    }
+  }
+]

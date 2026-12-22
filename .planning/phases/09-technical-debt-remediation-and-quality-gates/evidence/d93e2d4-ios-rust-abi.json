@@ -1,0 +1,23 @@
+{
+  "sourceRevision": "d93e2d4be23d43b5412b6696b8bc5eb7a0031a9f",
+  "profile": "Rust 1.99.1 cargo-llvm-cov 0.9.4 native C ABI tests using genuine archive and error/cancellation paths. iOS target release build and Swift link separately verified.",
+  "testsPassed": 5,
+  "bridge": {
+    "covered": 69,
+    "count": 70,
+    "percent": 98.57,
+    "measurement": "Unique executable DA line records. LLVM also emitted aggregate LF 75/LH 74; comparable line counts derive from the actual DA records."
+  },
+  "releaseBuild": {
+    "host": "macOS ARM64",
+    "target": "aarch64-apple-ios-sim",
+    "binarySha256": "ae10bfa8a625cff347dd245688f73a3c8e1b5aa1e7f6f7cee84ed72a7b270b5f",
+    "verifiedExports": [
+      "seven_ios_control_new",
+      "seven_ios_control_cancel",
+      "seven_ios_control_free",
+      "seven_ios_run",
+      "seven_ios_free"
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{"round": 1, "variant": "baseline", "seconds": 0.18, "maxRssBytes": 121470976}
+{"round": 1, "variant": "candidate", "seconds": 0.18, "maxRssBytes": 21118976}
+{"round": 2, "variant": "candidate", "seconds": 0.19, "maxRssBytes": 22249472}
+{"round": 2, "variant": "baseline", "seconds": 0.22, "maxRssBytes": 121569280}
+{"round": 3, "variant": "baseline", "seconds": 0.21, "maxRssBytes": 121520128}
+{"round": 3, "variant": "candidate", "seconds": 0.17, "maxRssBytes": 22347776}
+{
+  "payloadBytes": 201326592,
+  "sha256": {
+    "cratezip": "ad55db951b4e43b98120388fc5b3794f7c25bfd2e43b2bd3d75339bef2743616",
+    "cratezip-gui": "5751a71a71223e64239ea6416c45c30a76262a09b2e32795f216b41e133be346"
+  },
+  "results": [
+    {
+      "round": 1,
+      "variant": "baseline",
+      "seconds": 0.18,
+      "maxRssBytes": 121470976
+    },
+    {
+      "round": 1,
+      "variant": "candidate",
+      "seconds": 0.18,
+      "maxRssBytes": 21118976
+    },
+    {
+      "round": 2,
+      "variant": "candidate",
+      "seconds": 0.19,
+      "maxRssBytes": 22249472
+    },
+    {
+      "round": 2,
+      "variant": "baseline",
+      "seconds": 0.22,
+      "maxRssBytes": 121569280
+    },
+    {
+      "round": 3,
+      "variant": "baseline",
+      "seconds": 0.21,
+      "maxRssBytes": 121520128
+    },
+    {
+      "round": 3,
+      "variant": "candidate",
+      "seconds": 0.17,
+      "maxRssBytes": 22347776
+    }
+  ]
+}

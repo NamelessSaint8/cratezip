@@ -1,0 +1,32 @@
+{
+  "sourceRevision": "084177fa2ad3a70967fa440ea7b559a422433893",
+  "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+  "attempted": 227,
+  "scored": 202,
+  "mean": 9.966039603960397,
+  "optimal": 182,
+  "green": 20,
+  "yellow": 0,
+  "red": 0,
+  "below9_50": {
+    "mobile/android/test/PipeProvider.java": 9.38
+  },
+  "newDirectReviews": [
+    "src/cli_compat/source.rs",
+    "src/desktop.rs",
+    "src/desktop/browse.rs",
+    "src/desktop/create.rs",
+    "src/desktop/ui_tests.rs",
+    "src/edit.rs",
+    "src/edit_members.rs",
+    "src/edit_seven.rs",
+    "src/edit_zip.rs",
+    "src/wim_write/directory.rs",
+    "src/wim_write/image.rs",
+    "tests/archive_editing.rs",
+    "src/cli_compat/source/tests.rs",
+    "src/wim_write/image/tests.rs"
+  ],
+  "reusedPreviousInventoryScoresForUnchangedExactHashes": 213,
+  "actualCombinedStagedEligible14Pass": true
+}

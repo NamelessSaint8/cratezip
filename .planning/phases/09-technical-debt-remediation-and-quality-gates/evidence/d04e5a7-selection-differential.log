@@ -1,0 +1,9 @@
+differential comparisons 79354
+safe_path_baseline,3900000,500000,15900000
+safe_path_candidate,3900000,400000,12000000
+literal_baseline,948,300000,19900000
+literal_candidate,948,200000,13500000
+pattern_baseline,99000,1900000,63000000
+pattern_candidate,99000,1900000,63000000
+mixed_baseline,10800,1488000,56530000
+mixed_candidate,10800,1487000,56466000

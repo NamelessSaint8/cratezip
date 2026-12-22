@@ -1,0 +1,37 @@
+{
+  "covered": 97,
+  "total": 97,
+  "percent": 100,
+  "perFile": {
+    "src/archive_staging.rs": {
+      "covered": 58,
+      "total": 58,
+      "uncovered": []
+    },
+    "src/lib.rs": {
+      "covered": 9,
+      "total": 9,
+      "uncovered": []
+    },
+    "src/manifest.rs": {
+      "covered": 3,
+      "total": 3,
+      "uncovered": []
+    },
+    "src/streams.rs": {
+      "covered": 18,
+      "total": 18,
+      "uncovered": []
+    },
+    "src/wim_restore.rs": {
+      "covered": 6,
+      "total": 6,
+      "uncovered": []
+    },
+    "src/zip_span.rs": {
+      "covered": 3,
+      "total": 3,
+      "uncovered": []
+    }
+  }
+}

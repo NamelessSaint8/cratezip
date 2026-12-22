@@ -1,0 +1,18 @@
+{
+  "sourceRevision": "d6cc52ffbcba7c11c2e19c3f5ad4c3447463f340",
+  "testSuite": "tests/test_tooling_quality.py",
+  "toolingTestsPassed": 17,
+  "toolingTestsFailed": 0,
+  "reference7Zip": "26.06",
+  "age": "v1.3.1",
+  "readerOracle": {
+    "successfulComparisons": 11,
+    "rejectedCorruptOrIncompleteInputs": 7
+  },
+  "fixtureEvidenceCoverage": {
+    "covered": 12,
+    "count": 12,
+    "percent": 100
+  },
+  "note": "Local Python tests used the working-tree CLI build while Rust work was completing; exact-head hosted replay pending."
+}

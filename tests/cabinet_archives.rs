@@ -1,4 +1,4 @@
-use seven_rust::{Format, extract, inspect, test};
+use cratezip::{Format, extract, inspect, test};
 use std::{
     fs,
     io::{Cursor, Write},
@@ -36,6 +36,12 @@ fn stored_and_mszip_cabinets_list_test_and_extract() {
         assert_eq!(info.format, Format::Cabinet);
         assert_eq!(info.entries.len(), 2);
         assert_eq!(test(&archive).unwrap(), 2);
+        assert_eq!(
+            cratezip::test_with_password(&archive, Some(b"fixture"))
+                .unwrap_err()
+                .to_string(),
+            "CAB does not use passwords"
+        );
         assert_eq!(extract(&archive, &out).unwrap(), 2);
         assert_eq!(fs::read(out.join("nested/payload.txt")).unwrap(), data);
         assert!(fs::read(out.join("empty.txt")).unwrap().is_empty());
@@ -65,4 +71,110 @@ fn truncated_cabinet_does_not_publish_any_output() {
     assert!(test(&archive).is_err());
     assert!(extract(&archive, &out).is_err());
     assert!(!out.exists());
+}
+
+#[test]
+fn invalid_cabinet_folder_reference_and_checksum_are_rejected() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dir.path().join("invalid.cab");
+    let output = dir.path().join("out");
+    let original = cabinet(cab::CompressionType::None, b"synthetic checksummed payload");
+    let table = u32::from_le_bytes(original[16..20].try_into().unwrap()) as usize;
+    let block = u32::from_le_bytes(original[36..40].try_into().unwrap()) as usize;
+    let mut invalid_folder = original.clone();
+    invalid_folder[table + 8..table + 10].copy_from_slice(&1u16.to_le_bytes());
+    fs::write(&archive, invalid_folder).unwrap();
+    assert!(format!("{:#}", test(&archive).unwrap_err()).contains("Invalid CAB folder index"));
+    assert!(extract(&archive, &output).is_err());
+    assert!(!output.exists());
+
+    let mut invalid_checksum = original;
+    assert_ne!(&invalid_checksum[block..block + 4], &[0; 4]);
+    invalid_checksum[block + 8] ^= 1;
+    fs::write(&archive, invalid_checksum).unwrap();
+    assert!(format!("{:#}", test(&archive).unwrap_err()).contains("CAB block checksum mismatch"));
+    assert!(extract(&archive, &output).is_err());
+    assert!(!output.exists());
+}
+
+#[test]
+fn quantum_cabinet_keeps_history_across_frames() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dir.path().join("quantum.cab");
+    let output = dir.path().join("output");
+    // Generated from deterministic bytes with ms-cabinet 0.1.5, window 18,
+    // level 7. Independently tested and extracted with 7-Zip 26.06.
+    fs::write(
+        &archive,
+        include_bytes!("fixtures/cab-quantum-multiframe.cab"),
+    )
+    .unwrap();
+    assert_eq!(test(&archive).unwrap(), 2);
+    assert_eq!(extract(&archive, &output).unwrap(), 2);
+    let expected: Vec<u8> = (0..122911_u32)
+        .map(|i| (i ^ (i / 211) ^ (i / 9029)) as u8)
+        .collect();
+    assert_eq!(
+        fs::read(output.join("first.bin")).unwrap(),
+        &expected[..42000]
+    );
+    assert_eq!(
+        fs::read(output.join("second.bin")).unwrap(),
+        &expected[42000..]
+    );
+}
+
+#[test]
+fn split_mszip_frame_opens_from_either_volume() {
+    let lab = tempfile::tempdir().unwrap();
+    let data = b"split MSZIP cabinet".repeat(700);
+    let original = cabinet(cab::CompressionType::MsZip, &data);
+    let folder = u32::from_le_bytes(original[36..40].try_into().unwrap()) as usize;
+    let packed = &original[folder + 8..];
+    let split = packed.len() / 2;
+    let make_part = |index: u16, fragment: &[u8], plain: u16, name: &[u8]| {
+        let mut part = original[..36].to_vec();
+        part[28..30].copy_from_slice(&1u16.to_le_bytes());
+        part[30..32].copy_from_slice(&(2 - index).to_le_bytes());
+        part[32..34].copy_from_slice(&42u16.to_le_bytes());
+        part[34..36].copy_from_slice(&index.to_le_bytes());
+        part.extend_from_slice(name);
+        part.extend_from_slice(b"\0Disk\0");
+        let folder_at = part.len();
+        part.extend_from_slice(&original[36..44]);
+        let table = part.len() as u32;
+        part[16..20].copy_from_slice(&table.to_le_bytes());
+        let mut member = original[44..60].to_vec();
+        member[8..10].copy_from_slice(&(0xfffe - index).to_le_bytes());
+        part.extend(member);
+        part.extend_from_slice(b"nested/payload.txt\0");
+        let data_at = part.len() as u32;
+        part[folder_at..folder_at + 4].copy_from_slice(&data_at.to_le_bytes());
+        part.extend_from_slice(&[0; 4]);
+        part.extend_from_slice(&(fragment.len() as u16).to_le_bytes());
+        part.extend_from_slice(&plain.to_le_bytes());
+        part.extend_from_slice(fragment);
+        let length = part.len() as u32;
+        part[8..12].copy_from_slice(&length.to_le_bytes());
+        part
+    };
+    let first = lab.path().join("first.cab");
+    let second = lab.path().join("second.cab");
+    fs::write(&first, make_part(0, &packed[..split], 0, b"second.cab")).unwrap();
+    fs::write(
+        &second,
+        make_part(1, &packed[split..], data.len() as u16, b"first.cab"),
+    )
+    .unwrap();
+
+    for (index, part) in [&first, &second].into_iter().enumerate() {
+        assert_eq!(inspect(part).unwrap().volumes, 2);
+        let output = lab.path().join(format!("out{index}"));
+        assert_eq!(extract(part, &output).unwrap(), 1);
+        assert_eq!(fs::read(output.join("nested/payload.txt")).unwrap(), data);
+    }
+    fs::remove_file(second).unwrap();
+    let missing = lab.path().join("missing-part-output");
+    assert!(extract(&first, &missing).is_err());
+    assert!(!missing.exists());
 }

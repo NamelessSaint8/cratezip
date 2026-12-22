@@ -1,0 +1,17 @@
+{
+  "mobile/android/DocumentStore.java": {
+    "path": "mobile/android/DocumentStore.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/MainActivity.java": {
+    "path": "mobile/android/MainActivity.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/test/CoverageProbe.java": {
+    "path": "mobile/android/test/CoverageProbe.java",
+    "review": [],
+    "score": 10.0
+  }
+}

@@ -1,0 +1,206 @@
+{
+  "sourceRevision": "170a72f51759b27483f159284d9a373e00f3da04",
+  "baseRevision": "894fad6",
+  "prBase": "883b0817eed2153e0a5ef3ea0692ac32cd1ac9ce",
+  "utc": "2026-12-22T02:53:55.873758+00:00",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "releaseBuild": "cargo +1.99.1 build --locked --release --no-default-features --bin cratezip",
+  "releaseSha256": {
+    "baseline": "ec6341078378251e77b6fb056cc3796e1c24050940641aa96c68a6693dad84f7",
+    "candidate": "8450ab44e2eb0831c697ba5073eff2585e8cdf716fad8db6898276e1adef1cb8"
+  },
+  "full": {
+    "passed": 290,
+    "failed": 0,
+    "ignored": 14
+  },
+  "headless": {
+    "passed": 269,
+    "failed": 0,
+    "ignored": 14
+  },
+  "focused": {
+    "passed": 115,
+    "failed": 0,
+    "ignored": 3
+  },
+  "rust": {
+    "files": 72,
+    "ploc": 17222,
+    "lloc": 4485,
+    "functions": 1417,
+    "decisionPoints": 2831,
+    "meanCC": 3,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 14.01
+  },
+  "exactMeanCC": 2.99788285109386,
+  "edges": 92,
+  "duplication": {
+    "lines": 0,
+    "percent": 0,
+    "clones": 0
+  },
+  "coverage": {
+    "count": 10272,
+    "covered": 10064,
+    "percent": 97.98
+  },
+  "changedCoverage": {
+    "covered": 26,
+    "total": 26,
+    "perFile": {
+      "src/archive_inputs.rs": {
+        "covered": 1,
+        "total": 1,
+        "uncovered": []
+      },
+      "src/archive_paths.rs": {
+        "covered": 10,
+        "total": 10,
+        "uncovered": []
+      },
+      "src/archive_read.rs": {
+        "covered": 11,
+        "total": 11,
+        "uncovered": []
+      },
+      "src/dmg_encrypted.rs": {
+        "covered": 0,
+        "total": 0,
+        "uncovered": []
+      },
+      "src/dmg_image.rs": {
+        "covered": 3,
+        "total": 3,
+        "uncovered": []
+      },
+      "src/lib.rs": {
+        "covered": 0,
+        "total": 0,
+        "uncovered": []
+      },
+      "src/wim_links.rs": {
+        "covered": 1,
+        "total": 1,
+        "uncovered": []
+      }
+    }
+  },
+  "directCodeScene": {
+    "sourceRevision": "170a72f51759b27483f159284d9a373e00f3da04",
+    "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+    "attempted": 231,
+    "scored": 206,
+    "mean": 9.966699029126213,
+    "optimal": 186,
+    "green": 20,
+    "yellow": 0,
+    "red": 0,
+    "below9_50": {
+      "mobile/android/test/PipeProvider.java": 9.38
+    },
+    "newDirectReviews": [
+      "src/archive_inputs.rs",
+      "src/archive_paths.rs",
+      "src/archive_read.rs",
+      "src/dmg_encrypted.rs",
+      "src/dmg_image.rs",
+      "src/lib.rs",
+      "src/wim_links.rs",
+      "tests/dmg_encrypted_images.rs"
+    ],
+    "reusedPreviousInventoryScoresForUnchangedExactHashes": 223
+  },
+  "stagedSafeguard": {
+    "metadata": {
+      "checked-file-count": 8,
+      "code-health-eligible-file-count": 8,
+      "status": "no-issues-found",
+      "total-modified-file-count": 8
+    },
+    "quality_gates": "passed",
+    "results": []
+  },
+  "actualBaseFindingFiles": 46,
+  "actualBaseFindingFileSetUnchangedFromB79a0e6": true,
+  "performance": {
+    "dmg-list": {
+      "elapsed": {
+        "baseline_median": 0.07128145860042423,
+        "candidate_median": 0.06852456252090633,
+        "median_paired_percent": -3.7451034556915115
+      },
+      "rss": {
+        "baseline_median": 14098432.0,
+        "candidate_median": 13254656.0,
+        "median_paired_percent": -9.672252141693416
+      }
+    },
+    "zip-list": {
+      "elapsed": {
+        "baseline_median": 0.059725478873588145,
+        "candidate_median": 0.05972970847506076,
+        "median_paired_percent": -0.10573496959306317
+      },
+      "rss": {
+        "baseline_median": 12894208.0,
+        "candidate_median": 13033472.0,
+        "median_paired_percent": 1.0806201299751073
+      }
+    },
+    "zip-create": {
+      "elapsed": {
+        "baseline_median": 0.36612956202588975,
+        "candidate_median": 0.367481958004646,
+        "median_paired_percent": 1.5480054739043125
+      },
+      "rss": {
+        "baseline_median": 16842752.0,
+        "candidate_median": 17055744.0,
+        "median_paired_percent": 0.9695442748241856
+      }
+    }
+  },
+  "independentOracle": {
+    "zip_test": "7zz passed",
+    "dmg_extracted_files_each": 10000,
+    "entry_count": 10200
+  },
+  "admissionAllocation": {
+    "baseline": {
+      "requested": 22413176.0,
+      "released": 14155582.0,
+      "requests": 262180.0,
+      "net": 8257594.0,
+      "peak": 9044154.0,
+      "ns": 64376875.0,
+      "rss_bytes": 17022976.0
+    },
+    "candidate": {
+      "requested": 21462896.0,
+      "released": 13205302.0,
+      "requests": 196643.0,
+      "net": 8257594.0,
+      "peak": 9044154.0,
+      "ns": 60432250.0,
+      "rss_bytes": 17072128.0
+    }
+  },
+  "admissionRequestedPercentDelta": -4.239827501466098,
+  "admissionCallPercentDelta": -24.996948661225115,
+  "admissionTimePercentDelta": -6.127394347737447,
+  "remainingGateFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing Rust maintainability target unmet"
+  ],
+  "reviewedReferenceChanges": [
+    "absolute Rust decision ceiling",
+    "exact mean complexity reference",
+    "logical LOC ceiling"
+  ],
+  "benchmarkDesign": "9 alternating pairs per workload, first pair warm-up, 10,000 files in 100 folders with 100 files per each nested directory; same source tree and release flags, same ZIP bytes and DMG listing bytes across all pairs. 6 alternating allocation pairs after warm-up on existing 32,769-member fixture using the same temporary actual InputPaths::entries harness as 699e534. Temporary instrumentation removed; exact committed files verified."
+}

@@ -1,0 +1,14 @@
+{
+  "recordedAt": "2026-12-21T22:36:10Z",
+  "ownerReported": "drag and drop worked on windws",
+  "platform": "Windows",
+  "result": "passed, owner-observed native drag-and-drop",
+  "exactBuildAndDropSurface": "unspecified by owner",
+  "previousIndependentEvidence": "fd45fd5-windows-native-receipt.json",
+  "linuxIndependentEvidence": [
+    "fd45fd5-linux-native-receipt.json",
+    "fd45fd5-linux-compact-replay.json",
+    "8736b0a-linux-split-receipt.json"
+  ],
+  "linuxScopedNativeDropSurfaces": "previously verified"
+}

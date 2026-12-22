@@ -1,0 +1,13 @@
+{
+  "binaryRevision": "10b9ae2e06252d30c67695678ce24b3a600f1aee",
+  "interactiveRevision": "4460dfbffc78f62720e08a925db104b5dd3d6b7d",
+  "host": "Native ARM64 Linux container, Xvfb and actual WebKitGTK Dioxus desktop, native Zenity pickers, Nautilus file manager",
+  "verified": [
+    "Actual isolated Linux install/uninstall and registered GUI extraction from Nautilus shell action; both binary comparisons passed",
+    "Actual visible native file picker opens ZIP, integrity Test, Extract here restores original bytes",
+    "Native Add files picker and Save archive dialog produce 7z, Extract here restores original bytes"
+  ],
+  "shellPayloadSha256": "039394a8beff00c41bda79378013301af8393009f240cc5cb4f17eaa212efa64",
+  "interactivePayloadSha256": "9e4d88bfa46824fcf7bce56ecb7fcd957417cae2b99e3de86d128fc4b5cc376e",
+  "limitation": "Simulated noVNC drag did not deliver a verified native drop. Actual UI-mounted drop handling was tested separately."
+}

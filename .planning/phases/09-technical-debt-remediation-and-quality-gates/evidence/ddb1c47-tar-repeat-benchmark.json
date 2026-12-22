@@ -1,0 +1,273 @@
+{
+  "volume": "/tmp",
+  "archives": {
+    "tar": "149ba8e664b6eaa1e0f3326bfab0863a70b613ca1635a8d1d6d9951f1c2c2294"
+  },
+  "binaries": {
+    "baseline": "93e9c23d63fae888163adf5fb3a46ab8fe3ae225f238c3095eba053bbaad2137",
+    "candidate": "4e8c7b0adbbd4b1b3e9abb5ef44f67fd21249e07f66291c4f35e8e9d153b304d"
+  },
+  "oracle": {
+    "tar": {
+      "files": 4096,
+      "tree_sha256": "4993af1df871239112ed9c49b302a4e572faa637ec866a6ea880e3029d369119"
+    }
+  },
+  "scenarios": {
+    "tar": {
+      "pairs": [
+        {
+          "baseline": {
+            "wall_ns": 246258708,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7847936,
+            "instructions": 2637605057,
+            "stdout": "Extracted 4096 entries to <destination>\n",
+            "tree": {
+              "files": 4096,
+              "tree_sha256": "4993af1df871239112ed9c49b302a4e572faa637ec866a6ea880e3029d369119"
+            }
+          },
+          "candidate": {
+            "wall_ns": 252884959,
+            "user_s": 0.01,
+            "sys_s": 0.2,
+            "rss_bytes": 7979008,
+            "instructions": 2625030310,
+            "stdout": "Extracted 4096 entries to <destination>\n",
+            "tree": {
+              "files": 4096,
+              "tree_sha256": "4993af1df871239112ed9c49b302a4e572faa637ec866a6ea880e3029d369119"
+            }
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 225889791,
+            "user_s": 0.01,
+            "sys_s": 0.2,
+            "rss_bytes": 7897088,
+            "instructions": 2624174834,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 292055375,
+            "user_s": 0.01,
+            "sys_s": 0.25,
+            "rss_bytes": 7831552,
+            "instructions": 2635651702,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 244966500,
+            "user_s": 0.01,
+            "sys_s": 0.22,
+            "rss_bytes": 7864320,
+            "instructions": 2645359276,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 222813416,
+            "user_s": 0.01,
+            "sys_s": 0.2,
+            "rss_bytes": 7946240,
+            "instructions": 2620976303,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 255995333,
+            "user_s": 0.01,
+            "sys_s": 0.22,
+            "rss_bytes": 7995392,
+            "instructions": 2643938792,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 234010125,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7864320,
+            "instructions": 2619381102,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 233378500,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7782400,
+            "instructions": 2643397781,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 248504083,
+            "user_s": 0.01,
+            "sys_s": 0.22,
+            "rss_bytes": 7962624,
+            "instructions": 2612216651,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 235495041,
+            "user_s": 0.01,
+            "sys_s": 0.2,
+            "rss_bytes": 7880704,
+            "instructions": 2639843916,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 533069750,
+            "user_s": 0.01,
+            "sys_s": 0.23,
+            "rss_bytes": 7815168,
+            "instructions": 2615704608,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 266717417,
+            "user_s": 0.01,
+            "sys_s": 0.22,
+            "rss_bytes": 7897088,
+            "instructions": 2642299067,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 227938875,
+            "user_s": 0.01,
+            "sys_s": 0.2,
+            "rss_bytes": 7913472,
+            "instructions": 2632022755,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 240338500,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7897088,
+            "instructions": 2626868178,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 240844541,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7831552,
+            "instructions": 2631639937,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 259843000,
+            "user_s": 0.01,
+            "sys_s": 0.22,
+            "rss_bytes": 7913472,
+            "instructions": 2640314641,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 231987541,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7946240,
+            "instructions": 2647786632,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 250609959,
+            "user_s": 0.01,
+            "sys_s": 0.22,
+            "rss_bytes": 7913472,
+            "instructions": 2632504770,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 245184041,
+            "user_s": 0.01,
+            "sys_s": 0.22,
+            "rss_bytes": 7766016,
+            "instructions": 2639775284,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "baseline": {
+            "wall_ns": 230948583,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7831552,
+            "instructions": 2616253350,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "candidate": {
+            "wall_ns": 242404458,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7995392,
+            "instructions": 2641984677,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        },
+        {
+          "candidate": {
+            "wall_ns": 227447000,
+            "user_s": 0.01,
+            "sys_s": 0.2,
+            "rss_bytes": 7962624,
+            "instructions": 2621142777,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          },
+          "baseline": {
+            "wall_ns": 235920833,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7847936,
+            "instructions": 2616802292,
+            "stdout": "Extracted 4096 entries to <destination>\n"
+          }
+        }
+      ],
+      "medians": {
+        "baseline": {
+          "wall_ns": 245075270.5,
+          "user_s": 0.01,
+          "sys_s": 0.215,
+          "rss_bytes": 7839744.0,
+          "instructions": 2636628379.5
+        },
+        "candidate": {
+          "wall_ns": 237916770.5,
+          "user_s": 0.01,
+          "sys_s": 0.20500000000000002,
+          "rss_bytes": 7946240.0,
+          "instructions": 2629445466.5
+        }
+      },
+      "pairedPercent": -1.9009615707186955,
+      "ranges_ns": {
+        "baseline": [
+          230948583,
+          533069750
+        ],
+        "candidate": [
+          222813416,
+          255995333
+        ]
+      }
+    }
+  }
+}

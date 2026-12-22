@@ -1,0 +1,77 @@
+{
+  "sourceRevision": "5d5026c918b54a97228cfc43fcc661b587573c71",
+  "runId": 50721012295,
+  "attempt": 2,
+  "checksPassed": 13,
+  "checksFailed": 1,
+  "fullWorkspace": {
+    "passed": 252,
+    "ignored": 14
+  },
+  "macosHeadless": {
+    "passed": 234,
+    "ignored": 14,
+    "productionCovered": 10185,
+    "productionTotal": 10441,
+    "percent": 97.55,
+    "overwriteCovered": 235,
+    "overwriteTotal": 237,
+    "rarPercent": 93.5
+  },
+  "windowsHeadless": {
+    "productionCovered": 10775,
+    "productionTotal": 11158,
+    "percent": 96.57,
+    "overwriteCovered": 233,
+    "overwriteTotal": 237,
+    "overwritePercent": 98.31,
+    "rarCovered": 230,
+    "rarTotal": 246,
+    "rarPercent": 93.5
+  },
+  "sourceHashesMatchedAfterCheckoutNormalization": 72,
+  "languageProfilesEqual": true,
+  "criticalFloors": "All comparable macOS, Windows and language references pass.",
+  "android": {
+    "firstJob": 156513026144,
+    "firstAttempt": "Pinned Maven Central JaCoCo artifact HTTP 429; real probe was not reached.",
+    "retryJob": 156521197813,
+    "retryConclusion": "success",
+    "productionCovered": 364,
+    "productionTotal": 367,
+    "percent": 99.18
+  },
+  "ios": {
+    "productionCovered": 328,
+    "productionTotal": 345,
+    "percent": 95.07,
+    "testsPassed": 10
+  },
+  "nativeCodeScene": {
+    "healthAnalysis": 8982997,
+    "healthGatesPassed": 6,
+    "filesImproved": 26,
+    "previouslyApprovedSuppressions": 15,
+    "overallCoverage": 96.5,
+    "changedCoverage": 97.0
+  },
+  "structuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet",
+    "Java, Python and Swift standing mean complexity targets unmet"
+  ],
+  "remainingAcceptance": [
+    "Structural quality requirements",
+    "Real Windows and Linux desktop drag delivery",
+    "Owner-deferred physical Apple smoke",
+    "Outstanding isolated vendor scope references and integration"
+  ],
+  "ruleset": {
+    "id": 30025902,
+    "enforcement": "active",
+    "bypassActors": [],
+    "mergeState": "BLOCKED"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "sourceRevision": "b79a0e608da5a97c47c27b5872c2c8c84cdf8c5e",
+  "toolchain": "Rust 1.99.1",
+  "results": {
+    "passed": 219,
+    "failed": 0,
+    "ignored": 14
+  }
+}

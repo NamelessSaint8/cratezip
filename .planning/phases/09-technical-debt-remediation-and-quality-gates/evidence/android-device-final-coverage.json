@@ -1,0 +1,62 @@
+{
+  "analyzer": "JaCoCo 0.8.14.202510111229",
+  "cliSha256": "811c7f8c6b358c5d68a8973cfa867f6892be7a671b697a4b13c4b447e6daf75c",
+  "agentSha256": "3fb76eea65f81bd9415202bab34b6571728841dff1ab8e6bbe81adc2e299face",
+  "profile": "Physical tablet, offline-instrumented exact production Java classes, union of UI workflow and stream/provider probe execution data. The UI preview used an earlier Phase 9 native binary; the final probe rebuilt the final native core. Source hashes identify the Java classes. Additional same-activity UI workflows ran on the physical tablet using the same instrumented Java binaries.",
+  "packageStorage": "Verified adopted microSD package and app-private paths under /mnt/expand/<adopted-volume>; portable microSD used for fixtures, extracted output, probe receipts and Java coverage captures.",
+  "nativeProbe": {
+    "resultCode": -1,
+    "stream": "Provider unknown length, bounded copy, cancellation",
+    "archive": "Native ZIP create, multipart browse and extraction, payload and missing-part cleanup",
+    "workflow": "Input validation, cancellation and provider staging failures"
+  },
+  "measurements": [
+    {
+      "source": "JaCoCo Coverage Report",
+      "covered": 356,
+      "count": 379,
+      "percent": 93.93
+    },
+    {
+      "source": "ArchiveJob.java",
+      "covered": 66,
+      "count": 71,
+      "percent": 92.96,
+      "sha256": "f6881ad07822ecbbd5b8a923294dd22b0d8c87449ede7f334461733b92cce9cd"
+    },
+    {
+      "source": "MainActivity.java",
+      "covered": 167,
+      "count": 182,
+      "percent": 91.76,
+      "sha256": "f1edea693e403e1b81fc11db1bb84d998ac60a4d0fe4a288feeef65f1d97123b"
+    },
+    {
+      "source": "MobileStreams.java",
+      "covered": 18,
+      "count": 18,
+      "percent": 100.0,
+      "sha256": "77c8ca88f3183869b89c8e910ff03f7760270571fba07db16c89f3df396e78a0"
+    },
+    {
+      "source": "DocumentStore.java",
+      "covered": 105,
+      "count": 108,
+      "percent": 97.22,
+      "sha256": "d17da7fb2ca0ecc2c373f4fab2ead482ab2344d0222481481c63740460bdc754"
+    }
+  ],
+  "additionalUI": {
+    "sourceRevision": "fe4f09f (production Java file hashes unchanged)",
+    "captures": "portable microSD CrateZipPhase9/captures/final-ui-*.xml",
+    "operations": [
+      "ZIP compression succeeded",
+      "file picker cancellation reported Cancelled.",
+      "numbered ZIP browse reported three volumes and correct member",
+      "empty directory reported no files",
+      "selection of unrelated archive plus numbered part rejected"
+    ],
+    "coverageCapture": "portable microSD CrateZipPhase9/coverage-final-output/phase9-java.exec",
+    "executionDataSha256": "114633cbe0bdd78b6bbe08c89bd6190f861162bd484d1ced3b5c50d0802c2f1d"
+  }
+}

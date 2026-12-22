@@ -1,4 +1,4 @@
-use seven_rust::{EntryKind, Format, extract_with_report, inspect_with_password};
+use cratezip::{EntryKind, Format, extract_with_report, inspect_with_password};
 use std::fs;
 
 const PASSWORD: &[u8] = b"fixture-only-password";
@@ -67,7 +67,7 @@ fn cli_unlocks_apple_encrypted_apfs_using_stdin() {
     let image = tmp.path().join("locked.dmg");
     let destination = tmp.path().join("out");
     fs::write(&image, fixture).unwrap();
-    let executable = env!("CARGO_BIN_EXE_seven-rust");
+    let executable = env!("CARGO_BIN_EXE_cratezip");
     let list = Command::new(executable)
         .arg("list")
         .arg(&image)
@@ -101,4 +101,16 @@ fn cli_unlocks_apple_encrypted_apfs_using_stdin() {
         b"CrateZip APFS test\n"
     );
     assert!(fs::symlink_metadata(destination.join("Applications")).is_err());
+}
+
+#[test]
+fn encrypted_dmg_signature_crosses_numbered_volume_boundary() {
+    let tmp = tempfile::tempdir().unwrap();
+    let prefix = tmp.path().join("encrypted.dmg.001");
+    let remainder = tmp.path().join("encrypted.dmg.002");
+    fs::write(&prefix, &AES128[..7]).unwrap();
+    fs::write(&remainder, &AES128[7..]).unwrap();
+    let info = inspect_with_password(&remainder, Some(PASSWORD)).unwrap();
+    assert_eq!((info.format, info.volumes), (Format::Dmg, 2));
+    assert!(info.password_protected);
 }

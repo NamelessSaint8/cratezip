@@ -1,4 +1,22 @@
-# iOS prototype
-Prerequisites: Xcode, installed iOS Simulator SDK, and Rust's aarch64-apple-ios-sim target. This is a simulator app, not an App Store package or device-signed build.
-Integrate by copying bridge.rs to src/ios_bridge.rs, declaring it under cfg(target_os = "ios") in src/lib.rs, and adding [lib] crate-type = ["rlib", "staticlib"] to Cargo.toml. Then run bash mobile/ios/build-simulator.sh.
-Use Files to select all numbered volumes together before choosing a writable destination folder; a security-scoped picker does not grant automatic access to unselected siblings. Imports are copied to scratch storage, so large archives need extra space. ZIP compression and standard ZIP/7z extraction are the prototype scope. No mobile drag-and-drop, native encrypted 7z, or post-quantum UI.
+# iOS local preview
+
+Run `bash mobile/ios/build-simulator.sh` with Xcode, an installed iOS
+Simulator SDK and Rust's `aarch64-apple-ios-sim` target. The resulting
+Simulator app is ad-hoc signed. Physical iPhone or iPad installation requires
+a development-signed device build.
+
+Use Files to select a source folder and then a numbered part, or select all
+parts individually. Browse shows the archive listing. Extract and Compress
+require a separate destination folder. Passwords for supported native
+archive reads are optional.
+
+The preview stages up to 256 MiB of input per operation. Extraction stages
+up to 512 MiB and 4,096 filesystem items, with a maximum path depth of 64.
+The preview coordinates reads and saves through the chosen Files provider.
+Cancel before publication to discard the local result. Saving requires the
+selected provider to support staging and moving the result within its folder.
+
+Run `bash mobile/ios/test/run-picker-tests.sh SIMULATOR_UUID NEW_RESULTS_DIR`
+with XcodeGen and a dedicated booted iPad Simulator. The tests use a synthetic
+fixture in the preview's Files folder and keep the XCTest results in the
+chosen results directory.

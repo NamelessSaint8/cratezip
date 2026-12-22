@@ -1,0 +1,16 @@
+   Compiling cratezip v1.0.0 (/Volumes/Data/Dev/cratezip/cratezip-phase9-edit-next)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.90s
+     Running unittests src/lib.rs (target/debug/deps/cratezip-d72b9a9e7d0692bd)
+
+running 9 tests
+test edit::edit_members::tests::default_update_plans_cover_timestamp_and_size_states ... ok
+test edit::edit_members::tests::disk_only_and_archive_only_update_actions_preserve_diagnostics ... ok
+test edit_time::tests::dos_only_timestamps_round_up_to_two_seconds ... ok
+test edit_time::tests::out_of_dos_range_keeps_precise_ntfs_time_and_missing_time_is_absent ... ok
+test edit_time::tests::timestamp_precedence_prefers_ntfs_over_unix_and_dos ... ok
+test edit_time::tests::unix_extra_fields_compare_seconds_and_pre_epoch_values ... ok
+test edit_transaction_tests::phase3_edit_worker ... ignored, child process for the interruption test
+test edit_transaction_tests::phase3_precommit_worker_interruption ... ok
+test wim_write::tests::editing_unnamed_data_preserves_an_archived_named_stream ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 62 filtered out; finished in 0.04s

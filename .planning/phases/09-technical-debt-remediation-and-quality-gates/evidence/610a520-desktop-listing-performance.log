@@ -1,0 +1,83 @@
+
+round 1 baseline
+
+running 1 test
+listing benchmark 32768 query "" 80 UI events: 17.581958 ms
+listing benchmark 32768 query "member-" 80 UI events: 69.615375 ms
+listing benchmark 32768 40 filter events: 35.761208 ms
+listing benchmark 100000 query "" 80 UI events: 27.290291 ms
+listing benchmark 100000 query "member-" 80 UI events: 186.662 ms
+listing benchmark 100000 40 filter events: 107.28450000000001 ms
+test desktop::ui_tests::benchmark_large_listing_interactions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 88 filtered out; finished in 3.44s
+
+
+round 1 candidate
+
+running 1 test
+listing benchmark 32768 query "" 80 UI events: 11.55625 ms
+listing benchmark 32768 query "member-" 80 UI events: 11.579166 ms
+listing benchmark 32768 40 filter events: 36.665208 ms
+listing benchmark 100000 query "" 80 UI events: 11.218959 ms
+listing benchmark 100000 query "member-" 80 UI events: 11.358917 ms
+listing benchmark 100000 40 filter events: 108.154041 ms
+test desktop::ui_tests::benchmark_large_listing_interactions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 88 filtered out; finished in 3.19s
+
+
+round 2 candidate
+
+running 1 test
+listing benchmark 32768 query "" 80 UI events: 11.145125 ms
+listing benchmark 32768 query "member-" 80 UI events: 11.279917000000001 ms
+listing benchmark 32768 40 filter events: 35.583999999999996 ms
+listing benchmark 100000 query "" 80 UI events: 11.622625 ms
+listing benchmark 100000 query "member-" 80 UI events: 11.986292 ms
+listing benchmark 100000 40 filter events: 111.161 ms
+test desktop::ui_tests::benchmark_large_listing_interactions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 88 filtered out; finished in 3.19s
+
+
+round 2 baseline
+
+running 1 test
+listing benchmark 32768 query "" 80 UI events: 17.652375000000003 ms
+listing benchmark 32768 query "member-" 80 UI events: 70.110458 ms
+listing benchmark 32768 40 filter events: 36.016958 ms
+listing benchmark 100000 query "" 80 UI events: 27.104459000000002 ms
+listing benchmark 100000 query "member-" 80 UI events: 182.153583 ms
+listing benchmark 100000 40 filter events: 107.37112499999999 ms
+test desktop::ui_tests::benchmark_large_listing_interactions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 88 filtered out; finished in 3.68s
+
+
+round 3 baseline
+
+running 1 test
+listing benchmark 32768 query "" 80 UI events: 16.545125000000002 ms
+listing benchmark 32768 query "member-" 80 UI events: 68.33420799999999 ms
+listing benchmark 32768 40 filter events: 34.534541000000004 ms
+listing benchmark 100000 query "" 80 UI events: 27.694042 ms
+listing benchmark 100000 query "member-" 80 UI events: 184.195833 ms
+listing benchmark 100000 40 filter events: 108.395584 ms
+test desktop::ui_tests::benchmark_large_listing_interactions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 88 filtered out; finished in 3.87s
+
+
+round 3 candidate
+
+running 1 test
+listing benchmark 32768 query "" 80 UI events: 11.385292 ms
+listing benchmark 32768 query "member-" 80 UI events: 11.544583000000001 ms
+listing benchmark 32768 40 filter events: 35.766833999999996 ms
+listing benchmark 100000 query "" 80 UI events: 12.090791 ms
+listing benchmark 100000 query "member-" 80 UI events: 11.643832999999999 ms
+listing benchmark 100000 40 filter events: 110.67666700000001 ms
+test desktop::ui_tests::benchmark_large_listing_interactions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 88 filtered out; finished in 3.57s

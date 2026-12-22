@@ -1,0 +1,8 @@
+CrateZip Android Privacy Policy
+Effective December 17, 2026
+
+CrateZip processes archives on your device. It uses Android’s document picker to access the files and folders you select and saves results to the destination you choose. It uses local temporary files for processing and removes them when an operation finishes. Your saved results stay in the chosen folder.
+
+CrateZip does not collect or share personal data, archive contents, or usage analytics. It does not require an account or contain ads. If you select a third-party storage provider, that provider handles files according to its own policy. Google Play handles purchases separately.
+
+For privacy questions, use the developer contact listed on Google Play.

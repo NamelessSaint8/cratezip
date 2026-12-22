@@ -1,0 +1,107 @@
+{
+  "source": "ce8989069712626d7afc160d3540014e07dcc856",
+  "previous": "0ecb7294f2e5616445392c21afade2978a594df8",
+  "approved": "First-party structural recalibration and correction accepted by owner on 2026-12-22",
+  "applicationSource": "Identical hashes for all 72 measured production Rust files and no diff in application source, tests, mobile or vendored code",
+  "rust": {
+    "files": 72,
+    "ploc": 17214,
+    "lloc": 4482,
+    "functions": 1417,
+    "decisionPoints": 2828,
+    "meanCC": 3,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 14.71
+  },
+  "edges": 91,
+  "coverage": {
+    "count": 10266,
+    "covered": 10060,
+    "percent": 97.99
+  },
+  "tests": {
+    "full": 292,
+    "headless": 271,
+    "intentionalIgnores": 14,
+    "qualityChecker": 8,
+    "qualityCheckerLineCoverage": 98.91,
+    "languageChecker": 5
+  },
+  "changedJsLines": {
+    "covered": 38,
+    "total": 38,
+    "perFile": {
+      "scripts/quality/check.mjs": {
+        "total": 1,
+        "covered": 1,
+        "uncovered": []
+      },
+      "scripts/quality/check.test.mjs": {
+        "total": 21,
+        "covered": 21,
+        "uncovered": []
+      },
+      "scripts/quality/headless-coverage.mjs": {
+        "total": 1,
+        "covered": 1,
+        "uncovered": []
+      },
+      "scripts/quality/rust-metrics.mjs": {
+        "total": 15,
+        "covered": 15,
+        "uncovered": []
+      }
+    }
+  },
+  "negativeRegressionChecks": 10,
+  "codescene": {
+    "updatedEligibleFiles": 4,
+    "directAll": 10,
+    "stagedAndIncremental": "passed",
+    "actualBaseRawResults": "identical previous 46 entries"
+  },
+  "referenceReplays": {
+    "historical": "883b081 corrected MI15.17",
+    "release": "1e282696 corrected MI13.01",
+    "achieved": "b79a0e6 corrected MI14.71",
+    "FAR": "23.86"
+  },
+  "javaScriptTooling": {
+    "measured": {
+      "ploc": 414.0,
+      "lloc": 293.0,
+      "decisionPoints": 72.0,
+      "functions": 98,
+      "meanCC": 1.73,
+      "maxCC": 6.0,
+      "meanMI": 22.59
+    },
+    "existing": {
+      "ploc": 405,
+      "lloc": 288,
+      "decisionPoints": 72,
+      "functions": 96,
+      "meanMI": 22.76
+    },
+    "onlyLanguageFailures": [
+      "JavaScript: maintainability regressed",
+      "JavaScript: ploc increased",
+      "JavaScript: lloc increased"
+    ],
+    "status": "Owner review requested for exact measured tooling references"
+  },
+  "hosted": "Current published 0ecb729 passes 13/14; candidate stays in isolated worktree pending tooling reference approval",
+  "vendor": "Separate vendor reference decision pending",
+  "artifacts": [
+    "ce89890-macos-headless.json",
+    "ce89890-language-metrics.json",
+    "ce89890-changed-js-coverage.json",
+    "ce89890-negative-gates.json",
+    "ce89890-codescene-before.json",
+    "ce89890-codescene-after.json",
+    "ce89890-safeguard.json",
+    "ce89890-incremental-codescene.json",
+    "ce89890-actual-base-codescene.json"
+  ]
+}

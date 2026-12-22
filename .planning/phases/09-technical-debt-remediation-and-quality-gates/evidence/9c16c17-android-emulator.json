@@ -1,0 +1,23 @@
+{
+  "sourceRevision": "9c16c17d659725383acb12497ab1d326c811c055",
+  "environment": "Dedicated local Android ARM64 API 36 emulator",
+  "realProbeRunsPassed": 4,
+  "instrumentationCode": -1,
+  "production": {
+    "covered": 373,
+    "count": 382
+  },
+  "coverageProbe": {
+    "covered": 154,
+    "count": 164,
+    "newExecutableLinesCovered": 27,
+    "newExecutableLines": 27
+  },
+  "converter": {
+    "covered": 47,
+    "count": 47,
+    "negativeTestsPassed": 6,
+    "reproducedActualLcovBytes": true
+  },
+  "reportSha256": "c73456a178d8ad31d97f5b9842c3bad8eb842fa5c1f3d9ea26dde15230f5762d"
+}

@@ -1,0 +1,38 @@
+{
+  "src/archive_staging.rs": {
+    "all": {
+      "covered": 239,
+      "lines": 255,
+      "percentage": 93.72549019607843
+    },
+    "changed": {
+      "covered": 34,
+      "lines": 34,
+      "missed": []
+    }
+  },
+  "src/wim_restore.rs": {
+    "all": {
+      "covered": 227,
+      "lines": 230,
+      "percentage": 98.69565217391305
+    },
+    "changed": {
+      "covered": 28,
+      "lines": 28,
+      "missed": []
+    }
+  },
+  "src/wim_image/catalogue.rs": {
+    "all": {
+      "covered": 183,
+      "lines": 199,
+      "percentage": 91.95979899497488
+    },
+    "changed": {
+      "covered": 3,
+      "lines": 3,
+      "missed": []
+    }
+  }
+}

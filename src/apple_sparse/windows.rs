@@ -46,16 +46,14 @@ fn validate(file: &File, directory: bool) -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     let attributes = info.dwFileAttributes;
-    if attributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DEVICE) != 0
-        || directory != (attributes & FILE_ATTRIBUTE_DIRECTORY != 0)
-        || (!directory && info.nNumberOfLinks != 1)
-    {
-        return Err(io::Error::new(
+    let type_mask = FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DEVICE | FILE_ATTRIBUTE_DIRECTORY;
+    match (directory, attributes & type_mask, info.nNumberOfLinks) {
+        (true, FILE_ATTRIBUTE_DIRECTORY, _) | (false, 0, 1) => Ok(()),
+        _ => Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "Sparse-bundle member is a reparse point, hard link, or unexpected file type",
-        ));
+        )),
     }
-    Ok(())
 }
 
 pub(super) fn root(path: &Path) -> io::Result<File> {
@@ -77,12 +75,13 @@ pub(super) fn root(path: &Path) -> io::Result<File> {
 fn child(parent: &File, component: &str, directory: bool) -> io::Result<Option<File>> {
     // Internal callers only use fixed ASCII names or lowercase hexadecimal
     // numbers. Enforce a single component, never an absolute or ADS path.
-    if component.is_empty()
-        || matches!(component, "." | "..")
-        || !component
+    let valid = match component {
+        "" | "." | ".." => false,
+        _ => component
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'.')
-    {
+            .all(|b| matches!(b, b'.' | b'0'..=b'9' | b'A'..=b'Z' | b'a'..=b'z')),
+    };
+    if !valid {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "Invalid sparse-bundle child name",
@@ -133,6 +132,14 @@ fn child(parent: &File, component: &str, directory: bool) -> io::Result<Option<F
             0,
         )
     };
+    finish_child(status, handle, directory)
+}
+
+fn finish_child(
+    status: i32,
+    handle: windows_sys::Win32::Foundation::HANDLE,
+    directory: bool,
+) -> io::Result<Option<File>> {
     if status == STATUS_OBJECT_NAME_NOT_FOUND {
         return Ok(None);
     }
@@ -172,4 +179,24 @@ pub(super) fn read_exact_at(file: &File, mut out: &mut [u8], mut offset: u64) ->
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn child_requires_a_single_ascii_component() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join("A9.bZ"), b"band").unwrap();
+        let parent = root(folder.path()).unwrap();
+        assert!(regular(&parent, "A9.bZ").unwrap().is_some());
+        for name in ["", ".", "..", "/file", "a\\b", "a:b", "a\0b", "é"] {
+            assert_eq!(
+                regular(&parent, name).unwrap_err().kind(),
+                io::ErrorKind::InvalidInput,
+                "{name:?}"
+            );
+        }
+    }
 }

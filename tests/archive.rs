@@ -1,4 +1,4 @@
-use seven_rust::{EntryKind, Format, create, extract, extract_here, inspect, test};
+use cratezip::{EntryKind, Format, create, extract, extract_here, inspect, test};
 use std::fs;
 use std::process::Command;
 
@@ -68,7 +68,7 @@ fn extracts_numbered_archives_and_detects_a_gap() {
         assert_eq!(fs::read(second_output.join("payload.txt")).unwrap(), data);
         assert_eq!(fs::read(occupied).unwrap(), b"existing file");
 
-        let command = Command::new(env!("CARGO_BIN_EXE_seven-rust"))
+        let command = Command::new(env!("CARGO_BIN_EXE_cratezip"))
             .arg("extract-here")
             .arg(&parts[1])
             .output()
@@ -131,9 +131,9 @@ fn verify_protected_zip(bytes: &[u8]) {
         .collect();
     for archive in [&single, &parts[1]] {
         assert!(inspect(archive).unwrap().password_protected);
-        let expected = seven_rust::suggested_destination(archive).unwrap();
-        assert!(seven_rust::extract_here_with_password(archive, None).is_err());
-        assert!(seven_rust::extract_here_with_password(archive, Some(b"wrong")).is_err());
+        let expected = cratezip::suggested_destination(archive).unwrap();
+        assert!(cratezip::extract_here_with_password(archive, None).is_err());
+        assert!(cratezip::extract_here_with_password(archive, Some(b"wrong")).is_err());
         assert!(
             !expected.exists(),
             "failed decryption published a directory"
@@ -145,7 +145,7 @@ fn verify_protected_zip(bytes: &[u8]) {
                 .to_string_lossy()
                 .starts_with(".seven-extract-")
         }));
-        let mut child = Command::new(env!("CARGO_BIN_EXE_seven-rust"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_cratezip"))
             .args(["extract-here", "--password-stdin"])
             .arg(archive)
             .stdin(std::process::Stdio::piped())
@@ -171,7 +171,7 @@ fn verify_protected_zip(bytes: &[u8]) {
             b"Seven encrypted ZIP fixture\n"
         );
         assert_eq!(
-            seven_rust::test_with_password(archive, Some(b"seven-fixture-password")).unwrap(),
+            cratezip::test_with_password(archive, Some(b"seven-fixture-password")).unwrap(),
             1
         );
     }
@@ -193,9 +193,9 @@ fn encrypted_zip_rejects_a_modified_authentication_tag() {
     // WinZip AES puts its authentication code at the end of the packed member.
     bytes[start + size - 1] ^= 1;
     fs::write(&archive, bytes).unwrap();
-    assert!(seven_rust::test_with_password(&archive, Some(b"seven-fixture-password")).is_err());
+    assert!(cratezip::test_with_password(&archive, Some(b"seven-fixture-password")).is_err());
     assert!(
-        seven_rust::extract_here_with_password(&archive, Some(b"seven-fixture-password")).is_err()
+        cratezip::extract_here_with_password(&archive, Some(b"seven-fixture-password")).is_err()
     );
     assert!(!temp.path().join("tampered").exists());
 }

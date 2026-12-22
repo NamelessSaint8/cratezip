@@ -1,0 +1,851 @@
+{
+  "base": "a0b08328314093635f0f85cb8dc1ff71fdb19fb2",
+  "commit": "ddfaa3bd2e38d4f386ff581850bc1a1e15311b19",
+  "branch": "quality/phase9-decoded-size-next",
+  "scope": [
+    "src/lib.rs",
+    "src/streams.rs",
+    "src/manifest.rs",
+    "src/manifest/tests.rs",
+    "tests/archive_selection.rs",
+    "tests/debian_packages.rs",
+    "tests/stream_archives.rs"
+  ],
+  "changes": [
+    "Shared decoded length and unknown-size admission plus exact size error diagnostic in the existing generic Entry contract. The generic reader preserves anyhow error; manifest push sink preserves io::Error::Other and its string.",
+    "One traversed catalogue implementation, retains TAR metadata, decoded size for unknown streams, and default metadata already emitted by AR/CPIO/RPM/initramfs/Debian; indexed readers retain their own catalogues.",
+    "One visitor/drain implementation for verified fixed and unknown-length members; bounded member validation retains its exact limit check. Simplified TAR padded tail loop, preserving initial second end marker, partial tail error, nonzero rejection and compressed integrity."
+  ],
+  "comparativeStatic": {
+    "before": {
+      "files": 72,
+      "ploc": 17277,
+      "lloc": 4521,
+      "functions": 1406,
+      "decisionPoints": 2863,
+      "meanCC": 3.04,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.96
+    },
+    "after": {
+      "files": 72,
+      "ploc": 17261,
+      "lloc": 4515,
+      "functions": 1406,
+      "decisionPoints": 2860,
+      "meanCC": 3.03,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.96
+    },
+    "beforeExactMean": 3.036273115220484,
+    "afterExactMean": 3.0341394025604553,
+    "edgesBefore": 98,
+    "edgesAfter": 97,
+    "removedEdges": [
+      "manifest -> streams"
+    ],
+    "duplicates": {
+      "lines": 0,
+      "percent": 0,
+      "clones": 0
+    },
+    "versions": {
+      "rca": "0.0.25",
+      "astGrep": "0.51.4",
+      "rustGrammar": "0.0.8",
+      "jscpd": "5.4.4",
+      "llvmCov": "0.9.4"
+    },
+    "report": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/qualified-macos-headless.json",
+    "unchangedHistoricalDeficits": [
+      "Physical line ceiling 15007",
+      "Detected coupling ceiling 65",
+      "Standing Rust mean <3 and MI20"
+    ]
+  },
+  "coverage": {
+    "production": {
+      "covered": 10065,
+      "count": 10294,
+      "percent": 97.78
+    },
+    "criticalFailures": [],
+    "changed": {
+      "covered": 30,
+      "count": 30,
+      "percent": 100
+    },
+    "byChangedFile": {
+      "src/lib.rs": {
+        "covered": 73,
+        "count": 73,
+        "percent": 100
+      },
+      "src/streams.rs": {
+        "covered": 273,
+        "count": 277,
+        "percent": 98.56
+      },
+      "src/manifest.rs": {
+        "covered": 52,
+        "count": 53,
+        "percent": 98.11
+      }
+    },
+    "testsPassed": 255,
+    "testsIgnored": 14,
+    "testsFailed": 0,
+    "host": "aarch64-apple-darwin",
+    "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+  },
+  "codeScene": {
+    "before": {
+      "src/lib.rs": {
+        "path": "src/lib.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/streams.rs": {
+        "path": "src/streams.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/manifest.rs": {
+        "path": "src/manifest.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/archive_selection.rs": {
+        "path": "tests/archive_selection.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "after": {
+      "src/lib.rs": {
+        "path": "src/lib.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/streams.rs": {
+        "path": "src/streams.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/manifest.rs": {
+        "path": "src/manifest.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/manifest/tests.rs": {
+        "path": "src/manifest/tests.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/archive_selection.rs": {
+        "path": "tests/archive_selection.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/debian_packages.rs": {
+        "path": "tests/debian_packages.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "tests/stream_archives.rs": {
+        "path": "tests/stream_archives.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "safeguard": {
+      "metadata": {
+        "checked-file-count": 7,
+        "code-health-eligible-file-count": 7,
+        "status": "no-issues-found",
+        "total-modified-file-count": 7
+      },
+      "quality_gates": "passed",
+      "results": []
+    }
+  },
+  "correctness": {
+    "validDifferentialCases": 12,
+    "corruptDifferentialCases": 12,
+    "independent": "Actual 7-Zip26.06 all direct fixture tests, bsdtar list comparison and 4096-file TAR/CPIO extraction trees, deterministic generated SHA256 for each 32768-member RAR and independent raw128MiB input SHA. Actual phase2 failures and phase3 format oracle suites both pass on final release binary.",
+    "oracleLog": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/oracles-final.log"
+  },
+  "performance": {
+    "baselineAndCandidateBuild": "Rust1.99.1 --release --locked --no-default-features --bin cratezip, package clean between baseline snapshot and final source builds, exact binary hashes. Seven interleaved pairs per list/test/manifest and five pairs per extraction, nine-pair targeted retimes. Capture monotonic wall and Darwin time -l CPU/RSS/instructions. stdout redirected for timed listing/manifest, exact output differential separately; extraction first-pair independent tree hashes and stdout all pairs.",
+    "benchmark": {
+      "binaries": {
+        "baseline": "9e52fae5c7f1d8fe79e2052fc3fa3fd475f43fab4b58841f9d1d2c8ae50119b0",
+        "candidate": "38d223410bbfc4525b2d74d6e0dae5214c98a939ea8fec4269fd74b9e69cbcb6"
+      },
+      "scenarios": {
+        "ar-test": {
+          "args": [
+            "t",
+            "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/ordinary.a"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 30670125,
+              "rss_bytes": 6422528,
+              "user_s": 0.02,
+              "sys_s": 0.0,
+              "instructions": 363269551
+            },
+            "candidate": {
+              "wall_ns": 31055875,
+              "rss_bytes": 6504448,
+              "user_s": 0.02,
+              "sys_s": 0.0,
+              "instructions": 366456125
+            }
+          },
+          "pairedPercent": 0.9490130680056108,
+          "pairedInstructionPercent": 0.991288423441472,
+          "ranges_ns": {
+            "baseline": [
+              30216334,
+              32064958
+            ],
+            "candidate": [
+              30191416,
+              31932667
+            ]
+          }
+        },
+        "cpio-list": {
+          "args": [
+            "l",
+            "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/ordinary.cpio"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 271396500,
+              "rss_bytes": 18350080,
+              "user_s": 0.06,
+              "sys_s": 0.2,
+              "instructions": 5166362229
+            },
+            "candidate": {
+              "wall_ns": 270809709,
+              "rss_bytes": 18399232,
+              "user_s": 0.06,
+              "sys_s": 0.2,
+              "instructions": 5170515479
+            }
+          },
+          "pairedPercent": -0.19446306045322048,
+          "pairedInstructionPercent": 0.20090472214175925,
+          "ranges_ns": {
+            "baseline": [
+              267163792,
+              291837084
+            ],
+            "candidate": [
+              267546500,
+              276026916
+            ]
+          }
+        },
+        "cpio-test": {
+          "args": [
+            "t",
+            "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/ordinary.cpio"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 38614459,
+              "rss_bytes": 6488064,
+              "user_s": 0.03,
+              "sys_s": 0.0,
+              "instructions": 573299005
+            },
+            "candidate": {
+              "wall_ns": 38281375,
+              "rss_bytes": 6537216,
+              "user_s": 0.03,
+              "sys_s": 0.0,
+              "instructions": 576809808
+            }
+          },
+          "pairedPercent": 0.6242439810720812,
+          "pairedInstructionPercent": 0.6087856547972059,
+          "ranges_ns": {
+            "baseline": [
+              37028500,
+              39338625
+            ],
+            "candidate": [
+              38118791,
+              40202333
+            ]
+          }
+        },
+        "initramfs-list": {
+          "args": [
+            "l",
+            "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/initramfs-large.img"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 270757125,
+              "rss_bytes": 18710528,
+              "user_s": 0.06,
+              "sys_s": 0.2,
+              "instructions": 5143517335
+            },
+            "candidate": {
+              "wall_ns": 274094916,
+              "rss_bytes": 18743296,
+              "user_s": 0.06,
+              "sys_s": 0.2,
+              "instructions": 5152221279
+            }
+          },
+          "pairedPercent": 0.7392884828368196,
+          "pairedInstructionPercent": 0.10099312798521609,
+          "ranges_ns": {
+            "baseline": [
+              268416000,
+              282501042
+            ],
+            "candidate": [
+              269551333,
+              280762958
+            ]
+          }
+        },
+        "tar-list": {
+          "args": [
+            "l",
+            "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.tar.gz"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 359581375,
+              "rss_bytes": 18808832,
+              "user_s": 0.15,
+              "sys_s": 0.2,
+              "instructions": 6415467669
+            },
+            "candidate": {
+              "wall_ns": 365205583,
+              "rss_bytes": 18808832,
+              "user_s": 0.15,
+              "sys_s": 0.2,
+              "instructions": 6424334125
+            }
+          },
+          "pairedPercent": 2.0728632886116927,
+          "pairedInstructionPercent": 0.13565196837970195,
+          "ranges_ns": {
+            "baseline": [
+              354039375,
+              369434291
+            ],
+            "candidate": [
+              358101084,
+              372483667
+            ]
+          }
+        },
+        "tar-test": {
+          "args": [
+            "t",
+            "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.tar.gz"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 130499334,
+              "rss_bytes": 6963200,
+              "user_s": 0.12,
+              "sys_s": 0.0,
+              "instructions": 1819759630
+            },
+            "candidate": {
+              "wall_ns": 127623334,
+              "rss_bytes": 6995968,
+              "user_s": 0.12,
+              "sys_s": 0.0,
+              "instructions": 1822646907
+            }
+          },
+          "pairedPercent": -1.5340124264542232,
+          "pairedInstructionPercent": 0.1675818881648583,
+          "ranges_ns": {
+            "baseline": [
+              128461166,
+              137416083
+            ],
+            "candidate": [
+              127211250,
+              129117000
+            ]
+          }
+        },
+        "deb-list": {
+          "args": [
+            "l",
+            "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.deb"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 381267958,
+              "rss_bytes": 20807680,
+              "user_s": 0.17,
+              "sys_s": 0.19,
+              "instructions": 6890306928
+            },
+            "candidate": {
+              "wall_ns": 390755542,
+              "rss_bytes": 20922368,
+              "user_s": 0.17,
+              "sys_s": 0.2,
+              "instructions": 6895585144
+            }
+          },
+          "pairedPercent": 1.7353821919903423,
+          "pairedInstructionPercent": 0.0431637940662144,
+          "ranges_ns": {
+            "baseline": [
+              372631125,
+              392725708
+            ],
+            "candidate": [
+              382567458,
+              399541000
+            ]
+          }
+        },
+        "raw-list": {
+          "args": [
+            "l",
+            "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.bin.gz"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 17027917,
+              "rss_bytes": 6848512,
+              "user_s": 0.01,
+              "sys_s": 0.0,
+              "instructions": 137142881
+            },
+            "candidate": {
+              "wall_ns": 16719250,
+              "rss_bytes": 6864896,
+              "user_s": 0.01,
+              "sys_s": 0.0,
+              "instructions": 137040098
+            }
+          },
+          "pairedPercent": -2.0322505983913497,
+          "pairedInstructionPercent": -0.020222199783104244,
+          "ranges_ns": {
+            "baseline": [
+              16496417,
+              17390375
+            ],
+            "candidate": [
+              16597000,
+              17036959
+            ]
+          }
+        },
+        "large-tar-test": {
+          "args": [
+            "t",
+            "/Volumes/Data/Dev/cratezip/stdout-spike-lab.7O8S50/fixtures/large/two.tar.gz"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 54322416,
+              "rss_bytes": 6914048,
+              "user_s": 0.04,
+              "sys_s": 0.0,
+              "instructions": 419487813
+            },
+            "candidate": {
+              "wall_ns": 54128500,
+              "rss_bytes": 6914048,
+              "user_s": 0.03,
+              "sys_s": 0.0,
+              "instructions": 419780197
+            }
+          },
+          "pairedPercent": -0.34668611462567167,
+          "pairedInstructionPercent": 0.0697002370364519,
+          "ranges_ns": {
+            "baseline": [
+              52718042,
+              55111750
+            ],
+            "candidate": [
+              53244291,
+              60181083
+            ]
+          }
+        },
+        "raw-manifest": {
+          "args": [
+            "manifest",
+            "/Volumes/Data/Dev/cratezip/stdout-spike-lab.7O8S50/fixtures/large/a.bin.gz"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 275071875,
+              "rss_bytes": 6914048,
+              "user_s": 0.25,
+              "sys_s": 0.01,
+              "instructions": 4238116101
+            },
+            "candidate": {
+              "wall_ns": 276694958,
+              "rss_bytes": 6946816,
+              "user_s": 0.25,
+              "sys_s": 0.01,
+              "instructions": 4239302057
+            }
+          },
+          "pairedPercent": 0.5348709157906528,
+          "pairedInstructionPercent": 0.027983093708083828,
+          "ranges_ns": {
+            "baseline": [
+              270290250,
+              282546750
+            ],
+            "candidate": [
+              269502167,
+              298077000
+            ]
+          }
+        },
+        "tar-manifest": {
+          "args": [
+            "manifest",
+            "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.tar.gz"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 417348792,
+              "rss_bytes": 28868608,
+              "user_s": 0.2,
+              "sys_s": 0.2,
+              "instructions": 7135097625
+            },
+            "candidate": {
+              "wall_ns": 403925541,
+              "rss_bytes": 28884992,
+              "user_s": 0.19,
+              "sys_s": 0.2,
+              "instructions": 7137036842
+            }
+          },
+          "pairedPercent": -1.1136149325215339,
+          "pairedInstructionPercent": 0.0036265331889939745,
+          "ranges_ns": {
+            "baseline": [
+              403294583,
+              443304708
+            ],
+            "candidate": [
+              399715958,
+              428647958
+            ]
+          }
+        },
+        "rar-manifest": {
+          "args": [
+            "manifest",
+            "/Volumes/Data/Dev/cratezip/cratezip-phase9/target/rar-member-benchmark/many.rar"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 277705208,
+              "rss_bytes": 38830080,
+              "user_s": 0.07,
+              "sys_s": 0.18,
+              "instructions": 3083872328
+            },
+            "candidate": {
+              "wall_ns": 288633375,
+              "rss_bytes": 38813696,
+              "user_s": 0.07,
+              "sys_s": 0.19,
+              "instructions": 3091908987
+            }
+          },
+          "pairedPercent": 2.8214569890241403,
+          "pairedInstructionPercent": 0.08313482651265414,
+          "ranges_ns": {
+            "baseline": [
+              258541791,
+              315281041
+            ],
+            "candidate": [
+              254738125,
+              598269625
+            ]
+          }
+        }
+      }
+    },
+    "extraction": {
+      "binaries": {
+        "baseline": "9e52fae5c7f1d8fe79e2052fc3fa3fd475f43fab4b58841f9d1d2c8ae50119b0",
+        "candidate": "38d223410bbfc4525b2d74d6e0dae5214c98a939ea8fec4269fd74b9e69cbcb6"
+      },
+      "scenarios": {
+        "tar": {
+          "medians": {
+            "baseline": {
+              "wall_ns": 259224500,
+              "user_s": 0.01,
+              "sys_s": 0.22,
+              "rss_bytes": 7831552,
+              "instructions": 2618989595
+            },
+            "candidate": {
+              "wall_ns": 251840708,
+              "user_s": 0.01,
+              "sys_s": 0.22,
+              "rss_bytes": 7880704,
+              "instructions": 2618884094
+            }
+          },
+          "pairedPercent": -2.3542171338979734,
+          "ranges_ns": {
+            "baseline": [
+              241417791,
+              269526250
+            ],
+            "candidate": [
+              235734292,
+              327672500
+            ]
+          }
+        },
+        "cpio": {
+          "medians": {
+            "baseline": {
+              "wall_ns": 258991958,
+              "user_s": 0.01,
+              "sys_s": 0.23,
+              "rss_bytes": 7503872,
+              "instructions": 2585069668
+            },
+            "candidate": {
+              "wall_ns": 271423792,
+              "user_s": 0.01,
+              "sys_s": 0.23,
+              "rss_bytes": 7618560,
+              "instructions": 2582058026
+            }
+          },
+          "pairedPercent": 4.800084950900296,
+          "ranges_ns": {
+            "baseline": [
+              233598417,
+              289387083
+            ],
+            "candidate": [
+              230520833,
+              331716584
+            ]
+          }
+        }
+      }
+    },
+    "repeatCpio": {
+      "binaries": {
+        "baseline": "9e52fae5c7f1d8fe79e2052fc3fa3fd475f43fab4b58841f9d1d2c8ae50119b0",
+        "candidate": "38d223410bbfc4525b2d74d6e0dae5214c98a939ea8fec4269fd74b9e69cbcb6"
+      },
+      "scenarios": {
+        "cpio": {
+          "medians": {
+            "baseline": {
+              "wall_ns": 274776416,
+              "user_s": 0.01,
+              "sys_s": 0.24,
+              "rss_bytes": 7536640,
+              "instructions": 2585674895
+            },
+            "candidate": {
+              "wall_ns": 282775959,
+              "user_s": 0.01,
+              "sys_s": 0.24,
+              "rss_bytes": 7602176,
+              "instructions": 2598923654
+            }
+          },
+          "pairedPercent": -0.31137304696211565,
+          "ranges_ns": {
+            "baseline": [
+              228514250,
+              448847750
+            ],
+            "candidate": [
+              263235584,
+              335981667
+            ]
+          }
+        }
+      }
+    },
+    "repeatRar": {
+      "binaries": {
+        "baseline": "9e52fae5c7f1d8fe79e2052fc3fa3fd475f43fab4b58841f9d1d2c8ae50119b0",
+        "candidate": "38d223410bbfc4525b2d74d6e0dae5214c98a939ea8fec4269fd74b9e69cbcb6"
+      },
+      "scenarios": {
+        "rar-manifest": {
+          "args": [
+            "manifest",
+            "/Volumes/Data/Dev/cratezip/cratezip-phase9/target/rar-member-benchmark/many.rar"
+          ],
+          "medians": {
+            "baseline": {
+              "wall_ns": 275385417,
+              "rss_bytes": 38846464,
+              "user_s": 0.07,
+              "sys_s": 0.18,
+              "instructions": 3082971646
+            },
+            "candidate": {
+              "wall_ns": 287497833,
+              "rss_bytes": 38879232,
+              "user_s": 0.07,
+              "sys_s": 0.19,
+              "instructions": 3080636649
+            }
+          },
+          "pairedPercent": -0.31385376370617335,
+          "pairedInstructionPercent": -0.09075977401563629,
+          "ranges_ns": {
+            "baseline": [
+              259627750,
+              305847292
+            ],
+            "candidate": [
+              254069750,
+              315750875
+            ]
+          }
+        }
+      }
+    },
+    "caveat": "Initial exact-final CPIO extraction paired +4.80%, repeated -0.31% with absolute 274.8->282.8 ms, same CPU and +0.51% instructions. Initial exact-final RAR manifest paired +2.82%, repeated -0.31% with absolute 275.4->287.5 ms, same user and +0.01s system / -0.09% instructions. Retain raw dispersion; no claim that all workloads improve."
+  },
+  "rejectedAndRefined": "Initial predicate/list sharing removed one decision and one function, exact mean regressed. Shared visitor/drain and simpler TAR padding while recovered ratio; inlined obsolete single-use list constructor. Inline direct writer tests changed masked-source MI despite identical production counts; substantial test organized in conventional test-only src/manifest/tests.rs with all same assertions and measured direct CodeScene. Shared final diagnostic replaces duplicate check/format while preserving error mapping and meets unchanged active MI comparator. Initial predicate variant full exact performance and evidence retained under predicate-variant; final repeated complete actual measurements.",
+  "pending": [
+    "Combined exact all-feature and hosted CI verification parent-owned. No push or policy edits."
+  ],
+  "artifacts": {
+    "metric-baseline.json": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/metric-baseline.json",
+      "sha256": "25aa5d70a49f7ddaacf7ce897e28e6b0c1a4547efc01d1d196073701e64ca0dc"
+    },
+    "metric-final.json": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/metric-final.json",
+      "sha256": "d90bf75b34c871797d69777d7d6eb86e4c41653555377d7d54a33fb39918040b"
+    },
+    "qualified-macos-headless.json": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/qualified-macos-headless.json",
+      "sha256": "bf161496b87de7edc005d379b26cf60bb4b9c5471aea5f359444121d0ebf1260"
+    },
+    "coverage.lcov": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/coverage.lcov",
+      "sha256": "c6f6ca1a5123bc14cbc9072e81d76a2faa0bb0bc94327bbb76a9616c05703ff5"
+    },
+    "coverage.log": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/coverage.log",
+      "sha256": "917ce647af6711c50294ca7942ef375b79e580a47cbe5e6a3aa1e99bd7f82709"
+    },
+    "coverage-summary.json": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/coverage-summary.json",
+      "sha256": "fd07105d4d825b10d0c8814cb82cb2c43e3691cf7b15816e0f5c75974f10753e"
+    },
+    "health-before.json": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/health-before.json",
+      "sha256": "0d519b3be66836174b9c4874be1c41d55996270192de26037a3f658153486f71"
+    },
+    "health-final.json": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/health-final.json",
+      "sha256": "48ded10c059a24a172f21155940822e5e109afb7f83867db5490360877dd9373"
+    },
+    "safeguard-final.json": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/safeguard-final.json",
+      "sha256": "de331b94d8a0edde613626a3a55f10d78ff0e0f317427c7516c5b3045bcac251"
+    },
+    "binaries.sha256": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/binaries.sha256",
+      "sha256": "0afdf87580c8bfa19e3a083771c114a5fc2e1b15e4fe4977ef517ca8a52e9a51"
+    },
+    "benchmark.py": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/benchmark.py",
+      "sha256": "e6523448b40fd64880c35c55eb0229ef3f0055cd86a65bbfb46c17f008e496f0"
+    },
+    "benchmark.json": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/benchmark.json",
+      "sha256": "c587a5e0e27459e849215bd793eed5ec7981803593e52f818a736830f4137536"
+    },
+    "benchmark-summary.txt": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/benchmark-summary.txt",
+      "sha256": "05ecf28c7561bb492e044ee5a199310bdeb68d72c97c670f524b4d2e7caea829"
+    },
+    "differential.json": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/differential.json",
+      "sha256": "cd6126c71439495e6a28b15f4bacd9f84c1223d722412b813ac603581fc3dc68"
+    },
+    "differential.log": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/differential.log",
+      "sha256": "76c7f708108bbfcfc18aab117ee91ca3f8261111fd2efdf9bc3611a78d550260"
+    },
+    "oracles-final.log": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/oracles-final.log",
+      "sha256": "6376c84333b475ea0f2aba91803356331cb326ce680598c36f1683dac1879434"
+    },
+    "extraction-bench.py": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/extraction-bench.py",
+      "sha256": "2a3e97f506a68fbd909e5c32b0a879b37f444c618a629a5d17220d55baa40191"
+    },
+    "extraction-bench.json": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/extraction-bench.json",
+      "sha256": "eef9a36934f155de89e91be9ba5d56614f790ebb583e8add0096102d399a47b6"
+    },
+    "extraction-bench-summary.txt": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/extraction-bench-summary.txt",
+      "sha256": "b7707cd0f5c7ce7b36c100402c13646e6b6f99b89b0668f5077d8d14f5940791"
+    },
+    "extraction-repeat-cpio.py": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/extraction-repeat-cpio.py",
+      "sha256": "b58d18b0dbd47f006ede3f77b991cf6a4f9b157fd109e39bce3e0b42e23bd03b"
+    },
+    "extraction-repeat-cpio.json": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/extraction-repeat-cpio.json",
+      "sha256": "93baef64680cda2a2ee343f79a2fc9c6a545b6d43fbd07e03f1d372d524ce3d3"
+    },
+    "extraction-repeat-cpio-summary.txt": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/extraction-repeat-cpio-summary.txt",
+      "sha256": "241068d1c741a2b544865246e1066c2eea5146e8c11a2ecad5f635f9baa2ac02"
+    },
+    "benchmark-rar-manifest.json": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/benchmark-rar-manifest.json",
+      "sha256": "8a5edfcaf0acfcf1933fde37862c67716ca008fa75fca1eef268b1464dd572fe"
+    },
+    "benchmark-repeat-rar-summary.txt": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/benchmark-repeat-rar-summary.txt",
+      "sha256": "e2755a9b0dc30ee7aefa4102e2920645a1fa3770261faba67ab10934e6e8da18"
+    },
+    "host.txt": {
+      "path": "/Volumes/Data/Dev/cratezip/decoded-size-lab.3XyW95/host.txt",
+      "sha256": "655bc104f11c2b7671458cad06503cadd1966ff66a14a9fc4540e4cb87c9365b"
+    }
+  }
+}

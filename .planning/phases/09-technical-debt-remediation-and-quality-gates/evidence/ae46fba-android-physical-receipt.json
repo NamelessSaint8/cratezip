@@ -1,0 +1,52 @@
+{
+  "sourceRevision": "ae46fba65a6f54aff39f41f59ae6fa3a1f49c666",
+  "isolatedSourceRevision": "a8231a6",
+  "device": "Lenovo TB323FU physical Android",
+  "productionCoverage": {
+    "covered": 362,
+    "count": 365,
+    "percent": 99.18
+  },
+  "sourceHashesMatched": true,
+  "apkSha256": "85800f78f270761452c0a00ea9489cee12fab7e85619ba0fcbbd8fdfe83fd2c1",
+  "packagePath": "package:/mnt/expand/f43b0e4e-65c4-46b7-8e22-daa0544332ff/app/~~YcpNZehUAaS4qtB707x9ew==/dev.seven.coverageprobe-Zo-Q2Dn1qZnBsbOxB4mz3g==/base.apk",
+  "dataPaths": "codePath=/mnt/expand/f43b0e4e-65c4-46b7-8e22-daa0544332ff/app/~~YcpNZehUAaS4qtB707x9ew==/dev.seven.coverageprobe-Zo-Q2Dn1qZnBsbOxB4mz3g==\n    volumeUuid=f43b0e4e-65c4-46b7-8e22-daa0544332ff\n      dataDir=/mnt/expand/f43b0e4e-65c4-46b7-8e22-daa0544332ff/user/0/dev.seven.coverageprobe",
+  "volumes": "emulated:179,3;0 unmounted null\nprivate mounted null\npublic:179,1 mounted 6B7F-DD29\nprivate:179,3 mounted f43b0e4e-65c4-46b7-8e22-daa0544332ff\nemulated;0 mounted null",
+  "coverageCapture": "/storage/6B7F-DD29/Android/data/dev.seven.coverageprobe/files/cratezip-coverage-7614599443992438584/coverage.exec",
+  "coverageProbe": "Passed original Activity browse/compression/extraction, multipart, picker, provider and worker cancellation, new 4097-selection cap test, source hashes verified",
+  "resultCode": -1,
+  "queryBenchmark": {
+    "elapsed_ns": {
+      "baselineMedian": 25045469.0,
+      "candidateMedian": 2005859.5,
+      "pairedMedianChangePercent": -91.8820195830358,
+      "baselineRange": [
+        24614792,
+        56963854
+      ],
+      "candidateRange": [
+        1947448,
+        2737136
+      ]
+    },
+    "allocated_bytes": {
+      "baselineMedian": 16919608.0,
+      "candidateMedian": 1419064.0,
+      "pairedMedianChangePercent": -91.61290261571072,
+      "baselineRange": [
+        16913528,
+        16978552
+      ],
+      "candidateRange": [
+        1416632,
+        1431352
+      ]
+    },
+    "device": "Lenovo TB323FU physical tablet, Android ART",
+    "pairs": 16,
+    "callsPerSample": 5,
+    "providerRows": 4096,
+    "exactExpectedName": "Archive 3.zip",
+    "scope": "Real Android ContentResolver and MatrixCursor synthetic DocumentsProvider, no storage I/O in timed query. Whole-process ART allocated bytes. Baseline and candidate alternated within same process. Capture written to portable microSD; direct run-as pull unavailable on adopted storage, exact emitted CSV retained."
+  }
+}

@@ -1,0 +1,361 @@
+{
+  "beforeSource": "4e6546b7f248e67ffb8746e04bb2724a55e8933c",
+  "compiler": "rustc 1.99.1",
+  "build": "--release --locked --no-default-features --bin cratezip",
+  "binarySha256": {
+    "before": "2565bdf464067a27624a02c9a448e7f72bdc0f24952453255b3df9db74424c66",
+    "final": "01b619ece7facb5ad6879b17ecd0af010e34cb8c750f698d927dc3e6b99e8e48"
+  },
+  "fixtureSha256": {
+    "many.rar": "93e4ace2631a3a43c9152656a163f676d47eee857d8993e49bf87ed63ace598f",
+    "extract.rar": "7550512122a3b6703d45129849ae8956265cbea5f4615fb3c6164e738de1a345",
+    "duplicate.rar": "cb8ffeb50a9244be0738ebdc735273d9b53e9457cd524fdf0fbee51a273754bb"
+  },
+  "fixtureVerification": "7-Zip 26.06 test all three, 4096-file extraction hashes independently compared, 32768 generated manifest hashes",
+  "rounds": 8,
+  "summary": {
+    "manifest": {
+      "before": {
+        "seconds": 0.3008788545266725,
+        "user": 0.07,
+        "system": 0.21,
+        "rssBytes": 41738240.0
+      },
+      "final": {
+        "seconds": 0.3077138540102169,
+        "user": 0.07,
+        "system": 0.215,
+        "rssBytes": 39018496.0
+      },
+      "pairedElapsedChangePercent": -0.7139050425219118
+    },
+    "extract": {
+      "before": {
+        "seconds": 0.2805057915393263,
+        "user": 0.01,
+        "system": 0.25,
+        "rssBytes": 12263424.0
+      },
+      "final": {
+        "seconds": 0.2891349794808775,
+        "user": 0.01,
+        "system": 0.26,
+        "rssBytes": 12058624.0
+      },
+      "pairedElapsedChangePercent": 2.837641003754532
+    }
+  },
+  "raw": [
+    {
+      "action": "manifest",
+      "round": 1,
+      "variant": "final",
+      "seconds": 0.3025197080569342,
+      "user": 0.07,
+      "system": 0.21,
+      "rssBytes": 39108608
+    },
+    {
+      "action": "manifest",
+      "round": 1,
+      "variant": "before",
+      "seconds": 0.31098508299328387,
+      "user": 0.07,
+      "system": 0.21,
+      "rssBytes": 41713664
+    },
+    {
+      "action": "manifest",
+      "round": 2,
+      "variant": "before",
+      "seconds": 0.3579753340454772,
+      "user": 0.08,
+      "system": 0.23,
+      "rssBytes": 42156032
+    },
+    {
+      "action": "manifest",
+      "round": 2,
+      "variant": "final",
+      "seconds": 0.3519038329832256,
+      "user": 0.08,
+      "system": 0.22,
+      "rssBytes": 40566784
+    },
+    {
+      "action": "manifest",
+      "round": 3,
+      "variant": "final",
+      "seconds": 0.3772887500235811,
+      "user": 0.07,
+      "system": 0.22,
+      "rssBytes": 38944768
+    },
+    {
+      "action": "manifest",
+      "round": 3,
+      "variant": "before",
+      "seconds": 0.2981004170142114,
+      "user": 0.07,
+      "system": 0.21,
+      "rssBytes": 41467904
+    },
+    {
+      "action": "manifest",
+      "round": 4,
+      "variant": "before",
+      "seconds": 0.29637925000861287,
+      "user": 0.07,
+      "system": 0.21,
+      "rssBytes": 41910272
+    },
+    {
+      "action": "manifest",
+      "round": 4,
+      "variant": "final",
+      "seconds": 0.29209241596981883,
+      "user": 0.07,
+      "system": 0.2,
+      "rssBytes": 40583168
+    },
+    {
+      "action": "manifest",
+      "round": 5,
+      "variant": "final",
+      "seconds": 0.2881068750284612,
+      "user": 0.07,
+      "system": 0.2,
+      "rssBytes": 38748160
+    },
+    {
+      "action": "manifest",
+      "round": 5,
+      "variant": "before",
+      "seconds": 0.2856635410571471,
+      "user": 0.07,
+      "system": 0.2,
+      "rssBytes": 41058304
+    },
+    {
+      "action": "manifest",
+      "round": 6,
+      "variant": "before",
+      "seconds": 0.30203537503257394,
+      "user": 0.07,
+      "system": 0.21,
+      "rssBytes": 41762816
+    },
+    {
+      "action": "manifest",
+      "round": 6,
+      "variant": "final",
+      "seconds": 0.3129079999634996,
+      "user": 0.07,
+      "system": 0.22,
+      "rssBytes": 39092224
+    },
+    {
+      "action": "manifest",
+      "round": 7,
+      "variant": "final",
+      "seconds": 0.2933635408990085,
+      "user": 0.07,
+      "system": 0.2,
+      "rssBytes": 38813696
+    },
+    {
+      "action": "manifest",
+      "round": 7,
+      "variant": "before",
+      "seconds": 0.2997223340207711,
+      "user": 0.07,
+      "system": 0.21,
+      "rssBytes": 40566784
+    },
+    {
+      "action": "manifest",
+      "round": 8,
+      "variant": "before",
+      "seconds": 0.3267570420866832,
+      "user": 0.07,
+      "system": 0.24,
+      "rssBytes": 41975808
+    },
+    {
+      "action": "manifest",
+      "round": 8,
+      "variant": "final",
+      "seconds": 0.32681779097765684,
+      "user": 0.07,
+      "system": 0.22,
+      "rssBytes": 38797312
+    },
+    {
+      "action": "extract",
+      "round": 1,
+      "variant": "final",
+      "seconds": 0.28815916692838073,
+      "user": 0.01,
+      "system": 0.25,
+      "rssBytes": 12189696
+    },
+    {
+      "action": "extract",
+      "round": 1,
+      "variant": "before",
+      "seconds": 0.2699656670447439,
+      "user": 0.01,
+      "system": 0.24,
+      "rssBytes": 12173312
+    },
+    {
+      "action": "extract",
+      "round": 2,
+      "variant": "before",
+      "seconds": 0.2838956250343472,
+      "user": 0.01,
+      "system": 0.25,
+      "rssBytes": 11911168
+    },
+    {
+      "action": "extract",
+      "round": 2,
+      "variant": "final",
+      "seconds": 0.2964450839208439,
+      "user": 0.01,
+      "system": 0.27,
+      "rssBytes": 11763712
+    },
+    {
+      "action": "extract",
+      "round": 3,
+      "variant": "final",
+      "seconds": 0.28721062501426786,
+      "user": 0.01,
+      "system": 0.26,
+      "rssBytes": 11763712
+    },
+    {
+      "action": "extract",
+      "round": 3,
+      "variant": "before",
+      "seconds": 0.3121726249810308,
+      "user": 0.01,
+      "system": 0.26,
+      "rssBytes": 12009472
+    },
+    {
+      "action": "extract",
+      "round": 4,
+      "variant": "before",
+      "seconds": 0.4510239170631394,
+      "user": 0.02,
+      "system": 0.31,
+      "rssBytes": 12763136
+    },
+    {
+      "action": "extract",
+      "round": 4,
+      "variant": "final",
+      "seconds": 0.2901107920333743,
+      "user": 0.01,
+      "system": 0.26,
+      "rssBytes": 12124160
+    },
+    {
+      "action": "extract",
+      "round": 5,
+      "variant": "final",
+      "seconds": 0.2811753749847412,
+      "user": 0.01,
+      "system": 0.25,
+      "rssBytes": 11845632
+    },
+    {
+      "action": "extract",
+      "round": 5,
+      "variant": "before",
+      "seconds": 0.27711595804430544,
+      "user": 0.01,
+      "system": 0.25,
+      "rssBytes": 12189696
+    },
+    {
+      "action": "extract",
+      "round": 6,
+      "variant": "before",
+      "seconds": 0.2753646250348538,
+      "user": 0.01,
+      "system": 0.24,
+      "rssBytes": 12337152
+    },
+    {
+      "action": "extract",
+      "round": 6,
+      "variant": "final",
+      "seconds": 0.3046548339771107,
+      "user": 0.01,
+      "system": 0.26,
+      "rssBytes": 12419072
+    },
+    {
+      "action": "extract",
+      "round": 7,
+      "variant": "final",
+      "seconds": 0.2910172080155462,
+      "user": 0.01,
+      "system": 0.26,
+      "rssBytes": 12304384
+    },
+    {
+      "action": "extract",
+      "round": 7,
+      "variant": "before",
+      "seconds": 0.3615458339918405,
+      "user": 0.01,
+      "system": 0.26,
+      "rssBytes": 12337152
+    },
+    {
+      "action": "extract",
+      "round": 8,
+      "variant": "before",
+      "seconds": 0.27442058303859085,
+      "user": 0.01,
+      "system": 0.24,
+      "rssBytes": 12369920
+    },
+    {
+      "action": "extract",
+      "round": 8,
+      "variant": "final",
+      "seconds": 0.28597479208838195,
+      "user": 0.01,
+      "system": 0.25,
+      "rssBytes": 11993088
+    }
+  ],
+  "finalSource": "d53428242d7d35dc6abde95365573427e1e7c69d",
+  "host": {
+    "model": "Apple M4 Max",
+    "logicalCpu": 16,
+    "memoryBytes": 68719476736,
+    "filesystem": "APFS",
+    "cache": "warm",
+    "note": "Local elapsed time includes filesystem variation. Eight balanced paired measured runs after warmup."
+  },
+  "fixtureReproduction": {
+    "many.rar": {
+      "files": 32768,
+      "bytesPerFile": 128
+    },
+    "extract.rar": {
+      "files": 4096,
+      "bytesPerFile": 1024
+    },
+    "payload": "SHA-256 of zero-based file index encoded as little-endian u64, repeated to member length",
+    "filename": "member-{index:06d}.bin",
+    "archive": "RAR5 store, Windows archive attribute 0x20, per-file CRC32, main and end headers",
+    "comparison": "7zz 26.06 test, independent 4096-file 7zz extraction, expected manifest byte hashes"
+  }
+}

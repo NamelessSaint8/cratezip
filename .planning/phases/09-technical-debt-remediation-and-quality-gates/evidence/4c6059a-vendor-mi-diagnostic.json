@@ -1,0 +1,2140 @@
+{
+  "method": "Remove only entirely blank lines within existing AST test-mask ranges, preserving every nonblank line; pinned RCA 0.0.25 and official per-file then aggregate rounding. Read-only proposal, no policy edits.",
+  "results": {
+    "93c59ed": {
+      "source": "93c59ed20f92ec090876cff22063a22879113981",
+      "files": 14,
+      "ploc": 2867,
+      "lloc": 1222,
+      "functions": 196,
+      "decisions": 442,
+      "maxCC": 37,
+      "removedMaskBlankLines": 1057,
+      "originalMeanMI": 12.89,
+      "correctedMeanMI": 15.37,
+      "rows": [
+        {
+          "file": "src/blobs.rs",
+          "original": {
+            "ploc": 70,
+            "lloc": 15,
+            "sloc": 186,
+            "blank": 92,
+            "functions": 8,
+            "decisions": 8,
+            "max": 6,
+            "mi": 24.69,
+            "rawMI": 24.6901629977077
+          },
+          "corrected": {
+            "ploc": 70,
+            "lloc": 15,
+            "sloc": 103,
+            "blank": 9,
+            "functions": 8,
+            "decisions": 8,
+            "max": 6,
+            "mi": 30.29,
+            "rawMI": 30.28927791281516
+          },
+          "removedMaskBlankLines": 82,
+          "nonblankSha256": "921f64734d1a8a778c7539184549c756fd3cf45030cf29fdfeee92964d0c633f"
+        },
+        {
+          "file": "src/header.rs",
+          "original": {
+            "ploc": 125,
+            "lloc": 13,
+            "sloc": 238,
+            "blank": 94,
+            "functions": 9,
+            "decisions": 13,
+            "max": 6,
+            "mi": 19.56,
+            "rawMI": 19.562758670302117
+          },
+          "corrected": {
+            "ploc": 125,
+            "lloc": 13,
+            "sloc": 160,
+            "blank": 16,
+            "functions": 9,
+            "decisions": 13,
+            "max": 6,
+            "mi": 23.32,
+            "rawMI": 23.32472890813247
+          },
+          "removedMaskBlankLines": 77,
+          "nonblankSha256": "0eaf050b83b4fa91b662aa5094e86b17580dcb6697eb7df15a8efc1ef64a69c0"
+        },
+        {
+          "file": "src/huffman.rs",
+          "original": {
+            "ploc": 155,
+            "lloc": 94,
+            "sloc": 303,
+            "blank": 115,
+            "functions": 11,
+            "decisions": 23,
+            "max": 11,
+            "mi": 14.41,
+            "rawMI": 14.40805792522799
+          },
+          "corrected": {
+            "ploc": 155,
+            "lloc": 94,
+            "sloc": 203,
+            "blank": 15,
+            "functions": 11,
+            "decisions": 23,
+            "max": 11,
+            "mi": 18.2,
+            "rawMI": 18.20252259702613
+          },
+          "removedMaskBlankLines": 99,
+          "nonblankSha256": "766738197720c8c1c0a97bb51ff84941b41e6c36938a2595e28afde7f6c77fab"
+        },
+        {
+          "file": "src/lib.rs",
+          "original": {
+            "ploc": 230,
+            "lloc": 53,
+            "sloc": 437,
+            "blank": 172,
+            "functions": 33,
+            "decisions": 39,
+            "max": 13,
+            "mi": 4.39,
+            "rawMI": 4.386861605438292
+          },
+          "corrected": {
+            "ploc": 230,
+            "lloc": 53,
+            "sloc": 284,
+            "blank": 19,
+            "functions": 33,
+            "decisions": 39,
+            "max": 13,
+            "mi": 8.47,
+            "rawMI": 8.469630671132446
+          },
+          "removedMaskBlankLines": 152,
+          "nonblankSha256": "63799679f29570a576e60362951907273d789a59f534ad15e0996a3f1c11b0d6"
+        },
+        {
+          "file": "src/lzms/huffman.rs",
+          "original": {
+            "ploc": 200,
+            "lloc": 182,
+            "sloc": 359,
+            "blank": 105,
+            "functions": 5,
+            "decisions": 36,
+            "max": 17,
+            "mi": 11.24,
+            "rawMI": 11.243758724699084
+          },
+          "corrected": {
+            "ploc": 200,
+            "lloc": 182,
+            "sloc": 282,
+            "blank": 28,
+            "functions": 5,
+            "decisions": 36,
+            "max": 17,
+            "mi": 13.53,
+            "rawMI": 13.530851206753281
+          },
+          "removedMaskBlankLines": 76,
+          "nonblankSha256": "c036d6f4f42982be0cea3b74c1ebff30a82b86fc662e3c12fce87238b4519d68"
+        },
+        {
+          "file": "src/lzms/mod.rs",
+          "original": {
+            "ploc": 528,
+            "lloc": 244,
+            "sloc": 791,
+            "blank": 141,
+            "functions": 28,
+            "decisions": 37,
+            "max": 19,
+            "mi": 0,
+            "rawMI": 0
+          },
+          "corrected": {
+            "ploc": 528,
+            "lloc": 244,
+            "sloc": 724,
+            "blank": 74,
+            "functions": 28,
+            "decisions": 37,
+            "max": 19,
+            "mi": 0,
+            "rawMI": 0
+          },
+          "removedMaskBlankLines": 66,
+          "nonblankSha256": "493f325cc58d2ce66dfc7575fbea2739dce27325f1cbb7e712215246b6cc7071"
+        },
+        {
+          "file": "src/lzms/tables.rs",
+          "original": {
+            "ploc": 284,
+            "lloc": 0,
+            "sloc": 296,
+            "blank": 5,
+            "functions": 0,
+            "decisions": 0,
+            "max": 0,
+            "mi": 14.24,
+            "rawMI": 14.235015117994141
+          },
+          "corrected": {
+            "ploc": 284,
+            "lloc": 0,
+            "sloc": 296,
+            "blank": 5,
+            "functions": 0,
+            "decisions": 0,
+            "max": 0,
+            "mi": 14.24,
+            "rawMI": 14.235015117994141
+          },
+          "removedMaskBlankLines": 0,
+          "nonblankSha256": "fc815ae2bcd94e279596befca2d71225af72269fcca7a727d2b9f289b7cadf3a"
+        },
+        {
+          "file": "src/lzms/x86.rs",
+          "original": {
+            "ploc": 95,
+            "lloc": 51,
+            "sloc": 157,
+            "blank": 35,
+            "functions": 5,
+            "decisions": 21,
+            "max": 17,
+            "mi": 23.68,
+            "rawMI": 23.675305487276624
+          },
+          "corrected": {
+            "ploc": 95,
+            "lloc": 51,
+            "sloc": 133,
+            "blank": 11,
+            "functions": 5,
+            "decisions": 21,
+            "max": 17,
+            "mi": 25.25,
+            "rawMI": 25.246958217949235
+          },
+          "removedMaskBlankLines": 23,
+          "nonblankSha256": "b030a86ec0b1f05b601a9201ce54a7cfbe40bfc47e587c6c83d94f81c653a52a"
+        },
+        {
+          "file": "src/lzx.rs",
+          "original": {
+            "ploc": 227,
+            "lloc": 131,
+            "sloc": 332,
+            "blank": 84,
+            "functions": 10,
+            "decisions": 63,
+            "max": 37,
+            "mi": 7.23,
+            "rawMI": 7.226163765695863
+          },
+          "corrected": {
+            "ploc": 227,
+            "lloc": 131,
+            "sloc": 260,
+            "blank": 12,
+            "functions": 10,
+            "decisions": 63,
+            "max": 37,
+            "mi": 9.54,
+            "rawMI": 9.54203749317865
+          },
+          "removedMaskBlankLines": 71,
+          "nonblankSha256": "d78df9b58623df7347fa88f6d28f8e29482cac737bbb161f1b538ee512006d20"
+        },
+        {
+          "file": "src/metadata.rs",
+          "original": {
+            "ploc": 211,
+            "lloc": 92,
+            "sloc": 418,
+            "blank": 177,
+            "functions": 23,
+            "decisions": 44,
+            "max": 22,
+            "mi": 5.45,
+            "rawMI": 5.453077533075887
+          },
+          "corrected": {
+            "ploc": 211,
+            "lloc": 92,
+            "sloc": 260,
+            "blank": 19,
+            "functions": 23,
+            "decisions": 44,
+            "max": 22,
+            "mi": 9.95,
+            "rawMI": 9.951180915794898
+          },
+          "removedMaskBlankLines": 157,
+          "nonblankSha256": "a29ee7bdd3d5ed1cd4467bc83704097b93b7fa239efd768fe0df0d64071d1dcf"
+        },
+        {
+          "file": "src/resource.rs",
+          "original": {
+            "ploc": 340,
+            "lloc": 132,
+            "sloc": 545,
+            "blank": 165,
+            "functions": 26,
+            "decisions": 72,
+            "max": 25,
+            "mi": 0,
+            "rawMI": 0
+          },
+          "corrected": {
+            "ploc": 340,
+            "lloc": 132,
+            "sloc": 399,
+            "blank": 19,
+            "functions": 26,
+            "decisions": 72,
+            "max": 25,
+            "mi": 0.64,
+            "rawMI": 0.6377717123334419
+          },
+          "removedMaskBlankLines": 145,
+          "nonblankSha256": "3a2ed18d28d2d9c3db930c8f47f66a5c6fe073e1828a7d9f8e707a67f99bacbf"
+        },
+        {
+          "file": "src/sha1.rs",
+          "original": {
+            "ploc": 104,
+            "lloc": 56,
+            "sloc": 159,
+            "blank": 46,
+            "functions": 8,
+            "decisions": 13,
+            "max": 9,
+            "mi": 23.36,
+            "rawMI": 23.358131697020337
+          },
+          "corrected": {
+            "ploc": 104,
+            "lloc": 56,
+            "sloc": 122,
+            "blank": 9,
+            "functions": 8,
+            "decisions": 13,
+            "max": 9,
+            "mi": 25.87,
+            "rawMI": 25.86755108373905
+          },
+          "removedMaskBlankLines": 36,
+          "nonblankSha256": "b2ee1898839349bf67b82ed4b827ad46027be6fe3bfaf026bf59a9631485f672"
+        },
+        {
+          "file": "src/xml.rs",
+          "original": {
+            "ploc": 180,
+            "lloc": 80,
+            "sloc": 255,
+            "blank": 62,
+            "functions": 24,
+            "decisions": 50,
+            "max": 22,
+            "mi": 9.94,
+            "rawMI": 9.943752153375964
+          },
+          "corrected": {
+            "ploc": 180,
+            "lloc": 80,
+            "sloc": 204,
+            "blank": 11,
+            "functions": 24,
+            "decisions": 50,
+            "max": 22,
+            "mi": 12.06,
+            "rawMI": 12.05774369214216
+          },
+          "removedMaskBlankLines": 50,
+          "nonblankSha256": "d83fa476917109e454d7aac803c3c0eccb0462fbc511a3fb9955e5fa53595ecd"
+        },
+        {
+          "file": "src/xpress.rs",
+          "original": {
+            "ploc": 118,
+            "lloc": 79,
+            "sloc": 161,
+            "blank": 33,
+            "functions": 6,
+            "decisions": 23,
+            "max": 19,
+            "mi": 22.28,
+            "rawMI": 22.275705482792677
+          },
+          "corrected": {
+            "ploc": 118,
+            "lloc": 79,
+            "sloc": 137,
+            "blank": 9,
+            "functions": 6,
+            "decisions": 23,
+            "max": 19,
+            "mi": 23.8,
+            "rawMI": 23.80498016953693
+          },
+          "removedMaskBlankLines": 23,
+          "nonblankSha256": "e13058185ad89c54c4830d56ab2285cca6de03bd93c04d21de8237b44689578b"
+        }
+      ]
+    },
+    "3e6b8a3": {
+      "source": "3e6b8a3e061a59d7f8ed45fa203b717e9885e6fb",
+      "files": 21,
+      "ploc": 3193,
+      "lloc": 1061,
+      "functions": 337,
+      "decisions": 413,
+      "maxCC": 15,
+      "removedMaskBlankLines": 1858,
+      "originalMeanMI": 17.49,
+      "correctedMeanMI": 21.05,
+      "rows": [
+        {
+          "file": "src/blobs.rs",
+          "original": {
+            "ploc": 70,
+            "lloc": 15,
+            "sloc": 181,
+            "blank": 87,
+            "functions": 8,
+            "decisions": 8,
+            "max": 6,
+            "mi": 24.95,
+            "rawMI": 24.948317505103883
+          },
+          "corrected": {
+            "ploc": 70,
+            "lloc": 15,
+            "sloc": 103,
+            "blank": 9,
+            "functions": 8,
+            "decisions": 8,
+            "max": 6,
+            "mi": 30.29,
+            "rawMI": 30.28927791281516
+          },
+          "removedMaskBlankLines": 77,
+          "nonblankSha256": "921f64734d1a8a778c7539184549c756fd3cf45030cf29fdfeee92964d0c633f"
+        },
+        {
+          "file": "src/header.rs",
+          "original": {
+            "ploc": 117,
+            "lloc": 13,
+            "sloc": 227,
+            "blank": 91,
+            "functions": 6,
+            "decisions": 13,
+            "max": 6,
+            "mi": 20.88,
+            "rawMI": 20.878821495084217
+          },
+          "corrected": {
+            "ploc": 117,
+            "lloc": 13,
+            "sloc": 149,
+            "blank": 13,
+            "functions": 6,
+            "decisions": 13,
+            "max": 6,
+            "mi": 24.87,
+            "rawMI": 24.867277709635268
+          },
+          "removedMaskBlankLines": 77,
+          "nonblankSha256": "c6d69c40cf9e676b83d01783c0b8f67096c1fdf18262990952b1c8b8e0e72e79"
+        },
+        {
+          "file": "src/huffman.rs",
+          "original": {
+            "ploc": 190,
+            "lloc": 93,
+            "sloc": 388,
+            "blank": 160,
+            "functions": 23,
+            "decisions": 20,
+            "max": 7,
+            "mi": 10.05,
+            "rawMI": 10.048059593677744
+          },
+          "corrected": {
+            "ploc": 190,
+            "lloc": 93,
+            "sloc": 253,
+            "blank": 25,
+            "functions": 23,
+            "decisions": 20,
+            "max": 7,
+            "mi": 14.1,
+            "rawMI": 14.099157128479622
+          },
+          "removedMaskBlankLines": 134,
+          "nonblankSha256": "cc9eba5bae7042e4c7e1bdebd804db8016ba27249c810903b62486022ee2beb8"
+        },
+        {
+          "file": "src/lib.rs",
+          "original": {
+            "ploc": 240,
+            "lloc": 54,
+            "sloc": 491,
+            "blank": 215,
+            "functions": 42,
+            "decisions": 27,
+            "max": 14,
+            "mi": 3.31,
+            "rawMI": 3.3123350754370935
+          },
+          "corrected": {
+            "ploc": 240,
+            "lloc": 54,
+            "sloc": 299,
+            "blank": 23,
+            "functions": 42,
+            "decisions": 27,
+            "max": 14,
+            "mi": 8.01,
+            "rawMI": 8.011287696104993
+          },
+          "removedMaskBlankLines": 191,
+          "nonblankSha256": "60bcea7a65b4cdc094c9d5b4356fd49675fa5c17be64d4e949aabf3162376719"
+        },
+        {
+          "file": "src/lz77.rs",
+          "original": {
+            "ploc": 40,
+            "lloc": 9,
+            "sloc": 61,
+            "blank": 20,
+            "functions": 3,
+            "decisions": 7,
+            "max": 6,
+            "mi": 38.79,
+            "rawMI": 38.79167656293681
+          },
+          "corrected": {
+            "ploc": 40,
+            "lloc": 9,
+            "sloc": 44,
+            "blank": 3,
+            "functions": 3,
+            "decisions": 7,
+            "max": 6,
+            "mi": 41.89,
+            "rawMI": 41.88657979693202
+          },
+          "removedMaskBlankLines": 16,
+          "nonblankSha256": "7ddb4a6634d02b2375020d651171339a11d3d148701ad1c67eb5a01e6ac9607d"
+        },
+        {
+          "file": "src/lzms/adaptive.rs",
+          "original": {
+            "ploc": 155,
+            "lloc": 42,
+            "sloc": 225,
+            "blank": 59,
+            "functions": 12,
+            "decisions": 5,
+            "max": 3,
+            "mi": 20.37,
+            "rawMI": 20.36933158683372
+          },
+          "corrected": {
+            "ploc": 155,
+            "lloc": 42,
+            "sloc": 188,
+            "blank": 22,
+            "functions": 12,
+            "decisions": 5,
+            "max": 3,
+            "mi": 22.07,
+            "rawMI": 22.071358907223445
+          },
+          "removedMaskBlankLines": 35,
+          "nonblankSha256": "e7adaab05d3cf73aed858bb67d6dbce522e04b40111c7d09938656d564b47cda"
+        },
+        {
+          "file": "src/lzms/bitstream.rs",
+          "original": {
+            "ploc": 56,
+            "lloc": 15,
+            "sloc": 113,
+            "blank": 49,
+            "functions": 10,
+            "decisions": 2,
+            "max": 3,
+            "mi": 30.66,
+            "rawMI": 30.662246215770047
+          },
+          "corrected": {
+            "ploc": 56,
+            "lloc": 15,
+            "sloc": 75,
+            "blank": 11,
+            "functions": 10,
+            "decisions": 2,
+            "max": 3,
+            "mi": 34.55,
+            "rawMI": 34.54550658059561
+          },
+          "removedMaskBlankLines": 36,
+          "nonblankSha256": "8783610ae34d4e1c4c371ae8ed397926e88a0a74e34cbceb888b3f47b8559d82"
+        },
+        {
+          "file": "src/lzms/huffman.rs",
+          "original": {
+            "ploc": 191,
+            "lloc": 127,
+            "sloc": 371,
+            "blank": 133,
+            "functions": 12,
+            "decisions": 22,
+            "max": 7,
+            "mi": 12.15,
+            "rawMI": 12.148903619990126
+          },
+          "corrected": {
+            "ploc": 191,
+            "lloc": 127,
+            "sloc": 260,
+            "blank": 22,
+            "functions": 12,
+            "decisions": 22,
+            "max": 7,
+            "mi": 15.52,
+            "rawMI": 15.516991919281882
+          },
+          "removedMaskBlankLines": 110,
+          "nonblankSha256": "9103dc7463eb44d65298b36884fd04dc771b3491c5b5fcc17f9f60b5b3e4b2a0"
+        },
+        {
+          "file": "src/lzms/matches.rs",
+          "original": {
+            "ploc": 114,
+            "lloc": 27,
+            "sloc": 153,
+            "blank": 32,
+            "functions": 11,
+            "decisions": 11,
+            "max": 5,
+            "mi": 23.76,
+            "rawMI": 23.75891169273017
+          },
+          "corrected": {
+            "ploc": 114,
+            "lloc": 27,
+            "sloc": 141,
+            "blank": 20,
+            "functions": 11,
+            "decisions": 11,
+            "max": 5,
+            "mi": 24.53,
+            "rawMI": 24.53270356549691
+          },
+          "removedMaskBlankLines": 12,
+          "nonblankSha256": "0ec78efc9ace582313578fb66311958a904fb38b3b8c1c37e85c47da9ec77da7"
+        },
+        {
+          "file": "src/lzms/mod.rs",
+          "original": {
+            "ploc": 128,
+            "lloc": 37,
+            "sloc": 302,
+            "blank": 113,
+            "functions": 9,
+            "decisions": 13,
+            "max": 8,
+            "mi": 16.33,
+            "rawMI": 16.326332216792263
+          },
+          "corrected": {
+            "ploc": 128,
+            "lloc": 37,
+            "sloc": 214,
+            "blank": 25,
+            "functions": 9,
+            "decisions": 13,
+            "max": 8,
+            "mi": 19.59,
+            "rawMI": 19.589552239084018
+          },
+          "removedMaskBlankLines": 87,
+          "nonblankSha256": "c7a2afce049ef82153be66a95def11dc40538b75049311d181e7cc0b4a1cd13a"
+        },
+        {
+          "file": "src/lzms/range.rs",
+          "original": {
+            "ploc": 135,
+            "lloc": 30,
+            "sloc": 287,
+            "blank": 133,
+            "functions": 12,
+            "decisions": 4,
+            "max": 2,
+            "mi": 18.3,
+            "rawMI": 18.29679812146237
+          },
+          "corrected": {
+            "ploc": 135,
+            "lloc": 30,
+            "sloc": 178,
+            "blank": 24,
+            "functions": 12,
+            "decisions": 4,
+            "max": 2,
+            "mi": 22.82,
+            "rawMI": 22.822364425891656
+          },
+          "removedMaskBlankLines": 106,
+          "nonblankSha256": "be868e66e837a6ece15640e707250ec13a96884892c1fc1675e0e499fed930de"
+        },
+        {
+          "file": "src/lzms/tables.rs",
+          "original": {
+            "ploc": 63,
+            "lloc": 20,
+            "sloc": 109,
+            "blank": 38,
+            "functions": 1,
+            "decisions": 2,
+            "max": 3,
+            "mi": 31.27,
+            "rawMI": 31.267904525619567
+          },
+          "corrected": {
+            "ploc": 63,
+            "lloc": 20,
+            "sloc": 75,
+            "blank": 4,
+            "functions": 1,
+            "decisions": 2,
+            "max": 3,
+            "mi": 34.81,
+            "rawMI": 34.809733913235874
+          },
+          "removedMaskBlankLines": 32,
+          "nonblankSha256": "158c7ccb6a36f2a030ed91873b6285cf26183d803b19fa6b9de271971c46d045"
+        },
+        {
+          "file": "src/lzms/x86.rs",
+          "original": {
+            "ploc": 68,
+            "lloc": 28,
+            "sloc": 158,
+            "blank": 70,
+            "functions": 3,
+            "decisions": 18,
+            "max": 10,
+            "mi": 24.81,
+            "rawMI": 24.81065828643748
+          },
+          "corrected": {
+            "ploc": 68,
+            "lloc": 28,
+            "sloc": 94,
+            "blank": 6,
+            "functions": 3,
+            "decisions": 18,
+            "max": 10,
+            "mi": 29.73,
+            "rawMI": 29.730344872556078
+          },
+          "removedMaskBlankLines": 63,
+          "nonblankSha256": "401bfb693c47647ed34607600d72dc97d3b30319bdbb14ffb616aecec38cda45"
+        },
+        {
+          "file": "src/lzx.rs",
+          "original": {
+            "ploc": 218,
+            "lloc": 100,
+            "sloc": 401,
+            "blank": 160,
+            "functions": 18,
+            "decisions": 51,
+            "max": 10,
+            "mi": 5.36,
+            "rawMI": 5.357474761323243
+          },
+          "corrected": {
+            "ploc": 218,
+            "lloc": 100,
+            "sloc": 257,
+            "blank": 16,
+            "functions": 18,
+            "decisions": 51,
+            "max": 10,
+            "mi": 9.57,
+            "rawMI": 9.572178005220232
+          },
+          "removedMaskBlankLines": 143,
+          "nonblankSha256": "3acc40d6d000e44dbddb40116abf14520dfb72e61361e877c4092044811e9a23"
+        },
+        {
+          "file": "src/metadata.rs",
+          "original": {
+            "ploc": 317,
+            "lloc": 88,
+            "sloc": 592,
+            "blank": 245,
+            "functions": 43,
+            "decisions": 44,
+            "max": 9,
+            "mi": 0,
+            "rawMI": 0
+          },
+          "corrected": {
+            "ploc": 317,
+            "lloc": 88,
+            "sloc": 373,
+            "blank": 26,
+            "functions": 43,
+            "decisions": 44,
+            "max": 9,
+            "mi": 2.63,
+            "rawMI": 2.6267427144452724
+          },
+          "removedMaskBlankLines": 218,
+          "nonblankSha256": "462e1394e7e32d53025e48e0d94267b0a8aae724d9355c389bdbe5544853dd9e"
+        },
+        {
+          "file": "src/metadata/strict.rs",
+          "original": {
+            "ploc": 97,
+            "lloc": 26,
+            "sloc": 276,
+            "blank": 173,
+            "functions": 8,
+            "decisions": 12,
+            "max": 5,
+            "mi": 19.22,
+            "rawMI": 19.222611519429716
+          },
+          "corrected": {
+            "ploc": 97,
+            "lloc": 26,
+            "sloc": 112,
+            "blank": 9,
+            "functions": 8,
+            "decisions": 12,
+            "max": 5,
+            "mi": 27.77,
+            "rawMI": 27.766946203428134
+          },
+          "removedMaskBlankLines": 163,
+          "nonblankSha256": "583dbd20dacfee5bfeeb23f6635734cb2b91984462acc40493d74239100c9f9a"
+        },
+        {
+          "file": "src/resource.rs",
+          "original": {
+            "ploc": 405,
+            "lloc": 138,
+            "sloc": 613,
+            "blank": 181,
+            "functions": 43,
+            "decisions": 61,
+            "max": 15,
+            "mi": 0,
+            "rawMI": 0
+          },
+          "corrected": {
+            "ploc": 405,
+            "lloc": 138,
+            "sloc": 463,
+            "blank": 31,
+            "functions": 43,
+            "decisions": 61,
+            "max": 15,
+            "mi": 0,
+            "rawMI": 0
+          },
+          "removedMaskBlankLines": 148,
+          "nonblankSha256": "fdeb1e754c3d53ce06301c680275f54b60f37ad5f2c5c40f0bbba18e0c1b8f0c"
+        },
+        {
+          "file": "src/resource/index.rs",
+          "original": {
+            "ploc": 215,
+            "lloc": 39,
+            "sloc": 247,
+            "blank": 21,
+            "functions": 23,
+            "decisions": 26,
+            "max": 9,
+            "mi": 13.44,
+            "rawMI": 13.439377861674144
+          },
+          "corrected": {
+            "ploc": 215,
+            "lloc": 39,
+            "sloc": 247,
+            "blank": 21,
+            "functions": 23,
+            "decisions": 26,
+            "max": 9,
+            "mi": 13.44,
+            "rawMI": 13.439377861674144
+          },
+          "removedMaskBlankLines": 0,
+          "nonblankSha256": "54905cf22caa6b71993481558e74faa2b64b4891260c4aab83f4b8e4a70f76e6"
+        },
+        {
+          "file": "src/sha1.rs",
+          "original": {
+            "ploc": 116,
+            "lloc": 57,
+            "sloc": 198,
+            "blank": 72,
+            "functions": 11,
+            "decisions": 12,
+            "max": 9,
+            "mi": 20.35,
+            "rawMI": 20.353855275480985
+          },
+          "corrected": {
+            "ploc": 116,
+            "lloc": 57,
+            "sloc": 139,
+            "blank": 13,
+            "functions": 11,
+            "decisions": 12,
+            "max": 9,
+            "mi": 23.71,
+            "rawMI": 23.70557935766476
+          },
+          "removedMaskBlankLines": 58,
+          "nonblankSha256": "884a5d8519ca5bcf96013fee0607807a2ef655ab65ce6d4b3d465a8ffc0499ac"
+        },
+        {
+          "file": "src/xml.rs",
+          "original": {
+            "ploc": 185,
+            "lloc": 64,
+            "sloc": 288,
+            "blank": 88,
+            "functions": 34,
+            "decisions": 38,
+            "max": 9,
+            "mi": 9.16,
+            "rawMI": 9.15899367130885
+          },
+          "corrected": {
+            "ploc": 185,
+            "lloc": 64,
+            "sloc": 214,
+            "blank": 14,
+            "functions": 34,
+            "decisions": 38,
+            "max": 9,
+            "mi": 11.97,
+            "rawMI": 11.972530709231856
+          },
+          "removedMaskBlankLines": 73,
+          "nonblankSha256": "87c0d96f31d12a2b3c5974de699e2cbf68664ad1967d8cb7882c0d0e180deafe"
+        },
+        {
+          "file": "src/xpress.rs",
+          "original": {
+            "ploc": 73,
+            "lloc": 39,
+            "sloc": 168,
+            "blank": 86,
+            "functions": 5,
+            "decisions": 17,
+            "max": 10,
+            "mi": 24.1,
+            "rawMI": 24.09616773753628
+          },
+          "corrected": {
+            "ploc": 73,
+            "lloc": 39,
+            "sloc": 88,
+            "blank": 6,
+            "functions": 5,
+            "decisions": 17,
+            "max": 10,
+            "mi": 30.22,
+            "rawMI": 30.222109299984133
+          },
+          "removedMaskBlankLines": 79,
+          "nonblankSha256": "8c8fa126eed909679ead8f5ff339ffd02708480ac8570e9b6754393331850f0b"
+        }
+      ]
+    },
+    "de35139": {
+      "source": "de35139c80530a0978923ed1e596bb42c39e49a2",
+      "files": 21,
+      "ploc": 3141,
+      "lloc": 1043,
+      "functions": 337,
+      "decisions": 399,
+      "maxCC": 15,
+      "removedMaskBlankLines": 2038,
+      "originalMeanMI": 17.56,
+      "correctedMeanMI": 21.5,
+      "rows": [
+        {
+          "file": "src/blobs.rs",
+          "original": {
+            "ploc": 69,
+            "lloc": 14,
+            "sloc": 193,
+            "blank": 98,
+            "functions": 10,
+            "decisions": 7,
+            "max": 5,
+            "mi": 24.12,
+            "rawMI": 24.11821703690777
+          },
+          "corrected": {
+            "ploc": 69,
+            "lloc": 14,
+            "sloc": 104,
+            "blank": 9,
+            "functions": 10,
+            "decisions": 7,
+            "max": 5,
+            "mi": 29.98,
+            "rawMI": 29.97578925572
+          },
+          "removedMaskBlankLines": 88,
+          "nonblankSha256": "7a76982672c0713bdae31f8fd59c645f06defae8764eb16984025a0538b86e4f"
+        },
+        {
+          "file": "src/header.rs",
+          "original": {
+            "ploc": 117,
+            "lloc": 13,
+            "sloc": 227,
+            "blank": 91,
+            "functions": 6,
+            "decisions": 13,
+            "max": 6,
+            "mi": 20.88,
+            "rawMI": 20.878821495084217
+          },
+          "corrected": {
+            "ploc": 117,
+            "lloc": 13,
+            "sloc": 149,
+            "blank": 13,
+            "functions": 6,
+            "decisions": 13,
+            "max": 6,
+            "mi": 24.87,
+            "rawMI": 24.867277709635268
+          },
+          "removedMaskBlankLines": 77,
+          "nonblankSha256": "c6d69c40cf9e676b83d01783c0b8f67096c1fdf18262990952b1c8b8e0e72e79"
+        },
+        {
+          "file": "src/huffman.rs",
+          "original": {
+            "ploc": 213,
+            "lloc": 102,
+            "sloc": 438,
+            "blank": 184,
+            "functions": 24,
+            "decisions": 20,
+            "max": 7,
+            "mi": 8.44,
+            "rawMI": 8.436304625935911
+          },
+          "corrected": {
+            "ploc": 213,
+            "lloc": 102,
+            "sloc": 279,
+            "blank": 25,
+            "functions": 24,
+            "decisions": 20,
+            "max": 7,
+            "mi": 12.71,
+            "rawMI": 12.709003738562993
+          },
+          "removedMaskBlankLines": 158,
+          "nonblankSha256": "673a7eec0391c9cf4be38d077ad76864ac92da9d099f49aa5cf9797a0a867943"
+        },
+        {
+          "file": "src/lib.rs",
+          "original": {
+            "ploc": 239,
+            "lloc": 54,
+            "sloc": 504,
+            "blank": 227,
+            "functions": 42,
+            "decisions": 27,
+            "max": 14,
+            "mi": 3.06,
+            "rawMI": 3.0580520750042655
+          },
+          "corrected": {
+            "ploc": 239,
+            "lloc": 54,
+            "sloc": 301,
+            "blank": 24,
+            "functions": 42,
+            "decisions": 27,
+            "max": 14,
+            "mi": 7.94,
+            "rawMI": 7.941414211743678
+          },
+          "removedMaskBlankLines": 202,
+          "nonblankSha256": "4c0d472ce916cb1d2ed1da362e1ea3a61f0f6f6b687eaec4120069503c8eb293"
+        },
+        {
+          "file": "src/lz77.rs",
+          "original": {
+            "ploc": 41,
+            "lloc": 11,
+            "sloc": 77,
+            "blank": 33,
+            "functions": 3,
+            "decisions": 6,
+            "max": 5,
+            "mi": 36.26,
+            "rawMI": 36.25837643147278
+          },
+          "corrected": {
+            "ploc": 41,
+            "lloc": 11,
+            "sloc": 47,
+            "blank": 3,
+            "functions": 3,
+            "decisions": 6,
+            "max": 5,
+            "mi": 40.94,
+            "rawMI": 40.935134727570286
+          },
+          "removedMaskBlankLines": 29,
+          "nonblankSha256": "d8fd3c35a78a5b2ffe42c0cfafb1f05d48dfd23433ea94e634e6b664adf3a126"
+        },
+        {
+          "file": "src/lzms/adaptive.rs",
+          "original": {
+            "ploc": 161,
+            "lloc": 43,
+            "sloc": 234,
+            "blank": 60,
+            "functions": 13,
+            "decisions": 5,
+            "max": 3,
+            "mi": 19.77,
+            "rawMI": 19.77262084565393
+          },
+          "corrected": {
+            "ploc": 161,
+            "lloc": 43,
+            "sloc": 197,
+            "blank": 23,
+            "functions": 13,
+            "decisions": 5,
+            "max": 3,
+            "mi": 21.4,
+            "rawMI": 21.403206613630157
+          },
+          "removedMaskBlankLines": 35,
+          "nonblankSha256": "3b98bed5ff08023da257c7b936d806b8f58312db24585a7f3e43241e37752207"
+        },
+        {
+          "file": "src/lzms/bitstream.rs",
+          "original": {
+            "ploc": 56,
+            "lloc": 15,
+            "sloc": 113,
+            "blank": 49,
+            "functions": 10,
+            "decisions": 2,
+            "max": 3,
+            "mi": 30.66,
+            "rawMI": 30.662246215770047
+          },
+          "corrected": {
+            "ploc": 56,
+            "lloc": 15,
+            "sloc": 75,
+            "blank": 11,
+            "functions": 10,
+            "decisions": 2,
+            "max": 3,
+            "mi": 34.55,
+            "rawMI": 34.54550658059561
+          },
+          "removedMaskBlankLines": 36,
+          "nonblankSha256": "8783610ae34d4e1c4c371ae8ed397926e88a0a74e34cbceb888b3f47b8559d82"
+        },
+        {
+          "file": "src/lzms/huffman.rs",
+          "original": {
+            "ploc": 208,
+            "lloc": 145,
+            "sloc": 387,
+            "blank": 132,
+            "functions": 13,
+            "decisions": 23,
+            "max": 6,
+            "mi": 10.82,
+            "rawMI": 10.824177690872068
+          },
+          "corrected": {
+            "ploc": 208,
+            "lloc": 145,
+            "sloc": 276,
+            "blank": 21,
+            "functions": 13,
+            "decisions": 23,
+            "max": 6,
+            "mi": 14.03,
+            "rawMI": 14.026508686465423
+          },
+          "removedMaskBlankLines": 110,
+          "nonblankSha256": "63c75c88a6ca7e074a38a4195e44710e49d6b4caca061d360bf8c4d637f63c9c"
+        },
+        {
+          "file": "src/lzms/matches.rs",
+          "original": {
+            "ploc": 114,
+            "lloc": 27,
+            "sloc": 153,
+            "blank": 32,
+            "functions": 11,
+            "decisions": 11,
+            "max": 5,
+            "mi": 23.76,
+            "rawMI": 23.75891169273017
+          },
+          "corrected": {
+            "ploc": 114,
+            "lloc": 27,
+            "sloc": 141,
+            "blank": 20,
+            "functions": 11,
+            "decisions": 11,
+            "max": 5,
+            "mi": 24.53,
+            "rawMI": 24.53270356549691
+          },
+          "removedMaskBlankLines": 12,
+          "nonblankSha256": "0ec78efc9ace582313578fb66311958a904fb38b3b8c1c37e85c47da9ec77da7"
+        },
+        {
+          "file": "src/lzms/mod.rs",
+          "original": {
+            "ploc": 128,
+            "lloc": 37,
+            "sloc": 332,
+            "blank": 143,
+            "functions": 9,
+            "decisions": 13,
+            "max": 8,
+            "mi": 15.43,
+            "rawMI": 15.429098991661137
+          },
+          "corrected": {
+            "ploc": 128,
+            "lloc": 37,
+            "sloc": 214,
+            "blank": 25,
+            "functions": 9,
+            "decisions": 13,
+            "max": 8,
+            "mi": 19.59,
+            "rawMI": 19.589552239084018
+          },
+          "removedMaskBlankLines": 117,
+          "nonblankSha256": "c7a2afce049ef82153be66a95def11dc40538b75049311d181e7cc0b4a1cd13a"
+        },
+        {
+          "file": "src/lzms/range.rs",
+          "original": {
+            "ploc": 135,
+            "lloc": 30,
+            "sloc": 287,
+            "blank": 133,
+            "functions": 12,
+            "decisions": 4,
+            "max": 2,
+            "mi": 18.3,
+            "rawMI": 18.29679812146237
+          },
+          "corrected": {
+            "ploc": 135,
+            "lloc": 30,
+            "sloc": 178,
+            "blank": 24,
+            "functions": 12,
+            "decisions": 4,
+            "max": 2,
+            "mi": 22.82,
+            "rawMI": 22.822364425891656
+          },
+          "removedMaskBlankLines": 106,
+          "nonblankSha256": "be868e66e837a6ece15640e707250ec13a96884892c1fc1675e0e499fed930de"
+        },
+        {
+          "file": "src/lzms/tables.rs",
+          "original": {
+            "ploc": 63,
+            "lloc": 20,
+            "sloc": 109,
+            "blank": 38,
+            "functions": 1,
+            "decisions": 2,
+            "max": 3,
+            "mi": 31.27,
+            "rawMI": 31.267904525619567
+          },
+          "corrected": {
+            "ploc": 63,
+            "lloc": 20,
+            "sloc": 75,
+            "blank": 4,
+            "functions": 1,
+            "decisions": 2,
+            "max": 3,
+            "mi": 34.81,
+            "rawMI": 34.809733913235874
+          },
+          "removedMaskBlankLines": 32,
+          "nonblankSha256": "158c7ccb6a36f2a030ed91873b6285cf26183d803b19fa6b9de271971c46d045"
+        },
+        {
+          "file": "src/lzms/x86.rs",
+          "original": {
+            "ploc": 68,
+            "lloc": 28,
+            "sloc": 158,
+            "blank": 70,
+            "functions": 3,
+            "decisions": 18,
+            "max": 10,
+            "mi": 24.81,
+            "rawMI": 24.81065828643748
+          },
+          "corrected": {
+            "ploc": 68,
+            "lloc": 28,
+            "sloc": 94,
+            "blank": 6,
+            "functions": 3,
+            "decisions": 18,
+            "max": 10,
+            "mi": 29.73,
+            "rawMI": 29.730344872556078
+          },
+          "removedMaskBlankLines": 63,
+          "nonblankSha256": "401bfb693c47647ed34607600d72dc97d3b30319bdbb14ffb616aecec38cda45"
+        },
+        {
+          "file": "src/lzx.rs",
+          "original": {
+            "ploc": 218,
+            "lloc": 100,
+            "sloc": 401,
+            "blank": 160,
+            "functions": 18,
+            "decisions": 51,
+            "max": 10,
+            "mi": 5.36,
+            "rawMI": 5.357474761323243
+          },
+          "corrected": {
+            "ploc": 218,
+            "lloc": 100,
+            "sloc": 257,
+            "blank": 16,
+            "functions": 18,
+            "decisions": 51,
+            "max": 10,
+            "mi": 9.57,
+            "rawMI": 9.572178005220232
+          },
+          "removedMaskBlankLines": 143,
+          "nonblankSha256": "3acc40d6d000e44dbddb40116abf14520dfb72e61361e877c4092044811e9a23"
+        },
+        {
+          "file": "src/metadata.rs",
+          "original": {
+            "ploc": 317,
+            "lloc": 88,
+            "sloc": 604,
+            "blank": 257,
+            "functions": 43,
+            "decisions": 44,
+            "max": 9,
+            "mi": 0,
+            "rawMI": 0
+          },
+          "corrected": {
+            "ploc": 317,
+            "lloc": 88,
+            "sloc": 373,
+            "blank": 26,
+            "functions": 43,
+            "decisions": 44,
+            "max": 9,
+            "mi": 2.63,
+            "rawMI": 2.6267427144452724
+          },
+          "removedMaskBlankLines": 230,
+          "nonblankSha256": "16b4662873e17a5a789365f70a99591980e114c5591e7b1a1ccfb33eb6ab89a2"
+        },
+        {
+          "file": "src/metadata/strict.rs",
+          "original": {
+            "ploc": 97,
+            "lloc": 26,
+            "sloc": 276,
+            "blank": 173,
+            "functions": 8,
+            "decisions": 12,
+            "max": 5,
+            "mi": 19.22,
+            "rawMI": 19.222611519429716
+          },
+          "corrected": {
+            "ploc": 97,
+            "lloc": 26,
+            "sloc": 112,
+            "blank": 9,
+            "functions": 8,
+            "decisions": 12,
+            "max": 5,
+            "mi": 27.77,
+            "rawMI": 27.766946203428134
+          },
+          "removedMaskBlankLines": 163,
+          "nonblankSha256": "583dbd20dacfee5bfeeb23f6635734cb2b91984462acc40493d74239100c9f9a"
+        },
+        {
+          "file": "src/resource.rs",
+          "original": {
+            "ploc": 375,
+            "lloc": 136,
+            "sloc": 625,
+            "blank": 227,
+            "functions": 40,
+            "decisions": 61,
+            "max": 15,
+            "mi": 0,
+            "rawMI": 0
+          },
+          "corrected": {
+            "ploc": 375,
+            "lloc": 136,
+            "sloc": 426,
+            "blank": 28,
+            "functions": 40,
+            "decisions": 61,
+            "max": 15,
+            "mi": 0,
+            "rawMI": 0
+          },
+          "removedMaskBlankLines": 197,
+          "nonblankSha256": "26305f70c95908ef7ba96ee388f9f52b6a53d9a679f08ef694c7a1febc6ea92c"
+        },
+        {
+          "file": "src/resource/index.rs",
+          "original": {
+            "ploc": 215,
+            "lloc": 39,
+            "sloc": 247,
+            "blank": 21,
+            "functions": 23,
+            "decisions": 26,
+            "max": 9,
+            "mi": 13.44,
+            "rawMI": 13.439377861674144
+          },
+          "corrected": {
+            "ploc": 215,
+            "lloc": 39,
+            "sloc": 247,
+            "blank": 21,
+            "functions": 23,
+            "decisions": 26,
+            "max": 9,
+            "mi": 13.44,
+            "rawMI": 13.439377861674144
+          },
+          "removedMaskBlankLines": 0,
+          "nonblankSha256": "54905cf22caa6b71993481558e74faa2b64b4891260c4aab83f4b8e4a70f76e6"
+        },
+        {
+          "file": "src/sha1.rs",
+          "original": {
+            "ploc": 40,
+            "lloc": 6,
+            "sloc": 139,
+            "blank": 89,
+            "functions": 9,
+            "decisions": 0,
+            "max": 1,
+            "mi": 30.64,
+            "rawMI": 30.635937359753104
+          },
+          "corrected": {
+            "ploc": 40,
+            "lloc": 6,
+            "sloc": 61,
+            "blank": 11,
+            "functions": 9,
+            "decisions": 0,
+            "max": 1,
+            "mi": 38.44,
+            "rawMI": 38.438464328823024
+          },
+          "removedMaskBlankLines": 77,
+          "nonblankSha256": "5cf3b8c6b6385cdcc9f64e9ffc21c972a23b68826dd327ddd031e71ff5737f51"
+        },
+        {
+          "file": "src/xml.rs",
+          "original": {
+            "ploc": 194,
+            "lloc": 70,
+            "sloc": 309,
+            "blank": 99,
+            "functions": 34,
+            "decisions": 37,
+            "max": 10,
+            "mi": 8.51,
+            "rawMI": 8.511867043752325
+          },
+          "corrected": {
+            "ploc": 194,
+            "lloc": 70,
+            "sloc": 224,
+            "blank": 14,
+            "functions": 34,
+            "decisions": 37,
+            "max": 10,
+            "mi": 11.56,
+            "rawMI": 11.559506017841128
+          },
+          "removedMaskBlankLines": 84,
+          "nonblankSha256": "e71d52118ee24d4156661477cf7cc1482a75837c0752b49f6d7d9920be8eb185"
+        },
+        {
+          "file": "src/xpress.rs",
+          "original": {
+            "ploc": 73,
+            "lloc": 39,
+            "sloc": 168,
+            "blank": 86,
+            "functions": 5,
+            "decisions": 17,
+            "max": 10,
+            "mi": 24.1,
+            "rawMI": 24.09616773753628
+          },
+          "corrected": {
+            "ploc": 73,
+            "lloc": 39,
+            "sloc": 88,
+            "blank": 6,
+            "functions": 5,
+            "decisions": 17,
+            "max": 10,
+            "mi": 30.22,
+            "rawMI": 30.222109299984133
+          },
+          "removedMaskBlankLines": 79,
+          "nonblankSha256": "8c8fa126eed909679ead8f5ff339ffd02708480ac8570e9b6754393331850f0b"
+        }
+      ]
+    },
+    "2875ec0": {
+      "source": "2875ec0fb017e3002438ad1b094b332836efee29",
+      "files": 21,
+      "ploc": 3136,
+      "lloc": 1041,
+      "functions": 342,
+      "decisions": 392,
+      "maxCC": 15,
+      "removedMaskBlankLines": 2097,
+      "originalMeanMI": 17.45,
+      "correctedMeanMI": 21.49,
+      "rows": [
+        {
+          "file": "src/blobs.rs",
+          "original": {
+            "ploc": 66,
+            "lloc": 14,
+            "sloc": 190,
+            "blank": 98,
+            "functions": 10,
+            "decisions": 7,
+            "max": 5,
+            "mi": 24.32,
+            "rawMI": 24.319520050569157
+          },
+          "corrected": {
+            "ploc": 66,
+            "lloc": 14,
+            "sloc": 101,
+            "blank": 9,
+            "functions": 10,
+            "decisions": 7,
+            "max": 5,
+            "mi": 30.31,
+            "rawMI": 30.305974785172356
+          },
+          "removedMaskBlankLines": 88,
+          "nonblankSha256": "277d69e9af82f69c49fadd4c79a8450e3e5e1bd22e871b4bb9ad6347cbfa2248"
+        },
+        {
+          "file": "src/header.rs",
+          "original": {
+            "ploc": 119,
+            "lloc": 11,
+            "sloc": 292,
+            "blank": 152,
+            "functions": 10,
+            "decisions": 6,
+            "max": 6,
+            "mi": 18.55,
+            "rawMI": 18.548651744982315
+          },
+          "corrected": {
+            "ploc": 119,
+            "lloc": 11,
+            "sloc": 155,
+            "blank": 15,
+            "functions": 10,
+            "decisions": 6,
+            "max": 6,
+            "mi": 24.55,
+            "rawMI": 24.548607711446856
+          },
+          "removedMaskBlankLines": 136,
+          "nonblankSha256": "6a8bbdc9677eb2ad06b00ce8e182b8f14120e0d0650229abfe5669c0d7143ddf"
+        },
+        {
+          "file": "src/huffman.rs",
+          "original": {
+            "ploc": 213,
+            "lloc": 102,
+            "sloc": 438,
+            "blank": 184,
+            "functions": 24,
+            "decisions": 20,
+            "max": 7,
+            "mi": 8.44,
+            "rawMI": 8.436304625935911
+          },
+          "corrected": {
+            "ploc": 213,
+            "lloc": 102,
+            "sloc": 279,
+            "blank": 25,
+            "functions": 24,
+            "decisions": 20,
+            "max": 7,
+            "mi": 12.71,
+            "rawMI": 12.709003738562993
+          },
+          "removedMaskBlankLines": 158,
+          "nonblankSha256": "673a7eec0391c9cf4be38d077ad76864ac92da9d099f49aa5cf9797a0a867943"
+        },
+        {
+          "file": "src/lib.rs",
+          "original": {
+            "ploc": 242,
+            "lloc": 54,
+            "sloc": 508,
+            "blank": 228,
+            "functions": 43,
+            "decisions": 27,
+            "max": 14,
+            "mi": 2.81,
+            "rawMI": 2.8127041565079347
+          },
+          "corrected": {
+            "ploc": 242,
+            "lloc": 54,
+            "sloc": 305,
+            "blank": 25,
+            "functions": 43,
+            "decisions": 27,
+            "max": 14,
+            "mi": 7.65,
+            "rawMI": 7.645890513075966
+          },
+          "removedMaskBlankLines": 202,
+          "nonblankSha256": "69acb287471985670a5983a0569e547cebe75f2c17271be2eae730a19def7a6e"
+        },
+        {
+          "file": "src/lz77.rs",
+          "original": {
+            "ploc": 41,
+            "lloc": 11,
+            "sloc": 77,
+            "blank": 33,
+            "functions": 3,
+            "decisions": 6,
+            "max": 5,
+            "mi": 36.26,
+            "rawMI": 36.25837643147278
+          },
+          "corrected": {
+            "ploc": 41,
+            "lloc": 11,
+            "sloc": 47,
+            "blank": 3,
+            "functions": 3,
+            "decisions": 6,
+            "max": 5,
+            "mi": 40.94,
+            "rawMI": 40.935134727570286
+          },
+          "removedMaskBlankLines": 29,
+          "nonblankSha256": "d8fd3c35a78a5b2ffe42c0cfafb1f05d48dfd23433ea94e634e6b664adf3a126"
+        },
+        {
+          "file": "src/lzms/adaptive.rs",
+          "original": {
+            "ploc": 161,
+            "lloc": 43,
+            "sloc": 234,
+            "blank": 60,
+            "functions": 13,
+            "decisions": 5,
+            "max": 3,
+            "mi": 19.77,
+            "rawMI": 19.77262084565393
+          },
+          "corrected": {
+            "ploc": 161,
+            "lloc": 43,
+            "sloc": 197,
+            "blank": 23,
+            "functions": 13,
+            "decisions": 5,
+            "max": 3,
+            "mi": 21.4,
+            "rawMI": 21.403206613630157
+          },
+          "removedMaskBlankLines": 35,
+          "nonblankSha256": "3b98bed5ff08023da257c7b936d806b8f58312db24585a7f3e43241e37752207"
+        },
+        {
+          "file": "src/lzms/bitstream.rs",
+          "original": {
+            "ploc": 56,
+            "lloc": 15,
+            "sloc": 113,
+            "blank": 49,
+            "functions": 10,
+            "decisions": 2,
+            "max": 3,
+            "mi": 30.66,
+            "rawMI": 30.662246215770047
+          },
+          "corrected": {
+            "ploc": 56,
+            "lloc": 15,
+            "sloc": 75,
+            "blank": 11,
+            "functions": 10,
+            "decisions": 2,
+            "max": 3,
+            "mi": 34.55,
+            "rawMI": 34.54550658059561
+          },
+          "removedMaskBlankLines": 36,
+          "nonblankSha256": "8783610ae34d4e1c4c371ae8ed397926e88a0a74e34cbceb888b3f47b8559d82"
+        },
+        {
+          "file": "src/lzms/huffman.rs",
+          "original": {
+            "ploc": 208,
+            "lloc": 145,
+            "sloc": 387,
+            "blank": 132,
+            "functions": 13,
+            "decisions": 23,
+            "max": 6,
+            "mi": 10.82,
+            "rawMI": 10.824177690872068
+          },
+          "corrected": {
+            "ploc": 208,
+            "lloc": 145,
+            "sloc": 276,
+            "blank": 21,
+            "functions": 13,
+            "decisions": 23,
+            "max": 6,
+            "mi": 14.03,
+            "rawMI": 14.026508686465423
+          },
+          "removedMaskBlankLines": 110,
+          "nonblankSha256": "63c75c88a6ca7e074a38a4195e44710e49d6b4caca061d360bf8c4d637f63c9c"
+        },
+        {
+          "file": "src/lzms/matches.rs",
+          "original": {
+            "ploc": 114,
+            "lloc": 27,
+            "sloc": 153,
+            "blank": 32,
+            "functions": 11,
+            "decisions": 11,
+            "max": 5,
+            "mi": 23.76,
+            "rawMI": 23.75891169273017
+          },
+          "corrected": {
+            "ploc": 114,
+            "lloc": 27,
+            "sloc": 141,
+            "blank": 20,
+            "functions": 11,
+            "decisions": 11,
+            "max": 5,
+            "mi": 24.53,
+            "rawMI": 24.53270356549691
+          },
+          "removedMaskBlankLines": 12,
+          "nonblankSha256": "0ec78efc9ace582313578fb66311958a904fb38b3b8c1c37e85c47da9ec77da7"
+        },
+        {
+          "file": "src/lzms/mod.rs",
+          "original": {
+            "ploc": 128,
+            "lloc": 37,
+            "sloc": 332,
+            "blank": 143,
+            "functions": 9,
+            "decisions": 13,
+            "max": 8,
+            "mi": 15.43,
+            "rawMI": 15.429098991661137
+          },
+          "corrected": {
+            "ploc": 128,
+            "lloc": 37,
+            "sloc": 214,
+            "blank": 25,
+            "functions": 9,
+            "decisions": 13,
+            "max": 8,
+            "mi": 19.59,
+            "rawMI": 19.589552239084018
+          },
+          "removedMaskBlankLines": 117,
+          "nonblankSha256": "c7a2afce049ef82153be66a95def11dc40538b75049311d181e7cc0b4a1cd13a"
+        },
+        {
+          "file": "src/lzms/range.rs",
+          "original": {
+            "ploc": 135,
+            "lloc": 30,
+            "sloc": 287,
+            "blank": 133,
+            "functions": 12,
+            "decisions": 4,
+            "max": 2,
+            "mi": 18.3,
+            "rawMI": 18.29679812146237
+          },
+          "corrected": {
+            "ploc": 135,
+            "lloc": 30,
+            "sloc": 178,
+            "blank": 24,
+            "functions": 12,
+            "decisions": 4,
+            "max": 2,
+            "mi": 22.82,
+            "rawMI": 22.822364425891656
+          },
+          "removedMaskBlankLines": 106,
+          "nonblankSha256": "be868e66e837a6ece15640e707250ec13a96884892c1fc1675e0e499fed930de"
+        },
+        {
+          "file": "src/lzms/tables.rs",
+          "original": {
+            "ploc": 63,
+            "lloc": 20,
+            "sloc": 109,
+            "blank": 38,
+            "functions": 1,
+            "decisions": 2,
+            "max": 3,
+            "mi": 31.27,
+            "rawMI": 31.267904525619567
+          },
+          "corrected": {
+            "ploc": 63,
+            "lloc": 20,
+            "sloc": 75,
+            "blank": 4,
+            "functions": 1,
+            "decisions": 2,
+            "max": 3,
+            "mi": 34.81,
+            "rawMI": 34.809733913235874
+          },
+          "removedMaskBlankLines": 32,
+          "nonblankSha256": "158c7ccb6a36f2a030ed91873b6285cf26183d803b19fa6b9de271971c46d045"
+        },
+        {
+          "file": "src/lzms/x86.rs",
+          "original": {
+            "ploc": 68,
+            "lloc": 28,
+            "sloc": 158,
+            "blank": 70,
+            "functions": 3,
+            "decisions": 18,
+            "max": 10,
+            "mi": 24.81,
+            "rawMI": 24.81065828643748
+          },
+          "corrected": {
+            "ploc": 68,
+            "lloc": 28,
+            "sloc": 94,
+            "blank": 6,
+            "functions": 3,
+            "decisions": 18,
+            "max": 10,
+            "mi": 29.73,
+            "rawMI": 29.730344872556078
+          },
+          "removedMaskBlankLines": 63,
+          "nonblankSha256": "401bfb693c47647ed34607600d72dc97d3b30319bdbb14ffb616aecec38cda45"
+        },
+        {
+          "file": "src/lzx.rs",
+          "original": {
+            "ploc": 218,
+            "lloc": 100,
+            "sloc": 401,
+            "blank": 160,
+            "functions": 18,
+            "decisions": 51,
+            "max": 10,
+            "mi": 5.36,
+            "rawMI": 5.357474761323243
+          },
+          "corrected": {
+            "ploc": 218,
+            "lloc": 100,
+            "sloc": 257,
+            "blank": 16,
+            "functions": 18,
+            "decisions": 51,
+            "max": 10,
+            "mi": 9.57,
+            "rawMI": 9.572178005220232
+          },
+          "removedMaskBlankLines": 143,
+          "nonblankSha256": "3acc40d6d000e44dbddb40116abf14520dfb72e61361e877c4092044811e9a23"
+        },
+        {
+          "file": "src/metadata.rs",
+          "original": {
+            "ploc": 317,
+            "lloc": 88,
+            "sloc": 604,
+            "blank": 257,
+            "functions": 43,
+            "decisions": 44,
+            "max": 9,
+            "mi": 0,
+            "rawMI": 0
+          },
+          "corrected": {
+            "ploc": 317,
+            "lloc": 88,
+            "sloc": 373,
+            "blank": 26,
+            "functions": 43,
+            "decisions": 44,
+            "max": 9,
+            "mi": 2.63,
+            "rawMI": 2.6267427144452724
+          },
+          "removedMaskBlankLines": 230,
+          "nonblankSha256": "16b4662873e17a5a789365f70a99591980e114c5591e7b1a1ccfb33eb6ab89a2"
+        },
+        {
+          "file": "src/metadata/strict.rs",
+          "original": {
+            "ploc": 97,
+            "lloc": 26,
+            "sloc": 276,
+            "blank": 173,
+            "functions": 8,
+            "decisions": 12,
+            "max": 5,
+            "mi": 19.22,
+            "rawMI": 19.222611519429716
+          },
+          "corrected": {
+            "ploc": 97,
+            "lloc": 26,
+            "sloc": 112,
+            "blank": 9,
+            "functions": 8,
+            "decisions": 12,
+            "max": 5,
+            "mi": 27.77,
+            "rawMI": 27.766946203428134
+          },
+          "removedMaskBlankLines": 163,
+          "nonblankSha256": "583dbd20dacfee5bfeeb23f6635734cb2b91984462acc40493d74239100c9f9a"
+        },
+        {
+          "file": "src/resource.rs",
+          "original": {
+            "ploc": 368,
+            "lloc": 136,
+            "sloc": 618,
+            "blank": 227,
+            "functions": 40,
+            "decisions": 61,
+            "max": 15,
+            "mi": 0,
+            "rawMI": 0
+          },
+          "corrected": {
+            "ploc": 368,
+            "lloc": 136,
+            "sloc": 419,
+            "blank": 28,
+            "functions": 40,
+            "decisions": 61,
+            "max": 15,
+            "mi": 0,
+            "rawMI": 0
+          },
+          "removedMaskBlankLines": 197,
+          "nonblankSha256": "793ab105fc3e7e041fdb730a7f355f674be4af89dadc159b09a1267fc4defaf4"
+        },
+        {
+          "file": "src/resource/index.rs",
+          "original": {
+            "ploc": 215,
+            "lloc": 39,
+            "sloc": 247,
+            "blank": 21,
+            "functions": 23,
+            "decisions": 26,
+            "max": 9,
+            "mi": 13.44,
+            "rawMI": 13.441431271778582
+          },
+          "corrected": {
+            "ploc": 215,
+            "lloc": 39,
+            "sloc": 247,
+            "blank": 21,
+            "functions": 23,
+            "decisions": 26,
+            "max": 9,
+            "mi": 13.44,
+            "rawMI": 13.441431271778582
+          },
+          "removedMaskBlankLines": 0,
+          "nonblankSha256": "1924ae61b853af79842f38f59803d9543e5364cca886f17039221d1caffd6e76"
+        },
+        {
+          "file": "src/sha1.rs",
+          "original": {
+            "ploc": 40,
+            "lloc": 6,
+            "sloc": 139,
+            "blank": 89,
+            "functions": 9,
+            "decisions": 0,
+            "max": 1,
+            "mi": 30.64,
+            "rawMI": 30.635937359753104
+          },
+          "corrected": {
+            "ploc": 40,
+            "lloc": 6,
+            "sloc": 61,
+            "blank": 11,
+            "functions": 9,
+            "decisions": 0,
+            "max": 1,
+            "mi": 38.44,
+            "rawMI": 38.438464328823024
+          },
+          "removedMaskBlankLines": 77,
+          "nonblankSha256": "5cf3b8c6b6385cdcc9f64e9ffc21c972a23b68826dd327ddd031e71ff5737f51"
+        },
+        {
+          "file": "src/xml.rs",
+          "original": {
+            "ploc": 194,
+            "lloc": 70,
+            "sloc": 309,
+            "blank": 99,
+            "functions": 34,
+            "decisions": 37,
+            "max": 10,
+            "mi": 8.51,
+            "rawMI": 8.511867043752325
+          },
+          "corrected": {
+            "ploc": 194,
+            "lloc": 70,
+            "sloc": 224,
+            "blank": 14,
+            "functions": 34,
+            "decisions": 37,
+            "max": 10,
+            "mi": 11.56,
+            "rawMI": 11.559506017841128
+          },
+          "removedMaskBlankLines": 84,
+          "nonblankSha256": "e71d52118ee24d4156661477cf7cc1482a75837c0752b49f6d7d9920be8eb185"
+        },
+        {
+          "file": "src/xpress.rs",
+          "original": {
+            "ploc": 73,
+            "lloc": 39,
+            "sloc": 168,
+            "blank": 86,
+            "functions": 5,
+            "decisions": 17,
+            "max": 10,
+            "mi": 24.1,
+            "rawMI": 24.09616773753628
+          },
+          "corrected": {
+            "ploc": 73,
+            "lloc": 39,
+            "sloc": 88,
+            "blank": 6,
+            "functions": 5,
+            "decisions": 17,
+            "max": 10,
+            "mi": 30.22,
+            "rawMI": 30.222109299984133
+          },
+          "removedMaskBlankLines": 79,
+          "nonblankSha256": "8c8fa126eed909679ead8f5ff339ffd02708480ac8570e9b6754393331850f0b"
+        }
+      ]
+    }
+  }
+}

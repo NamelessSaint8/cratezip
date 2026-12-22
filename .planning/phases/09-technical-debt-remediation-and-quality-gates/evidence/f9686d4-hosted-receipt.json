@@ -1,0 +1,161 @@
+{
+  "sourceRevision": "f9686d428626458f4a369a8cd9f4e7e5ad432e44",
+  "productionRevision": "77eb5f3d991b0b58f9219e9aed309055bc18ec18",
+  "testRevision": "6f1d73939c94c72a862796a2a5164e6a1a0c9e28",
+  "workflowRevision": "b46941909c84ac70ea1726153c44378b18b9e0bc",
+  "run": 50969568868,
+  "attempt": 2,
+  "completedChecks": 14,
+  "passingChecks": 13,
+  "onlyFailingCheck": "Code quality non-regression",
+  "nativeCodeScene": {
+    "analysis": 9000472,
+    "healthGatesPassed": 6,
+    "improvedFiles": 26,
+    "approvedSuppressions": 15,
+    "overallCoverage": 96.8,
+    "changedCoverage": 97.2,
+    "overallCoveredLines": 16877,
+    "overallUncoveredLines": 549,
+    "changedCoveredLines": 15413
+  },
+  "nativeProduction": {
+    "windows": {
+      "count": 10985,
+      "covered": 10649,
+      "percent": 96.94
+    },
+    "macosLocal": {
+      "count": 10272,
+      "covered": 10066,
+      "percent": 97.99
+    },
+    "androidHosted": {
+      "covered": 362,
+      "count": 365,
+      "percent": 99.18
+    },
+    "ipadHosted": {
+      "covered": 334,
+      "count": 349,
+      "percent": 95.7,
+      "testsPassed": 11,
+      "testsFailed": 0,
+      "stepDurationSeconds": 1237
+    }
+  },
+  "allComparableCriticalCoveragePassed": true,
+  "all72ProductionHashesMatchedAfterLineEndingNormalization": true,
+  "languageMetricsMatchPrevious": true,
+  "allAdditionalLanguageTargetsPass": true,
+  "all231DirectInventoryHashesMatchedLatestHead": true,
+  "exactDirectInventory": {
+    "sourceRevision": "6f1d73939c94c72a862796a2a5164e6a1a0c9e28",
+    "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+    "attempted": 231,
+    "scored": 206,
+    "mean": 9.966699029126213,
+    "optimal": 186,
+    "green": 20,
+    "yellow": 0,
+    "red": 0,
+    "below9_50": {
+      "mobile/android/test/PipeProvider.java": 9.38
+    },
+    "newDirectReviews": [
+      "mobile/ios/test/PickerTests.swift"
+    ],
+    "reusedPreviousInventoryScoresForUnchangedExactHashes": 230
+  },
+  "ipadTests": [
+    {
+      "name": "-[Phase6UITests.PickerTests testBrowseGrantedFolderAfterCancellingSelection]",
+      "seconds": 78.643
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testCancelDestination]",
+      "seconds": 58.746
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testCancelFilesPicker]",
+      "seconds": 23.297
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testCreateFromFiles]",
+      "seconds": 85.729
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testFolderGrantedRoundtripAndMissingPart]",
+      "seconds": 159.538
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testIndividualPartsOutOfOrder]",
+      "seconds": 100.204
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testCancelledJobRejectsWork]",
+      "seconds": 0.014
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testInputValidation]",
+      "seconds": 0.017
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testPublicationNamesAndLateCancellation]",
+      "seconds": 0.119
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testStagingDoesNotReplaceCaseCollidingInput]",
+      "seconds": 0.02
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testStaleFolderSelectionAndNonRegularInput]",
+      "seconds": 0.027
+    }
+  ],
+  "androidRetry": {
+    "firstJobId": 157351383602,
+    "firstFailure": "INSTRUMENTATION_RESULT: stream=java.io.IOException: Activity window did not gain focus before: Privacy policy",
+    "launcherANR": "mCurrentFocus=Window{78255bb u0 Application Not Responding: com.google.android.apps.nexuslauncher}",
+    "nativeArchiveProbePassed": "INSTRUMENTATION_RESULT: archive=Native Android ZIP create, multipart browse and extraction, payload and missing-part cleanup passed.",
+    "workflowProbePassed": "INSTRUMENTATION_RESULT: workflow=Input validation, cancellation and provider staging failures passed.",
+    "retryJobId": 157363337921,
+    "retryResult": "INSTRUMENTATION_CODE: -1",
+    "warmCache": "2026-12-22T04:39:27.2798718Z Cache hit occurred on the primary key cratezip-jacoco-0.8.14-0372447f54900b4e77bcb216985b7d31cf5318fc599f8f9346ee35830448c125, not saving cache."
+  },
+  "workflowIncrementalCodeScene": {
+    "metadata": {
+      "checked-file-count": 0,
+      "code-health-eligible-file-count": 0,
+      "status": "no-applicable-changes",
+      "total-modified-file-count": 15
+    },
+    "quality_gates": "passed",
+    "results": []
+  },
+  "actualBaseResultFileSetUnchanged": true,
+  "remainingStructuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing Rust maintainability target unmet"
+  ],
+  "exactRust": {
+    "files": 72,
+    "ploc": 17222,
+    "lloc": 4485,
+    "functions": 1417,
+    "decisionPoints": 2830,
+    "meanCC": 3,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 14.02
+  },
+  "exactMeanCC": 2.997177134791814,
+  "ruleset": 30025902,
+  "bypassActors": [],
+  "enforcement": "active",
+  "mergeState": "BLOCKED",
+  "normalizedHostedJsonArtifacts": [
+    "f9686d4-ci-language-metrics.json"
+  ]
+}

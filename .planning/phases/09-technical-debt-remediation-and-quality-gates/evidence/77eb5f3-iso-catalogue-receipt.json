@@ -1,0 +1,146 @@
+{
+  "sourceRevision": "77eb5f3d991b0b58f9219e9aed309055bc18ec18",
+  "baseRevision": "ce53232c8e7ae1a99586c64d0856cc3b37ec65a0",
+  "prBase": "883b0817eed2153e0a5ef3ea0692ac32cd1ac9ce",
+  "utc": "2026-12-22T03:04:45.093066+00:00",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "releaseBuild": "cargo +1.99.1 build --locked --release --no-default-features --bin cratezip",
+  "releaseSha256": {
+    "baseline": "8450ab44e2eb0831c697ba5073eff2585e8cdf716fad8db6898276e1adef1cb8",
+    "candidate": "db107e7751219d62f6fd90600b8560d7a2b958d1c9c6a5b689e54a7f9558908a"
+  },
+  "full": {
+    "passed": 291,
+    "failed": 0,
+    "ignored": 14
+  },
+  "headless": {
+    "passed": 270,
+    "failed": 0,
+    "ignored": 14
+  },
+  "focused": {
+    "passed": 35,
+    "failed": 0,
+    "ignored": 0
+  },
+  "rust": {
+    "files": 72,
+    "ploc": 17222,
+    "lloc": 4485,
+    "functions": 1417,
+    "decisionPoints": 2830,
+    "meanCC": 3,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 14.02
+  },
+  "exactMeanCC": 2.997177134791814,
+  "edges": 91,
+  "removedEdge": "archive_write -> selection",
+  "duplication": {
+    "lines": 0,
+    "percent": 0,
+    "clones": 0
+  },
+  "coverage": {
+    "count": 10272,
+    "covered": 10066,
+    "percent": 97.99
+  },
+  "changedCoverage": {
+    "covered": 8,
+    "total": 8,
+    "perFile": {
+      "src/archive_write.rs": {
+        "covered": 1,
+        "total": 1,
+        "uncovered": []
+      },
+      "src/iso_image.rs": {
+        "covered": 7,
+        "total": 7,
+        "uncovered": []
+      }
+    }
+  },
+  "directCodeScene": {
+    "sourceRevision": "77eb5f3d991b0b58f9219e9aed309055bc18ec18",
+    "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+    "attempted": 231,
+    "scored": 206,
+    "mean": 9.966699029126213,
+    "optimal": 186,
+    "green": 20,
+    "yellow": 0,
+    "red": 0,
+    "below9_50": {
+      "mobile/android/test/PipeProvider.java": 9.38
+    },
+    "newDirectReviews": [
+      "src/archive_write.rs",
+      "src/iso_image.rs",
+      "tests/creation_compatibility.rs",
+      "tests/iso_images.rs"
+    ],
+    "reusedPreviousInventoryScoresForUnchangedExactHashes": 227
+  },
+  "stagedSafeguard": {
+    "metadata": {
+      "checked-file-count": 4,
+      "code-health-eligible-file-count": 4,
+      "status": "no-issues-found",
+      "total-modified-file-count": 4
+    },
+    "quality_gates": "passed",
+    "results": []
+  },
+  "actualBaseFindingFiles": 46,
+  "actualBaseFindingFileSetUnchanged": true,
+  "performance": {
+    "iso-list": {
+      "elapsed": {
+        "baseline_median": 0.018962208414450288,
+        "candidate_median": 0.01821599993854761,
+        "median_paired_percent": -3.4738454511564543
+      },
+      "rss": {
+        "baseline_median": 9715712.0,
+        "candidate_median": 8519680.0,
+        "median_paired_percent": -12.521185004406483
+      }
+    },
+    "stdin-zip": {
+      "elapsed": {
+        "baseline_median": 0.09035306249279529,
+        "candidate_median": 0.08346202049870044,
+        "median_paired_percent": -6.47727007742761
+      },
+      "rss": {
+        "baseline_median": 6889472.0,
+        "candidate_median": 6864896.0,
+        "median_paired_percent": -0.47505938242280443
+      }
+    }
+  },
+  "independentOracle": {
+    "zip_payload_bytes": 16777216,
+    "iso_files": 10000,
+    "iso_folders": 200,
+    "independent_7zz_verified": true,
+    "unsupported_system_record_rejected_both": true
+  },
+  "nativeHdiutilInteropPassed": true,
+  "fileFlushProof": "Pinned macOS rustc -O assembly for std::fs::File::flush returns constant Ok (mov x0,#0; ret); tempfile NamedTempFile<File> delegates flush to File. Creation uses direct unbuffered File writes; archive publication still synchronizes staged final archive.",
+  "remainingGateFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing Rust maintainability target unmet"
+  ],
+  "benchmarkDesign": "9 alternating pairs, pair zero warm-up; valid ISO9660 synthetic 10,000 files/200 directories with standard both-endian path tables and file extents verified by 7-Zip plus native hdiutil interop. 16MiB stdin ZIP with mixed slash and dot syntax and same output archive SHA for all pairs; independent 7-Zip verifies member name/data. Large hdiutil ISO with unsupported system-use record rejected identically by both exact releases.",
+  "ownerReviewedReferenceChanges": [
+    "absolute Rust decision ceiling",
+    "exact mean complexity reference"
+  ]
+}

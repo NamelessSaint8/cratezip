@@ -1,0 +1,14 @@
+The following notices cover the WIM, NSIS and 7z readers in CrateZip.
+
+burnout-core and burnout-wim 3.4.1 — MIT (burnout-MIT.txt)
+Source: https://github.com/Stiven-Gjekaj/burnout
+
+deflate64 0.1.12 — MIT (deflate64-MIT.txt)
+Source: https://github.com/anatawa12/deflate64-rs
+
+nsis 0.6.3 — Apache-2.0 (Apache-2.0.txt, nsis-NOTICE.txt)
+Source: https://github.com/ATRAPSLLC/nsis-rs
+
+sevenz-rust2 0.28.0 with CrateZip's Deflate64 patch — Apache-2.0 (Apache-2.0.txt)
+Upstream source: https://crates.io/crates/sevenz-rust2/0.28.0
+The patch is documented in vendor/sevenz-rust2/CRATEZIP.md.

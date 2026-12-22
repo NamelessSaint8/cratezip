@@ -1,0 +1,216 @@
+{
+  "measure_json_sha256": "db86fd37856b5dbe2c66d3d4833b06c6edc0012d947de9b8de59df0a6666f02a",
+  "ordered_diagnostic_comparisons": 4770,
+  "pinned_inventory_rows": 664,
+  "malformed_parser_comparisons": 8,
+  "matrix_rows": 664,
+  "installer_state_exact": true,
+  "base": "c82bed3",
+  "candidate": "a67096755d3810a6f7532e7d6b5ded952cfb55b3",
+  "python_before": {
+    "functions": 66,
+    "decisionPoints": 145.0,
+    "meanCC": 3.2,
+    "maxCC": 8.0,
+    "meanMI": 30.33,
+    "ploc": 785.0,
+    "lloc": 591.0
+  },
+  "python_after": {
+    "functions": 69,
+    "decisionPoints": 137.0,
+    "meanCC": 2.99,
+    "maxCC": 7.0,
+    "meanMI": 30.36,
+    "ploc": 785.0,
+    "lloc": 588.0
+  },
+  "exact_mean": 2.9855072463768115,
+  "mandatory_below_3": true,
+  "stretch_decisions_remaining_at_fixed_functions": 69.0,
+  "measurement_script_sha256": "698ecac5ec161102a1e4836a662dc1b2d3d3bf3fadea4ad67dd67d160205a956",
+  "new_production_executable_coverage": 34,
+  "new_total_executable_coverage": 48,
+  "quality_suite": {
+    "ran": 32,
+    "passed": 24,
+    "platform_skipped": 8
+  },
+  "reference_age": "v1.3.1",
+  "reference_7zz": "26.06 arm64",
+  "timing": {
+    "inventory": {
+      "iterations_per_sample": 150,
+      "samples": {
+        "baseline": [
+          0.00046404750008756916,
+          0.000473860832862556,
+          0.0004707111131089429,
+          0.000460354167347153,
+          0.00045933861363058287,
+          0.0004637686132142941,
+          0.0004602672206237912
+        ],
+        "candidate": [
+          0.00047002555336803195,
+          0.00047254166721055903,
+          0.000507480560336262,
+          0.00048508110688999295,
+          0.0004705274997589489,
+          0.0004647377730968098,
+          0.0004695919466515382
+        ]
+      },
+      "medians_seconds": {
+        "baseline": 0.0004637686132142941,
+        "candidate": 0.0004705274997589489
+      },
+      "paired_median_ratio": 1.0202593745761632,
+      "paired_ratio_range": [
+        0.9972161327535176,
+        1.0781146784159503
+      ]
+    },
+    "matrix": {
+      "iterations_per_sample": 30,
+      "samples": {
+        "baseline": [
+          0.0027766333349669974,
+          0.0025729819666594268,
+          0.0026983194324808816,
+          0.0025991305670080085,
+          0.0028418736338304976,
+          0.002447456936351955,
+          0.002525688901854058
+        ],
+        "candidate": [
+          0.0025879041641019285,
+          0.002558783337008208,
+          0.0027152416684354344,
+          0.0027009736009252568,
+          0.002509877799699704,
+          0.0024331972002983094,
+          0.002526673631897817
+        ]
+      },
+      "medians_seconds": {
+        "baseline": 0.0025991305670080085,
+        "candidate": 0.002558783337008208
+      },
+      "paired_median_ratio": 0.9944816443196245,
+      "paired_ratio_range": [
+        0.883177129982622,
+        1.0391835005174384
+      ]
+    },
+    "analyzer": {
+      "iterations_per_sample": 1,
+      "samples": {
+        "baseline": [
+          0.42420654103625566,
+          0.43638095795176923,
+          0.4420094999950379
+        ],
+        "candidate": [
+          0.4132412920007482,
+          0.4224970421055332,
+          0.42047962499782443
+        ]
+      },
+      "medians_seconds": {
+        "baseline": 0.43638095795176923,
+        "candidate": 0.42047962499782443
+      },
+      "paired_median_ratio": 0.9681839557999903,
+      "paired_ratio_range": [
+        0.9512909224859303,
+        0.9741511552162269
+      ]
+    }
+  },
+  "phase5_payload_hashes": 17,
+  "phase5_rejections": 7,
+  "phase5_archives": 11,
+  "codescene": {
+    "metadata": {
+      "checked-file-count": 6,
+      "code-health-eligible-file-count": 6,
+      "status": "no-issues-found",
+      "total-modified-file-count": 6
+    },
+    "quality_gates": "passed",
+    "results": []
+  },
+  "integratedRevision": "a56f5648ed16b8fe2b5f1fc212a9977c7605a95e",
+  "directScores": {
+    "packaging/install-linux.py": {
+      "path": "packaging/install-linux.py",
+      "review": [],
+      "score": 10.0
+    },
+    "scripts/capture-upstream-baseline.py": {
+      "path": "scripts/capture-upstream-baseline.py",
+      "review": [],
+      "score": 10.0
+    },
+    "scripts/phase5-compatibility.py": {
+      "path": "scripts/phase5-compatibility.py",
+      "review": [],
+      "score": 10.0
+    },
+    "scripts/quality/measure-languages.py": {
+      "path": "scripts/quality/measure-languages.py",
+      "review": [],
+      "score": 10.0
+    },
+    "scripts/verify-age-interop.py": {
+      "path": "scripts/verify-age-interop.py",
+      "review": [],
+      "score": 10.0
+    },
+    "tests/test_tooling_quality.py": {
+      "path": "tests/test_tooling_quality.py",
+      "review": [],
+      "score": 10.0
+    }
+  },
+  "changedExecutableLines": [
+    {
+      "path": "packaging/install-linux.py",
+      "covered": 4,
+      "total": 4,
+      "missing": []
+    },
+    {
+      "path": "scripts/capture-upstream-baseline.py",
+      "covered": 10,
+      "total": 10,
+      "missing": []
+    },
+    {
+      "path": "scripts/phase5-compatibility.py",
+      "covered": 4,
+      "total": 4,
+      "missing": []
+    },
+    {
+      "path": "scripts/quality/measure-languages.py",
+      "covered": 6,
+      "total": 6,
+      "missing": []
+    },
+    {
+      "path": "scripts/verify-age-interop.py",
+      "covered": 10,
+      "total": 10,
+      "missing": []
+    },
+    {
+      "path": "tests/test_tooling_quality.py",
+      "covered": 14,
+      "total": 14,
+      "missing": []
+    }
+  ],
+  "allSixSourceBlobsMatchQualifiedIsolatedCommit": true
+}

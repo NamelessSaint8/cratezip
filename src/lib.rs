@@ -1,37 +1,98 @@
 #[cfg(all(target_os = "macos", not(target_arch = "aarch64")))]
 compile_error!("macOS builds require Apple Silicon (aarch64-apple-darwin).");
 
+mod android_sparse;
 mod apple_sparse;
 mod ar_cpio;
+mod archive_extract;
+mod archive_inputs;
+mod archive_paths;
+mod archive_publish;
+mod archive_query;
+mod archive_read;
+mod archive_staging;
+mod archive_write;
 mod cabinet;
 mod debian;
 #[cfg(feature = "desktop")]
 pub mod desktop;
 mod dmg_encrypted;
 mod dmg_image;
+mod edit;
+mod edit_time;
+mod extract_overwrite;
+mod extraction_control;
 mod initramfs;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", test))]
 mod ios_bridge;
 mod iso_image;
+mod manifest;
+mod nsis_archive;
+mod numbered_write;
+mod pe_sfx;
 pub mod pq;
 mod rar;
 mod rpm_archive;
+mod selection;
 mod seven;
 mod split;
 mod squash_image;
 mod streams;
+mod wim_image;
+mod wim_integrity;
+mod wim_links;
+#[cfg(windows)]
+mod wim_native;
+mod wim_restore;
+mod wim_write;
 mod zip_span;
 
-use anyhow::{Context, Result, bail, ensure};
-use seven::SevenArchive;
-use split::{ArchiveSource, archive_stem, parent_dir};
-use std::collections::HashSet;
+pub use edit::{
+    ArchiveEdit, ArchiveMemberNotFound, UpdatePolicy, UpdateRequest, edit_archive,
+    edit_wim_archive, edit_wim_with_capture, write_update_archive,
+};
+pub use extract_overwrite::{OverwriteMode, extract_overwriting, extract_overwriting_controlled};
+pub use manifest::{ArchiveManifestEntry, MemberMetadata, MemberTime, manifest};
+pub use pe_sfx::create_self_extractor;
+pub use selection::Selection;
+
+pub use archive_extract::{
+    ExtractionReport, ExtractionRequest, MOBILE_EXTRACTION_LIMIT, extract, extract_here,
+    extract_here_with_options, extract_here_with_password, extract_here_with_report,
+    extract_selected, extract_selected_controlled, extract_selected_to_writer,
+    extract_with_options, extract_with_output_limit, extract_with_password, extract_with_report,
+};
+pub use archive_publish::{
+    extract_into_directory, extract_into_directory_controlled, suggested_destination,
+};
+pub use archive_query::{
+    inspect, inspect_selected, inspect_with_options, inspect_with_password, test,
+    test_with_options, test_with_password,
+};
+pub use archive_write::{
+    ArchiveWriteOptions, CreateEncryption, CreationOptions, WimCaptureOptions, create,
+    create_empty_archive, create_from_reader, create_with_encryption, create_with_options,
+    create_with_relative_paths,
+};
+pub use extraction_control::ExtractionControl;
+pub use numbered_write::{
+    NumberedDestination, create_numbered, create_numbered_beside, create_numbered_with_options,
+};
+
+#[cfg(any(target_os = "ios", test))]
+pub(crate) use archive_extract::extract_controlled;
+pub(crate) use archive_inputs::{InputEntry, InputPaths};
+pub(crate) use archive_paths::{existing_metadata, safe_path, validate_path};
+pub(crate) use archive_publish::{
+    publish_directory, publish_new_entries, publish_staged_entry, require_new_path,
+};
+pub(crate) use archive_read::Archive;
+pub(crate) use extraction_control::ExtractionWriter;
+
+use anyhow::Context;
+use split::{ArchiveSource, parent_dir};
 use std::fmt;
-use std::fs::{self, File, OpenOptions};
-use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
-use std::path::{Path, PathBuf};
-use zip::write::SimpleFileOptions;
-use zip::{CompressionMethod, ZipArchive, ZipReadOptions, ZipWriter};
+use std::num::NonZeroUsize;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
@@ -46,6 +107,9 @@ pub enum Format {
     Dmg,
     SparseImage,
     SparseBundle,
+    AndroidSparse,
+    Nsis,
+    Wim,
     Rpm,
     Initramfs,
     Debian,
@@ -64,37 +128,53 @@ pub enum Format {
     Lzma,
 }
 
+// Display names and canonical filename suffixes, in Format discriminant order.
+const FORMAT_METADATA: &[(Format, &str, &str)] = &[
+    (Format::SevenZip, "7z", ".7z"),
+    (Format::Zip, "ZIP", ".zip"),
+    (Format::Tar, "TAR", ".tar"),
+    (Format::Rar, "RAR", ".rar"),
+    (Format::Ar, "AR", ".ar"),
+    (Format::Cpio, "CPIO", ".cpio"),
+    (Format::Cabinet, "CAB", ".cab"),
+    (Format::Iso, "ISO9660", ".iso"),
+    (Format::Dmg, "Apple DMG", ".dmg"),
+    (Format::SparseImage, "Apple sparse image", ".sparseimage"),
+    (Format::SparseBundle, "Apple sparse bundle", ".sparsebundle"),
+    (Format::AndroidSparse, "Android sparse image", ".simg"),
+    (Format::Nsis, "NSIS installer", ".exe"),
+    (Format::Wim, "Windows Imaging Format", ".wim"),
+    (Format::Rpm, "RPM", ".rpm"),
+    (Format::Initramfs, "CPIO / initramfs", ".img"),
+    (Format::Debian, "Debian package", ".deb"),
+    (Format::Squashfs, "SquashFS", ".squashfs"),
+    (Format::AppImage, "Type 2 AppImage", ".AppImage"),
+    (Format::Gzip, "GZIP", ".gz"),
+    (Format::TarGzip, "TAR.GZ", ".tar.gz"),
+    (Format::Bzip2, "BZIP2", ".bz2"),
+    (Format::TarBzip2, "TAR.BZ2", ".tar.bz2"),
+    (Format::Xz, "XZ", ".xz"),
+    (Format::TarXz, "TAR.XZ", ".tar.xz"),
+    (Format::Lzip, "LZIP", ".lz"),
+    (Format::TarLzip, "TAR.LZ", ".tar.lz"),
+    (Format::Zstd, "Zstandard", ".zst"),
+    (Format::TarZstd, "TAR.ZST", ".tar.zst"),
+    (Format::Lzma, "LZMA", ".lzma"),
+];
+
+impl Format {
+    fn metadata(self) -> (Format, &'static str, &'static str) {
+        FORMAT_METADATA[self as usize]
+    }
+
+    pub fn extension(self) -> &'static str {
+        &self.metadata().2[1..]
+    }
+}
+
 impl fmt::Display for Format {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::SevenZip => "7z",
-            Self::Zip => "ZIP",
-            Self::Tar => "TAR",
-            Self::Rar => "RAR",
-            Self::Ar => "AR",
-            Self::Cpio => "CPIO",
-            Self::Cabinet => "CAB",
-            Self::Iso => "ISO9660",
-            Self::Dmg => "Apple DMG",
-            Self::SparseImage => "Apple sparse image",
-            Self::SparseBundle => "Apple sparse bundle",
-            Self::Rpm => "RPM",
-            Self::Initramfs => "CPIO / initramfs",
-            Self::Debian => "Debian package",
-            Self::Squashfs => "SquashFS",
-            Self::AppImage => "Type 2 AppImage",
-            Self::Gzip => "GZIP",
-            Self::TarGzip => "TAR.GZ",
-            Self::Bzip2 => "BZIP2",
-            Self::TarBzip2 => "TAR.BZ2",
-            Self::Xz => "XZ",
-            Self::TarXz => "TAR.XZ",
-            Self::Lzip => "LZIP",
-            Self::TarLzip => "TAR.LZ",
-            Self::Zstd => "Zstandard",
-            Self::TarZstd => "TAR.ZST",
-            Self::Lzma => "LZMA",
-        })
+        f.write_str(self.metadata().1)
     }
 }
 
@@ -105,12 +185,103 @@ pub enum EntryKind {
     Special,
 }
 
+fn archive_member_kind(mode: u32, directory: bool, size: u64) -> EntryKind {
+    match (mode & 0o170000, directory) {
+        (0 | 0o040000, true) => EntryKind::Directory,
+        (0 | 0o100000, false) => EntryKind::File,
+        // 7-Zip can copy the stdin pipe's mode onto a stored byte stream.
+        (0o010000, false) if size != 0 => EntryKind::File,
+        _ => EntryKind::Special,
+    }
+}
+
 #[derive(Debug)]
 pub struct Entry {
     pub name: String,
     pub kind: EntryKind,
     pub size: u64,
     has_stream: bool,
+    pub metadata: MemberMetadata,
+}
+
+impl Entry {
+    /// Catalogue member without stored metadata; only files carry a data stream.
+    fn new(name: String, kind: EntryKind, size: u64) -> Self {
+        Self {
+            name,
+            kind,
+            size,
+            has_stream: kind == EntryKind::File,
+            metadata: Default::default(),
+        }
+    }
+}
+
+/// The common member visitor for read-only, unencrypted archive formats.
+type MemberVisitor<'a> = dyn FnMut(&Entry, &mut dyn std::io::Read) -> anyhow::Result<()> + 'a;
+
+trait PlainReader {
+    fn process(&mut self, visit: &mut MemberVisitor<'_>) -> anyhow::Result<usize>;
+
+    /// Streamed readers list by traversing validated members. Indexed readers
+    /// can consume their existing catalogue without decoding data again.
+    fn into_entries(mut self: Box<Self>) -> anyhow::Result<Vec<Entry>> {
+        let mut entries = Vec::new();
+        self.process(&mut |entry, payload| {
+            entries.push(Entry {
+                name: entry.name.clone(),
+                kind: entry.kind,
+                size: if entry.size == Entry::UNKNOWN_SIZE {
+                    std::io::copy(payload, &mut std::io::sink())?
+                } else {
+                    entry.size
+                },
+                has_stream: entry.has_stream,
+                metadata: entry.metadata,
+            });
+            Ok(())
+        })?;
+        Ok(entries)
+    }
+}
+
+const ARCHIVE_ENTRY_LIMIT: usize = 200_000;
+const ARCHIVE_NAME_BYTES: usize = 64 * 1024 * 1024;
+type ArchiveBudget = EntryBudget<ARCHIVE_ENTRY_LIMIT, ARCHIVE_NAME_BYTES>;
+
+/// A catalogue's member count and cumulative name-byte admission limits.
+#[derive(Default)]
+struct EntryBudget<const ENTRIES: usize, const NAMES: usize> {
+    entries: usize,
+    names: usize,
+}
+
+impl<const ENTRIES: usize, const NAMES: usize> EntryBudget<ENTRIES, NAMES> {
+    fn record(&mut self, name_bytes: usize) -> bool {
+        self.record_count() && self.record_name(name_bytes)
+    }
+
+    fn record_count(&mut self) -> bool {
+        self.entries += 1;
+        self.entries <= ENTRIES
+    }
+
+    fn record_name(&mut self, name_bytes: usize) -> bool {
+        self.names += name_bytes;
+        self.names <= NAMES
+    }
+}
+
+/// Account for decoded bytes, preserving distinct overflow and limit diagnostics.
+fn record_output<const LIMIT: u64>(
+    total: &mut u64,
+    size: u64,
+    overflow: &'static str,
+    exceeded: &'static str,
+) -> anyhow::Result<()> {
+    *total = total.checked_add(size).context(overflow)?;
+    anyhow::ensure!(*total <= LIMIT, "{exceeded}");
+    Ok(())
 }
 
 pub struct ArchiveInfo {
@@ -128,839 +299,236 @@ pub struct ArchiveReadOptions<'a> {
     pub password: Option<&'a [u8]>,
     /// One-based Apple filesystem volume; None reads all.
     pub apple_volume: Option<usize>,
+    /// Restrict WIM reads to one image or expose its numbered root.
+    pub wim: Option<WimImageOptions>,
+    /// Include the stored WIM XML as a member in a numbered view.
+    pub wim_xml: bool,
+    /// Restore named NTFS data streams in WIM extractions on Windows.
+    pub wim_streams: bool,
+    /// Restore supported links that resolve within a selected WIM image.
+    pub wim_links: bool,
+    /// Restore discretionary Windows permissions on extracted WIM entries.
+    pub wim_security: bool,
+    /// Also restore Windows owner, group and audit ACLs with an authorized token.
+    pub wim_full_security: bool,
 }
 
-pub fn inspect(path: &Path) -> Result<ArchiveInfo> {
-    inspect_with_password(path, None)
-}
-
-pub fn inspect_with_password(path: &Path, password: Option<&[u8]>) -> Result<ArchiveInfo> {
-    inspect_with_options(
-        path,
-        ArchiveReadOptions {
+impl<'a> ArchiveReadOptions<'a> {
+    fn for_password(password: Option<&'a [u8]>) -> Self {
+        Self {
             password,
             ..Default::default()
-        },
-    )
-}
-
-pub fn inspect_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Result<ArchiveInfo> {
-    let (mut archive, volumes, packed_size) = Archive::open(path, options.password)?;
-    archive.select_apple_volume(options.apple_volume)?;
-    if let Archive::Rar(archive) = archive {
-        return archive.inspect(options.password);
+        }
     }
-    let apple_volumes = if let Archive::Dmg(archive) = &archive {
-        archive.volume_names()
-    } else {
-        Vec::new()
-    };
-    let (format, entries, password_protected) = match &mut archive {
-        Archive::Seven(archive) => (
-            Format::SevenZip,
-            std::mem::take(&mut archive.entries),
-            archive.protected,
-        ),
-        Archive::Basic(archive) => (archive.format, archive.inspect()?, false),
-        Archive::Cabinet(archive) => (Format::Cabinet, std::mem::take(&mut archive.entries), false),
-        Archive::Debian(archive) => (Format::Debian, archive.inspect()?, false),
-        Archive::Squash(archive) => (archive.format, std::mem::take(&mut archive.entries), false),
-        Archive::Rpm(archive) => (Format::Rpm, archive.inspect()?, false),
-        Archive::Initramfs(archive) => (Format::Initramfs, archive.inspect()?, false),
-        Archive::Iso(archive) => (Format::Iso, std::mem::take(&mut archive.entries), false),
-        Archive::Dmg(archive) => (
-            archive.format,
-            std::mem::take(&mut archive.entries),
-            archive.encrypted,
-        ),
-        Archive::LockedDmg => (Format::Dmg, Vec::new(), true),
-        Archive::Zip(_, entries, protected) => (Format::Zip, std::mem::take(entries), *protected),
-        Archive::Stream(stream) => (stream.format, stream.inspect()?, false),
-        Archive::Rar(_) => unreachable!(),
-    };
-    Ok(ArchiveInfo {
-        format,
-        volumes,
-        packed_size,
-        entries,
-        password_protected,
-        apple_volumes,
-    })
-}
 
-pub fn test(path: &Path) -> Result<usize> {
-    test_with_password(path, None)
-}
-
-/// Verify all entries, optionally decrypting supported formats.
-pub fn test_with_password(path: &Path, password: Option<&[u8]>) -> Result<usize> {
-    test_with_options(
-        path,
-        ArchiveReadOptions {
-            password,
-            ..Default::default()
-        },
-    )
-}
-
-pub fn test_with_options(path: &Path, options: ArchiveReadOptions<'_>) -> Result<usize> {
-    let (mut archive, _, _) = Archive::open(path, options.password)?;
-    archive.select_apple_volume(options.apple_volume)?;
-    if let Archive::Rar(archive) = archive {
-        return archive.test(options.password);
+    fn wim_links_or_security(self) -> bool {
+        self.wim_links || self.wim_security_enabled()
     }
-    archive.process(options.password, |_, member| {
-        io::copy(member, &mut io::sink())?;
-        Ok(())
-    })
+
+    fn wim_security_enabled(self) -> bool {
+        self.wim_security || self.wim_full_security
+    }
 }
 
-pub fn suggested_destination(path: &Path) -> Result<PathBuf> {
-    let parent = parent_dir(path);
-    let stem = archive_stem(path);
-    for index in 1.. {
-        let name = if index == 1 {
-            stem.clone()
-        } else {
-            format!("{stem} {index}")
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WimImageOptions {
+    /// One-based image number. None selects all images.
+    pub number: Option<NonZeroUsize>,
+    /// Include the image number in member paths even when only one image is selected.
+    pub show_number: bool,
+}
+
+#[cfg(test)]
+mod format_tests {
+    use super::{FORMAT_METADATA, Format};
+
+    #[test]
+    fn metadata_covers_every_format_discriminant() {
+        assert_eq!(FORMAT_METADATA.len(), 30);
+        assert_eq!(FORMAT_METADATA.len(), Format::Lzma as usize + 1);
+        for (index, &(format, name, suffix)) in FORMAT_METADATA.iter().enumerate() {
+            assert_eq!(format as usize, index);
+            assert_eq!(format.to_string(), name);
+            assert_eq!(format.extension(), suffix.strip_prefix('.').unwrap());
+            assert!(!name.is_empty());
+            assert!(!format.extension().is_empty());
+        }
+    }
+
+    #[test]
+    fn writable_order_and_canonical_suffixes() {
+        use std::path::Path;
+        assert_eq!(
+            Format::WRITABLE,
+            &[
+                Format::SevenZip,
+                Format::Zip,
+                Format::Wim,
+                Format::Tar,
+                Format::TarGzip,
+                Format::Gzip,
+                Format::TarBzip2,
+                Format::Bzip2,
+                Format::TarXz,
+                Format::Xz,
+                Format::TarLzip,
+                Format::Lzip,
+                Format::TarZstd,
+                Format::Zstd,
+            ]
+        );
+        for &(format, _, suffix) in FORMAT_METADATA {
+            let name = format!("archive{}", suffix.to_ascii_uppercase());
+            assert_eq!(
+                Format::from_output_path(Path::new(&name)),
+                Format::WRITABLE.contains(&format).then_some(format)
+            );
+        }
+        assert_eq!(Format::from_output_path(Path::new("gzip")), None);
+    }
+}
+
+#[cfg(test)]
+mod edit_transaction_tests {
+    use super::*;
+    use anyhow::bail;
+    use std::fs;
+    use std::io::BufRead;
+    use std::io::{self, Write};
+    use std::path::PathBuf;
+    use std::process::{Command, Stdio};
+
+    #[test]
+    #[ignore = "child process for the interruption test"]
+    fn phase3_edit_worker() {
+        let Some(root) = std::env::var_os("CRATEZIP_EDIT_TEST_DIR") else {
+            return;
         };
-        let candidate = parent.join(name);
-        match candidate.symlink_metadata() {
-            Ok(_) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(candidate),
-            Err(error) => {
-                return Err(error).with_context(|| format!("Check {}", candidate.display()));
+        let root = PathBuf::from(root);
+        edit::edit_with_test_barrier(&root.join("source.zip"), "item", &root.join("new"), || {
+            println!("staged-before-publish");
+            io::stdout().flush()?;
+            loop {
+                std::thread::park();
             }
-        }
+        })
+        .unwrap();
     }
-    unreachable!()
-}
 
-#[derive(Debug, Clone, Copy)]
-pub struct ExtractionReport {
-    pub entries: usize,
-    pub skipped_special: usize,
-}
+    #[test]
+    fn phase3_precommit_worker_interruption() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let source = root.join("item");
+        let archive = root.join("source.zip");
+        let new = root.join("new");
+        fs::write(&source, b"previous payload").unwrap();
+        fs::write(&new, b"updated payload").unwrap();
+        create(&[source], &archive).unwrap();
+        let before = fs::read(&archive).unwrap();
 
-impl fmt::Display for ExtractionReport {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} entries", self.entries)?;
-        if self.skipped_special > 0 {
-            write!(
-                f,
-                " ({} links or special files skipped)",
-                self.skipped_special
-            )?;
+        let error = edit::edit_with_test_barrier(&archive, "item", &new, || {
+            bail!("Controlled validation failure before publication")
+        })
+        .unwrap_err();
+        assert!(error.to_string().contains("Controlled validation"));
+        assert_eq!(fs::read(&archive).unwrap(), before);
+        assert!(!fs::read_dir(root).unwrap().any(|e| {
+            e.unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".seven-edit-")
+        }));
+
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--ignored",
+                "--exact",
+                "--nocapture",
+                "edit_transaction_tests::phase3_edit_worker",
+            ])
+            .env("CRATEZIP_EDIT_TEST_DIR", root)
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let reader = io::BufReader::new(child.stdout.take().unwrap());
+        let ready = reader
+            .lines()
+            .any(|line| line.unwrap() == "staged-before-publish");
+        let competing = ready.then(|| {
+            edit_archive(
+                &archive,
+                ArchiveEdit::Update {
+                    member: "item",
+                    input: &new,
+                },
+            )
+        });
+        if ready {
+            let _ = child.kill();
         }
-        Ok(())
-    }
-}
-
-pub fn extract(path: &Path, destination: &Path) -> Result<usize> {
-    extract_with_password(path, destination, None)
-}
-
-/// Extract into a new destination, optionally decrypting supported formats.
-pub fn extract_with_password(
-    path: &Path,
-    destination: &Path,
-    password: Option<&[u8]>,
-) -> Result<usize> {
-    Ok(extract_with_report(path, destination, password)?.entries)
-}
-
-pub fn extract_with_report(
-    path: &Path,
-    destination: &Path,
-    password: Option<&[u8]>,
-) -> Result<ExtractionReport> {
-    extract_with_options(
-        path,
-        destination,
-        ArchiveReadOptions {
-            password,
-            ..Default::default()
-        },
-    )
-}
-
-pub fn extract_with_options(
-    path: &Path,
-    destination: &Path,
-    options: ArchiveReadOptions<'_>,
-) -> Result<ExtractionReport> {
-    require_new_path(destination)?;
-    let (staging, count) = stage_extraction(path, parent_dir(destination), options)?;
-    publish_directory(staging.path(), destination)
-        .with_context(|| format!("Save extraction to {}", destination.display()))?;
-    let _ = staging.keep();
-    Ok(count)
-}
-
-/// Extract to a new folder alongside the archive, choosing a numbered name on collision.
-pub fn extract_here(path: &Path) -> Result<(PathBuf, usize)> {
-    extract_here_with_password(path, None)
-}
-
-/// Extract beside the archive, optionally decrypting supported formats.
-pub fn extract_here_with_password(
-    path: &Path,
-    password: Option<&[u8]>,
-) -> Result<(PathBuf, usize)> {
-    let (destination, report) = extract_here_with_report(path, password)?;
-    Ok((destination, report.entries))
-}
-
-pub fn extract_here_with_report(
-    path: &Path,
-    password: Option<&[u8]>,
-) -> Result<(PathBuf, ExtractionReport)> {
-    extract_here_with_options(
-        path,
-        ArchiveReadOptions {
-            password,
-            ..Default::default()
-        },
-    )
-}
-
-pub fn extract_here_with_options(
-    path: &Path,
-    options: ArchiveReadOptions<'_>,
-) -> Result<(PathBuf, ExtractionReport)> {
-    let (staging, count) = stage_extraction(path, parent_dir(path), options)?;
-    loop {
-        let destination = suggested_destination(path)?;
-        match publish_directory(staging.path(), &destination) {
-            Ok(()) => {
-                let _ = staging.keep();
-                return Ok((destination, count));
-            }
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
-            Err(error) => {
-                return Err(error)
-                    .with_context(|| format!("Save extraction to {}", destination.display()));
-            }
-        }
+        assert!(!child.wait().unwrap().success());
+        assert!(ready, "worker did not reach the pre-publication barrier");
+        let rejected = competing.unwrap().unwrap_err();
+        assert!(rejected.to_string().contains("already being edited"));
+        assert_eq!(fs::read(&archive).unwrap(), before);
+        assert_eq!(test(&archive).unwrap(), 1);
+        edit_archive(
+            &archive,
+            ArchiveEdit::Update {
+                member: "item",
+                input: &new,
+            },
+        )
+        .unwrap();
+        let out = root.join("retry");
+        extract(&archive, &out).unwrap();
+        assert_eq!(fs::read(out.join("item")).unwrap(), b"updated payload");
+        println!("case_id=EDIT-P3-ABORT status=pass");
+        println!("case_id=EDIT-P3-CONTENTION status=pass");
     }
 }
 
-fn stage_extraction(
-    path: &Path,
-    parent: &Path,
-    options: ArchiveReadOptions<'_>,
-) -> Result<(tempfile::TempDir, ExtractionReport)> {
-    let password = options.password;
-    let (mut archive, _, _) = Archive::open(path, password)?;
-    archive.select_apple_volume(options.apple_volume)?;
-    // Nothing is written to the final destination until all entries have passed validation.
-    let staging = tempfile::Builder::new()
-        .prefix(".seven-extract-")
-        .tempdir_in(parent)
-        .with_context(|| format!("Prepare extraction in {}", parent.display()))?;
-    let skip_special = matches!(
-        archive,
-        Archive::Debian(_)
-            | Archive::Rpm(_)
-            | Archive::Initramfs(_)
-            | Archive::Squash(_)
-            | Archive::Dmg(_)
-    );
-    let mut skipped_special = 0;
-    let mut seen = HashSet::new();
-    let count = if let Archive::Rar(archive) = archive {
-        archive.extract(password, |entry| {
-            open_staged_entry(staging.path(), &mut seen, entry)
-        })?
-    } else {
-        archive.process(password, |entry, member| {
-            if skip_special && entry.kind == EntryKind::Special {
-                // Verify data if present, but never create the link or device.
-                io::copy(member, &mut io::sink())?;
-                skipped_special += 1;
-                return Ok(());
-            }
-            if let Some(mut output) = open_staged_entry(staging.path(), &mut seen, entry)? {
-                let bytes = io::copy(member, &mut output)
-                    .with_context(|| format!("Extract {}", entry.name))?;
-                ensure!(
-                    entry.size == streams::STREAM_LENGTH || bytes == entry.size,
-                    "Wrong extracted size for {}",
-                    entry.name
-                );
-                output
-                    .flush()
-                    .with_context(|| format!("Finish writing {}", entry.name))?;
-            }
-            Ok(())
-        })?
-    };
-    Ok((
-        staging,
-        ExtractionReport {
-            entries: count - skipped_special,
-            skipped_special,
-        },
-    ))
-}
+#[cfg(test)]
+mod catalogue_budget_tests {
+    use super::{Entry, EntryBudget, EntryKind, record_output};
 
-fn open_staged_entry(
-    staging: &Path,
-    seen: &mut HashSet<PathBuf>,
-    entry: &Entry,
-) -> Result<Option<BufWriter<File>>> {
-    let relative = safe_path(&entry.name)?;
-    ensure!(
-        !relative.as_os_str().is_empty() || entry.kind == EntryKind::Directory,
-        "Unsafe archive path: {:?}",
-        entry.name
-    );
-    ensure!(
-        seen.insert(relative.clone()),
-        "Duplicate archive entry: {}",
-        entry.name
-    );
-    let target = staging.join(relative);
-    match entry.kind {
-        EntryKind::Directory => {
-            fs::create_dir_all(target)?;
-            Ok(None)
-        }
-        EntryKind::File => {
-            fs::create_dir_all(parent_dir(&target))?;
-            let output = OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&target)
-                .with_context(|| format!("Create {}", entry.name))?;
-            Ok(Some(BufWriter::with_capacity(128 * 1024, output)))
-        }
-        EntryKind::Special => bail!("Cannot extract links or special files: {}", entry.name),
-    }
-}
+    #[test]
+    fn catalogue_limits_are_inclusive_and_keep_the_caller_diagnostic() {
+        let mut entries = EntryBudget::<2, 5>::default();
+        assert!(entries.record(2));
+        assert!(entries.record(3));
+        assert!(!entries.record_count());
 
-#[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
-fn publish_directory(from: &Path, to: &Path) -> io::Result<()> {
-    use rustix::fs::{CWD, RenameFlags, renameat_with};
-    renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE).map_err(Into::into)
-}
+        let mut names = EntryBudget::<3, 5>::default();
+        assert!(names.record_name(5));
+        assert!(!names.record_name(1));
 
-#[cfg(windows)]
-fn publish_directory(from: &Path, to: &Path) -> io::Result<()> {
-    // Windows cannot replace a directory here and can report a collision as access denied.
-    match fs::rename(from, to) {
-        Err(error)
-            if error.kind() == io::ErrorKind::PermissionDenied && to.symlink_metadata().is_ok() =>
-        {
-            Err(io::ErrorKind::AlreadyExists.into())
-        }
-        result => result,
-    }
-}
-
-#[cfg(not(any(
-    windows,
-    target_vendor = "apple",
-    target_os = "linux",
-    target_os = "android"
-)))]
-fn publish_directory(_from: &Path, _to: &Path) -> io::Result<()> {
-    Err(io::Error::new(
-        io::ErrorKind::Unsupported,
-        "Exclusive directory moves are unavailable on this platform",
-    ))
-}
-
-fn require_new_path(path: &Path) -> Result<()> {
-    match path.symlink_metadata() {
-        Ok(_) => bail!("Destination already exists: {}", path.display()),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(error).with_context(|| format!("Check {}", path.display())),
-    }
-}
-
-fn safe_path(name: &str) -> Result<PathBuf> {
-    let normalized = name.replace('\\', "/");
-    ensure!(
-        !normalized.is_empty() && !normalized.starts_with('/'),
-        "Unsafe archive path: {name:?}"
-    );
-    let mut path = PathBuf::new();
-    for component in normalized
-        .split('/')
-        .filter(|part| !part.is_empty() && *part != ".")
-    {
-        ensure!(
-            component != ".." && !component.contains([':', '\0']),
-            "Unsafe archive path: {name:?}"
+        let mut output = 0;
+        record_output::<5>(&mut output, 5, "overflow", "output limit").unwrap();
+        assert_eq!(
+            record_output::<5>(&mut output, 1, "overflow", "output limit")
+                .unwrap_err()
+                .to_string(),
+            "output limit"
         );
-        #[cfg(windows)]
-        {
-            let device = component
-                .split('.')
-                .next()
-                .unwrap_or_default()
-                .to_ascii_uppercase();
-            ensure!(
-                !component.ends_with(['.', ' '])
-                    && !component.contains(['<', '>', '"', '|', '?', '*'])
-                    && !component.chars().any(|character| character.is_control())
-                    && !matches!(
-                        device.as_str(),
-                        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
-                    )
-                    && !["COM", "LPT"].iter().any(|prefix| {
-                        device.strip_prefix(prefix).is_some_and(|suffix| {
-                            matches!(
-                                suffix,
-                                "1" | "2"
-                                    | "3"
-                                    | "4"
-                                    | "5"
-                                    | "6"
-                                    | "7"
-                                    | "8"
-                                    | "9"
-                                    | "¹"
-                                    | "²"
-                                    | "³"
-                            )
-                        })
-                    }),
-                "Unsafe archive path: {name:?}"
-            );
-        }
-        path.push(component);
-    }
-    Ok(path)
-}
-
-trait ReadSeek: Read + Seek {}
-impl<T: Read + Seek> ReadSeek for T {}
-
-enum Archive {
-    Seven(SevenArchive<ArchiveSource>),
-    Zip(ZipArchive<Box<dyn ReadSeek>>, Vec<Entry>, bool),
-    Basic(ar_cpio::Archive),
-    Cabinet(cabinet::CabinetArchive),
-    Iso(iso_image::IsoArchive),
-    Dmg(dmg_image::DmgArchive),
-    LockedDmg,
-    Rpm(rpm_archive::RpmArchive),
-    Initramfs(initramfs::Initramfs),
-    Debian(debian::DebianArchive),
-    Squash(squash_image::SquashArchive),
-    Stream(streams::StreamArchive),
-    Rar(rar::RarArchive),
-}
-
-impl Archive {
-    fn select_apple_volume(&mut self, volume: Option<usize>) -> Result<()> {
-        let Some(volume) = volume else { return Ok(()) };
-        match self {
-            Self::Dmg(archive) => archive.select_volume(volume),
-            Self::LockedDmg => {
-                bail!("Enter the DMG password before selecting an Apple image volume")
-            }
-            _ => bail!("Volume selection is only available for Apple disk images"),
-        }
-    }
-
-    fn open(path: &Path, password: Option<&[u8]>) -> Result<(Self, usize, u64)> {
-        if let Some((disk, banded, packed_size)) = apple_sparse::open(path)? {
-            let format = if banded {
-                Format::SparseBundle
-            } else {
-                Format::SparseImage
-            };
-            return Ok((
-                Self::Dmg(dmg_image::DmgArchive::from_disk(disk, format)?),
-                1,
-                packed_size,
-            ));
-        }
-        if let Some((span, count, length)) = zip_span::Span::open(path)? {
-            return Ok((Self::open_zip(Box::new(span))?, count, length));
-        }
-        let mut source = ArchiveSource::open(path)?;
-        let count = source.volume_count();
-        let length = source.length();
-        if dmg_encrypted::detects(&mut source)? {
-            let archive = match password {
-                None => Self::LockedDmg,
-                Some(password) => {
-                    let decrypted = dmg_encrypted::open(source, password)?;
-                    Self::Dmg(dmg_image::DmgArchive::from_decrypted(decrypted)?)
-                }
-            };
-            return Ok((archive, count, length));
-        }
-        let mut magic = [0; 6];
-        source
-            .read_exact(&mut magic)
-            .context("Archive is empty or incomplete")?;
-        source.seek(SeekFrom::Start(0))?;
-        if initramfs::Initramfs::detects(&mut source, &magic, path)? {
-            return Ok((
-                Self::Initramfs(initramfs::Initramfs::open(source)),
-                count,
-                length,
-            ));
-        }
-        if magic.starts_with(b"hsqs") || magic.starts_with(b"\x7fELF") {
-            if let Some((format, offset)) = squash_image::SquashArchive::probe(&mut source)? {
-                return Ok((
-                    Self::Squash(squash_image::SquashArchive::open(source, format, offset)?),
-                    count,
-                    length,
-                ));
-            }
-        }
-        let archive = match &magic {
-            seven::MAGIC => Self::Seven(SevenArchive::open(source, password)?),
-            [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] => Self::open_zip(Box::new(source))?,
-            [0xed, 0xab, 0xee, 0xdb, ..] => Self::Rpm(rpm_archive::RpmArchive::open(source)?),
-            b"!<arch" if debian::is_debian(&mut source)? => {
-                Self::Debian(debian::DebianArchive::open(source))
-            }
-            b"!<arch" => Self::Basic(ar_cpio::Archive::open(source, Format::Ar)),
-            b"070701" | b"070702" => Self::Basic(ar_cpio::Archive::open(source, Format::Cpio)),
-            [b'M', b'S', b'C', b'F', ..] => Self::Cabinet(cabinet::CabinetArchive::open(source)?),
-            b"Rar!\x1a\x07" => Self::Rar(rar::RarArchive::new(path, count)),
-            _ if dmg_image::detects(&mut source)? => {
-                Self::Dmg(dmg_image::DmgArchive::open(source)?)
-            }
-            _ if iso_image::is_iso(&mut source)? => Self::Iso(iso_image::IsoArchive::open(source)?),
-            _ => Self::Stream(streams::StreamArchive::open(source, path, &magic)?),
-        };
-        Ok((archive, count, length))
-    }
-
-    fn open_zip(source: Box<dyn ReadSeek>) -> Result<Self> {
-        let mut zip = ZipArchive::new(source).context(
-            "Read ZIP metadata. For numbered archives, check that all volumes are present",
-        )?;
-        let mut entries = Vec::with_capacity(zip.len());
-        let mut protected = false;
-        for index in 0..zip.len() {
-            let member = zip.by_index_raw(index)?;
-            protected |= member.encrypted();
-            let kind = match (member.unix_mode().unwrap_or(0) & 0o170000, member.is_dir()) {
-                (0 | 0o040000, true) => EntryKind::Directory,
-                (0 | 0o100000, false) => EntryKind::File,
-                _ => EntryKind::Special,
-            };
-            entries.push(Entry {
-                name: member.name().to_owned(),
-                size: member.size(),
-                kind,
-                has_stream: true,
-            });
-        }
-        Ok(Self::Zip(zip, entries, protected))
-    }
-
-    fn process(
-        &mut self,
-        password: Option<&[u8]>,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
-        match self {
-            Self::Rar(_) => unreachable!(),
-            Self::Stream(stream) => {
-                ensure!(
-                    password.is_none(),
-                    "This archive format does not use passwords"
-                );
-                stream.process(visit)
-            }
-            Self::Seven(archive) => archive.process(visit),
-            Self::Basic(archive) => {
-                ensure!(
-                    password.is_none(),
-                    "This archive format does not use passwords"
-                );
-                archive.process(visit)
-            }
-            Self::Cabinet(archive) => {
-                ensure!(password.is_none(), "CAB does not use passwords");
-                archive.process(visit)
-            }
-            Self::LockedDmg => bail!("This DMG requires a password"),
-            Self::Dmg(archive) => {
-                ensure!(
-                    archive.encrypted || password.is_none(),
-                    "This Apple disk image does not use a password"
-                );
-                archive.process(visit)
-            }
-            Self::Iso(archive) => {
-                ensure!(password.is_none(), "ISO9660 does not use passwords");
-                archive.process(visit)
-            }
-            Self::Rpm(archive) => {
-                ensure!(password.is_none(), "RPM does not use passwords");
-                archive.process(visit)
-            }
-            Self::Initramfs(archive) => {
-                ensure!(password.is_none(), "Initramfs does not use passwords");
-                archive.process(visit)
-            }
-            Self::Debian(archive) => {
-                ensure!(password.is_none(), "Debian packages do not use passwords");
-                archive.process(visit)
-            }
-            Self::Squash(archive) => {
-                ensure!(
-                    password.is_none(),
-                    "SquashFS and AppImage do not use passwords"
-                );
-                archive.process(visit)
-            }
-            Self::Zip(archive, entries, _) => {
-                for (index, entry) in entries.iter().enumerate() {
-                    let mut member = archive
-                        .by_index_with_options(index, ZipReadOptions::new().password(password))
-                        .with_context(|| format!("Read {}", entry.name))?;
-                    let mut limited = (&mut member).take(entry.size);
-                    visit(entry, &mut limited)?;
-                    ensure!(limited.limit() == 0, "Truncated ZIP entry: {}", entry.name);
-                    ensure!(
-                        member.read(&mut [0; 1])? == 0,
-                        "ZIP entry exceeds its declared size: {}",
-                        entry.name
-                    );
-                }
-                Ok(entries.len())
-            }
-        }
-    }
-}
-
-struct InputEntry {
-    path: PathBuf,
-    name: String,
-    directory: bool,
-    size: u64,
-}
-
-#[derive(Clone, Copy)]
-pub enum CreateEncryption<'a> {
-    None,
-    Password {
-        password: &'a [u8],
-        hide_names: bool,
-    },
-}
-
-pub fn create(paths: &[PathBuf], destination: &Path) -> Result<usize> {
-    create_with_encryption(paths, destination, CreateEncryption::None)
-}
-
-pub fn create_with_encryption(
-    paths: &[PathBuf],
-    destination: &Path,
-    encryption: CreateEncryption<'_>,
-) -> Result<usize> {
-    ensure!(!paths.is_empty(), "Choose at least one file or folder");
-    require_new_path(destination)?;
-    let format = Format::from_output_path(destination)
-        .context("Choose a supported output extension: .7z, .zip, .tar, .gz, .tar.gz, .bz2, .tar.bz2, .xz, .tar.xz, .lz, .tar.lz, .zst, or .tar.zst")?;
-
-    let mut entries = Vec::new();
-    let mut roots = HashSet::new();
-    for path in paths {
-        let root;
-        let path = if path.file_name().is_none() {
-            root = path.canonicalize().context("Resolve source folder")?;
-            root.as_path()
-        } else {
-            path.as_path()
-        };
-        let name = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .context("Archive names must be valid Unicode")?;
-        ensure!(
-            roots.insert(name.to_owned()),
-            "Multiple sources have the same name: {name}"
+        let mut overflowing = 1;
+        assert_eq!(
+            record_output::<5>(&mut overflowing, u64::MAX, "overflow", "output limit")
+                .unwrap_err()
+                .to_string(),
+            "overflow"
         );
-        collect_input(path, name.to_owned(), &mut entries)?;
     }
 
-    let password = match encryption {
-        CreateEncryption::None => None,
-        CreateEncryption::Password {
-            password,
-            hide_names,
-        } => {
-            ensure!(
-                !password.is_empty() && password.len() <= 4096,
-                "Enter a nonempty password of at most 4096 bytes"
-            );
-            ensure!(
-                matches!(format, Format::Zip | Format::SevenZip),
-                "Native password encryption is available only for ZIP and 7z"
-            );
-            ensure!(
-                !hide_names || format == Format::SevenZip,
-                "ZIP cannot encrypt file names; select 7z"
-            );
-            ensure!(
-                hide_names
-                    || entries
-                        .iter()
-                        .any(|item| !item.directory && (format == Format::Zip || item.size != 0)),
-                "There is no file data to encrypt; enable encrypted 7z names or add a nonempty file"
-            );
-            Some((password, hide_names))
-        }
-    };
-    let mut staged = tempfile::Builder::new()
-        .prefix(".seven-create-")
-        .tempfile_in(parent_dir(destination))?;
-    match format {
-        Format::SevenZip => seven::create(&entries, staged.as_file_mut(), password)?,
-        Format::Zip => create_zip(
-            &entries,
-            staged.as_file_mut(),
-            password.map(|(password, _)| password),
-        )?,
-        other => streams::create(other, &entries, staged.as_file_mut())?,
-    }
-    staged.as_file().sync_all()?;
-    staged
-        .persist_noclobber(destination)
-        .with_context(|| format!("Save archive to {}", destination.display()))?;
-    Ok(entries.len())
-}
-
-/// Create a new folder holding a complete sequence of byte-split archive volumes.
-pub fn create_numbered(
-    paths: &[PathBuf],
-    volume_folder: &Path,
-    archive_name: &str,
-    bytes_per_volume: u64,
-    encryption: CreateEncryption<'_>,
-) -> Result<(usize, usize)> {
-    ensure!(
-        bytes_per_volume >= 1024,
-        "Each volume must be at least 1024 bytes"
-    );
-    require_new_path(volume_folder)?;
-    ensure!(
-        !archive_name.contains(['/', '\\']),
-        "Use only a file name for the split archive"
-    );
-    let filename = safe_path(archive_name)?;
-    ensure!(
-        filename.components().count() == 1,
-        "Use only a file name for the split archive"
-    );
-    ensure!(
-        matches!(
-            Format::from_output_path(&filename),
-            Some(Format::SevenZip | Format::Zip)
-        ),
-        "Numbered split creation supports .7z and .zip"
-    );
-    let staging = tempfile::Builder::new()
-        .prefix(".seven-volumes-")
-        .tempdir_in(parent_dir(volume_folder))?;
-    let archive = staging.path().join(filename);
-    let items = create_with_encryption(paths, &archive, encryption)?;
-    let mut input = io::BufReader::with_capacity(128 * 1024, File::open(&archive)?);
-    let length = input.get_ref().metadata()?.len();
-    let count = length.div_ceil(bytes_per_volume);
-    ensure!(
-        count > 0 && count <= 4096,
-        "Choose a larger volume size; at most 4096 volumes are supported"
-    );
-    for index in 1..=count {
-        let path = staging.path().join(format!("{archive_name}.{index:03}"));
-        let mut output = BufWriter::with_capacity(
-            128 * 1024,
-            OpenOptions::new().write(true).create_new(true).open(path)?,
-        );
-        let written = io::copy(&mut (&mut input).take(bytes_per_volume), &mut output)?;
-        ensure!(
-            written == bytes_per_volume.min(length - (index - 1) * bytes_per_volume),
-            "Archive changed during splitting"
-        );
-        output.flush()?;
-        output.get_ref().sync_all()?;
-    }
-    drop(input);
-    fs::remove_file(archive)?;
-    publish_directory(staging.path(), volume_folder)
-        .with_context(|| format!("Save volumes to {}", volume_folder.display()))?;
-    let _ = staging.keep();
-    Ok((items, count as usize))
-}
-
-fn collect_input(path: &Path, name: String, entries: &mut Vec<InputEntry>) -> Result<()> {
-    ensure!(
-        !name.contains('\\'),
-        "Source name contains a backslash: {name:?}"
-    );
-    safe_path(&name)?;
-    let metadata = path
-        .symlink_metadata()
-        .with_context(|| format!("Read {}", path.display()))?;
-    ensure!(
-        metadata.is_dir() || metadata.is_file(),
-        "Cannot archive links or special files: {}",
-        path.display()
-    );
-    let directory = metadata.is_dir();
-    entries.push(InputEntry {
-        path: path.to_owned(),
-        name: name.clone(),
-        directory,
-        size: metadata.len(),
-    });
-    if directory {
-        let mut children = fs::read_dir(path)?.collect::<io::Result<Vec<_>>>()?;
-        children.sort_unstable_by_key(|child| child.file_name());
-        for child in children {
-            let child_name = child.file_name();
-            let child_name = child_name
-                .to_str()
-                .context("Archive names must be valid Unicode")?;
-            collect_input(&child.path(), format!("{name}/{child_name}"), entries)?;
+    #[test]
+    fn ordinary_catalogue_entries_only_mark_files_as_streams() {
+        for kind in [EntryKind::File, EntryKind::Directory, EntryKind::Special] {
+            let entry = Entry::new("example".into(), kind, 3);
+            assert_eq!(entry.has_stream, kind == EntryKind::File);
+            assert_eq!(entry.size, 3);
+            assert!(entry.metadata.mtime.is_none());
+            assert!(entry.metadata.mode.is_none());
         }
     }
-    Ok(())
-}
-
-fn create_zip(items: &[InputEntry], file: &mut File, password: Option<&[u8]>) -> Result<()> {
-    let mut zip = ZipWriter::new(io::BufWriter::new(file));
-    let options = SimpleFileOptions::default()
-        .compression_method(CompressionMethod::Deflated)
-        .large_file(true);
-    for item in items {
-        if item.directory {
-            zip.add_directory(&item.name, SimpleFileOptions::default())?;
-        } else {
-            if let Some(password) = password {
-                zip.start_file(
-                    &item.name,
-                    options.with_aes_encryption_bytes(zip::AesMode::Aes256, password),
-                )?;
-            } else {
-                zip.start_file(&item.name, options)?;
-            }
-            let mut source = File::open(&item.path)?;
-            let bytes = io::copy(&mut source, &mut zip)?;
-            ensure!(
-                bytes == item.size,
-                "Source file changed during compression: {}",
-                item.path.display()
-            );
-        }
-    }
-    zip.finish()?
-        .into_inner()
-        .map_err(|error| error.into_error())?;
-    Ok(())
 }

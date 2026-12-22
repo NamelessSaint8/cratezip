@@ -1,0 +1,832 @@
+{
+  "base": "edc3c4b98dd88be3a51c9f8fd8cb6f1b932ac2c6",
+  "commit": "f51f80f6d7753573f0f433f72f7bfc834ace1732",
+  "branch": "quality/phase9-creation-edc3c4b",
+  "platform": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131",
+  "arch": "arm64",
+  "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+  "metrics": {
+    "before": {
+      "files": 72,
+      "ploc": 17242,
+      "lloc": 4509,
+      "functions": 1413,
+      "decisionPoints": 2850,
+      "meanCC": 3.02,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.97,
+      "exactMeanCC": 3.0169851380042463,
+      "architectureEdges": 95,
+      "architectureViolations": 0,
+      "duplicate": {
+        "lines": 0,
+        "percent": 0,
+        "clones": 0
+      }
+    },
+    "after": {
+      "files": 72,
+      "ploc": 17240,
+      "lloc": 4508,
+      "functions": 1415,
+      "decisionPoints": 2850,
+      "meanCC": 3.01,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.98,
+      "exactMeanCC": 3.0141342756183747,
+      "architectureEdges": 94,
+      "architectureViolations": 0,
+      "duplicate": {
+        "lines": 0,
+        "percent": 0,
+        "clones": 0
+      }
+    }
+  },
+  "removed_architecture_edges": [
+    "archive_inputs -> selection"
+  ],
+  "new_architecture_edges": [],
+  "raw_static": {
+    "before": "/tmp/cratezip-creation-edc3c4b-before.json",
+    "after": "/tmp/cratezip-creation-edc3c4b-after.json"
+  },
+  "health": {
+    "before": {
+      "src/archive_paths.rs": {
+        "path": "src/archive_paths.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/archive_inputs.rs": {
+        "path": "src/archive_inputs.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/archive_staging.rs": {
+        "path": "src/archive_staging.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/archive_publish.rs": {
+        "path": "src/archive_publish.rs",
+        "review": [
+          {
+            "category": "Excess Number of Function Arguments",
+            "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+            "functions": [
+              {
+                "details": "Arguments = 6",
+                "end-line": 46,
+                "start-line": 29,
+                "title": "extract_into_directory",
+                "url": ""
+              },
+              {
+                "details": "Arguments = 7",
+                "end-line": 63,
+                "start-line": 49,
+                "title": "extract_into_directory_controlled",
+                "url": ""
+              }
+            ],
+            "indication": 2
+          }
+        ],
+        "score": 9.68
+      },
+      "src/archive_write.rs": {
+        "path": "src/archive_write.rs",
+        "review": [
+          {
+            "category": "Excess Number of Function Arguments",
+            "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+            "functions": [
+              {
+                "details": "Arguments = 5",
+                "end-line": 165,
+                "start-line": 157,
+                "title": "create_from_reader",
+                "url": ""
+              }
+            ],
+            "indication": 2
+          }
+        ],
+        "score": 9.68
+      },
+      "src/numbered_write.rs": {
+        "path": "src/numbered_write.rs",
+        "review": [
+          {
+            "category": "Excess Number of Function Arguments",
+            "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+            "functions": [
+              {
+                "details": "Arguments = 5",
+                "end-line": 28,
+                "start-line": 13,
+                "title": "create_numbered",
+                "url": ""
+              },
+              {
+                "details": "Arguments = 6",
+                "end-line": 44,
+                "start-line": 30,
+                "title": "create_numbered_with_options",
+                "url": ""
+              },
+              {
+                "details": "Arguments = 5",
+                "end-line": 137,
+                "start-line": 129,
+                "title": "create_numbered_beside",
+                "url": ""
+              }
+            ],
+            "indication": 2
+          }
+        ],
+        "score": 9.68
+      },
+      "src/extract_overwrite.rs": {
+        "path": "src/extract_overwrite.rs",
+        "review": [
+          {
+            "category": "Excess Number of Function Arguments",
+            "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+            "functions": [
+              {
+                "details": "Arguments = 6",
+                "end-line": 41,
+                "start-line": 24,
+                "title": "extract_overwriting",
+                "url": ""
+              },
+              {
+                "details": "Arguments = 7",
+                "end-line": 54,
+                "start-line": 44,
+                "title": "extract_overwriting_controlled",
+                "url": ""
+              }
+            ],
+            "indication": 2
+          }
+        ],
+        "score": 9.68
+      }
+    },
+    "after": {
+      "src/archive_inputs.rs": {
+        "path": "src/archive_inputs.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/archive_inputs/tests.rs": {
+        "path": "src/archive_inputs/tests.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "safeguard": {
+      "metadata": {
+        "checked-file-count": 2,
+        "code-health-eligible-file-count": 2,
+        "status": "no-issues-found",
+        "total-modified-file-count": 2
+      },
+      "quality_gates": "passed",
+      "results": []
+    }
+  },
+  "headless": {
+    "results": [
+      {
+        "passed": 80,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 8,
+        "failed": 0,
+        "ignored": 2
+      },
+      {
+        "passed": 28,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "passed": 143,
+    "failed": 0,
+    "ignored": 5,
+    "changed_coverage": {
+      "src/archive_inputs.rs": {
+        "source_covered": 86,
+        "source_executable": 87,
+        "changed_covered": 21,
+        "changed_executable": 21,
+        "changed_missed": []
+      },
+      "src/archive_inputs/tests.rs": {
+        "source_covered": 85,
+        "source_executable": 85,
+        "changed_covered": 85,
+        "changed_executable": 85,
+        "changed_missed": []
+      }
+    },
+    "changed_executable": 106,
+    "changed_covered": 106,
+    "log": "/tmp/cratezip-creation-edc3c4b-headless.log",
+    "lcov": "/tmp/cratezip-creation-edc3c4b-headless.info"
+  },
+  "oracles": {
+    "numbered": "/tmp/cratezip-creation-edc3c4b-numbered-oracle.log",
+    "encryption": "/tmp/cratezip-creation-edc3c4b-encryption-oracle.log",
+    "flat_7zz": "/tmp/cratezip-creation-edc3c4b-flat-7zz.log",
+    "relative_7zz": "/tmp/cratezip-creation-edc3c4b-relative-7zz.log",
+    "output_verification": {
+      "flat": {
+        "files": 32768,
+        "archive_sha256": "e2b2a8fcc8f0520822f3bda79686580ab4287c51db74d07338c84de23e7782d6",
+        "reference_log": "/tmp/cratezip-creation-edc3c4b-flat-7zz.log",
+        "complete_payload_verified": true
+      },
+      "relative": {
+        "files": 8192,
+        "archive_sha256": "402fb869a6d81e04dcd15fd7e18b627a196841cf47ede7644b3bdacb6067f43c",
+        "reference_log": "/tmp/cratezip-creation-edc3c4b-relative-7zz.log",
+        "complete_payload_verified": true
+      },
+      "overwrite": {
+        "files": 8192,
+        "unrelated_file_preserved": true,
+        "tree_sha256": {
+          "baseline": "5b46ccede1d2d35bb08b35cc3e037312e837630c9824f11cfcec7175420afd62",
+          "candidate": "5b46ccede1d2d35bb08b35cc3e037312e837630c9824f11cfcec7175420afd62"
+        },
+        "complete_payload_verified": true
+      }
+    }
+  },
+  "performance": {
+    "source_revision": "edc3c4b98dd88be3a51c9f8fd8cb6f1b932ac2c6",
+    "binaries": {
+      "baseline": "15926a3c6b5f7c29a0f6601073147176128e8b5ffae30f8d286dc4c176246ac9",
+      "candidate": "c8ab95bef447f5574fa38b24203556280d43ecad4e89a84535626bade02461cd"
+    },
+    "overwrite_fixture_sha256": "c288ac1d1e4924c44401ed05e8fc45d201205c21973676c03f2d25c91e665c2b",
+    "samples": {
+      "flat": {
+        "baseline": [
+          {
+            "seconds": 1.055368958041072,
+            "user_seconds": 0.12004699999999996,
+            "system_seconds": 0.9179599999999999,
+            "cpu_seconds": 1.038007,
+            "rss_bytes": 25493504,
+            "stdout": "Archived 32769 entries in /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-flat/archive.zip\n",
+            "stderr": "        1.05 real         0.11 user         0.91 sys\n            25493504  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1769  page reclaims\n                   2  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  11  voluntary context switches\n                 444  involuntary context switches\n         16210921433  instructions retired\n          4137245864  cycles elapsed\n            20464072  peak memory footprint\n",
+            "archive_sha256": "e2b2a8fcc8f0520822f3bda79686580ab4287c51db74d07338c84de23e7782d6"
+          },
+          {
+            "seconds": 1.0562205000314862,
+            "user_seconds": 0.119676,
+            "system_seconds": 0.9193870000000004,
+            "cpu_seconds": 1.0390630000000005,
+            "rss_bytes": 25296896,
+            "stdout": "Archived 32769 entries in /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-flat/archive.zip\n",
+            "stderr": "        1.05 real         0.11 user         0.91 sys\n            25296896  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1758  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  12  voluntary context switches\n                 240  involuntary context switches\n         16185454889  instructions retired\n          4129659946  cycles elapsed\n            20283872  peak memory footprint\n",
+            "archive_sha256": "e2b2a8fcc8f0520822f3bda79686580ab4287c51db74d07338c84de23e7782d6"
+          },
+          {
+            "seconds": 1.0406869580037892,
+            "user_seconds": 0.11936699999999989,
+            "system_seconds": 0.9063679999999996,
+            "cpu_seconds": 1.0257349999999996,
+            "rss_bytes": 25280512,
+            "stdout": "Archived 32769 entries in /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-flat/archive.zip\n",
+            "stderr": "        1.03 real         0.11 user         0.90 sys\n            25280512  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1757  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  12  voluntary context switches\n                 305  involuntary context switches\n         16142188707  instructions retired\n          4084196320  cycles elapsed\n            20267488  peak memory footprint\n",
+            "archive_sha256": "e2b2a8fcc8f0520822f3bda79686580ab4287c51db74d07338c84de23e7782d6"
+          },
+          {
+            "seconds": 1.0499965409981087,
+            "user_seconds": 0.12007899999999982,
+            "system_seconds": 0.9122690000000002,
+            "cpu_seconds": 1.032348,
+            "rss_bytes": 25886720,
+            "stdout": "Archived 32769 entries in /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-flat/archive.zip\n",
+            "stderr": "        1.04 real         0.11 user         0.91 sys\n            25886720  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1793  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  11  voluntary context switches\n                 265  involuntary context switches\n         16214992546  instructions retired\n          4117532402  cycles elapsed\n            20857288  peak memory footprint\n",
+            "archive_sha256": "e2b2a8fcc8f0520822f3bda79686580ab4287c51db74d07338c84de23e7782d6"
+          },
+          {
+            "seconds": 1.0535834580659866,
+            "user_seconds": 0.12130200000000002,
+            "system_seconds": 0.9152760000000004,
+            "cpu_seconds": 1.0365780000000004,
+            "rss_bytes": 25346048,
+            "stdout": "Archived 32769 entries in /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-flat/archive.zip\n",
+            "stderr": "        1.05 real         0.12 user         0.91 sys\n            25346048  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1760  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  11  voluntary context switches\n                 338  involuntary context switches\n         16191693443  instructions retired\n          4128333500  cycles elapsed\n            20333024  peak memory footprint\n",
+            "archive_sha256": "e2b2a8fcc8f0520822f3bda79686580ab4287c51db74d07338c84de23e7782d6",
+            "output": "/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/retained-flat-baseline-4-0pe3o_zy/archive.zip"
+          }
+        ],
+        "candidate": [
+          {
+            "seconds": 1.062457749969326,
+            "user_seconds": 0.10193000000000002,
+            "system_seconds": 0.9317050000000004,
+            "cpu_seconds": 1.0336350000000005,
+            "rss_bytes": 26394624,
+            "stdout": "Archived 32769 entries in /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-flat/archive.zip\n",
+            "stderr": "        1.05 real         0.10 user         0.93 sys\n            26394624  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1824  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  12  voluntary context switches\n                 561  involuntary context switches\n         15716747711  instructions retired\n          4111068641  cycles elapsed\n            21332424  peak memory footprint\n",
+            "archive_sha256": "e2b2a8fcc8f0520822f3bda79686580ab4287c51db74d07338c84de23e7782d6"
+          },
+          {
+            "seconds": 1.0240080410148948,
+            "user_seconds": 0.10136300000000004,
+            "system_seconds": 0.9026509999999996,
+            "cpu_seconds": 1.0040139999999997,
+            "rss_bytes": 26132480,
+            "stdout": "Archived 32769 entries in /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-flat/archive.zip\n",
+            "stderr": "        1.02 real         0.10 user         0.90 sys\n            26132480  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1808  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  12  voluntary context switches\n                 357  involuntary context switches\n         15671059996  instructions retired\n          3988822122  cycles elapsed\n            21070280  peak memory footprint\n",
+            "archive_sha256": "e2b2a8fcc8f0520822f3bda79686580ab4287c51db74d07338c84de23e7782d6"
+          },
+          {
+            "seconds": 1.0468757920898497,
+            "user_seconds": 0.10350300000000001,
+            "system_seconds": 0.9257179999999998,
+            "cpu_seconds": 1.0292209999999997,
+            "rss_bytes": 25427968,
+            "stdout": "Archived 32769 entries in /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-flat/archive.zip\n",
+            "stderr": "        1.04 real         0.10 user         0.92 sys\n            25427968  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1765  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  11  voluntary context switches\n                 376  involuntary context switches\n         15715107330  instructions retired\n          4073826069  cycles elapsed\n            20365768  peak memory footprint\n",
+            "archive_sha256": "e2b2a8fcc8f0520822f3bda79686580ab4287c51db74d07338c84de23e7782d6"
+          },
+          {
+            "seconds": 1.016160708037205,
+            "user_seconds": 0.10038400000000014,
+            "system_seconds": 0.896401,
+            "cpu_seconds": 0.9967850000000001,
+            "rss_bytes": 25477120,
+            "stdout": "Archived 32769 entries in /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-flat/archive.zip\n",
+            "stderr": "        1.01 real         0.09 user         0.89 sys\n            25477120  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1768  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  11  voluntary context switches\n                 218  involuntary context switches\n         15651231449  instructions retired\n          3952589329  cycles elapsed\n            20414920  peak memory footprint\n",
+            "archive_sha256": "e2b2a8fcc8f0520822f3bda79686580ab4287c51db74d07338c84de23e7782d6"
+          },
+          {
+            "seconds": 1.053660250036046,
+            "user_seconds": 0.10276799999999997,
+            "system_seconds": 0.9306719999999995,
+            "cpu_seconds": 1.0334399999999995,
+            "rss_bytes": 25755648,
+            "stdout": "Archived 32769 entries in /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-flat/archive.zip\n",
+            "stderr": "        1.05 real         0.10 user         0.92 sys\n            25755648  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1786  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   9  voluntary context switches\n                 546  involuntary context switches\n         15729288609  instructions retired\n          4114417646  cycles elapsed\n            20709856  peak memory footprint\n",
+            "archive_sha256": "e2b2a8fcc8f0520822f3bda79686580ab4287c51db74d07338c84de23e7782d6",
+            "output": "/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/retained-flat-candidate-4-94jg8d9k/archive.zip"
+          }
+        ]
+      },
+      "relative": {
+        "baseline": [
+          {
+            "seconds": 0.2798092080047354,
+            "user_seconds": 0.03244800000000003,
+            "system_seconds": 0.2392599999999998,
+            "cpu_seconds": 0.27170799999999984,
+            "rss_bytes": 14172160,
+            "stdout": "Everything is Ok\n/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-relative/archive.zip\n",
+            "stderr": "        0.27 real         0.03 user         0.23 sys\n            14172160  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1078  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   7  voluntary context switches\n                 100  involuntary context switches\n          4135484085  instructions retired\n          1078466394  cycles elapsed\n             9077192  peak memory footprint\n",
+            "archive_sha256": "402fb869a6d81e04dcd15fd7e18b627a196841cf47ede7644b3bdacb6067f43c"
+          },
+          {
+            "seconds": 0.29766358295455575,
+            "user_seconds": 0.03243499999999999,
+            "system_seconds": 0.25207600000000063,
+            "cpu_seconds": 0.2845110000000006,
+            "rss_bytes": 14483456,
+            "stdout": "Everything is Ok\n/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-relative/archive.zip\n",
+            "stderr": "        0.29 real         0.03 user         0.25 sys\n            14483456  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1097  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   7  voluntary context switches\n                 332  involuntary context switches\n          4140193099  instructions retired\n          1110171027  cycles elapsed\n             9388488  peak memory footprint\n",
+            "archive_sha256": "402fb869a6d81e04dcd15fd7e18b627a196841cf47ede7644b3bdacb6067f43c"
+          },
+          {
+            "seconds": 0.31149316602386534,
+            "user_seconds": 0.03350999999999993,
+            "system_seconds": 0.2605190000000004,
+            "cpu_seconds": 0.2940290000000003,
+            "rss_bytes": 14581760,
+            "stdout": "Everything is Ok\n/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-relative/archive.zip\n",
+            "stderr": "        0.30 real         0.03 user         0.25 sys\n            14581760  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1103  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   7  voluntary context switches\n                 529  involuntary context switches\n          4132467759  instructions retired\n          1152434910  cycles elapsed\n             9486792  peak memory footprint\n",
+            "archive_sha256": "402fb869a6d81e04dcd15fd7e18b627a196841cf47ede7644b3bdacb6067f43c"
+          },
+          {
+            "seconds": 0.2709187079453841,
+            "user_seconds": 0.031630999999999965,
+            "system_seconds": 0.2324989999999989,
+            "cpu_seconds": 0.26412999999999887,
+            "rss_bytes": 14254080,
+            "stdout": "Everything is Ok\n/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-relative/archive.zip\n",
+            "stderr": "        0.26 real         0.03 user         0.23 sys\n            14254080  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1083  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   7  voluntary context switches\n                  46  involuntary context switches\n          4135835626  instructions retired\n          1050921191  cycles elapsed\n             9159112  peak memory footprint\n",
+            "archive_sha256": "402fb869a6d81e04dcd15fd7e18b627a196841cf47ede7644b3bdacb6067f43c"
+          },
+          {
+            "seconds": 0.2745697919744998,
+            "user_seconds": 0.03141700000000003,
+            "system_seconds": 0.2340320000000009,
+            "cpu_seconds": 0.26544900000000093,
+            "rss_bytes": 14254080,
+            "stdout": "Everything is Ok\n/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-relative/archive.zip\n",
+            "stderr": "        0.27 real         0.03 user         0.23 sys\n            14254080  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1083  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   7  voluntary context switches\n                  83  involuntary context switches\n          4123129596  instructions retired\n          1051281713  cycles elapsed\n             9159112  peak memory footprint\n",
+            "archive_sha256": "402fb869a6d81e04dcd15fd7e18b627a196841cf47ede7644b3bdacb6067f43c",
+            "output": "/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/retained-relative-baseline-4-e0i1yit_/archive.zip"
+          }
+        ],
+        "candidate": [
+          {
+            "seconds": 0.26585479092318565,
+            "user_seconds": 0.027988000000000124,
+            "system_seconds": 0.2306089999999994,
+            "cpu_seconds": 0.2585969999999995,
+            "rss_bytes": 13860864,
+            "stdout": "Everything is Ok\n/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-relative/archive.zip\n",
+            "stderr": "        0.26 real         0.02 user         0.22 sys\n            13860864  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1059  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   7  voluntary context switches\n                  53  involuntary context switches\n          4067793032  instructions retired\n          1039619746  cycles elapsed\n             8749512  peak memory footprint\n",
+            "archive_sha256": "402fb869a6d81e04dcd15fd7e18b627a196841cf47ede7644b3bdacb6067f43c"
+          },
+          {
+            "seconds": 0.26887608296237886,
+            "user_seconds": 0.028278999999999943,
+            "system_seconds": 0.23050899999999963,
+            "cpu_seconds": 0.2587879999999996,
+            "rss_bytes": 13959168,
+            "stdout": "Everything is Ok\n/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-relative/archive.zip\n",
+            "stderr": "        0.26 real         0.02 user         0.22 sys\n            13959168  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1065  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   7  voluntary context switches\n                 129  involuntary context switches\n          4056180467  instructions retired\n          1033369050  cycles elapsed\n             8864224  peak memory footprint\n",
+            "archive_sha256": "402fb869a6d81e04dcd15fd7e18b627a196841cf47ede7644b3bdacb6067f43c"
+          },
+          {
+            "seconds": 0.2658212500391528,
+            "user_seconds": 0.029125999999999985,
+            "system_seconds": 0.22910399999999953,
+            "cpu_seconds": 0.2582299999999995,
+            "rss_bytes": 13975552,
+            "stdout": "Everything is Ok\n/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-relative/archive.zip\n",
+            "stderr": "        0.26 real         0.02 user         0.22 sys\n            13975552  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1068  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   7  voluntary context switches\n                  94  involuntary context switches\n          4077993113  instructions retired\n          1049137626  cycles elapsed\n             8864200  peak memory footprint\n",
+            "archive_sha256": "402fb869a6d81e04dcd15fd7e18b627a196841cf47ede7644b3bdacb6067f43c"
+          },
+          {
+            "seconds": 0.26409199996851385,
+            "user_seconds": 0.028891,
+            "system_seconds": 0.22792500000000082,
+            "cpu_seconds": 0.2568160000000008,
+            "rss_bytes": 14336000,
+            "stdout": "Everything is Ok\n/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-relative/archive.zip\n",
+            "stderr": "        0.26 real         0.02 user         0.22 sys\n            14336000  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1088  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   7  voluntary context switches\n                  58  involuntary context switches\n          4055900903  instructions retired\n          1023346880  cycles elapsed\n             9208240  peak memory footprint\n",
+            "archive_sha256": "402fb869a6d81e04dcd15fd7e18b627a196841cf47ede7644b3bdacb6067f43c"
+          },
+          {
+            "seconds": 0.2714491660008207,
+            "user_seconds": 0.028907000000000016,
+            "system_seconds": 0.23437700000000028,
+            "cpu_seconds": 0.2632840000000003,
+            "rss_bytes": 13893632,
+            "stdout": "Everything is Ok\n/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-relative/archive.zip\n",
+            "stderr": "        0.26 real         0.02 user         0.23 sys\n            13893632  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1061  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   6  voluntary context switches\n                  41  involuntary context switches\n          4065966971  instructions retired\n          1044786203  cycles elapsed\n             8798688  peak memory footprint\n",
+            "archive_sha256": "402fb869a6d81e04dcd15fd7e18b627a196841cf47ede7644b3bdacb6067f43c",
+            "output": "/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/retained-relative-candidate-4-pdcqwshv/archive.zip"
+          }
+        ]
+      },
+      "overwrite": {
+        "baseline": [
+          {
+            "seconds": 1.3223675419576466,
+            "user_seconds": 0.038802,
+            "system_seconds": 1.007247999999997,
+            "cpu_seconds": 1.046049999999997,
+            "rss_bytes": 14385152,
+            "stdout": "Everything is Ok\nExtracted 8192 entries to /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-overwrite/out\n",
+            "stderr": "        1.31 real         0.03 user         1.00 sys\n            14385152  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1091  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                8679  involuntary context switches\n         11544536775  instructions retired\n          3922246546  cycles elapsed\n             9257416  peak memory footprint\n"
+          },
+          {
+            "seconds": 1.364058915991336,
+            "user_seconds": 0.04002900000000009,
+            "system_seconds": 1.0297149999999995,
+            "cpu_seconds": 1.0697439999999996,
+            "rss_bytes": 14647296,
+            "stdout": "Everything is Ok\nExtracted 8192 entries to /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-overwrite/out\n",
+            "stderr": "        1.36 real         0.03 user         1.02 sys\n            14647296  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1107  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                8559  involuntary context switches\n         11543376034  instructions retired\n          3998746928  cycles elapsed\n             9552376  peak memory footprint\n"
+          },
+          {
+            "seconds": 1.3477547909133136,
+            "user_seconds": 0.038310000000000066,
+            "system_seconds": 0.9996809999999989,
+            "cpu_seconds": 1.037990999999999,
+            "rss_bytes": 14745600,
+            "stdout": "Everything is Ok\nExtracted 8192 entries to /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-overwrite/out\n",
+            "stderr": "        1.34 real         0.03 user         0.99 sys\n            14745600  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1113  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                8499  involuntary context switches\n         11550191536  instructions retired\n          3884968892  cycles elapsed\n             9617864  peak memory footprint\n"
+          },
+          {
+            "seconds": 1.3563904580660164,
+            "user_seconds": 0.038201999999999625,
+            "system_seconds": 1.0124090000000017,
+            "cpu_seconds": 1.0506110000000013,
+            "rss_bytes": 14778368,
+            "stdout": "Everything is Ok\nExtracted 8192 entries to /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-overwrite/out\n",
+            "stderr": "        1.35 real         0.03 user         1.01 sys\n            14778368  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1116  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                8484  involuntary context switches\n         11531594522  instructions retired\n          3945881330  cycles elapsed\n             9650632  peak memory footprint\n"
+          },
+          {
+            "seconds": 1.357652165926993,
+            "user_seconds": 0.03778000000000015,
+            "system_seconds": 1.0011200000000002,
+            "cpu_seconds": 1.0389000000000004,
+            "rss_bytes": 14647296,
+            "stdout": "Everything is Ok\nExtracted 8192 entries to /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-overwrite/out\n",
+            "stderr": "        1.35 real         0.03 user         0.99 sys\n            14647296  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1107  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   2  voluntary context switches\n                8445  involuntary context switches\n         11577049854  instructions retired\n          3896885163  cycles elapsed\n             9535968  peak memory footprint\n",
+            "output": "/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/retained-overwrite-baseline-4-of6f73r_/out"
+          }
+        ],
+        "candidate": [
+          {
+            "seconds": 1.30421554192435,
+            "user_seconds": 0.038701000000000096,
+            "system_seconds": 0.999803,
+            "cpu_seconds": 1.038504,
+            "rss_bytes": 14843904,
+            "stdout": "Everything is Ok\nExtracted 8192 entries to /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-overwrite/out\n",
+            "stderr": "        1.30 real         0.03 user         0.99 sys\n            14843904  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1119  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                8485  involuntary context switches\n         11518414229  instructions retired\n          3896675862  cycles elapsed\n             9667016  peak memory footprint\n"
+          },
+          {
+            "seconds": 1.303071542060934,
+            "user_seconds": 0.038468999999999864,
+            "system_seconds": 0.9850510000000021,
+            "cpu_seconds": 1.023520000000002,
+            "rss_bytes": 14794752,
+            "stdout": "Everything is Ok\nExtracted 8192 entries to /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-overwrite/out\n",
+            "stderr": "        1.29 real         0.03 user         0.98 sys\n            14794752  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1116  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                8523  involuntary context switches\n         11519759304  instructions retired\n          3836848541  cycles elapsed\n             9634272  peak memory footprint\n"
+          },
+          {
+            "seconds": 1.340527124935761,
+            "user_seconds": 0.03848099999999999,
+            "system_seconds": 0.994721000000002,
+            "cpu_seconds": 1.033202000000002,
+            "rss_bytes": 14860288,
+            "stdout": "Everything is Ok\nExtracted 8192 entries to /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-overwrite/out\n",
+            "stderr": "        1.33 real         0.03 user         0.99 sys\n            14860288  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1120  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                8511  involuntary context switches\n         11583355142  instructions retired\n          3874106856  cycles elapsed\n             9683400  peak memory footprint\n"
+          },
+          {
+            "seconds": 1.3633264580275863,
+            "user_seconds": 0.03881900000000016,
+            "system_seconds": 1.0248849999999976,
+            "cpu_seconds": 1.0637039999999978,
+            "rss_bytes": 14434304,
+            "stdout": "Everything is Ok\nExtracted 8192 entries to /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-overwrite/out\n",
+            "stderr": "        1.36 real         0.03 user         1.02 sys\n            14434304  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1094  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                8486  involuntary context switches\n         11577528655  instructions retired\n          3990494986  cycles elapsed\n             9257416  peak memory footprint\n"
+          },
+          {
+            "seconds": 1.4133672500029206,
+            "user_seconds": 0.03979800000000022,
+            "system_seconds": 1.0453839999999985,
+            "cpu_seconds": 1.0851819999999988,
+            "rss_bytes": 14876672,
+            "stdout": "Everything is Ok\nExtracted 8192 entries to /Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/fixed-overwrite/out\n",
+            "stderr": "        1.41 real         0.03 user         1.04 sys\n            14876672  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1121  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                8760  involuntary context switches\n         11561708482  instructions retired\n          4073313934  cycles elapsed\n             9716192  peak memory footprint\n",
+            "output": "/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/runs/retained-overwrite-candidate-4-7meic6le/out"
+          }
+        ]
+      }
+    },
+    "summary": {
+      "flat": {
+        "median_cpu_seconds": {
+          "baseline": 1.0365780000000004,
+          "candidate": 1.0292209999999997
+        },
+        "cpu_ratio": 0.992902608390299,
+        "median_seconds": {
+          "baseline": 1.0535834580659866,
+          "candidate": 1.0468757920898497
+        },
+        "ratio": 0.993633474477238,
+        "paired_ratios": [
+          1.0067168850042851,
+          0.9695021456072562,
+          1.0059468738783195,
+          0.9677752910226353,
+          1.0000728864614108
+        ],
+        "median_rss_bytes": {
+          "baseline": 25346048,
+          "candidate": 25755648
+        },
+        "rss_ratio": 1.0161603102779573
+      },
+      "relative": {
+        "median_cpu_seconds": {
+          "baseline": 0.27170799999999984,
+          "candidate": 0.2585969999999995
+        },
+        "cpu_ratio": 0.9517459920208448,
+        "median_seconds": {
+          "baseline": 0.2798092080047354,
+          "candidate": 0.26585479092318565
+        },
+        "ratio": 0.9501288139119654,
+        "paired_ratios": [
+          0.9501288139119654,
+          0.903288471816279,
+          0.8533774703063202,
+          0.9748016368871563,
+          0.9886344890629157
+        ],
+        "median_rss_bytes": {
+          "baseline": 14254080,
+          "candidate": 13959168
+        },
+        "rss_ratio": 0.9793103448275862
+      },
+      "overwrite": {
+        "median_cpu_seconds": {
+          "baseline": 1.046049999999997,
+          "candidate": 1.038504
+        },
+        "cpu_ratio": 0.9927861956885455,
+        "median_seconds": {
+          "baseline": 1.3563904580660164,
+          "candidate": 1.340527124935761
+        },
+        "ratio": 0.9883047443780504,
+        "paired_ratios": [
+          0.9862731052772029,
+          0.9552897802173895,
+          0.9946372544721918,
+          1.0051135717745017,
+          1.0410378191662117
+        ],
+        "median_rss_bytes": {
+          "baseline": 14647296,
+          "candidate": 14843904
+        },
+        "rss_ratio": 1.0134228187919463
+      }
+    }
+  },
+  "admission_allocations": {
+    "fixture": "/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/flat",
+    "member_count": 32769,
+    "binaries": {
+      "baseline": "ba02ee1a4b4f224bd747fabcebefe5a564e8b4148da194179fa4bb27e40c7c05",
+      "candidate": "c4bb1b66e81a21a365ecd77406212c8ba0792b239f6e6cb66e9df1eaf1178d73"
+    },
+    "definition": "Logical requested bytes and released bytes counted in test-only System GlobalAlloc during real InputPaths::entries; realloc counts new request and release of old layout, logical retained/peak delta measured before result drop. Process RSS independently from time -l.",
+    "samples": {
+      "baseline": [
+        {
+          "requested": 40648988,
+          "released": 32391394,
+          "requests": 1342531,
+          "net": 8257594,
+          "peak": 9568694,
+          "ns": 80801333,
+          "rss_bytes": 15925248
+        },
+        {
+          "requested": 40648988,
+          "released": 32391394,
+          "requests": 1342531,
+          "net": 8257594,
+          "peak": 9568694,
+          "ns": 82995833,
+          "rss_bytes": 15892480
+        },
+        {
+          "requested": 40648988,
+          "released": 32391394,
+          "requests": 1342531,
+          "net": 8257594,
+          "peak": 9568694,
+          "ns": 80285584,
+          "rss_bytes": 15958016
+        },
+        {
+          "requested": 40649196,
+          "released": 32391394,
+          "requests": 1342534,
+          "net": 8257802,
+          "peak": 9568902,
+          "ns": 84863125,
+          "rss_bytes": 15941632
+        },
+        {
+          "requested": 40648988,
+          "released": 32391394,
+          "requests": 1342531,
+          "net": 8257594,
+          "peak": 9568694,
+          "ns": 81055750,
+          "rss_bytes": 15892480
+        }
+      ],
+      "candidate": [
+        {
+          "requested": 22413176,
+          "released": 14155582,
+          "requests": 262180,
+          "net": 8257594,
+          "peak": 9044154,
+          "ns": 66596750,
+          "rss_bytes": 17039360
+        },
+        {
+          "requested": 22413176,
+          "released": 14155582,
+          "requests": 262180,
+          "net": 8257594,
+          "peak": 9044154,
+          "ns": 62424625,
+          "rss_bytes": 17039360
+        },
+        {
+          "requested": 22413176,
+          "released": 14155582,
+          "requests": 262180,
+          "net": 8257594,
+          "peak": 9044154,
+          "ns": 62876416,
+          "rss_bytes": 16990208
+        },
+        {
+          "requested": 22413176,
+          "released": 14155582,
+          "requests": 262180,
+          "net": 8257594,
+          "peak": 9044154,
+          "ns": 60543667,
+          "rss_bytes": 16990208
+        },
+        {
+          "requested": 22413176,
+          "released": 14155582,
+          "requests": 262180,
+          "net": 8257594,
+          "peak": 9044154,
+          "ns": 62498500,
+          "rss_bytes": 16957440
+        }
+      ]
+    },
+    "summary": {
+      "baseline": {
+        "requested": 40648988,
+        "released": 32391394,
+        "requests": 1342531,
+        "net": 8257594,
+        "peak": 9568694,
+        "ns": 81055750,
+        "rss_bytes": 15925248
+      },
+      "candidate": {
+        "requested": 22413176,
+        "released": 14155582,
+        "requests": 262180,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 62498500,
+        "rss_bytes": 16990208
+      }
+    }
+  },
+  "rejected_prototypes": {
+    "retained_direntry_rss": "/tmp/cratezip-creation-edc3c4b-retained-direntry-timing.json",
+    "untrimmed_retained_capacity": "/tmp/cratezip-creation-edc3c4b-untrimmed-allocation.json",
+    "shared_helper_adverse_overwrite": "/tmp/cratezip-creation-edc3c4b-rejected-shared-helper-overwrite.json",
+    "contended_attempt": "/tmp/cratezip-creation-edc3c4b-contended-timing.log",
+    "incremental_validation": "/tmp/cratezip-creation-edc3c4b-incremental-validation.patch"
+  },
+  "scope": "Production creation-only input admission: reuse actual owned source path and member name, cache only native child names while sorting, shrink spare path capacity before retaining the member and construct name with exact-size join. Direct checked Unicode normal path component joining removes the selection dependency. Std FileType::is_dir and is_symlink are mutually exclusive on Unix and Windows; actual symlink tests preserve link admission and avoid traversal. Full safe_path validation, original ordering, output publication, overwrite planner, archive path validation, lib reexports, WIM ACL guard and codecs unchanged. The new 114-line test suite resides in conventional cfg(test) child module, preserving the pinned AST test scope; an earlier expanded inline test-module variant altered file-level MI 13.97 to 13.91 despite production logic unaltered, and conventional module separation removed that artifact. Allocation probe uses actual InputPaths::entries and test-only GlobalAlloc counters; the instrumented process RSS increased, whereas all actual application workload RSS medians remain within 1.62% or improve. Probe timing was contended and is not used to claim performance. Final CLI benchmark used fixed identical paths, two warmups and five alternating pairs per workload, no observed simultaneous rustc/cargo processes. Both creation archive SHA-256s match every pair, independently verified 7-Zip 26.06 and full Python zipfile byte replay. The overwrite tree hash covers all 8192 entries plus separate unrelated file assertion. Linux real non-UTF8 filesystem fixture is cfg(target_os=linux), Mac verifies raw relative invalid component before I/O. Actual Windows/Linux native hosted checks and combined CI remain pending. No push."
+}

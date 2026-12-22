@@ -1,0 +1,58 @@
+{
+  "sourceRevision": "9ac6a0656a1d4c281374b8df3ddedd64a04f6ceb",
+  "productionRevision": "5ca90c6129bcc07eeec864fc6a28e88b489a3e26",
+  "emulatorReadinessRevision": "04a82cb",
+  "run": 50879594089,
+  "attempt": 1,
+  "completedChecks": 14,
+  "passingChecks": 13,
+  "onlyFailingCheck": "Code quality non-regression",
+  "nativeCodeScene": {
+    "analysis": 8995242,
+    "healthGatesPassing": 6,
+    "improvingFiles": 26,
+    "approvedSuppressions": 15,
+    "overallCoverage": 96.6,
+    "newChangedCoverage": 97.0
+  },
+  "nativeProduction": {
+    "windows": {
+      "count": 11079,
+      "covered": 10716,
+      "percent": 96.72
+    },
+    "macosLocal": {
+      "count": 10363,
+      "covered": 10124,
+      "percent": 97.69
+    },
+    "android": {
+      "covered": 362,
+      "count": 365,
+      "percent": 99.18
+    },
+    "ios": {
+      "covered": 329,
+      "count": 345,
+      "percent": 95.36,
+      "testsPassed": 11
+    }
+  },
+  "allComparableCriticalCoveragePassed": true,
+  "all72ProductionHashesMatchedAfterLineEndingNormalization": true,
+  "languageMetricsMatch": true,
+  "physicalAndroidAndDedicatedIpadExactSourcePassed": true,
+  "firstHostedAndroidReadinessApi35Verification": "passed, awake/unlocked before and after readiness, full workflow passes; controlled local lock case reproduced prior hosted failure, original hosted keyguard state unknown",
+  "structuralFailures": [
+    "Production physical LOC",
+    "Detected module coupling",
+    "Standing mean Rust complexity",
+    "Standing Rust maintainability",
+    "Standing Java mean complexity",
+    "Standing Python mean complexity",
+    "Standing Swift mean complexity"
+  ],
+  "mergeState": "BLOCKED",
+  "ruleset": 30025902,
+  "bypassActors": []
+}

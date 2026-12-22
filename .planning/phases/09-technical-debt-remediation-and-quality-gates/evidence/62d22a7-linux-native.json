@@ -1,0 +1,11 @@
+{
+  "sourceRevision": "62d22a7baa7ef103134d9efbb4f64046f3f8560b",
+  "host": "Actual native ARM64 Linux container, Xvfb",
+  "verified": [
+    "Actual final native build",
+    "Isolated installer and both installed binary byte comparisons",
+    "Nautilus GUI shell extraction restored exact member",
+    "Uninstaller removed executable and launcher/shell scripts"
+  ],
+  "payloadSha256": "039394a8beff00c41bda79378013301af8393009f240cc5cb4f17eaa212efa64"
+}

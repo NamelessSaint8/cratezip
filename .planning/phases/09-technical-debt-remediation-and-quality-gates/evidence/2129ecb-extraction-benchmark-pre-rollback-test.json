@@ -1,0 +1,521 @@
+{
+  "scenarios": {
+    "zip": {
+      "pairs": [
+        {
+          "baseline": {
+            "seconds": 0.3156386249465868,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9224192,
+            "tree": {
+              "files": 4096,
+              "dirs": 17,
+              "sha256": "867749e1c5f4421e107a9207f49b32bc88a68077812f49f7452080e90d8025f1"
+            }
+          },
+          "candidate": {
+            "seconds": 0.5649864999577403,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9289728,
+            "tree": {
+              "files": 4096,
+              "dirs": 17,
+              "sha256": "867749e1c5f4421e107a9207f49b32bc88a68077812f49f7452080e90d8025f1"
+            }
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.2796028748853132,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9240576
+          },
+          "baseline": {
+            "seconds": 0.3071984580019489,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9256960
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.28600275004282594,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9207808
+          },
+          "candidate": {
+            "seconds": 0.570198250003159,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9273344
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.28816541703417897,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9306112
+          },
+          "baseline": {
+            "seconds": 0.6278912919806316,
+            "stdout": "Extracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 9306112
+          }
+        }
+      ],
+      "medians": {
+        "baseline": 0.31141854147426784,
+        "candidate": 0.42657595849595964
+      },
+      "paired_change_percent": 35.0074572193051,
+      "ranges": {
+        "baseline": [
+          0.28600275004282594,
+          0.6278912919806316
+        ],
+        "candidate": [
+          0.2796028748853132,
+          0.570198250003159
+        ]
+      }
+    },
+    "overwrite-a": {
+      "pairs": [
+        {
+          "baseline": {
+            "seconds": 1.2628612079424784,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 12124160,
+            "tree": {
+              "files": 4096,
+              "dirs": 17,
+              "sha256": "867749e1c5f4421e107a9207f49b32bc88a68077812f49f7452080e90d8025f1"
+            }
+          },
+          "candidate": {
+            "seconds": 1.3754177499795333,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11911168,
+            "tree": {
+              "files": 4096,
+              "dirs": 17,
+              "sha256": "867749e1c5f4421e107a9207f49b32bc88a68077812f49f7452080e90d8025f1"
+            }
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.9574646670371294,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11943936
+          },
+          "baseline": {
+            "seconds": 0.9811004580697045,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 12271616
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 1.1370309999911115,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11829248
+          },
+          "candidate": {
+            "seconds": 1.5692564169876277,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 12189696
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 1.2711568750673905,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 12353536
+          },
+          "baseline": {
+            "seconds": 1.169110791059211,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11927552
+          }
+        }
+      ],
+      "medians": {
+        "baseline": 1.1530708955251612,
+        "candidate": 1.3232873125234619
+      },
+      "paired_change_percent": 8.82067046313918,
+      "ranges": {
+        "baseline": [
+          0.9811004580697045,
+          1.2628612079424784
+        ],
+        "candidate": [
+          0.9574646670371294,
+          1.5692564169876277
+        ]
+      }
+    },
+    "overwrite-s": {
+      "pairs": [
+        {
+          "baseline": {
+            "seconds": 0.6878812919603661,
+            "stdout": "Everything is Ok\nExtracted 3089 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11419648,
+            "tree": {
+              "files": 4096,
+              "dirs": 17,
+              "sha256": "3e14a9648ef35a1d08a4ba514efc6eef566254d872a541f7a3ae3c8b9abfff55"
+            }
+          },
+          "candidate": {
+            "seconds": 0.9820264580193907,
+            "stdout": "Everything is Ok\nExtracted 3089 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11436032,
+            "tree": {
+              "files": 4096,
+              "dirs": 17,
+              "sha256": "3e14a9648ef35a1d08a4ba514efc6eef566254d872a541f7a3ae3c8b9abfff55"
+            }
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 1.0188342090696096,
+            "stdout": "Everything is Ok\nExtracted 3089 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11436032
+          },
+          "baseline": {
+            "seconds": 0.6708394169108942,
+            "stdout": "Everything is Ok\nExtracted 3089 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11042816
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.7189885000698268,
+            "stdout": "Everything is Ok\nExtracted 3089 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11681792
+          },
+          "candidate": {
+            "seconds": 0.6563996670302004,
+            "stdout": "Everything is Ok\nExtracted 3089 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11501568
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.9336572079919279,
+            "stdout": "Everything is Ok\nExtracted 3089 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11206656
+          },
+          "baseline": {
+            "seconds": 0.9888863749802113,
+            "stdout": "Everything is Ok\nExtracted 3089 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11403264
+          }
+        }
+      ],
+      "medians": {
+        "baseline": 0.7034348960150965,
+        "candidate": 0.9578418330056593
+      },
+      "paired_change_percent": 18.58802486915429,
+      "ranges": {
+        "baseline": [
+          0.6708394169108942,
+          0.9888863749802113
+        ],
+        "candidate": [
+          0.6563996670302004,
+          1.0188342090696096
+        ]
+      }
+    },
+    "overwrite-u": {
+      "pairs": [
+        {
+          "baseline": {
+            "seconds": 0.8124502920545638,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11911168,
+            "tree": {
+              "files": 5120,
+              "dirs": 17,
+              "sha256": "7f92038202b5021f00d55ae5c40513dc386225da2acb53c4d96975ae44ee9b83"
+            }
+          },
+          "candidate": {
+            "seconds": 1.106531791971065,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11943936,
+            "tree": {
+              "files": 5120,
+              "dirs": 17,
+              "sha256": "7f92038202b5021f00d55ae5c40513dc386225da2acb53c4d96975ae44ee9b83"
+            }
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.7759838750353083,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11632640
+          },
+          "baseline": {
+            "seconds": 1.3020080419955775,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 12042240
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.9853286659345031,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11452416
+          },
+          "candidate": {
+            "seconds": 1.0367882499704137,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11632640
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 1.0529258340829983,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11681792
+          },
+          "baseline": {
+            "seconds": 0.9977917920332402,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11911168
+          }
+        }
+      ],
+      "medians": {
+        "baseline": 0.9915602289838716,
+        "candidate": 1.044857042026706
+      },
+      "paired_change_percent": 5.3740932603029705,
+      "ranges": {
+        "baseline": [
+          0.8124502920545638,
+          1.3020080419955775
+        ],
+        "candidate": [
+          0.7759838750353083,
+          1.106531791971065
+        ]
+      }
+    },
+    "overwrite-t": {
+      "pairs": [
+        {
+          "baseline": {
+            "seconds": 0.880851584021002,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 12402688,
+            "tree": {
+              "files": 5120,
+              "dirs": 17,
+              "sha256": "c2190d6d8d1c5c9e7493893aedfae158739f138dc422fc606aadd78becfda53c"
+            }
+          },
+          "candidate": {
+            "seconds": 0.8533473750576377,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11993088,
+            "tree": {
+              "files": 5120,
+              "dirs": 17,
+              "sha256": "c2190d6d8d1c5c9e7493893aedfae158739f138dc422fc606aadd78becfda53c"
+            }
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 1.1860624169930816,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 12009472
+          },
+          "baseline": {
+            "seconds": 1.1101800419855863,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11911168
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 1.1362930830800906,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 12402688
+          },
+          "candidate": {
+            "seconds": 1.1624528750544414,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 12042240
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.9642674160422757,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 12304384
+          },
+          "baseline": {
+            "seconds": 1.1523024589987472,
+            "stdout": "Everything is Ok\nExtracted 4113 entries to <destination>\n",
+            "stderr": "",
+            "rss": 11993088
+          }
+        }
+      ],
+      "medians": {
+        "baseline": 1.1232365625328384,
+        "candidate": 1.0633601455483586
+      },
+      "paired_change_percent": -0.41012601552606887,
+      "ranges": {
+        "baseline": [
+          0.880851584021002,
+          1.1523024589987472
+        ],
+        "candidate": [
+          0.8533473750576377,
+          1.1860624169930816
+        ]
+      }
+    },
+    "wim": {
+      "pairs": [
+        {
+          "baseline": {
+            "seconds": 0.9856287079164758,
+            "stdout": "Extracted 4160 entries to <destination>\n",
+            "stderr": "",
+            "rss": 13500416,
+            "tree": {
+              "files": 4096,
+              "dirs": 64,
+              "sha256": "e21973560d7952e61ed7ca139b54b02548b29b9a85bc1d26dfb1a3b288ac7845"
+            }
+          },
+          "candidate": {
+            "seconds": 0.9687322089448571,
+            "stdout": "Extracted 4160 entries to <destination>\n",
+            "stderr": "",
+            "rss": 13107200,
+            "tree": {
+              "files": 4096,
+              "dirs": 64,
+              "sha256": "e21973560d7952e61ed7ca139b54b02548b29b9a85bc1d26dfb1a3b288ac7845"
+            }
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.977690833969973,
+            "stdout": "Extracted 4160 entries to <destination>\n",
+            "stderr": "",
+            "rss": 13107200
+          },
+          "baseline": {
+            "seconds": 0.970676250057295,
+            "stdout": "Extracted 4160 entries to <destination>\n",
+            "stderr": "",
+            "rss": 13271040
+          }
+        },
+        {
+          "baseline": {
+            "seconds": 0.9815539580304176,
+            "stdout": "Extracted 4160 entries to <destination>\n",
+            "stderr": "",
+            "rss": 14106624
+          },
+          "candidate": {
+            "seconds": 0.9833340420154855,
+            "stdout": "Extracted 4160 entries to <destination>\n",
+            "stderr": "",
+            "rss": 13320192
+          }
+        },
+        {
+          "candidate": {
+            "seconds": 0.9884064169600606,
+            "stdout": "Extracted 4160 entries to <destination>\n",
+            "stderr": "",
+            "rss": 14204928
+          },
+          "baseline": {
+            "seconds": 0.9568182500079274,
+            "stdout": "Extracted 4160 entries to <destination>\n",
+            "stderr": "",
+            "rss": 13533184
+          }
+        }
+      ],
+      "medians": {
+        "baseline": 0.9761151040438563,
+        "candidate": 0.9805124379927292
+      },
+      "paired_change_percent": 0.45200141531061,
+      "ranges": {
+        "baseline": [
+          0.9568182500079274,
+          0.9856287079164758
+        ],
+        "candidate": [
+          0.9687322089448571,
+          0.9884064169600606
+        ]
+      }
+    }
+  },
+  "zip_sha256": "ac902d0c6d3db9eebcf1a25df61c0f2787158e663752d6329748f8e05b399e51",
+  "wim_sha256": "3ea8b74b83f818ed6e086197fc563d79ec3939cf29999ca0469d1ffb4d408c35",
+  "entries": 4096,
+  "binaries": {
+    "baseline": "070d9d8be840cdae6fdc7b0a6b99347117486d378c40de6203e3a5c8b1f4fbfb",
+    "candidate": "949ad204bb89d3de9eae20cc25b7bb0df6cf7145cf35ecdcfd7a0909d4c1d228"
+  }
+}

@@ -1,4 +1,4 @@
-use seven_rust::{Format, extract, inspect, test};
+use cratezip::{Format, extract, inspect, test};
 use std::{fs, io::Write};
 
 fn tar_payload(path: &str, contents: &[u8]) -> Vec<u8> {
@@ -53,6 +53,11 @@ fn deb_opens_both_layers_without_running_maintainer_scripts() {
     let info = inspect(&path).unwrap();
     assert_eq!(info.format, Format::Debian);
     assert_eq!(info.entries.len(), 3);
+    assert!(
+        info.entries
+            .iter()
+            .all(|entry| entry.metadata.mtime.is_none() && entry.metadata.mode.is_none())
+    );
     assert!(info.entries.iter().any(|e| e.name == "control/control"));
     assert!(
         info.entries
@@ -60,6 +65,12 @@ fn deb_opens_both_layers_without_running_maintainer_scripts() {
             .any(|e| e.name == "data/usr/share/fixture.txt")
     );
     assert_eq!(test(&path).unwrap(), 3);
+    assert_eq!(
+        cratezip::test_with_password(&path, Some(b"fixture"))
+            .unwrap_err()
+            .to_string(),
+        "Debian packages do not use passwords"
+    );
     let out = scratch.path().join("out");
     extract(&path, &out).unwrap();
     assert_eq!(
@@ -71,4 +82,43 @@ fn deb_opens_both_layers_without_running_maintainer_scripts() {
     let incomplete = scratch.path().join("incomplete");
     assert!(extract(&path, &incomplete).is_err());
     assert!(!incomplete.exists());
+}
+
+#[test]
+fn deb_rejects_invalid_ar_padding_and_excess_outer_members() {
+    let scratch = tempfile::tempdir().unwrap();
+    let path = scratch.path().join("fixture.deb");
+    let mut package = b"!<arch>\n".to_vec();
+    member(&mut package, "debian-binary", b"2.0\n");
+    member(
+        &mut package,
+        "control.tar",
+        &tar_payload("control", b"Package: synthetic\n"),
+    );
+    member(
+        &mut package,
+        "data.tar",
+        &tar_payload("file.txt", b"preserve payload"),
+    );
+    member(&mut package, "_extra", b"x");
+
+    let mut malformed = package.clone();
+    *malformed.last_mut().unwrap() = 0;
+    fs::write(&path, malformed).unwrap();
+    let output = scratch.path().join("bad-padding");
+    let error = extract(&path, &output).unwrap_err();
+    assert!(format!("{error:#}").contains("Invalid AR alignment padding"));
+    assert!(!output.exists());
+
+    for _ in 4..256 {
+        member(&mut package, "_extra", b"");
+    }
+    fs::write(&path, &package).unwrap();
+    assert_eq!(test(&path).unwrap(), 3);
+    member(&mut package, "_extra", b"");
+    fs::write(&path, package).unwrap();
+    let output = scratch.path().join("too-many-members");
+    let error = extract(&path, &output).unwrap_err();
+    assert!(format!("{error:#}").contains("Debian package member limit exceeded"));
+    assert!(!output.exists());
 }

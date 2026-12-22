@@ -1,0 +1,102 @@
+{
+  "publishedRevision": "b2a6523d692470513dac1d882d37a0ab1a160039",
+  "productionRevision": "5ca90c6129bcc07eeec864fc6a28e88b489a3e26",
+  "run": 50874298145,
+  "attempts": 2,
+  "checks": [
+    {
+      "link": "https://github.com/NamelessSaint8/cratezip/actions/runs/50874298145/job/157046440247",
+      "name": "CodeScene coverage integration",
+      "state": "FAILURE"
+    },
+    {
+      "link": "https://github.com/NamelessSaint8/cratezip/actions/runs/50874298145/job/157042766293",
+      "name": "Android emulator production coverage",
+      "state": "FAILURE"
+    },
+    {
+      "link": "https://github.com/NamelessSaint8/cratezip/actions/runs/50874298145/job/157042865342",
+      "name": "Python tooling and packaging coverage",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/NamelessSaint8/cratezip/actions/runs/50874298145/job/157042843672",
+      "name": "Native production coverage (macos-15)",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/NamelessSaint8/cratezip/actions/runs/50874298145/job/157042861112",
+      "name": "Code quality non-regression",
+      "state": "FAILURE"
+    },
+    {
+      "link": "https://github.com/NamelessSaint8/cratezip/actions/runs/50874298145/job/157042842204",
+      "name": "Native production coverage (ubuntu-24.04)",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/NamelessSaint8/cratezip/actions/runs/50874298145/job/157042768999",
+      "name": "iPad simulator production coverage",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/NamelessSaint8/cratezip/actions/runs/50874298145/job/157042855591",
+      "name": "test (macos-15)",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/NamelessSaint8/cratezip/actions/runs/50874298145/job/157042769336",
+      "name": "test (windows-2025)",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/NamelessSaint8/cratezip/actions/runs/50874298145/job/157042864152",
+      "name": "test (windows-11-vs2026-arm)",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/NamelessSaint8/cratezip/actions/runs/50874298145/job/157042770579",
+      "name": "test (ubuntu-24.04)",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/NamelessSaint8/cratezip/actions/runs/50874298145/job/157042770415",
+      "name": "Native production coverage (windows-2025)",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://codescene.io/projects/89507/delta/results/8994980",
+      "name": "CodeScene Code Health Review (main)",
+      "state": "SUCCESS"
+    }
+  ],
+  "all72SourceHashesMatched": true,
+  "languageReportMatches": true,
+  "windowsProduction": {
+    "count": 11079,
+    "covered": 10716,
+    "percent": 96.72
+  },
+  "macosLocalProduction": {
+    "count": 10363,
+    "covered": 10124,
+    "percent": 97.69
+  },
+  "physicalAndroid": {
+    "covered": 362,
+    "count": 365,
+    "percent": 99.18
+  },
+  "hostedIpad": {
+    "covered": 329,
+    "count": 345,
+    "percent": 95.36,
+    "testsPassed": 11
+  },
+  "nativeCodeSceneHealth": {
+    "analysis": 8994980,
+    "healthGatesPassing": 6,
+    "improvedFiles": 26
+  },
+  "androidFailure": "Both exact hosted attempts reproduce Activity focus timeout before Privacy policy; provider/archive/workflow steps pass, physical Android passes full probe. The downstream CodeScene coverage integration cannot submit without Android artifact. Controlled local API36 ARM64 lock state reproduced byte-identical probe result; script readiness qualified locked-awake and locked-asleep, secure lock fails closed. Hosted API35 x64 verification is the next published build."
+}

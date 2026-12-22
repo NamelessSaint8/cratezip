@@ -1,0 +1,67 @@
+{
+  "sourceRevision": "7d8aadb9681580b5630c12df4642f227173c1aed",
+  "job": "https://github.com/NamelessSaint8/cratezip/actions/runs/50653724532/job/156300860787",
+  "instrumentationCode": -1,
+  "converterTestsPassed": 6,
+  "measurements": {
+    "android.info": {
+      "mobile/android/test/StreamProbe.java": {
+        "covered": 108,
+        "count": 118,
+        "percent": 91.53
+      },
+      "mobile/android/ArchiveJob.java": {
+        "covered": 70,
+        "count": 70,
+        "percent": 100.0
+      },
+      "mobile/android/test/CoverageProbe.java": {
+        "covered": 154,
+        "count": 164,
+        "percent": 93.9
+      },
+      "mobile/android/MainActivity.java": {
+        "covered": 179,
+        "count": 186,
+        "percent": 96.24
+      },
+      "mobile/android/MobileStreams.java": {
+        "covered": 18,
+        "count": 18,
+        "percent": 100.0
+      },
+      "mobile/android/test/FixtureDocuments.java": {
+        "covered": 40,
+        "count": 54,
+        "percent": 74.07
+      },
+      "mobile/android/test/PipeProvider.java": {
+        "covered": 37,
+        "count": 43,
+        "percent": 86.05
+      },
+      "mobile/android/DocumentStore.java": {
+        "covered": 106,
+        "count": 108,
+        "percent": 98.15
+      },
+      "mobile/android/test/CoverageActivity.java": {
+        "covered": 23,
+        "count": 24,
+        "percent": 95.83
+      }
+    },
+    "android-converter.info": {
+      "mobile/android/test/jacoco-to-lcov.py": {
+        "covered": 47,
+        "count": 47,
+        "percent": 100.0
+      },
+      "tests/test_jacoco_quality.py": {
+        "covered": 45,
+        "count": 45,
+        "percent": 100.0
+      }
+    }
+  }
+}

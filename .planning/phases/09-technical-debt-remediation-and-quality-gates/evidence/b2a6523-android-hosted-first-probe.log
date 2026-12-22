@@ -1,0 +1,4 @@
+INSTRUMENTATION_RESULT: archive=Native Android ZIP create, multipart browse and extraction, payload and missing-part cleanup passed.
+INSTRUMENTATION_RESULT: stream=java.io.IOException: Activity window did not gain focus before: Privacy policy
+INSTRUMENTATION_RESULT: workflow=Input validation, cancellation and provider staging failures passed.
+INSTRUMENTATION_CODE: 0

@@ -1,0 +1,19 @@
+{
+  "revision": "ce220b5fc6373327c59595427903bf5964a60ec7",
+  "runId": 50693762737,
+  "attempt": 2,
+  "iPadJobId": 156434873840,
+  "coverageIntegrationJobId": 156439850585,
+  "pickerTests": 5,
+  "workflowTests": 3,
+  "failures": 0,
+  "firstAttempt": "All 8 tests passed; 20-minute coverage step timed out before publishing report. Exact job rerun passed.",
+  "iPadLogSha256": "fb63c88103678e4e2948fd04844fe9ca2432b5a4ca775a5ba96fdcf781c66425",
+  "checksPassed": 13,
+  "checksFailed": 1,
+  "nativeCodeSceneHealthGates": 6,
+  "nativeCodeSceneCoverage": {
+    "overall": 96.4,
+    "changed": 96.8
+  }
+}

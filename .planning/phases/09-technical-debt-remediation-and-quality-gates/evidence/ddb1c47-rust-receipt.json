@@ -1,0 +1,1559 @@
+{
+  "base": "c82bed39367bfa1bcd8a798868e196fb5e660f54",
+  "commit": "a79c8403b54c944e6718aa2f4729b88f5c4479dc",
+  "rust_before": {
+    "files": 72,
+    "ploc": 17318,
+    "lloc": 4534,
+    "functions": 1409,
+    "decisionPoints": 2885,
+    "meanCC": 3.05,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 13.96
+  },
+  "rust_after": {
+    "files": 72,
+    "ploc": 17304,
+    "lloc": 4528,
+    "functions": 1402,
+    "decisionPoints": 2867,
+    "meanCC": 3.04,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 13.96
+  },
+  "edges_before": 99,
+  "edges_after": 99,
+  "duplication_before": {
+    "lines": 0,
+    "percent": 0,
+    "clones": 0
+  },
+  "duplication_after": {
+    "lines": 0,
+    "percent": 0,
+    "clones": 0
+  },
+  "direct_health_before": {
+    "src/lib.rs": 10.0,
+    "src/archive_read.rs": 10.0,
+    "src/archive_query.rs": 10.0,
+    "src/archive_staging.rs": 10.0,
+    "src/ar_cpio.rs": 10.0,
+    "src/cabinet.rs": 10.0,
+    "src/iso_image.rs": 10.0,
+    "src/android_sparse.rs": 10.0,
+    "src/nsis_archive.rs": 10.0,
+    "src/rpm_archive.rs": 10.0,
+    "src/initramfs.rs": 10.0,
+    "src/debian.rs": 10.0,
+    "src/squash_image.rs": 10.0,
+    "src/streams.rs": 10.0,
+    "tests/ar_cpio_formats.rs": 10.0,
+    "tests/cabinet_archives.rs": 10.0,
+    "tests/iso_images.rs": 10.0,
+    "tests/android_sparse.rs": 10.0,
+    "tests/nsis_archives.rs": 10.0,
+    "tests/rpm_archives.rs": 10.0,
+    "tests/initramfs_archives.rs": 10.0,
+    "tests/debian_packages.rs": 10.0,
+    "tests/squash_images.rs": 10.0,
+    "tests/stream_archives.rs": 10.0
+  },
+  "direct_health_after": {
+    "src/lib.rs": 10.0,
+    "src/archive_read.rs": 10.0,
+    "src/archive_query.rs": 10.0,
+    "src/archive_staging.rs": 10.0,
+    "src/ar_cpio.rs": 10.0,
+    "src/cabinet.rs": 10.0,
+    "src/iso_image.rs": 10.0,
+    "src/android_sparse.rs": 10.0,
+    "src/nsis_archive.rs": 10.0,
+    "src/rpm_archive.rs": 10.0,
+    "src/initramfs.rs": 10.0,
+    "src/debian.rs": 10.0,
+    "src/squash_image.rs": 10.0,
+    "src/streams.rs": 10.0,
+    "tests/ar_cpio_formats.rs": 10.0,
+    "tests/cabinet_archives.rs": 10.0,
+    "tests/iso_images.rs": 10.0,
+    "tests/android_sparse.rs": 10.0,
+    "tests/nsis_archives.rs": 10.0,
+    "tests/rpm_archives.rs": 10.0,
+    "tests/initramfs_archives.rs": 10.0,
+    "tests/debian_packages.rs": 10.0,
+    "tests/squash_images.rs": 10.0,
+    "tests/stream_archives.rs": 10.0
+  },
+  "safeguard": {
+    "metadata": {
+      "checked-file-count": 24,
+      "code-health-eligible-file-count": 24,
+      "status": "no-issues-found",
+      "total-modified-file-count": 24
+    },
+    "quality_gates": "passed",
+    "results": []
+  },
+  "headless_tests": {
+    "passed": 249,
+    "failed": 0,
+    "ignored": 14
+  },
+  "full_tests": {
+    "passed": 267,
+    "failed": 0,
+    "ignored": 14
+  },
+  "coverage": {
+    "production": {
+      "covered": 10072,
+      "count": 10308,
+      "percent": 97.71
+    },
+    "changedProduction": {
+      "covered": 117,
+      "count": 117,
+      "percent": 100
+    },
+    "changed": {
+      "src/lib.rs": {
+        "covered": 75,
+        "count": 75,
+        "percent": 100
+      },
+      "src/archive_read.rs": {
+        "covered": 277,
+        "count": 281,
+        "percent": 98.58
+      },
+      "src/archive_query.rs": {
+        "covered": 83,
+        "count": 83,
+        "percent": 100
+      },
+      "src/archive_staging.rs": {
+        "covered": 190,
+        "count": 190,
+        "percent": 100
+      },
+      "src/ar_cpio.rs": {
+        "covered": 284,
+        "count": 289,
+        "percent": 98.27
+      },
+      "src/cabinet.rs": {
+        "covered": 172,
+        "count": 179,
+        "percent": 96.09
+      },
+      "src/iso_image.rs": {
+        "covered": 185,
+        "count": 192,
+        "percent": 96.35
+      },
+      "src/android_sparse.rs": {
+        "covered": 128,
+        "count": 131,
+        "percent": 97.71
+      },
+      "src/nsis_archive.rs": {
+        "covered": 93,
+        "count": 96,
+        "percent": 96.88
+      },
+      "src/rpm_archive.rs": {
+        "covered": 52,
+        "count": 52,
+        "percent": 100
+      },
+      "src/initramfs.rs": {
+        "covered": 100,
+        "count": 103,
+        "percent": 97.09
+      },
+      "src/debian.rs": {
+        "covered": 112,
+        "count": 119,
+        "percent": 94.12
+      },
+      "src/squash_image.rs": {
+        "covered": 138,
+        "count": 150,
+        "percent": 92
+      },
+      "src/streams.rs": {
+        "covered": 275,
+        "count": 282,
+        "percent": 97.52
+      }
+    },
+    "critical": {
+      "src/archive_extract.rs": {
+        "covered": 158,
+        "count": 165,
+        "percent": 95.76
+      },
+      "src/archive_inputs.rs": {
+        "covered": 81,
+        "count": 86,
+        "percent": 94.19
+      },
+      "src/archive_paths.rs": {
+        "covered": 47,
+        "count": 47,
+        "percent": 100
+      },
+      "src/archive_publish.rs": {
+        "covered": 120,
+        "count": 121,
+        "percent": 99.17
+      },
+      "src/archive_query.rs": {
+        "covered": 83,
+        "count": 83,
+        "percent": 100
+      },
+      "src/archive_read.rs": {
+        "covered": 277,
+        "count": 281,
+        "percent": 98.58
+      },
+      "src/archive_staging.rs": {
+        "covered": 190,
+        "count": 190,
+        "percent": 100
+      },
+      "src/archive_write.rs": {
+        "covered": 223,
+        "count": 225,
+        "percent": 99.11
+      },
+      "src/dmg_encrypted.rs": {
+        "covered": 97,
+        "count": 97,
+        "percent": 100
+      },
+      "src/dmg_image.rs": {
+        "covered": 274,
+        "count": 286,
+        "percent": 95.8
+      },
+      "src/edit.rs": {
+        "covered": 487,
+        "count": 490,
+        "percent": 99.39
+      },
+      "src/edit_members.rs": {
+        "covered": 286,
+        "count": 288,
+        "percent": 99.31
+      },
+      "src/edit_seven.rs": {
+        "covered": 102,
+        "count": 102,
+        "percent": 100
+      },
+      "src/edit_time.rs": {
+        "covered": 78,
+        "count": 81,
+        "percent": 96.3
+      },
+      "src/edit_zip.rs": {
+        "covered": 115,
+        "count": 119,
+        "percent": 96.64
+      },
+      "src/extract_overwrite.rs": {
+        "covered": 223,
+        "count": 225,
+        "percent": 99.11
+      },
+      "src/extraction_control.rs": {
+        "covered": 93,
+        "count": 96,
+        "percent": 96.88
+      },
+      "src/lib.rs": {
+        "covered": 75,
+        "count": 75,
+        "percent": 100
+      },
+      "src/numbered_write.rs": {
+        "covered": 126,
+        "count": 126,
+        "percent": 100
+      },
+      "src/pq.rs": {
+        "covered": 113,
+        "count": 113,
+        "percent": 100
+      },
+      "src/rar.rs": {
+        "covered": 225,
+        "count": 240,
+        "percent": 93.75
+      },
+      "src/seven/mod.rs": {
+        "covered": 239,
+        "count": 240,
+        "percent": 99.58
+      },
+      "src/split.rs": {
+        "covered": 273,
+        "count": 283,
+        "percent": 96.47
+      },
+      "src/wim_image.rs": {
+        "covered": 222,
+        "count": 222,
+        "percent": 100
+      },
+      "src/wim_image/catalogue.rs": {
+        "covered": 183,
+        "count": 199,
+        "percent": 91.96
+      },
+      "src/wim_image/part.rs": {
+        "covered": 255,
+        "count": 256,
+        "percent": 99.61
+      },
+      "src/wim_image/tree.rs": {
+        "covered": 131,
+        "count": 131,
+        "percent": 100
+      },
+      "src/wim_integrity.rs": {
+        "covered": 78,
+        "count": 79,
+        "percent": 98.73
+      },
+      "src/wim_links.rs": {
+        "covered": 90,
+        "count": 90,
+        "percent": 100
+      },
+      "src/wim_native.rs": null,
+      "src/wim_native/security.rs": null,
+      "src/wim_restore.rs": {
+        "covered": 210,
+        "count": 213,
+        "percent": 98.59
+      },
+      "src/wim_write.rs": {
+        "covered": 279,
+        "count": 282,
+        "percent": 98.94
+      },
+      "src/wim_write/capture.rs": {
+        "covered": 165,
+        "count": 167,
+        "percent": 98.8
+      },
+      "src/wim_write/directory.rs": {
+        "covered": 103,
+        "count": 103,
+        "percent": 100
+      },
+      "src/wim_write/image.rs": {
+        "covered": 185,
+        "count": 185,
+        "percent": 100
+      },
+      "src/wim_write/xml.rs": {
+        "covered": 145,
+        "count": 145,
+        "percent": 100
+      },
+      "src/zip_span.rs": {
+        "covered": 174,
+        "count": 177,
+        "percent": 98.31
+      },
+      "archive-core": {
+        "count": 1495,
+        "covered": 1473,
+        "percent": 98.53
+      }
+    },
+    "failures": [],
+    "uncoveredChanged": []
+  },
+  "additional_oracles": {
+    "everyday_formats": {
+      "binary": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/cov-cache/llvm-cov-target/debug/deps/everyday_formats-44eeb7c739c337bd",
+      "test": "phase3_format_oracle_acceptance",
+      "exit": 0,
+      "summary": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 2.38s"
+      ],
+      "log": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/phase3_format_oracle_acceptance.log"
+    },
+    "phase2_failures": {
+      "binary": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/cov-cache/llvm-cov-target/debug/deps/phase2_failures-3e456669ad357f34",
+      "test": "phase2_failure_oracle_acceptance",
+      "exit": 0,
+      "summary": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.98s"
+      ],
+      "log": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/phase2_failure_oracle_acceptance.log"
+    }
+  },
+  "listing_test_benchmark": {
+    "archives": {
+      "ar": {
+        "path": "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/ordinary.a",
+        "sha256": "53b73152cbfb742dc4225304772211078e892a5dc4116aebf64c2a172f538236"
+      },
+      "cpio": {
+        "path": "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/ordinary.cpio",
+        "sha256": "4b62ee095c7ce764051c1197bd5c7f0d51b5de9a71a773e7e80d669a865e09af"
+      },
+      "initramfs": {
+        "path": "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/initramfs-large.img",
+        "sha256": "44cd4f03ba2f905db493b97418264754d4a96e04580492f48e6495d8117c3fa9"
+      },
+      "iso": {
+        "path": "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/ordinary.iso",
+        "sha256": "38766c5a4b09bb2abd96fb21f76be72ba0c319b45842c82d1d7811f667e76ac8"
+      },
+      "tar": {
+        "path": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.tar.gz",
+        "sha256": "e586af2e59ca9c22eb3d5702101d6e67bf849553cab9e738916408de0006e020"
+      },
+      "deb": {
+        "path": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.deb",
+        "sha256": "9910a095b1432f61dd6997216528161721c100313f44658fbcd49280fc436475"
+      },
+      "gzip": {
+        "path": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.bin.gz",
+        "sha256": "f42d1fc86c495251aef2548c6fd0acd92b60d15fbc33812d13d981fbb969ad0b"
+      },
+      "sparse": {
+        "path": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/fixtures/large.simg",
+        "sha256": "78498697ac38cf039e37e34e1b31c468bf81ac7040a841baef66fd75a8900ca4"
+      },
+      "cab": {
+        "path": "/Volumes/Data/Dev/cratezip/cratezip-phase9-core-next/tests/fixtures/cab-quantum-multiframe.cab",
+        "sha256": "94b094481d40fea169651dc03384a5ca6625804c5f2da120950d920c87156644"
+      },
+      "rpm": {
+        "path": "/Volumes/Data/Dev/cratezip/cratezip-phase9-core-next/tests/rpm_fixtures/cratezip-fixture-1.0-1.noarch.rpm",
+        "sha256": "8475cb0781205f3230deff2684bfa2d77413e1132e1178e4926ff7643da5de27"
+      },
+      "nsis": {
+        "path": "/Volumes/Data/Dev/cratezip/cratezip-phase9-core-next/tests/fixtures/nsis/mixed.exe",
+        "sha256": "0582dee0eee5fb98f438857c2dae937458818252290de5c165f2ecbecc4a01d2"
+      }
+    },
+    "binaries": {
+      "baseline": "93e9c23d63fae888163adf5fb3a46ab8fe3ae225f238c3095eba053bbaad2137",
+      "candidate": "4e8c7b0adbbd4b1b3e9abb5ef44f67fd21249e07f66291c4f35e8e9d153b304d"
+    },
+    "differential": {
+      "ar": {
+        "list": {
+          "status": 0,
+          "stdout_sha256": "acb762f4d85c4a5748969f08aca129133fa886eff0f1e46e22f2e716a9b44a93",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "test": {
+          "status": 0,
+          "stdout_sha256": "69fdfaabd47a3d601e72afa0d1cff43b87fe378b93bc73aed3320d113dbede6f",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_list": {
+          "status": 0,
+          "stdout_sha256": "30bc01b56f0fcee89c88cf0da2db03e2cd31399c0eff5c8bcebeef5c2bcf8ef4",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_test": {
+          "status": 1,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "cf2c4df498669b3eb705f2cfee3e0a97fefb3665f2eaf968696abf4dd02d77d3",
+          "stderr": "Error: This archive format does not use passwords\n"
+        },
+        "independent_list_count": 120000,
+        "reference_7zz_test": true,
+        "independent_payload_sha256": "fdfb3e0a0b66cb1d5c9e3bfcd87a2f40635bb65187cd3357276578dbba42d8ab"
+      },
+      "cpio": {
+        "list": {
+          "status": 0,
+          "stdout_sha256": "213930624d932e9e17d4cde7f5a6f507e049c9d7a63c03fb44a2b238c05212ee",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "test": {
+          "status": 0,
+          "stdout_sha256": "69fdfaabd47a3d601e72afa0d1cff43b87fe378b93bc73aed3320d113dbede6f",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_list": {
+          "status": 0,
+          "stdout_sha256": "e961b23b21549a8eaa8a786b91def6602978aef97b451d6396497069df0c9a4a",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_test": {
+          "status": 1,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "cf2c4df498669b3eb705f2cfee3e0a97fefb3665f2eaf968696abf4dd02d77d3",
+          "stderr": "Error: This archive format does not use passwords\n"
+        },
+        "independent_list_count": 120000,
+        "reference_7zz_test": true,
+        "independent_payload_sha256": "fdfb3e0a0b66cb1d5c9e3bfcd87a2f40635bb65187cd3357276578dbba42d8ab",
+        "manifest": {
+          "status": 0,
+          "stdout_sha256": "fa58fd190d3af90132b730ee7259c12dd170143b0fd5b4309d3adab2fd4e5101",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        }
+      },
+      "initramfs": {
+        "list": {
+          "status": 0,
+          "stdout_sha256": "1067bb0b40519de3a37cf208754bb2d24940bfc819a2f61daa775683f47b558c",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "test": {
+          "status": 0,
+          "stdout_sha256": "69fdfaabd47a3d601e72afa0d1cff43b87fe378b93bc73aed3320d113dbede6f",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_list": {
+          "status": 0,
+          "stdout_sha256": "486250150b88c26b21fc15ce1261d7a30083302c9deecb694188561be60eb6d6",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_test": {
+          "status": 1,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "8e94c8168fc78d8fda6e3adf0a237afa489f11704a4fb7334889a418ee16a828",
+          "stderr": "Error: Initramfs does not use passwords\n"
+        },
+        "independent_list_count": 120000,
+        "independent_payload_sha256": "fdfb3e0a0b66cb1d5c9e3bfcd87a2f40635bb65187cd3357276578dbba42d8ab"
+      },
+      "iso": {
+        "list": {
+          "status": 0,
+          "stdout_sha256": "1157eb10e6cf7a187335691aa60a8a9d79cec29f4f8e710f5671155c4110dac1",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "test": {
+          "status": 0,
+          "stdout_sha256": "69fdfaabd47a3d601e72afa0d1cff43b87fe378b93bc73aed3320d113dbede6f",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_list": {
+          "status": 0,
+          "stdout_sha256": "dfbbb17ae052f8bc20764c0e42840b82db98bcb572fa088367f1a1c65e6ad3cd",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_test": {
+          "status": 1,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "8638d42aa4ea4ad88768c07b1aaf93465f22e993b27f2a05afe46912b263a535",
+          "stderr": "Error: ISO9660 does not use passwords\n"
+        },
+        "independent_list_count": 120000,
+        "reference_7zz_test": true,
+        "independent_payload_sha256": "fdfb3e0a0b66cb1d5c9e3bfcd87a2f40635bb65187cd3357276578dbba42d8ab"
+      },
+      "tar": {
+        "list": {
+          "status": 0,
+          "stdout_sha256": "437443bfc0f1361ba838be84bca96413a04ab31ef02ff7a4218863178160a9b3",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "test": {
+          "status": 0,
+          "stdout_sha256": "69fdfaabd47a3d601e72afa0d1cff43b87fe378b93bc73aed3320d113dbede6f",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_list": {
+          "status": 0,
+          "stdout_sha256": "7fca00186d639420415691f9deaac984904a9c066e24245224cb4f63a81cf592",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_test": {
+          "status": 1,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "cf2c4df498669b3eb705f2cfee3e0a97fefb3665f2eaf968696abf4dd02d77d3",
+          "stderr": "Error: This archive format does not use passwords\n"
+        },
+        "independent_list_count": 120000,
+        "reference_7zz_test": true,
+        "independent_payload_sha256": "fdfb3e0a0b66cb1d5c9e3bfcd87a2f40635bb65187cd3357276578dbba42d8ab",
+        "manifest": {
+          "status": 0,
+          "stdout_sha256": "7a45727bab48b587d5cedfbabec08a9b0d0d8c43a380e769e94018c534196b13",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        }
+      },
+      "deb": {
+        "list": {
+          "status": 0,
+          "stdout_sha256": "a36cbffa16625dff421802ba15ca12203c6680b0d05965cc50cb6442eb433d03",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "test": {
+          "status": 0,
+          "stdout_sha256": "8aea4671bb5fd7e850e3a09ff1c17c7cf7e19fd1ceef8e1d4478b6764df139fd",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_list": {
+          "status": 0,
+          "stdout_sha256": "2c56457fbf3a418769e0efa1c624c3f89bf0cb7d7149607858874ebe1caa3c51",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_test": {
+          "status": 1,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "1df7d0c916f5cce21275415db69af727c3ed2be4f9afe0965d807f48ee30f379",
+          "stderr": "Error: Debian packages do not use passwords\n"
+        },
+        "independent_list_count": 120002,
+        "reference_7zz_test": true
+      },
+      "gzip": {
+        "list": {
+          "status": 0,
+          "stdout_sha256": "fa09e44edbfdd1aca4f703b49ee18fd9974c0c6a11585484814385a48f3a8f13",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "test": {
+          "status": 0,
+          "stdout_sha256": "a45e1ae20dec7e436898e63d947f4141a2f0b92b36c086262d6cf8a0ed701be1",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_list": {
+          "status": 0,
+          "stdout_sha256": "33b60098997cd377d324b0c7483cb820e531b60d8a4b29a9d676f87f67786395",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_test": {
+          "status": 1,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "cf2c4df498669b3eb705f2cfee3e0a97fefb3665f2eaf968696abf4dd02d77d3",
+          "stderr": "Error: This archive format does not use passwords\n"
+        },
+        "reference_7zz_test": true
+      },
+      "sparse": {
+        "list": {
+          "status": 0,
+          "stdout_sha256": "f364ec33c79da323bbe0e78f85bad166537d9f182089a61d23b0f176774145e6",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "test": {
+          "status": 0,
+          "stdout_sha256": "a45e1ae20dec7e436898e63d947f4141a2f0b92b36c086262d6cf8a0ed701be1",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_list": {
+          "status": 0,
+          "stdout_sha256": "7da57489cabd21633b406afc51ebc5280613e60748d38e4fe9030ed4f0ee5965",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_test": {
+          "status": 1,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "0f6a3dfafc7db2923a3e856d64a0b7f37177962239760aab261485851c8c6136",
+          "stderr": "Error: Android sparse images do not use passwords\n"
+        },
+        "reference_7zz_test": true
+      },
+      "cab": {
+        "list": {
+          "status": 0,
+          "stdout_sha256": "da3fe86446673e7798ad31b40e3790f43b91292f9c7fcc99324b204801816299",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "test": {
+          "status": 0,
+          "stdout_sha256": "929c500a5e423b380178fffb6fefa502e36866f83e355ba30b0854df885136d6",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_list": {
+          "status": 0,
+          "stdout_sha256": "23e7c74cbbb3594b6ca2a1cff0804440f3d38a329206114c1b7ece4f82229ad8",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_test": {
+          "status": 1,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "3fe9dd9fb704a084b1aeb00d7175f4995e1cd49d7dd57beb319b34f9b19976e5",
+          "stderr": "Error: CAB does not use passwords\n"
+        },
+        "reference_7zz_test": true,
+        "manifest": {
+          "status": 0,
+          "stdout_sha256": "2f610b3505bebd6abbc0b52a749de54f05becae7d766dc6966025bef73ac9f49",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        }
+      },
+      "rpm": {
+        "list": {
+          "status": 0,
+          "stdout_sha256": "46d9d5e9a1d54ed0eff7ff4289811eb425a8766c3f69451becbdc5b8be7e5da1",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "test": {
+          "status": 0,
+          "stdout_sha256": "a45e1ae20dec7e436898e63d947f4141a2f0b92b36c086262d6cf8a0ed701be1",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_list": {
+          "status": 0,
+          "stdout_sha256": "ce2e8dbb4a335d4b0efb3f0acfd537c14a9d11b5e7171f4776778ac43cb0bebd",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_test": {
+          "status": 1,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "9d7cef4de0f1bb17efa87e4bdaf9d5933f7d2ed627f83fd9f75f4dd6dd15cc5e",
+          "stderr": "Error: RPM does not use passwords\n"
+        },
+        "reference_7zz_test": true
+      },
+      "nsis": {
+        "list": {
+          "status": 0,
+          "stdout_sha256": "40ec6f8b038fabf69e1b784be16053ca07ba20e26c20db57d045177a7c9f8f80",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "test": {
+          "status": 0,
+          "stdout_sha256": "929c500a5e423b380178fffb6fefa502e36866f83e355ba30b0854df885136d6",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_list": {
+          "status": 0,
+          "stdout_sha256": "2611e5a5aa338d37963beb4060af4c10eadafd45e04bda9c4e3757984c2135bf",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr": ""
+        },
+        "password_test": {
+          "status": 1,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "149a786873e32483a0342b60b439085e3993b9e26438822b16321f9e35466fe5",
+          "stderr": "Error: NSIS installers do not use passwords\n"
+        },
+        "reference_7zz_test": true
+      },
+      "too-many-cpio": {
+        "list": {
+          "status": 2,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "81a2f3524e98c0c68a92ec60372233e97a2a361c909a79049dd16a6c4a24058e",
+          "stderr": "Error: Archive metadata limit exceeded\n"
+        }
+      },
+      "too-many-iso": {
+        "list": {
+          "status": 2,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "96604bc9c97acc4f8755e6a99d1d3e73678dc5119f6a7ddeb46dff00f30fba0d",
+          "stderr": "Error: ISO9660 name limit or duplicate member\n"
+        }
+      },
+      "long-iso": {
+        "list": {
+          "status": 2,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "96604bc9c97acc4f8755e6a99d1d3e73678dc5119f6a7ddeb46dff00f30fba0d",
+          "stderr": "Error: ISO9660 name limit or duplicate member\n"
+        }
+      },
+      "broken-gzip": {
+        "list": {
+          "status": 2,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "6cc42ebc2adc6a532e454189be12cc06e96ca76069ee03479196f9d56e705cd1",
+          "stderr": "Error: incomplete deflate stream\n"
+        },
+        "extract": {
+          "status": 1,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e6f13d50277079cdf9a1e5a1d2bc45dd2543631cdee37e4e594270a02d273d4d",
+          "stderr": "Error: Extract f0000009.txt: incomplete deflate stream\n"
+        }
+      }
+    },
+    "scenarios": {
+      "ar-l": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 262093208,
+            "rss_bytes": 18432000,
+            "user_s": 0.05,
+            "sys_s": 0.2,
+            "instructions": 4963136397
+          },
+          "candidate": {
+            "wall_ns": 260059959,
+            "rss_bytes": 18366464,
+            "user_s": 0.05,
+            "sys_s": 0.19,
+            "instructions": 4956737238
+          }
+        },
+        "pairedPercent": 0.058434504324367254,
+        "ranges_ns": {
+          "baseline": [
+            257086250,
+            280715875
+          ],
+          "candidate": [
+            258549500,
+            278321167
+          ]
+        },
+        "pairs": 7
+      },
+      "ar-t": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 34819958,
+            "rss_bytes": 6553600,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 367529058
+          },
+          "candidate": {
+            "wall_ns": 33891291,
+            "rss_bytes": 6520832,
+            "user_s": 0.02,
+            "sys_s": 0.0,
+            "instructions": 365849848
+          }
+        },
+        "pairedPercent": -1.8119019731844488,
+        "ranges_ns": {
+          "baseline": [
+            33404125,
+            46078333
+          ],
+          "candidate": [
+            32798875,
+            51916042
+          ]
+        },
+        "pairs": 7
+      },
+      "cpio-l": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 286591875,
+            "rss_bytes": 18448384,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5171018362
+          },
+          "candidate": {
+            "wall_ns": 293726166,
+            "rss_bytes": 18366464,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5175723541
+          }
+        },
+        "pairedPercent": -0.012917049877481102,
+        "ranges_ns": {
+          "baseline": [
+            270303541,
+            432126625
+          ],
+          "candidate": [
+            272787041,
+            323182208
+          ]
+        },
+        "pairs": 7
+      },
+      "cpio-t": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 41328750,
+            "rss_bytes": 6619136,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 573428801
+          },
+          "candidate": {
+            "wall_ns": 40887292,
+            "rss_bytes": 6553600,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 573350774
+          }
+        },
+        "pairedPercent": -2.315209846571409,
+        "ranges_ns": {
+          "baseline": [
+            39685042,
+            46306458
+          ],
+          "candidate": [
+            38766250,
+            42414708
+          ]
+        },
+        "pairs": 7
+      },
+      "initramfs-l": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 274159042,
+            "rss_bytes": 18808832,
+            "user_s": 0.06,
+            "sys_s": 0.2,
+            "instructions": 5146415157
+          },
+          "candidate": {
+            "wall_ns": 273423625,
+            "rss_bytes": 18743296,
+            "user_s": 0.06,
+            "sys_s": 0.19,
+            "instructions": 5146274007
+          }
+        },
+        "pairedPercent": -1.2433779222207786,
+        "ranges_ns": {
+          "baseline": [
+            265009875,
+            291586708
+          ],
+          "candidate": [
+            267465000,
+            297202416
+          ]
+        },
+        "pairs": 7
+      },
+      "initramfs-t": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 44166417,
+            "rss_bytes": 6995968,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 554904802
+          },
+          "candidate": {
+            "wall_ns": 42279333,
+            "rss_bytes": 6930432,
+            "user_s": 0.03,
+            "sys_s": 0.0,
+            "instructions": 557207838
+          }
+        },
+        "pairedPercent": -4.535698831674595,
+        "ranges_ns": {
+          "baseline": [
+            42973750,
+            45271208
+          ],
+          "candidate": [
+            38422917,
+            43845584
+          ]
+        },
+        "pairs": 7
+      },
+      "iso-l": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 256510834,
+            "rss_bytes": 33521664,
+            "user_s": 0.04,
+            "sys_s": 0.2,
+            "instructions": 4837178115
+          },
+          "candidate": {
+            "wall_ns": 256697750,
+            "rss_bytes": 33603584,
+            "user_s": 0.04,
+            "sys_s": 0.2,
+            "instructions": 4833054566
+          }
+        },
+        "pairedPercent": -0.855258483414334,
+        "ranges_ns": {
+          "baseline": [
+            251204000,
+            277966416
+          ],
+          "candidate": [
+            250680167,
+            267281791
+          ]
+        },
+        "pairs": 7
+      },
+      "iso-t": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 102792125,
+            "rss_bytes": 33636352,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1260502944
+          },
+          "candidate": {
+            "wall_ns": 102551292,
+            "rss_bytes": 33587200,
+            "user_s": 0.04,
+            "sys_s": 0.05,
+            "instructions": 1259706663
+          }
+        },
+        "pairedPercent": -0.5778853327094824,
+        "ranges_ns": {
+          "baseline": [
+            101370958,
+            105203916
+          ],
+          "candidate": [
+            101166333,
+            104854041
+          ]
+        },
+        "pairs": 7
+      },
+      "tar-l": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 388610042,
+            "rss_bytes": 18890752,
+            "user_s": 0.16,
+            "sys_s": 0.21,
+            "instructions": 6423784552
+          },
+          "candidate": {
+            "wall_ns": 366808833,
+            "rss_bytes": 18776064,
+            "user_s": 0.15,
+            "sys_s": 0.2,
+            "instructions": 6410527278
+          }
+        },
+        "pairedPercent": -5.383708612756677,
+        "ranges_ns": {
+          "baseline": [
+            368867292,
+            413093084
+          ],
+          "candidate": [
+            361273458,
+            399069875
+          ]
+        },
+        "pairs": 7
+      },
+      "tar-t": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 137897083,
+            "rss_bytes": 7061504,
+            "user_s": 0.13,
+            "sys_s": 0.0,
+            "instructions": 1823461305
+          },
+          "candidate": {
+            "wall_ns": 140690375,
+            "rss_bytes": 6930432,
+            "user_s": 0.13,
+            "sys_s": 0.0,
+            "instructions": 1819109074
+          }
+        },
+        "pairedPercent": 1.1500561141112309,
+        "ranges_ns": {
+          "baseline": [
+            134019333,
+            141984959
+          ],
+          "candidate": [
+            136090709,
+            141549375
+          ]
+        },
+        "pairs": 7
+      },
+      "deb-l": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 394779375,
+            "rss_bytes": 20922368,
+            "user_s": 0.18,
+            "sys_s": 0.2,
+            "instructions": 6885037475
+          },
+          "candidate": {
+            "wall_ns": 387859667,
+            "rss_bytes": 20807680,
+            "user_s": 0.17,
+            "sys_s": 0.2,
+            "instructions": 6896353246
+          }
+        },
+        "pairedPercent": -2.655403485664276,
+        "ranges_ns": {
+          "baseline": [
+            389625166,
+            410739500
+          ],
+          "candidate": [
+            379375750,
+            405797167
+          ]
+        },
+        "pairs": 7
+      },
+      "deb-t": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 152303416,
+            "rss_bytes": 7176192,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2196118500
+          },
+          "candidate": {
+            "wall_ns": 154800750,
+            "rss_bytes": 7061504,
+            "user_s": 0.14,
+            "sys_s": 0.0,
+            "instructions": 2198470089
+          }
+        },
+        "pairedPercent": 2.7508862503539344,
+        "ranges_ns": {
+          "baseline": [
+            150317750,
+            182946584
+          ],
+          "candidate": [
+            152086458,
+            164968083
+          ]
+        },
+        "pairs": 7
+      },
+      "gzip-l": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 18627041,
+            "rss_bytes": 6930432,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137077498
+          },
+          "candidate": {
+            "wall_ns": 18682000,
+            "rss_bytes": 6815744,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137032675
+          }
+        },
+        "pairedPercent": 1.3357681837726787,
+        "ranges_ns": {
+          "baseline": [
+            17779709,
+            19345917
+          ],
+          "candidate": [
+            18545916,
+            23572333
+          ]
+        },
+        "pairs": 7
+      },
+      "gzip-t": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 17931250,
+            "rss_bytes": 6914048,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137012331
+          },
+          "candidate": {
+            "wall_ns": 18059750,
+            "rss_bytes": 6782976,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 137058766
+          }
+        },
+        "pairedPercent": -1.299753754009525,
+        "ranges_ns": {
+          "baseline": [
+            17018375,
+            18597709
+          ],
+          "candidate": [
+            17305458,
+            18728042
+          ]
+        },
+        "pairs": 7
+      },
+      "sparse-l": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 7545958,
+            "rss_bytes": 6324224,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30153856
+          },
+          "candidate": {
+            "wall_ns": 7803709,
+            "rss_bytes": 6356992,
+            "user_s": 0.0,
+            "sys_s": 0.0,
+            "instructions": 30231266
+          }
+        },
+        "pairedPercent": 0.9242703264638275,
+        "ranges_ns": {
+          "baseline": [
+            7416500,
+            8724666
+          ],
+          "candidate": [
+            7178000,
+            9351417
+          ]
+        },
+        "pairs": 7
+      },
+      "sparse-t": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 26403000,
+            "rss_bytes": 6406144,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 521562624
+          },
+          "candidate": {
+            "wall_ns": 26689209,
+            "rss_bytes": 6356992,
+            "user_s": 0.01,
+            "sys_s": 0.0,
+            "instructions": 521637065
+          }
+        },
+        "pairedPercent": 0.5658380798311491,
+        "ranges_ns": {
+          "baseline": [
+            25433042,
+            27431083
+          ],
+          "candidate": [
+            25717750,
+            27087583
+          ]
+        },
+        "pairs": 7
+      }
+    }
+  },
+  "extraction_benchmark": {
+    "archives": {
+      "tar": "149ba8e664b6eaa1e0f3326bfab0863a70b613ca1635a8d1d6d9951f1c2c2294",
+      "cpio": "7b483f22ed2d6666de922400d3db10308e6ab0c96efa345ac1ef70495ce05643",
+      "sparse": "78498697ac38cf039e37e34e1b31c468bf81ac7040a841baef66fd75a8900ca4"
+    },
+    "binaries": {
+      "baseline": "93e9c23d63fae888163adf5fb3a46ab8fe3ae225f238c3095eba053bbaad2137",
+      "candidate": "4e8c7b0adbbd4b1b3e9abb5ef44f67fd21249e07f66291c4f35e8e9d153b304d"
+    },
+    "volume": "/tmp",
+    "independent_oracle": {
+      "tar": {
+        "files": 4096,
+        "tree_sha256": "4993af1df871239112ed9c49b302a4e572faa637ec866a6ea880e3029d369119"
+      },
+      "cpio": {
+        "files": 4096,
+        "tree_sha256": "4993af1df871239112ed9c49b302a4e572faa637ec866a6ea880e3029d369119"
+      },
+      "sparse": "d3f47d97da8f9729571a7c4582cb76722ae11b6f7c56e7c0942d383cb41b7c6d"
+    },
+    "scenarios": {
+      "tar": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 240368625,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7831552,
+            "instructions": 2628008806
+          },
+          "candidate": {
+            "wall_ns": 250620208,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7946240,
+            "instructions": 2636498163
+          }
+        },
+        "pairedPercent": 5.054833986229368,
+        "ranges_ns": {
+          "baseline": [
+            229463875,
+            268782041
+          ],
+          "candidate": [
+            240990291,
+            262031708
+          ]
+        },
+        "pairs": 7
+      },
+      "cpio": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 232783250,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7569408,
+            "instructions": 2584088288
+          },
+          "candidate": {
+            "wall_ns": 235690791,
+            "user_s": 0.01,
+            "sys_s": 0.21,
+            "rss_bytes": 7700480,
+            "instructions": 2593800694
+          }
+        },
+        "pairedPercent": -3.6000919799894393,
+        "ranges_ns": {
+          "baseline": [
+            225402959,
+            310312917
+          ],
+          "candidate": [
+            213412708,
+            343235166
+          ]
+        },
+        "pairs": 7
+      },
+      "sparse": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 89006542,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6848512,
+            "instructions": 658983536
+          },
+          "candidate": {
+            "wall_ns": 84019250,
+            "user_s": 0.02,
+            "sys_s": 0.01,
+            "rss_bytes": 6914048,
+            "instructions": 659246857
+          }
+        },
+        "pairedPercent": 1.4438467125560406,
+        "ranges_ns": {
+          "baseline": [
+            71182375,
+            98560750
+          ],
+          "candidate": [
+            73334625,
+            93466375
+          ]
+        },
+        "pairs": 7
+      }
+    },
+    "tar_repeat": {
+      "tar": {
+        "medians": {
+          "baseline": {
+            "wall_ns": 245075270.5,
+            "user_s": 0.01,
+            "sys_s": 0.215,
+            "rss_bytes": 7839744.0,
+            "instructions": 2636628379.5
+          },
+          "candidate": {
+            "wall_ns": 237916770.5,
+            "user_s": 0.01,
+            "sys_s": 0.20500000000000002,
+            "rss_bytes": 7946240.0,
+            "instructions": 2629445466.5
+          }
+        },
+        "pairedPercent": -1.9009615707186955,
+        "ranges_ns": {
+          "baseline": [
+            230948583,
+            533069750
+          ],
+          "candidate": [
+            222813416,
+            255995333
+          ]
+        },
+        "pairs": 12
+      }
+    }
+  },
+  "performance_caveat": "TAR system APFS extraction initial seven-pair +5.05% paired with equal median CPU and +0.32% instructions. The same exact binaries/corpus in 12 more pairs yield \u22121.90% paired and lower CPU/instructions. Both receipts retained. All list/test paired changes within +2.75% or faster; all extracted bytes/hash/count independently matched.",
+  "host": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131\narm64\nhw.model: Mac16,9\nhw.physicalcpu: 16\nhw.logicalcpu: 16\nhw.memsize: 68719476736\nFilesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk7s1   7.0Ti   6.5Ti   548Gi    93%     96M  5.7G    2%   /Volumes/Data\n/dev/disk3s5   926Gi   820Gi    67Gi    93%    9.8M  701M    1%   /System/Volumes/Data\ncargo 1.99.1 (5f94df478 2026-08-27)\nrustc 1.99.1 (58cf8f9c3 2026-10-13)\n\n7-Zip (z) 26.06 (arm64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit arm_v:8.5-A locale=C.UTF-8 Threads:16 OPEN_MAX:1048575, ASM\n",
+  "source_hashes": {
+    "src/android_sparse.rs": "073ab2f6cfc3b7d9758b8d35af5bd12918b2de81e489e4036d54753c70414152",
+    "src/android_worker.rs": "194228865b80f5471f62dc41ba07fff73d44fd57b22ade854e4414dad896ebe0",
+    "src/apple_sparse.rs": "9b4ab76dded6c8d2ccc33b28157cf63f5d27d14c763ab7d135beaef3f55137f2",
+    "src/apple_sparse/windows.rs": "851857e38721a95a2016575e5408c30bb1bf35bbcd4e64076905a58fd3cc72ec",
+    "src/ar_cpio.rs": "d298b3fbd822722eeb03552464b573b4bfb39d6e97695a73b1a617da4d2e6dde",
+    "src/archive_extract.rs": "a83209febdc6d9469cda1cc8164d6d5e94cd99d45f4eabec48f68ee6473d38f3",
+    "src/archive_inputs.rs": "841587ae8986551324f018438f91989781addaea26e3043f75e7290d72fd06bb",
+    "src/archive_paths.rs": "6735e8546cad011827f774bd84583d81dfa439ddda275d270dca690e4650922b",
+    "src/archive_publish.rs": "f54d64b1b1889e17c6a715d0f60526111815ece6b5928a825013f2e472e43af4",
+    "src/archive_query.rs": "0afd06b952e34260467d635dcea66f949a7976ecce4fb67e868ae9562827a6ce",
+    "src/archive_read.rs": "45cfcd2745617b69f4e8b931266c61563ecc1a87e33ea91275b16845c5e5a9e9",
+    "src/archive_staging.rs": "1413e82f8012f977ba15dc565e61b234b080ff1d1c26732425eb54a7f2f7db09",
+    "src/archive_write.rs": "6508eb4a2189a337993df8e4808f281c13e645b05c24eec3c45f8175c4e0694d",
+    "src/bin/cratezip-gui.rs": "56da74d1192d62b0929c2060630b0bde092c5437ff775136b85846795a9c61ba",
+    "src/cabinet.rs": "b4dc479f952ad0e85899b85590e84d31de13e7eb94cbfa1f78c52e6c7a4660e8",
+    "src/cabinet/part.rs": "53a969566cb660a52e83e6d0d34daddf791855d81ab01d181c29e57f9cc329d5",
+    "src/cabinet/stream.rs": "d92b880b641460a99cb1e7a1b4fa79a64938d0f9bfeaac49525ced10174cea32",
+    "src/cli_compat.rs": "9b53398f5748b4fe46e5a045c1e9413eb3e2e0f3704ed837d9b92ae63dbd7b7c",
+    "src/cli_compat/parser.rs": "1379cbba64461cf98c0beebbc70d8146150947c95241ff342be1586701fe9de8",
+    "src/cli_compat/parser/archive_switches.rs": "50fde9fc84c19ba5b80ee11aad4a02ed81f8483bd04b2f705703cfb448b4fe5e",
+    "src/cli_compat/parser/switches.rs": "6f244aac825a259b5900f928cc36630141c1cd13ed90d838a9abeb7c8665158f",
+    "src/cli_compat/source.rs": "aadf7d0914cff5539df83c9a8c742721edd5b6046af361d336faf951f95dc106",
+    "src/cli_hash.rs": "5eecaac0e1ca5a1aeef41be9540fe9044135a943008c792ec74b65c11f9531e2",
+    "src/cli_listfile.rs": "2a0ba71153151542b2b46d25b015e27f8c47d7a4aec20b0d9767a248572fe130",
+    "src/debian.rs": "3fba4c4ad6129472366eaf477901ee48c21edbf6dd3733012810a179d8f91e9d",
+    "src/desktop.rs": "5718cd874a28fdfe1f1478ee944e9d7fa32912070b6070d5ebeca2a0d3d86459",
+    "src/desktop/browse.rs": "45aa7e1cde5651ed7b7a82de6aa2abc44f0fdcbf82c9cdf1af9203f906b62a9f",
+    "src/desktop/create.rs": "c727f3e351d20b2d02b9c029dcb94f2794dde4cff6b8a27f5dd53feaf4d73ab7",
+    "src/desktop/dialogs.rs": "6a30c2211725b81ccbda706b2491e2accecce4f521257d9a9d7518455440ce65",
+    "src/desktop_pq.rs": "97a927d8eb9f4fb2751d62e7d96e57e93e70885540a3d5d4e9ef41c85edbdc09",
+    "src/dmg_encrypted.rs": "d58299bc09451b244de9a43c52f2710c03b1778f65a59a3de1e161f7c38d0d95",
+    "src/dmg_image.rs": "f7e14b90d67283e0ec402bb7a595b56de3118ebfedfb4ec37513ab67e4e41c1c",
+    "src/edit.rs": "b110404d61beb9b6a82bddc4daff2532de5126cd67e46f9dee37f063e429b840",
+    "src/edit_members.rs": "2d58844c600539d85d4a297793e097e963bf7503358eefe41aa1c8a33cf3fb81",
+    "src/edit_seven.rs": "60b496637e63d4431a3bc84de1a674d421a175258a088384120463daf063c74a",
+    "src/edit_time.rs": "5dc1604da91cf5a2bb3743f8de0d5a5b1cfafef09c6ecb2bd4d75e82372898a7",
+    "src/edit_zip.rs": "ec0a0bc775ce725c86961161067d140fd3af61adca5de80acc6eb9a26424b0b1",
+    "src/extract_overwrite.rs": "b2bb2b89341ae02c7cad4cfdce4936eaa873da4f235114e0412bacf393c8bd82",
+    "src/extraction_control.rs": "f682aa76a1617d9e9cfb0ce95c57f8440647a65dfc3cace62ce4438ea4187f76",
+    "src/initramfs.rs": "7cb58fdeac2a40aec9f7e594689ea0dd2275874ada29715f59ce74e0447aa50b",
+    "src/ios_bridge.rs": "8e2af16bef801f1eafb03a35bc05b0a2225400bb01adf61bf3f670bfdaab8df3",
+    "src/iso_image.rs": "4354be2479519b7933038ef294938c5c6d0529416e3e20db98cf2ef2351b0f06",
+    "src/lib.rs": "82eb96bb8ac02f42dd9933256b0b5c32299afc6821f68313ee3941722f018f2d",
+    "src/mac_services.rs": "6d33a3c30eddfc00dbe04e79475ec010726c4d0173d089913bc0589c832d3188",
+    "src/main.rs": "d04c437f1a2414bed1140d817474355a17a464a0a70f49261b442807074eea27",
+    "src/manifest.rs": "a418320c979e2031451c71940fe11454235effe8ee9826055dfb1d8a26e85768",
+    "src/nsis_archive.rs": "9b8efca2255df4b20f1772030fd8d04c7f629dfa26fb5f328031d47655070058",
+    "src/numbered_write.rs": "0c603010c5f3fdef8147a423ca7f21fa46fe0e0ce3679d834ac5751cf7f64d53",
+    "src/pe_sfx.rs": "bacdd8dafb899ada474464e5ce1a66d5ed556ac7a0292b2022c38995c6b6f873",
+    "src/pq.rs": "00beeda48dd8a314a064cd44f21eda2eb0661a92178893b760ba9bd72890f5a6",
+    "src/rar.rs": "322f69534c0eb119be58fe3c16213fe34c6d7479d5c82cf25362325eb3848c70",
+    "src/rpm_archive.rs": "48ca546497346c79a01022ad50f9d1efa57675a55de85a23ef55de88ebca6c35",
+    "src/selection.rs": "5d8ef16a1e686daeea1d4f9521e76c2e97f8f4d2f5e4b308c118480124bb542a",
+    "src/seven/mod.rs": "8328f1d94b0e3e8f81ec552c9b3b53becd77e251ceb823b643c2e4099e8f855c",
+    "src/split.rs": "725117d6602b172dc4c0299cfe7ab8db144aee74b283374f5ac15cadd8d5a88f",
+    "src/squash_image.rs": "8654ab95ce78a1d5ced85b217b819060ac2e05205be1011705388aefe6ea5cba",
+    "src/streams.rs": "b94a34399d73d4278b64d5a813a8ab042df167b20cd78c901a0d200f96621ebf",
+    "src/wim_image.rs": "cdaec263bd4086ca0363b6d2c642d5b08d4aa63c5475c33542d094b7e45c1e92",
+    "src/wim_image/catalogue.rs": "597d7d88e609fdbea42f0b4e6d07488accf1534e73a34c0d8a5bc1da9c07c9d3",
+    "src/wim_image/part.rs": "2c6362fbee50553fad117700c954c084ac3e41e50605aee0704505d8b1a08001",
+    "src/wim_image/tree.rs": "4979607da7948212472e84779155937b922f7efb75d91425acca94d9e9975161",
+    "src/wim_integrity.rs": "c850fce7f7cd2b2acdc8dcd508b1fd9835e5091e55b86a263dc6d92e8d8ac874",
+    "src/wim_links.rs": "283f7ab884518d1dd43778d214aa3b6f809f03cb9da2f15f87228bb1cc0c42ea",
+    "src/wim_native.rs": "4a2b2c5175483bf14dcbc20bdbe62b51fbc8c3d897e595fb80b867ea26cf9669",
+    "src/wim_native/security.rs": "b5edbc9cf24ee5209d5ca1f62a7cd4f0651fc9a403837f75bb1d25e3b353a4a2",
+    "src/wim_restore.rs": "b2b4fc326539d92e976fd859c35ec0ec950b2f8e661cd4e983908c62d91e504f",
+    "src/wim_write.rs": "28a263ec35375313a0c83c6c94cb1049e0a98b2b4d30063af7a50a491c2fcc52",
+    "src/wim_write/capture.rs": "215a63893187902c2f0e3c1e4140ba54f48cab1bddba6b0ac34bf27193a5bf1c",
+    "src/wim_write/directory.rs": "8161471c78f8477ffa2b6ea626b28aaef2969596d53553e0d800c080a9b282ad",
+    "src/wim_write/image.rs": "d77e305d68cf228c2c990795ebadddac9ab28234fc7749f8891a7b9b36c41b2b",
+    "src/wim_write/xml.rs": "fb5c8b98b50af48011772e84081fb21063706edf525aba39909a959331102669",
+    "src/zip_span.rs": "d4e02521cc98e1e326e572919a5dc8c9a9e89986f877b58bf87f70694df20dd4"
+  },
+  "receipt_hashes": {
+    "metric-baseline.json": "d9f7c621d25f35befb0ad22c1da5de87f14bb37d088596596bd21c70719bd08b",
+    "metric-candidate2.json": "e590b55528bf019cc0084a77f7ba2d56ed1fe5f2dcb4b588d0d2ea3bfabb7243",
+    "coverage.lcov": "626584b55e9c8556a0f2818917556431c3485a0cc7e392f762ee788b7393fb80",
+    "coverage.log": "0392f4764a107bf584ec5dd50767e335c567db973fb39d75f92cac68f814bd00",
+    "coverage-summary.json": "df5c02361023999a811b4dd8b9dbaf61d423ae6f69db196cec3ed8b255246f64",
+    "full-tests.log": "38e4471981cc19903eafa44cbde3a2c4ddabe1e0ee90bdbc6a5b414ffe027b42",
+    "benchmark.py": "de7f480ab7e972e3a0e1e4b9e332e83f28f97ebfe215b2d15d4e7c261a71c487",
+    "benchmark.json": "8a03b734ebebeac7d1a4a5fb418125de934a99806fd8c0be3bc69889c0f7150c",
+    "differential.json": "4f0e7eeda39d4970205fd85dd3652eab4547220b149cd28226b42e516284ad51",
+    "generate.py": "ccf306485fbfe38902a41278889ff4165169ec00a2aba789906a47b1861d297a",
+    "extraction-bench.py": "49369ff85e93d15aeb6dff016d35d310f09d62efc80ab61715a6abc405522c2d",
+    "extraction-bench.json": "f740ebd0f3d8c17a7cfc5a2fb4e5900cf3dbf02f56f38a1bb831ffba5170cf28",
+    "extraction-repeat.py": "a5b901982d3c9ae3c2a18ff4ac820d53fdd38bb49fd17b2743baaeb856a10ded",
+    "extraction-repeat.json": "a47578f9ad6b71acf45d96dbc8dbe6be6b98ee385909973f134942a3ea8e5fb1",
+    "health-before.json": "ca29c2751520cbd215e098e5f988f07e88383df4014c4de8808c0dd9e9a38bb3",
+    "health-candidate.json": "ca29c2751520cbd215e098e5f988f07e88383df4014c4de8808c0dd9e9a38bb3",
+    "health-tests-before.json": "152732e639ba6ee6e810dbaa215c5abac09d8200e934c5ec315b7d75c873d659",
+    "health-tests-after.json": "a70c7122ab48dff44e3fccef442b0d03850c7537404a757f24484a3ed506960f",
+    "health-stream-test2.json": "c0ba46d9d29d35d6e63ffe944e96d5a2d5172c89648d43ae2355af2ef517926c",
+    "safeguard-final.json": "a1f31b6bcda54db50d5ebe4101c4a993ff9dc761db779228a0fb4091e6475683",
+    "final-source.patch": "769e22b7d5514f7ad260742097a13659fe44c80c7fca803da9530deedf69fa66",
+    "binaries.sha256": "9b3f5ce8eaa24970bde12904ff72ff670a410be2d7fe2a3a7630ebcb7bef1ea7",
+    "additional-oracles.json": "d90d5581fa771d4f174b8104c9eb03c871343d1fcdd0d42f37804dd78dcf686b",
+    "phase3_format_oracle_acceptance.log": "bf9e3ca63ffa0435243b2f65148109279a2bd9819c1bf58a961e25254294844b",
+    "phase2_failure_oracle_acceptance.log": "5549793dfd762ddacb897bd72aa0cd31e09c0c762cd1ab4636e29086bad7bfeb",
+    "qualified-macos-headless.json": "eae37bd1dc5da773961935a805a7e59d1930ed94e5bd16195683e41fa1d05aad"
+  },
+  "qualified_coverage_report": "/Volumes/Data/Dev/cratezip/core-next-lab.QQEVxb/qualified-macos-headless.json",
+  "integratedRevision": "ddb1c4733f5907afde6b2d932727d71a79199e51",
+  "all24QualifiedSourceBlobsMatch": true,
+  "all72ProductionHashesMatchPrimaryMeasurement": true
+}

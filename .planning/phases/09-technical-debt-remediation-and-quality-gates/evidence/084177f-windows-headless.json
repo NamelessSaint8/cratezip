@@ -1,0 +1,1588 @@
+{
+  "schema": 1,
+  "versions": {
+    "rca": "0.0.25",
+    "astGrep": "0.51.4",
+    "rustGrammar": "0.0.8",
+    "jscpd": "5.4.4",
+    "llvmCov": "0.9.4"
+  },
+  "sourceHashes": {
+    "src/android_sparse.rs": "f6aa9d154b0e6d32fcd7fd839385fb38c92cded6a436e684def9a918c27be207",
+    "src/android_worker.rs": "9c414c03022c18fe160492fe2bacb678e52341b8858f0995981e7a1ec2ba247e",
+    "src/apple_sparse.rs": "2c0194cb3c19fe3045999228e3f51220bc03a7b0de0dac66e69499356a18177d",
+    "src/apple_sparse/windows.rs": "32d3b548008ddc8b7b2df533e3ae1b326128d743e2964badac3712db9344f3d7",
+    "src/ar_cpio.rs": "c2cb7a85d4bd0adc28e258d86b01fe03192e61b8499c3485a6f2ec1ae4b51ed8",
+    "src/archive_extract.rs": "e452719223228e9dca578cb38c9aa8dcea0d678e0786ceecddb2c31149abb17c",
+    "src/archive_inputs.rs": "27796935b1e014242eb1fb0fb26afebf645185c8464c3581c44ec023b3329f18",
+    "src/archive_paths.rs": "c2eb2060656bf60c5733a05af069250dae5dbb9d634e4b0b2267803dc1e26ff1",
+    "src/archive_publish.rs": "bbd7a70ffa1be8e2a169ef796164e75a1e29756f97202b887dfb0b47a51e5d8e",
+    "src/archive_query.rs": "34fb85994b3bd302f232d3e8799fd05c65483779e7b2bbed814808f3d036b9b3",
+    "src/archive_read.rs": "40f6456b295853b98245bd489d34349120deb708b46e9891e9a2aa2223cca2ed",
+    "src/archive_staging.rs": "11942d13c7b230fe907a3efb3c36fc4a7ae383fa13b4be440a13bfc5a7966007",
+    "src/archive_write.rs": "f9e0e6061fe7092ec4ca3289789e556815c47074d96c3c1dc06cab3d4d244f44",
+    "src/bin/cratezip-gui.rs": "d8fa5a4efee7d7b8b50d8de03a3ef930ccc693f0784685f254c23a0990702017",
+    "src/cabinet.rs": "d04fdb7513b0255eb868dd64694118ab4399d439354af631b1ac2c9665f5061c",
+    "src/cabinet/part.rs": "76a7c754b2253868778dd6cab92bcceebf172b7ff7bf2486fa94198aa3044766",
+    "src/cabinet/stream.rs": "30f672554c993b204282818d990778db9047b2770f5b1148a1d3bc8f6dd9fb9f",
+    "src/cli_compat.rs": "34d369ab57648a6ab8e1efb2bddc665f2bfb7b589d23beaffffb5854749b1dd8",
+    "src/cli_compat/parser.rs": "761f84d773323e1a323be2a90bc450d34409e0adf74556f3885159437c2f35cd",
+    "src/cli_compat/parser/archive_switches.rs": "6f7be259429b7377b01af96e303c34643a83d3d085fbc237051e55a233be6d6a",
+    "src/cli_compat/parser/switches.rs": "521d37494bb095493ee81aa3d3c38388bc7da9a53aa54118017fec4eb69aaac4",
+    "src/cli_compat/source.rs": "aed8cafa88830e878931db86079ea544561ea72b493c84dea506fff3f4d7a835",
+    "src/cli_hash.rs": "fa5a5b509bdfdef975e777bc9d68ea258c7dbe87b14c9d7fdb167bb8961c02d2",
+    "src/cli_listfile.rs": "6296722fa719869e711afe81cb1ebfd1d6c2f2ba7cd26e7043b0c5eea557d9b0",
+    "src/debian.rs": "9c583ec71d6f139c47eb1c834c39225f47549315dd92d1b0e3b6576514cea6ec",
+    "src/desktop.rs": "1c5f1582d7706d4c8ad94c9ae6e2c2e9f63124d861ef42063317ee6a5c52bf7e",
+    "src/desktop/browse.rs": "f374e6752ed3b0b2a4b766d546fe7a74f368fbfc121e47744066b2564482d96c",
+    "src/desktop/create.rs": "7997a979c682ed9a08528c8772090501e8b625c1642a7ec508f4eb7991e9a115",
+    "src/desktop/dialogs.rs": "1adfef22bb41559f641e8597db417691f964cc1d32aaa397f85dbc1e4257eb38",
+    "src/desktop_pq.rs": "88db0edb45b820c4879446e4c66c8613d986253938d6c33a30e3286279cb9ae2",
+    "src/dmg_encrypted.rs": "6748041040b89e163cfa370aa0753beaa2f86862b43323efff2d879828a0842c",
+    "src/dmg_image.rs": "828b855fc246eabfeb3af082d8a63e538db11efe9e0c0247cb516ef7b7ceebed",
+    "src/edit.rs": "d59cc912c126f61c8a75e72045450c96892b953e4ef346389e25633bc61bac98",
+    "src/edit_members.rs": "86b616a54c6a9034b2dd1738bbc950145dd6bd5eaf14bc094da4da7bc60fd2f7",
+    "src/edit_seven.rs": "c4446dd9c9f8f9b927e5a100787434924471d837a4d888e7a65a019276c9cd61",
+    "src/edit_time.rs": "5bfa03ab025b57b941c2537312e1ba3863bc985b94b3bb2617321b0c61d473e1",
+    "src/edit_zip.rs": "b2eb98a3a4bf7d3a33680bf398de6091d0c6743973586652c116afcf3f8cad14",
+    "src/extract_overwrite.rs": "100a6c45ab0a1ad2db9719cac44c1cb88625f8e1eb66569547c7d253622be5ab",
+    "src/extraction_control.rs": "5b95808dbd66132e2e28576f86f30edda1bcb9f6ed872fe7240fcd3a35c58af6",
+    "src/initramfs.rs": "516d73dd7871cc3a496f2c638c9ec528ff5d253adbe02cf46fa78c38aea0885c",
+    "src/ios_bridge.rs": "0693d2c53b18675507802dafb38b2903c9cd00371ce8b4d08a838c380b549282",
+    "src/iso_image.rs": "b0d43d984c78056a3ee52097d2a299cee91d4b5b4ab02092859058c7fb231de4",
+    "src/lib.rs": "b904d2f9491f334f1d36ea9af41726eca3099a7b39cd2b70de89387e4414e126",
+    "src/mac_services.rs": "2f86b0947796769a3c90b5fc0df9b14d94d125436f22ede131c1c34498be1637",
+    "src/main.rs": "d7f32f38dedf47d44493e37f030426f01c1aee81107045068cb16f38359eaaa9",
+    "src/manifest.rs": "85f38e79aec384ba1f0ed1ab55732fa85d876b81369acf5600f4fb8a2364796b",
+    "src/nsis_archive.rs": "722ac395d18abbfad059bffafe6af6bd83c6eafd2ad32a1a136b3f6e564c5752",
+    "src/numbered_write.rs": "e58768e215aa06009e74d6c35942e2cf8b2f0cfad428876b2b61a13090276088",
+    "src/pe_sfx.rs": "92d3c24477704c969f8f45d491d75a6708659180a55743164a32caa1c09674bf",
+    "src/pq.rs": "677616d16b11f0cb695bb07d24fc4da56bfcb17aa98dfcc99e7074322c57d23b",
+    "src/rar.rs": "a15202c879135f058c279de432d9659648e3236e141719fd4800626632b5321a",
+    "src/rpm_archive.rs": "e5484caa5746b0abceb27cfa94cca83ce01e30f896bcbc02cc64e834deb098cb",
+    "src/selection.rs": "14959cb245ac13b8c8b0c6376e483526329956d610b3590a429f35c26a46d3c4",
+    "src/seven/mod.rs": "34245f4f316ab1a3b00a98b1f3634121621100e9765c2e1e4ed35a18e06a4992",
+    "src/split.rs": "aee8d34cc06e02d3c940a7320a126765eef1e488cabce805e41777a042ac08af",
+    "src/squash_image.rs": "ac962e74ea1c73d362cdcbc8c2c736e3884cecf022b57c2ce5592f2c9d066d17",
+    "src/streams.rs": "f9878f6a2b9c91c26cf83e3c585114539fcb874c2391c7323a36daa572f8a9f4",
+    "src/wim_image.rs": "999472685d585abb6e172e173b3295d482f3df89b8444bfa3de8294d3b23f9e9",
+    "src/wim_image/catalogue.rs": "d58152ceba3795235dd6e02eb5a862e382488258691f78bb56c4b4744eb63cad",
+    "src/wim_image/part.rs": "815ce9be5d614ba7e254a00615b78aa59b58cef9f7c1f21be2d4d686e7b6de45",
+    "src/wim_image/tree.rs": "1625fdafe799ca0aab1bf9f379581b446874c37bd3963d10e69906e457ecb636",
+    "src/wim_integrity.rs": "d9f2e38e82ae45405c549745f437f83126ce5f48a3ba689398493a8f0c882cfa",
+    "src/wim_links.rs": "29a713c97c260a60fe4c73979ed25e08cdfc8c2458fdca69be6b00c3f2ea8a17",
+    "src/wim_native.rs": "2e45fc604bb485499122d21dc16502c88f685afdd26cbd4ad24b0c3cc59c1fd3",
+    "src/wim_native/security.rs": "d773532fbedb35ac512c04a4cc6dd62694604c606a145567c5622ed2d2aa4fb2",
+    "src/wim_restore.rs": "51f5a410849daf41723059635f6ff9f89fdfa182cad11572164bcd17929eab00",
+    "src/wim_write.rs": "dd112dfaa1c38c34e796755d0e73bb9822968def7d94897b4b4d089255649b8b",
+    "src/wim_write/capture.rs": "a176da9dc36f2d08508fffa88ac120342ea252c57271a169624af884136efbf5",
+    "src/wim_write/directory.rs": "9e4945eb3b0b61af8e5aaf452eb10b913b80e0c06e7493615ec54e6b4fea6cd0",
+    "src/wim_write/image.rs": "29a12c10f4ecb7d60cb752dc985cc4cc6556997475fa69a5b0d8a324775b695e",
+    "src/wim_write/xml.rs": "42d11923df383bb46a4b69249ce8f7fee0bf2da01776fb5d5bd9ae00e1d5e40d",
+    "src/zip_span.rs": "ec97ac102fff75ce6967fffa535ea92c2b28f80950dd54abea7c1fcbc8c6fbbe"
+  },
+  "rust": {
+    "files": 72,
+    "ploc": 17277,
+    "lloc": 4521,
+    "functions": 1406,
+    "decisionPoints": 2863,
+    "meanCC": 3.04,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 13.96
+  },
+  "duplicate": {
+    "lines": 0,
+    "percent": 0,
+    "clones": 0
+  },
+  "architecture": {
+    "edges": [
+      "android_sparse -> split",
+      "archive_extract -> split",
+      "archive_inputs -> archive_paths",
+      "archive_inputs -> selection",
+      "archive_publish -> split",
+      "archive_read -> android_sparse",
+      "archive_read -> apple_sparse",
+      "archive_read -> ar_cpio",
+      "archive_read -> cabinet",
+      "archive_read -> debian",
+      "archive_read -> dmg_encrypted",
+      "archive_read -> dmg_image",
+      "archive_read -> initramfs",
+      "archive_read -> iso_image",
+      "archive_read -> nsis_archive",
+      "archive_read -> pe_sfx",
+      "archive_read -> rar",
+      "archive_read -> rpm_archive",
+      "archive_read -> seven",
+      "archive_read -> split",
+      "archive_read -> squash_image",
+      "archive_read -> streams",
+      "archive_read -> wim_image",
+      "archive_read -> zip_span",
+      "archive_staging -> wim_native",
+      "archive_staging -> wim_restore",
+      "archive_write -> edit_time",
+      "archive_write -> selection",
+      "archive_write -> seven",
+      "archive_write -> split",
+      "archive_write -> streams",
+      "archive_write -> wim_write",
+      "bin -> desktop",
+      "cabinet -> split",
+      "cli_compat -> manifest",
+      "desktop -> split",
+      "desktop_pq -> pq",
+      "edit -> archive_write",
+      "edit -> edit_time",
+      "edit -> seven",
+      "edit -> split",
+      "edit -> wim_image",
+      "edit -> wim_write",
+      "edit_members -> archive_paths",
+      "edit_members -> edit_time",
+      "edit_seven -> edit_members",
+      "edit_seven -> edit_time",
+      "edit_seven -> seven",
+      "edit_zip -> archive_write",
+      "edit_zip -> edit_members",
+      "edit_zip -> edit_time",
+      "extract_overwrite -> archive_publish",
+      "extract_overwrite -> split",
+      "initramfs -> split",
+      "lib -> archive_extract",
+      "lib -> archive_inputs",
+      "lib -> archive_paths",
+      "lib -> archive_publish",
+      "lib -> archive_query",
+      "lib -> archive_read",
+      "lib -> archive_staging",
+      "lib -> archive_write",
+      "lib -> edit",
+      "lib -> extract_overwrite",
+      "lib -> extraction_control",
+      "lib -> manifest",
+      "lib -> numbered_write",
+      "lib -> pe_sfx",
+      "lib -> selection",
+      "lib -> split",
+      "main -> desktop",
+      "main -> manifest",
+      "main -> pq",
+      "manifest -> streams",
+      "numbered_write -> archive_write",
+      "numbered_write -> split",
+      "pe_sfx -> archive_write",
+      "pe_sfx -> seven",
+      "pe_sfx -> split",
+      "pq -> split",
+      "split -> rar",
+      "split -> wim_image",
+      "streams -> split",
+      "wim_image -> wim_integrity",
+      "wim_image -> wim_restore",
+      "wim_native -> archive_paths",
+      "wim_native -> wim_links",
+      "wim_restore -> archive_paths",
+      "wim_restore -> archive_staging",
+      "wim_restore -> wim_image",
+      "wim_restore -> wim_links",
+      "wim_restore -> wim_native",
+      "wim_write -> archive_paths",
+      "wim_write -> wim_image",
+      "wim_write -> wim_integrity",
+      "wim_write -> wim_links",
+      "wim_write -> wim_native",
+      "zip_span -> split"
+    ],
+    "violations": []
+  },
+  "files": [
+    {
+      "file": "src/android_sparse.rs",
+      "ploc": 184,
+      "lloc": 57,
+      "maintainability": 16.43
+    },
+    {
+      "file": "src/android_worker.rs",
+      "ploc": 60,
+      "lloc": 20,
+      "maintainability": 33.55
+    },
+    {
+      "file": "src/apple_sparse.rs",
+      "ploc": 195,
+      "lloc": 52,
+      "maintainability": 14.89
+    },
+    {
+      "file": "src/apple_sparse/windows.rs",
+      "ploc": 167,
+      "lloc": 36,
+      "maintainability": 18.54
+    },
+    {
+      "file": "src/ar_cpio.rs",
+      "ploc": 412,
+      "lloc": 110,
+      "maintainability": 0
+    },
+    {
+      "file": "src/archive_extract.rs",
+      "ploc": 210,
+      "lloc": 22,
+      "maintainability": 15
+    },
+    {
+      "file": "src/archive_inputs.rs",
+      "ploc": 140,
+      "lloc": 33,
+      "maintainability": 21.74
+    },
+    {
+      "file": "src/archive_paths.rs",
+      "ploc": 103,
+      "lloc": 21,
+      "maintainability": 21.31
+    },
+    {
+      "file": "src/archive_publish.rs",
+      "ploc": 190,
+      "lloc": 34,
+      "maintainability": 12.06
+    },
+    {
+      "file": "src/archive_query.rs",
+      "ploc": 98,
+      "lloc": 17,
+      "maintainability": 26.98
+    },
+    {
+      "file": "src/archive_read.rs",
+      "ploc": 392,
+      "lloc": 75,
+      "maintainability": 0
+    },
+    {
+      "file": "src/archive_staging.rs",
+      "ploc": 271,
+      "lloc": 68,
+      "maintainability": 8.41
+    },
+    {
+      "file": "src/archive_write.rs",
+      "ploc": 311,
+      "lloc": 45,
+      "maintainability": 6.5
+    },
+    {
+      "file": "src/bin/cratezip-gui.rs",
+      "ploc": 23,
+      "lloc": 6,
+      "maintainability": 48.73
+    },
+    {
+      "file": "src/cabinet.rs",
+      "ploc": 260,
+      "lloc": 100,
+      "maintainability": 9.75
+    },
+    {
+      "file": "src/cabinet/part.rs",
+      "ploc": 337,
+      "lloc": 103,
+      "maintainability": 6.17
+    },
+    {
+      "file": "src/cabinet/stream.rs",
+      "ploc": 191,
+      "lloc": 51,
+      "maintainability": 15.48
+    },
+    {
+      "file": "src/cli_compat.rs",
+      "ploc": 894,
+      "lloc": 205,
+      "maintainability": 0
+    },
+    {
+      "file": "src/cli_compat/parser.rs",
+      "ploc": 255,
+      "lloc": 76,
+      "maintainability": 10.27
+    },
+    {
+      "file": "src/cli_compat/parser/archive_switches.rs",
+      "ploc": 140,
+      "lloc": 53,
+      "maintainability": 18.29
+    },
+    {
+      "file": "src/cli_compat/parser/switches.rs",
+      "ploc": 110,
+      "lloc": 43,
+      "maintainability": 21.94
+    },
+    {
+      "file": "src/cli_compat/source.rs",
+      "ploc": 108,
+      "lloc": 27,
+      "maintainability": 24.31
+    },
+    {
+      "file": "src/cli_hash.rs",
+      "ploc": 125,
+      "lloc": 24,
+      "maintainability": 19.34
+    },
+    {
+      "file": "src/cli_listfile.rs",
+      "ploc": 134,
+      "lloc": 28,
+      "maintainability": 23.12
+    },
+    {
+      "file": "src/debian.rs",
+      "ploc": 172,
+      "lloc": 50,
+      "maintainability": 17.86
+    },
+    {
+      "file": "src/desktop.rs",
+      "ploc": 396,
+      "lloc": 85,
+      "maintainability": 2.19
+    },
+    {
+      "file": "src/desktop/browse.rs",
+      "ploc": 577,
+      "lloc": 109,
+      "maintainability": 0
+    },
+    {
+      "file": "src/desktop/create.rs",
+      "ploc": 326,
+      "lloc": 65,
+      "maintainability": 7.8
+    },
+    {
+      "file": "src/desktop/dialogs.rs",
+      "ploc": 76,
+      "lloc": 13,
+      "maintainability": 31.27
+    },
+    {
+      "file": "src/desktop_pq.rs",
+      "ploc": 335,
+      "lloc": 46,
+      "maintainability": 5.2
+    },
+    {
+      "file": "src/dmg_encrypted.rs",
+      "ploc": 125,
+      "lloc": 34,
+      "maintainability": 21.6
+    },
+    {
+      "file": "src/dmg_image.rs",
+      "ploc": 413,
+      "lloc": 102,
+      "maintainability": 0
+    },
+    {
+      "file": "src/edit.rs",
+      "ploc": 733,
+      "lloc": 184,
+      "maintainability": 0
+    },
+    {
+      "file": "src/edit_members.rs",
+      "ploc": 375,
+      "lloc": 84,
+      "maintainability": 0
+    },
+    {
+      "file": "src/edit_seven.rs",
+      "ploc": 125,
+      "lloc": 28,
+      "maintainability": 23.98
+    },
+    {
+      "file": "src/edit_time.rs",
+      "ploc": 116,
+      "lloc": 24,
+      "maintainability": 17.82
+    },
+    {
+      "file": "src/edit_zip.rs",
+      "ploc": 145,
+      "lloc": 54,
+      "maintainability": 19.01
+    },
+    {
+      "file": "src/extract_overwrite.rs",
+      "ploc": 311,
+      "lloc": 79,
+      "maintainability": 2.35
+    },
+    {
+      "file": "src/extraction_control.rs",
+      "ploc": 140,
+      "lloc": 33,
+      "maintainability": 22.4
+    },
+    {
+      "file": "src/initramfs.rs",
+      "ploc": 145,
+      "lloc": 60,
+      "maintainability": 18.77
+    },
+    {
+      "file": "src/ios_bridge.rs",
+      "ploc": 120,
+      "lloc": 27,
+      "maintainability": 24.69
+    },
+    {
+      "file": "src/iso_image.rs",
+      "ploc": 284,
+      "lloc": 89,
+      "maintainability": 7.28
+    },
+    {
+      "file": "src/lib.rs",
+      "ploc": 292,
+      "lloc": 12,
+      "maintainability": 8.02
+    },
+    {
+      "file": "src/mac_services.rs",
+      "ploc": 84,
+      "lloc": 23,
+      "maintainability": 30.66
+    },
+    {
+      "file": "src/main.rs",
+      "ploc": 496,
+      "lloc": 102,
+      "maintainability": 0
+    },
+    {
+      "file": "src/manifest.rs",
+      "ploc": 97,
+      "lloc": 24,
+      "maintainability": 28.2
+    },
+    {
+      "file": "src/nsis_archive.rs",
+      "ploc": 141,
+      "lloc": 58,
+      "maintainability": 21.26
+    },
+    {
+      "file": "src/numbered_write.rs",
+      "ploc": 161,
+      "lloc": 34,
+      "maintainability": 20.09
+    },
+    {
+      "file": "src/pe_sfx.rs",
+      "ploc": 170,
+      "lloc": 67,
+      "maintainability": 17.15
+    },
+    {
+      "file": "src/pq.rs",
+      "ploc": 128,
+      "lloc": 36,
+      "maintainability": 16
+    },
+    {
+      "file": "src/rar.rs",
+      "ploc": 309,
+      "lloc": 104,
+      "maintainability": 4.62
+    },
+    {
+      "file": "src/rpm_archive.rs",
+      "ploc": 76,
+      "lloc": 30,
+      "maintainability": 29.63
+    },
+    {
+      "file": "src/selection.rs",
+      "ploc": 114,
+      "lloc": 25,
+      "maintainability": 19.9
+    },
+    {
+      "file": "src/seven/mod.rs",
+      "ploc": 300,
+      "lloc": 97,
+      "maintainability": 0.67
+    },
+    {
+      "file": "src/split.rs",
+      "ploc": 353,
+      "lloc": 108,
+      "maintainability": 0
+    },
+    {
+      "file": "src/squash_image.rs",
+      "ploc": 204,
+      "lloc": 58,
+      "maintainability": 14.32
+    },
+    {
+      "file": "src/streams.rs",
+      "ploc": 382,
+      "lloc": 95,
+      "maintainability": 0
+    },
+    {
+      "file": "src/wim_image.rs",
+      "ploc": 331,
+      "lloc": 64,
+      "maintainability": 3.25
+    },
+    {
+      "file": "src/wim_image/catalogue.rs",
+      "ploc": 268,
+      "lloc": 56,
+      "maintainability": 11.71
+    },
+    {
+      "file": "src/wim_image/part.rs",
+      "ploc": 348,
+      "lloc": 116,
+      "maintainability": 3.57
+    },
+    {
+      "file": "src/wim_image/tree.rs",
+      "ploc": 166,
+      "lloc": 53,
+      "maintainability": 17.76
+    },
+    {
+      "file": "src/wim_integrity.rs",
+      "ploc": 101,
+      "lloc": 37,
+      "maintainability": 27.27
+    },
+    {
+      "file": "src/wim_links.rs",
+      "ploc": 122,
+      "lloc": 42,
+      "maintainability": 24.31
+    },
+    {
+      "file": "src/wim_native.rs",
+      "ploc": 161,
+      "lloc": 52,
+      "maintainability": 19.11
+    },
+    {
+      "file": "src/wim_native/security.rs",
+      "ploc": 410,
+      "lloc": 138,
+      "maintainability": 0
+    },
+    {
+      "file": "src/wim_restore.rs",
+      "ploc": 398,
+      "lloc": 96,
+      "maintainability": 0
+    },
+    {
+      "file": "src/wim_write.rs",
+      "ploc": 368,
+      "lloc": 117,
+      "maintainability": 1.62
+    },
+    {
+      "file": "src/wim_write/capture.rs",
+      "ploc": 287,
+      "lloc": 101,
+      "maintainability": 7.1
+    },
+    {
+      "file": "src/wim_write/directory.rs",
+      "ploc": 108,
+      "lloc": 68,
+      "maintainability": 25.95
+    },
+    {
+      "file": "src/wim_write/image.rs",
+      "ploc": 238,
+      "lloc": 72,
+      "maintainability": 12.48
+    },
+    {
+      "file": "src/wim_write/xml.rs",
+      "ploc": 196,
+      "lloc": 66,
+      "maintainability": 13.89
+    },
+    {
+      "file": "src/zip_span.rs",
+      "ploc": 244,
+      "lloc": 98,
+      "maintainability": 11.22
+    }
+  ],
+  "fileComplexity": {
+    "src/android_sparse.rs": {
+      "max": 11,
+      "above15": 0
+    },
+    "src/android_worker.rs": {
+      "max": 9,
+      "above15": 0
+    },
+    "src/apple_sparse.rs": {
+      "max": 14,
+      "above15": 0
+    },
+    "src/apple_sparse/windows.rs": {
+      "max": 7,
+      "above15": 0
+    },
+    "src/ar_cpio.rs": {
+      "max": 13,
+      "above15": 0
+    },
+    "src/archive_extract.rs": {
+      "max": 13,
+      "above15": 0
+    },
+    "src/archive_inputs.rs": {
+      "max": 12,
+      "above15": 0
+    },
+    "src/archive_paths.rs": {
+      "max": 5,
+      "above15": 0
+    },
+    "src/archive_publish.rs": {
+      "max": 7,
+      "above15": 0
+    },
+    "src/archive_query.rs": {
+      "max": 9,
+      "above15": 0
+    },
+    "src/archive_read.rs": {
+      "max": 10,
+      "above15": 0
+    },
+    "src/archive_staging.rs": {
+      "max": 12,
+      "above15": 0
+    },
+    "src/archive_write.rs": {
+      "max": 10,
+      "above15": 0
+    },
+    "src/bin/cratezip-gui.rs": {
+      "max": 6,
+      "above15": 0
+    },
+    "src/cabinet.rs": {
+      "max": 10,
+      "above15": 0
+    },
+    "src/cabinet/part.rs": {
+      "max": 11,
+      "above15": 0
+    },
+    "src/cabinet/stream.rs": {
+      "max": 12,
+      "above15": 0
+    },
+    "src/cli_compat.rs": {
+      "max": 14,
+      "above15": 0
+    },
+    "src/cli_compat/parser.rs": {
+      "max": 8,
+      "above15": 0
+    },
+    "src/cli_compat/parser/archive_switches.rs": {
+      "max": 12,
+      "above15": 0
+    },
+    "src/cli_compat/parser/switches.rs": {
+      "max": 13,
+      "above15": 0
+    },
+    "src/cli_compat/source.rs": {
+      "max": 7,
+      "above15": 0
+    },
+    "src/cli_hash.rs": {
+      "max": 8,
+      "above15": 0
+    },
+    "src/cli_listfile.rs": {
+      "max": 10,
+      "above15": 0
+    },
+    "src/debian.rs": {
+      "max": 12,
+      "above15": 0
+    },
+    "src/desktop.rs": {
+      "max": 7,
+      "above15": 0
+    },
+    "src/desktop/browse.rs": {
+      "max": 7,
+      "above15": 0
+    },
+    "src/desktop/create.rs": {
+      "max": 8,
+      "above15": 0
+    },
+    "src/desktop/dialogs.rs": {
+      "max": 8,
+      "above15": 0
+    },
+    "src/desktop_pq.rs": {
+      "max": 7,
+      "above15": 0
+    },
+    "src/dmg_encrypted.rs": {
+      "max": 6,
+      "above15": 0
+    },
+    "src/dmg_image.rs": {
+      "max": 14,
+      "above15": 0
+    },
+    "src/edit.rs": {
+      "max": 13,
+      "above15": 0
+    },
+    "src/edit_members.rs": {
+      "max": 14,
+      "above15": 0
+    },
+    "src/edit_seven.rs": {
+      "max": 11,
+      "above15": 0
+    },
+    "src/edit_time.rs": {
+      "max": 9,
+      "above15": 0
+    },
+    "src/edit_zip.rs": {
+      "max": 13,
+      "above15": 0
+    },
+    "src/extract_overwrite.rs": {
+      "max": 8,
+      "above15": 0
+    },
+    "src/extraction_control.rs": {
+      "max": 6,
+      "above15": 0
+    },
+    "src/initramfs.rs": {
+      "max": 14,
+      "above15": 0
+    },
+    "src/ios_bridge.rs": {
+      "max": 13,
+      "above15": 0
+    },
+    "src/iso_image.rs": {
+      "max": 9,
+      "above15": 0
+    },
+    "src/lib.rs": {
+      "max": 6,
+      "above15": 0
+    },
+    "src/mac_services.rs": {
+      "max": 10,
+      "above15": 0
+    },
+    "src/main.rs": {
+      "max": 11,
+      "above15": 0
+    },
+    "src/manifest.rs": {
+      "max": 6,
+      "above15": 0
+    },
+    "src/nsis_archive.rs": {
+      "max": 13,
+      "above15": 0
+    },
+    "src/numbered_write.rs": {
+      "max": 13,
+      "above15": 0
+    },
+    "src/pe_sfx.rs": {
+      "max": 13,
+      "above15": 0
+    },
+    "src/pq.rs": {
+      "max": 9,
+      "above15": 0
+    },
+    "src/rar.rs": {
+      "max": 8,
+      "above15": 0
+    },
+    "src/rpm_archive.rs": {
+      "max": 9,
+      "above15": 0
+    },
+    "src/selection.rs": {
+      "max": 10,
+      "above15": 0
+    },
+    "src/seven/mod.rs": {
+      "max": 15,
+      "above15": 0
+    },
+    "src/split.rs": {
+      "max": 9,
+      "above15": 0
+    },
+    "src/squash_image.rs": {
+      "max": 9,
+      "above15": 0
+    },
+    "src/streams.rs": {
+      "max": 14,
+      "above15": 0
+    },
+    "src/wim_image.rs": {
+      "max": 15,
+      "above15": 0
+    },
+    "src/wim_image/catalogue.rs": {
+      "max": 13,
+      "above15": 0
+    },
+    "src/wim_image/part.rs": {
+      "max": 9,
+      "above15": 0
+    },
+    "src/wim_image/tree.rs": {
+      "max": 12,
+      "above15": 0
+    },
+    "src/wim_integrity.rs": {
+      "max": 7,
+      "above15": 0
+    },
+    "src/wim_links.rs": {
+      "max": 10,
+      "above15": 0
+    },
+    "src/wim_native.rs": {
+      "max": 11,
+      "above15": 0
+    },
+    "src/wim_native/security.rs": {
+      "max": 9,
+      "above15": 0
+    },
+    "src/wim_restore.rs": {
+      "max": 10,
+      "above15": 0
+    },
+    "src/wim_write.rs": {
+      "max": 12,
+      "above15": 0
+    },
+    "src/wim_write/capture.rs": {
+      "max": 10,
+      "above15": 0
+    },
+    "src/wim_write/directory.rs": {
+      "max": 8,
+      "above15": 0
+    },
+    "src/wim_write/image.rs": {
+      "max": 7,
+      "above15": 0
+    },
+    "src/wim_write/xml.rs": {
+      "max": 15,
+      "above15": 0
+    },
+    "src/zip_span.rs": {
+      "max": 11,
+      "above15": 0
+    }
+  },
+  "hotspots": [
+    {
+      "file": "src/seven/mod.rs",
+      "name": "write_independent",
+      "line": 203,
+      "cc": 15
+    },
+    {
+      "file": "src/wim_image.rs",
+      "name": "read",
+      "line": 129,
+      "cc": 15
+    },
+    {
+      "file": "src/wim_write/xml.rs",
+      "name": "update_xml",
+      "line": 60,
+      "cc": 15
+    },
+    {
+      "file": "src/apple_sparse.rs",
+      "name": "open",
+      "line": 115,
+      "cc": 14
+    },
+    {
+      "file": "src/cli_compat.rs",
+      "name": "extract",
+      "line": 437,
+      "cc": 14
+    },
+    {
+      "file": "src/dmg_image.rs",
+      "name": "open_filesystems",
+      "line": 139,
+      "cc": 14
+    },
+    {
+      "file": "src/edit_members.rs",
+      "name": "plan_edit",
+      "line": 228,
+      "cc": 14
+    },
+    {
+      "file": "src/initramfs.rs",
+      "name": "process",
+      "line": 49,
+      "cc": 14
+    },
+    {
+      "file": "src/streams.rs",
+      "name": "reader",
+      "line": 130,
+      "cc": 14
+    },
+    {
+      "file": "src/streams.rs",
+      "name": "create",
+      "line": 313,
+      "cc": 14
+    },
+    {
+      "file": "src/ar_cpio.rs",
+      "name": "fields",
+      "line": 294,
+      "cc": 13
+    },
+    {
+      "file": "src/archive_extract.rs",
+      "name": "extract",
+      "line": 183,
+      "cc": 13
+    },
+    {
+      "file": "src/cli_compat.rs",
+      "name": "execute_archive",
+      "line": 403,
+      "cc": 13
+    },
+    {
+      "file": "src/cli_compat.rs",
+      "name": "add_sources",
+      "line": 638,
+      "cc": 13
+    },
+    {
+      "file": "src/cli_compat.rs",
+      "name": "create_or_edit",
+      "line": 757,
+      "cc": 13
+    },
+    {
+      "file": "src/cli_compat/parser/switches.rs",
+      "name": "parse_selection_switch",
+      "line": 25,
+      "cc": 13
+    },
+    {
+      "file": "src/cli_compat/parser/switches.rs",
+      "name": "parse_message_switch",
+      "line": 50,
+      "cc": 13
+    },
+    {
+      "file": "src/edit.rs",
+      "name": "write_archive",
+      "line": 100,
+      "cc": 13
+    },
+    {
+      "file": "src/edit.rs",
+      "name": "rewrite_wim",
+      "line": 454,
+      "cc": 13
+    },
+    {
+      "file": "src/edit_zip.rs",
+      "name": "copy_zip_member",
+      "line": 88,
+      "cc": 13
+    }
+  ],
+  "coverage": {
+    "profile": "headless-default-disabled-all-tests",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "host": "x86_64-pc-windows-msvc",
+    "production": {
+      "count": 11022,
+      "covered": 10662,
+      "percent": 96.73
+    },
+    "critical": {
+      "src/archive_extract.rs": {
+        "count": 165,
+        "covered": 158,
+        "percent": 95.76
+      },
+      "src/archive_inputs.rs": {
+        "count": 89,
+        "covered": 83,
+        "percent": 93.26
+      },
+      "src/archive_paths.rs": {
+        "count": 70,
+        "covered": 70,
+        "percent": 100
+      },
+      "src/archive_publish.rs": {
+        "count": 136,
+        "covered": 132,
+        "percent": 97.06
+      },
+      "src/archive_query.rs": {
+        "count": 83,
+        "covered": 83,
+        "percent": 100
+      },
+      "src/archive_read.rs": {
+        "count": 281,
+        "covered": 277,
+        "percent": 98.58
+      },
+      "src/archive_staging.rs": {
+        "count": 194,
+        "covered": 194,
+        "percent": 100
+      },
+      "src/archive_write.rs": {
+        "count": 225,
+        "covered": 223,
+        "percent": 99.11
+      },
+      "src/dmg_encrypted.rs": {
+        "count": 97,
+        "covered": 97,
+        "percent": 100
+      },
+      "src/dmg_image.rs": {
+        "count": 286,
+        "covered": 274,
+        "percent": 95.8
+      },
+      "src/edit.rs": {
+        "count": 518,
+        "covered": 515,
+        "percent": 99.42
+      },
+      "src/edit_members.rs": {
+        "count": 289,
+        "covered": 287,
+        "percent": 99.31
+      },
+      "src/edit_seven.rs": {
+        "count": 101,
+        "covered": 101,
+        "percent": 100
+      },
+      "src/edit_time.rs": {
+        "count": 81,
+        "covered": 78,
+        "percent": 96.3
+      },
+      "src/edit_zip.rs": {
+        "count": 119,
+        "covered": 115,
+        "percent": 96.64
+      },
+      "src/extract_overwrite.rs": {
+        "count": 225,
+        "covered": 222,
+        "percent": 98.67
+      },
+      "src/extraction_control.rs": {
+        "count": 96,
+        "covered": 93,
+        "percent": 96.88
+      },
+      "src/lib.rs": {
+        "count": 75,
+        "covered": 75,
+        "percent": 100
+      },
+      "src/numbered_write.rs": {
+        "count": 126,
+        "covered": 126,
+        "percent": 100
+      },
+      "src/pq.rs": {
+        "count": 113,
+        "covered": 113,
+        "percent": 100
+      },
+      "src/rar.rs": {
+        "count": 240,
+        "covered": 225,
+        "percent": 93.75
+      },
+      "src/seven/mod.rs": {
+        "count": 240,
+        "covered": 239,
+        "percent": 99.58
+      },
+      "src/split.rs": {
+        "count": 283,
+        "covered": 273,
+        "percent": 96.47
+      },
+      "src/wim_image.rs": {
+        "count": 222,
+        "covered": 221,
+        "percent": 99.55
+      },
+      "src/wim_image/catalogue.rs": {
+        "count": 199,
+        "covered": 197,
+        "percent": 98.99
+      },
+      "src/wim_image/part.rs": {
+        "count": 256,
+        "covered": 255,
+        "percent": 99.61
+      },
+      "src/wim_image/tree.rs": {
+        "count": 131,
+        "covered": 131,
+        "percent": 100
+      },
+      "src/wim_integrity.rs": {
+        "count": 79,
+        "covered": 78,
+        "percent": 98.73
+      },
+      "src/wim_links.rs": {
+        "count": 91,
+        "covered": 91,
+        "percent": 100
+      },
+      "src/wim_native.rs": {
+        "count": 126,
+        "covered": 124,
+        "percent": 98.41
+      },
+      "src/wim_native/security.rs": {
+        "count": 299,
+        "covered": 285,
+        "percent": 95.32
+      },
+      "src/wim_restore.rs": {
+        "count": 271,
+        "covered": 268,
+        "percent": 98.89
+      },
+      "src/wim_write.rs": {
+        "count": 282,
+        "covered": 280,
+        "percent": 99.29
+      },
+      "src/wim_write/capture.rs": {
+        "count": 164,
+        "covered": 163,
+        "percent": 99.39
+      },
+      "src/wim_write/directory.rs": {
+        "count": 94,
+        "covered": 94,
+        "percent": 100
+      },
+      "src/wim_write/image.rs": {
+        "count": 191,
+        "covered": 191,
+        "percent": 100
+      },
+      "src/wim_write/xml.rs": {
+        "count": 145,
+        "covered": 145,
+        "percent": 100
+      },
+      "src/zip_span.rs": {
+        "count": 177,
+        "covered": 174,
+        "percent": 98.31
+      },
+      "archive-core": {
+        "count": 1540,
+        "covered": 1514,
+        "percent": 98.31
+      }
+    },
+    "uninstrumented": [
+      "src/android_worker.rs",
+      "src/bin/cratezip-gui.rs",
+      "src/desktop.rs",
+      "src/desktop/browse.rs",
+      "src/desktop/create.rs",
+      "src/desktop/dialogs.rs",
+      "src/desktop_pq.rs",
+      "src/mac_services.rs"
+    ],
+    "byFile": {
+      "src/android_sparse.rs": {
+        "count": 131,
+        "covered": 128,
+        "percent": 97.71
+      },
+      "src/apple_sparse.rs": {
+        "count": 92,
+        "covered": 89,
+        "percent": 96.74
+      },
+      "src/apple_sparse/windows.rs": {
+        "count": 119,
+        "covered": 104,
+        "percent": 87.39
+      },
+      "src/ar_cpio.rs": {
+        "count": 289,
+        "covered": 284,
+        "percent": 98.27
+      },
+      "src/archive_extract.rs": {
+        "count": 165,
+        "covered": 158,
+        "percent": 95.76
+      },
+      "src/archive_inputs.rs": {
+        "count": 89,
+        "covered": 83,
+        "percent": 93.26
+      },
+      "src/archive_paths.rs": {
+        "count": 70,
+        "covered": 70,
+        "percent": 100
+      },
+      "src/archive_publish.rs": {
+        "count": 136,
+        "covered": 132,
+        "percent": 97.06
+      },
+      "src/archive_query.rs": {
+        "count": 83,
+        "covered": 83,
+        "percent": 100
+      },
+      "src/archive_read.rs": {
+        "count": 281,
+        "covered": 277,
+        "percent": 98.58
+      },
+      "src/archive_staging.rs": {
+        "count": 194,
+        "covered": 194,
+        "percent": 100
+      },
+      "src/archive_write.rs": {
+        "count": 225,
+        "covered": 223,
+        "percent": 99.11
+      },
+      "src/cabinet.rs": {
+        "count": 179,
+        "covered": 172,
+        "percent": 96.09
+      },
+      "src/cabinet/part.rs": {
+        "count": 234,
+        "covered": 228,
+        "percent": 97.44
+      },
+      "src/cabinet/stream.rs": {
+        "count": 143,
+        "covered": 115,
+        "percent": 80.42
+      },
+      "src/cli_compat.rs": {
+        "count": 616,
+        "covered": 517,
+        "percent": 83.93
+      },
+      "src/cli_compat/parser.rs": {
+        "count": 188,
+        "covered": 185,
+        "percent": 98.4
+      },
+      "src/cli_compat/parser/archive_switches.rs": {
+        "count": 108,
+        "covered": 107,
+        "percent": 99.07
+      },
+      "src/cli_compat/parser/switches.rs": {
+        "count": 89,
+        "covered": 84,
+        "percent": 94.38
+      },
+      "src/cli_compat/source.rs": {
+        "count": 88,
+        "covered": 87,
+        "percent": 98.86
+      },
+      "src/cli_hash.rs": {
+        "count": 85,
+        "covered": 85,
+        "percent": 100
+      },
+      "src/cli_listfile.rs": {
+        "count": 84,
+        "covered": 80,
+        "percent": 95.24
+      },
+      "src/debian.rs": {
+        "count": 119,
+        "covered": 112,
+        "percent": 94.12
+      },
+      "src/dmg_encrypted.rs": {
+        "count": 97,
+        "covered": 97,
+        "percent": 100
+      },
+      "src/dmg_image.rs": {
+        "count": 286,
+        "covered": 274,
+        "percent": 95.8
+      },
+      "src/edit.rs": {
+        "count": 518,
+        "covered": 515,
+        "percent": 99.42
+      },
+      "src/edit_members.rs": {
+        "count": 289,
+        "covered": 287,
+        "percent": 99.31
+      },
+      "src/edit_seven.rs": {
+        "count": 101,
+        "covered": 101,
+        "percent": 100
+      },
+      "src/edit_time.rs": {
+        "count": 81,
+        "covered": 78,
+        "percent": 96.3
+      },
+      "src/edit_zip.rs": {
+        "count": 119,
+        "covered": 115,
+        "percent": 96.64
+      },
+      "src/extract_overwrite.rs": {
+        "count": 225,
+        "covered": 222,
+        "percent": 98.67
+      },
+      "src/extraction_control.rs": {
+        "count": 96,
+        "covered": 93,
+        "percent": 96.88
+      },
+      "src/initramfs.rs": {
+        "count": 103,
+        "covered": 100,
+        "percent": 97.09
+      },
+      "src/ios_bridge.rs": {
+        "count": 86,
+        "covered": 85,
+        "percent": 98.84
+      },
+      "src/iso_image.rs": {
+        "count": 192,
+        "covered": 185,
+        "percent": 96.35
+      },
+      "src/lib.rs": {
+        "count": 75,
+        "covered": 75,
+        "percent": 100
+      },
+      "src/main.rs": {
+        "count": 363,
+        "covered": 349,
+        "percent": 96.14
+      },
+      "src/manifest.rs": {
+        "count": 58,
+        "covered": 53,
+        "percent": 91.38
+      },
+      "src/nsis_archive.rs": {
+        "count": 96,
+        "covered": 93,
+        "percent": 96.88
+      },
+      "src/numbered_write.rs": {
+        "count": 126,
+        "covered": 126,
+        "percent": 100
+      },
+      "src/pe_sfx.rs": {
+        "count": 134,
+        "covered": 123,
+        "percent": 91.79
+      },
+      "src/pq.rs": {
+        "count": 113,
+        "covered": 113,
+        "percent": 100
+      },
+      "src/rar.rs": {
+        "count": 240,
+        "covered": 225,
+        "percent": 93.75
+      },
+      "src/rpm_archive.rs": {
+        "count": 52,
+        "covered": 52,
+        "percent": 100
+      },
+      "src/selection.rs": {
+        "count": 83,
+        "covered": 82,
+        "percent": 98.8
+      },
+      "src/seven/mod.rs": {
+        "count": 240,
+        "covered": 239,
+        "percent": 99.58
+      },
+      "src/split.rs": {
+        "count": 283,
+        "covered": 273,
+        "percent": 96.47
+      },
+      "src/squash_image.rs": {
+        "count": 150,
+        "covered": 138,
+        "percent": 92
+      },
+      "src/streams.rs": {
+        "count": 282,
+        "covered": 275,
+        "percent": 97.52
+      },
+      "src/wim_image.rs": {
+        "count": 222,
+        "covered": 221,
+        "percent": 99.55
+      },
+      "src/wim_image/catalogue.rs": {
+        "count": 199,
+        "covered": 197,
+        "percent": 98.99
+      },
+      "src/wim_image/part.rs": {
+        "count": 256,
+        "covered": 255,
+        "percent": 99.61
+      },
+      "src/wim_image/tree.rs": {
+        "count": 131,
+        "covered": 131,
+        "percent": 100
+      },
+      "src/wim_integrity.rs": {
+        "count": 79,
+        "covered": 78,
+        "percent": 98.73
+      },
+      "src/wim_links.rs": {
+        "count": 91,
+        "covered": 91,
+        "percent": 100
+      },
+      "src/wim_native.rs": {
+        "count": 126,
+        "covered": 124,
+        "percent": 98.41
+      },
+      "src/wim_native/security.rs": {
+        "count": 299,
+        "covered": 285,
+        "percent": 95.32
+      },
+      "src/wim_restore.rs": {
+        "count": 271,
+        "covered": 268,
+        "percent": 98.89
+      },
+      "src/wim_write.rs": {
+        "count": 282,
+        "covered": 280,
+        "percent": 99.29
+      },
+      "src/wim_write/capture.rs": {
+        "count": 164,
+        "covered": 163,
+        "percent": 99.39
+      },
+      "src/wim_write/directory.rs": {
+        "count": 94,
+        "covered": 94,
+        "percent": 100
+      },
+      "src/wim_write/image.rs": {
+        "count": 191,
+        "covered": 191,
+        "percent": 100
+      },
+      "src/wim_write/xml.rs": {
+        "count": 145,
+        "covered": 145,
+        "percent": 100
+      },
+      "src/zip_span.rs": {
+        "count": 177,
+        "covered": 174,
+        "percent": 98.31
+      }
+    }
+  }
+}

@@ -69,3 +69,10 @@ ZIP reading and age protection are separate from native password-encrypted
   synthetic NTFS junction, so that check did not reach CrateZip. This is not
   native Windows proof. Wine 8 did not start the Rust binary due to a missing
   `bcryptprimitives.dll`.
+
+## 0.3.9 follow-up verification
+
+- A native Windows 11 ARM64 build in UTM read and extracted both sparse-bundle types. It refused reparse points and hard-linked members.
+- Physical Android and iPhone passed browsing, multipart extraction through folder and file selections, ZIP creation, picker cancellation and missing-volume rejection. Both devices produced matching file hashes. Android also verified the input byte limit with a non-seekable provider and removed a staged result during an active cancellation.
+- Hybrid age interoperability with Go age 1.3.1 passed on macOS, Windows and Linux ARM64. The macOS desktop generated an identity, restored an archive from a backup copy, and cancelled an active restore before publication.
+- Desktop cutover still has native drag-and-drop and packaging checks open. The upstream matrix still has open format, shell and CLI cases.

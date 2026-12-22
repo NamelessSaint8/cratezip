@@ -1,33 +1,28 @@
-use seven_rust::{EntryKind, Format, extract_with_report, inspect, test};
+#[path = "support/apple_images.rs"]
+mod apple_images;
+
+use apple_images::{assert_alias_listed, assert_extracted_files, inspect_tested};
+use cratezip::{Format, extract_with_report};
 use std::{fs, path::Path};
 
 const HFS: &[u8] = include_bytes!("fixtures/dmg/fixture.dmg");
 const APFS: &[u8] = include_bytes!("fixtures/dmg/apfs.dmg");
 
 fn verify(image: &Path, out: &Path, volumes: usize) {
-    let info = inspect(image).unwrap();
-    assert_eq!(info.format, Format::Dmg);
-    assert_eq!(info.volumes, volumes);
-    assert!(!info.password_protected);
+    let info = inspect_tested(image);
+    assert_eq!(
+        (info.format, info.volumes, info.password_protected),
+        (Format::Dmg, volumes, false)
+    );
     assert!(
         info.entries
             .iter()
             .any(|e| e.name == "nested/data.txt" && e.size == 20)
     );
-    assert!(
-        info.entries
-            .iter()
-            .any(|e| e.name == "Applications" && e.kind == EntryKind::Special)
-    );
-    assert_eq!(test(image).unwrap(), info.entries.len());
+    assert_alias_listed(&info);
     let report = extract_with_report(image, out, None).unwrap();
     assert_eq!(report.skipped_special, 1);
-    assert_eq!(
-        fs::read(out.join("nested/data.txt")).unwrap(),
-        b"CrateZip disk image\n"
-    );
-    assert_eq!(fs::read(out.join("empty.txt")).unwrap(), b"");
-    assert!(fs::symlink_metadata(out.join("Applications")).is_err());
+    assert_extracted_files(out, b"CrateZip disk image\n");
 }
 
 #[test]
@@ -56,22 +51,12 @@ fn apple_udzo_apfs_can_be_read_without_mounting() {
     let image = tmp.path().join("apfs.dmg");
     let out = tmp.path().join("out");
     fs::write(&image, APFS).unwrap();
-    let info = inspect(&image).unwrap();
+    let info = inspect_tested(&image);
     assert_eq!(info.format, Format::Dmg);
-    assert_eq!(test(&image).unwrap(), info.entries.len());
-    assert!(
-        info.entries
-            .iter()
-            .any(|e| e.name == "Applications" && e.kind == EntryKind::Special)
-    );
+    assert_alias_listed(&info);
     let report = extract_with_report(&image, &out, None).unwrap();
     assert!(report.skipped_special >= 1);
-    assert_eq!(
-        fs::read(out.join("nested/data.txt")).unwrap(),
-        b"CrateZip APFS test\n"
-    );
-    assert_eq!(fs::read(out.join("empty.txt")).unwrap(), b"");
-    assert!(fs::symlink_metadata(out.join("Applications")).is_err());
+    assert_extracted_files(&out, b"CrateZip APFS test\n");
     assert_eq!(fs::read(image).unwrap(), APFS);
 }
 
@@ -101,21 +86,23 @@ fn apfs_volume_namespaces_preserve_same_named_files() {
     let out = tmp.path().join("whole");
     fs::write(&image, APFS_MULTI).unwrap();
 
-    let info = inspect(&image).unwrap();
-    assert_eq!(info.apple_volumes.len(), 2);
-    assert_eq!(info.apple_volumes[0], "CrateZipFirst");
-    assert!(info.apple_volumes[1].starts_with("CrateZipFixtureSecond-"));
-    assert_eq!(test(&image).unwrap(), info.entries.len());
+    let info = inspect_tested(&image);
+    let [first, second] = info.apple_volumes.as_slice() else {
+        panic!("expected two APFS volumes");
+    };
+    assert_eq!(first, "CrateZipFirst");
+    assert!(second.starts_with("CrateZipFixtureSecond-"));
     let report = extract_with_report(&image, &out, None).unwrap();
     assert_eq!(report.skipped_special, 1);
-    assert_eq!(
-        fs::read(out.join("Volume 1/nested/shared.txt")).unwrap(),
-        b"first APFS volume\n"
-    );
-    assert_eq!(
-        fs::read(out.join("Volume 2/nested/shared.txt")).unwrap(),
-        b"second APFS volume\n"
-    );
+    for (number, expected) in [
+        (1, b"first APFS volume\n".as_slice()),
+        (2, b"second APFS volume\n".as_slice()),
+    ] {
+        assert_eq!(
+            fs::read(out.join(format!("Volume {number}/nested/shared.txt"))).unwrap(),
+            expected
+        );
+    }
     assert!(fs::symlink_metadata(out.join("Volume 2/Applications")).is_err());
     assert_eq!(fs::read(image).unwrap(), APFS_MULTI);
 }
@@ -128,7 +115,7 @@ fn apfs_cli_selects_one_volume_and_rejects_missing_volume() {
     let out = tmp.path().join("one");
     let invalid = tmp.path().join("invalid");
     fs::write(&image, APFS_MULTI).unwrap();
-    let exe = env!("CARGO_BIN_EXE_seven-rust");
+    let exe = env!("CARGO_BIN_EXE_cratezip");
     let list = Command::new(exe)
         .args(["list", "--volume", "2"])
         .arg(&image)

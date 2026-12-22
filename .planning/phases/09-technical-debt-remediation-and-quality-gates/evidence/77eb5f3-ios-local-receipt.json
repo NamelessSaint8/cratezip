@@ -1,0 +1,92 @@
+{
+  "sourceRevision": "77eb5f3d991b0b58f9219e9aed309055bc18ec18",
+  "simulator": "CrateZip-Phase9-Coverage",
+  "deviceId": "57212E97-332E-48CD-8961-A98BDA307674",
+  "runtime": "iOS 26.5",
+  "xcode": "Xcode 27.3\nBuild version 27C47",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "testsPassed": 11,
+  "testsFailed": 0,
+  "testCases": [
+    {
+      "name": "-[Phase6UITests.PickerTests testBrowseGrantedFolderAfterCancellingSelection]",
+      "seconds": 40.121
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testCancelDestination]",
+      "seconds": 23.848
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testCancelFilesPicker]",
+      "seconds": 7.344
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testCreateFromFiles]",
+      "seconds": 37.564
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testFolderGrantedRoundtripAndMissingPart]",
+      "seconds": 64.163
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testIndividualPartsOutOfOrder]",
+      "seconds": 44.111
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testCancelledJobRejectsWork]",
+      "seconds": 0.002
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testInputValidation]",
+      "seconds": 0.004
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testPublicationNamesAndLateCancellation]",
+      "seconds": 0.049
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testStagingDoesNotReplaceCaseCollidingInput]",
+      "seconds": 0.004
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testStaleFolderSelectionAndNonRegularInput]",
+      "seconds": 0.008
+    }
+  ],
+  "sourceHashes": {
+    "mobile/ios/ArchiveWorkflow.swift": "50f14960876306641491bd2c54ff288f47cf324783a9ea5b56628c03515b000a",
+    "mobile/ios/CrateZipApp.swift": "bde4492fa01fc71d0eec29b6b2d065f6355e03231c1d77f31596d7a645bdb403",
+    "mobile/ios/test/PickerTests.swift": "00b391c83523e38d0624991a2a3ef83f4ccf0ab00c2e5596b77c0f912f850043",
+    "mobile/ios/test/WorkflowTests.swift": "833575439d4a5b3f6833f2a482bc16da1124daa64864784d7c6b191ee5767547"
+  },
+  "rustStaticLibrarySha256": "4b5a46e32353de55be6b22e123215fee608694a21801ddc3e8aab1184b75cca8",
+  "coverage": {
+    "covered": 328,
+    "count": 343,
+    "percent": 95.63
+  },
+  "perFile": {
+    "mobile/ios/ArchiveWorkflow.swift": {
+      "covered": 210,
+      "count": 221,
+      "percent": 95.02
+    },
+    "mobile/ios/CrateZipApp.swift": {
+      "covered": 118,
+      "count": 122,
+      "percent": 96.72
+    },
+    "mobile/ios/test/PickerTests.swift": {
+      "covered": 150,
+      "count": 160,
+      "percent": 93.75
+    },
+    "mobile/ios/test/WorkflowTests.swift": {
+      "covered": 121,
+      "count": 127,
+      "percent": 95.28
+    }
+  },
+  "localSimulatorOnly": true,
+  "hostedCoverageArtifactStillRequired": true
+}

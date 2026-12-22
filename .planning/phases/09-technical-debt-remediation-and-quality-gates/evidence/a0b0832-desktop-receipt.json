@@ -1,0 +1,1084 @@
+{
+  "base": "ddb1c47",
+  "commit": "d50850b16890c98cd721717e06b2b7a83684b918",
+  "platform": "macOS 27.2.1 26B131 arm64",
+  "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+  "metrics": {
+    "before": {
+      "files": 72,
+      "ploc": 17304,
+      "lloc": 4528,
+      "functions": 1402,
+      "decisionPoints": 2867,
+      "meanCC": 3.04,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.96,
+      "exactMeanCC": 3.044935805991441,
+      "architectureEdges": 99,
+      "architectureViolations": 0,
+      "duplicate": {
+        "lines": 0,
+        "percent": 0,
+        "clones": 0
+      }
+    },
+    "after": {
+      "files": 72,
+      "ploc": 17280,
+      "lloc": 4523,
+      "functions": 1403,
+      "decisionPoints": 2865,
+      "meanCC": 3.04,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.96,
+      "exactMeanCC": 3.0420527441197436,
+      "architectureEdges": 99,
+      "architectureViolations": 0,
+      "duplicate": {
+        "lines": 0,
+        "percent": 0,
+        "clones": 0
+      }
+    }
+  },
+  "architectureEdgesEqual": true,
+  "health": {
+    "before": {
+      "src/desktop.rs": {
+        "path": "src/desktop.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/desktop/browse.rs": {
+        "path": "src/desktop/browse.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/desktop/create.rs": {
+        "path": "src/desktop/create.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/desktop/ui_tests.rs": {
+        "path": "src/desktop/ui_tests.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "after": {
+      "src/desktop.rs": {
+        "path": "src/desktop.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/desktop/browse.rs": {
+        "path": "src/desktop/browse.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/desktop/create.rs": {
+        "path": "src/desktop/create.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/desktop/ui_tests.rs": {
+        "path": "src/desktop/ui_tests.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "safeguard": {
+      "metadata": {
+        "checked-file-count": 4,
+        "code-health-eligible-file-count": 4,
+        "status": "no-issues-found",
+        "total-modified-file-count": 4
+      },
+      "quality_gates": "passed",
+      "results": []
+    }
+  },
+  "mounted_tests": {
+    "passed": 20,
+    "failed": 0,
+    "time_seconds": 3.59,
+    "changed_coverage": {
+      "src/desktop.rs": {
+        "source_covered": 198,
+        "source_executable": 217,
+        "changed_covered": 12,
+        "changed_executable": 12,
+        "changed_missed": []
+      },
+      "src/desktop/browse.rs": {
+        "source_covered": 297,
+        "source_executable": 306,
+        "changed_covered": 65,
+        "changed_executable": 65,
+        "changed_missed": []
+      },
+      "src/desktop/create.rs": {
+        "source_covered": 181,
+        "source_executable": 183,
+        "changed_covered": 13,
+        "changed_executable": 13,
+        "changed_missed": []
+      },
+      "src/desktop/ui_tests.rs": {
+        "source_covered": 722,
+        "source_executable": 728,
+        "changed_covered": 49,
+        "changed_executable": 49,
+        "changed_missed": []
+      }
+    },
+    "log": "/tmp/cratezip-desktop-next-mounted-coverage.log",
+    "lcov": "/tmp/cratezip-desktop-next-mounted.info"
+  },
+  "timing": {
+    "binaries": {
+      "baseline": "de452993f35662582adb05832c60bbf6df1eaa620c745666f3fcdc5ddb2990c6",
+      "candidate": "e4561702b4fe1f15b8c00e8df78d21944452a3f20035d38ab7a4960ba1d472e8"
+    },
+    "metrics": {
+      "32768 query \"\" 80 UI events": {
+        "samples_ms": {
+          "baseline": [
+            11.856541,
+            11.221125,
+            11.568458,
+            11.787458,
+            11.369791000000001
+          ],
+          "candidate": [
+            11.641416999999999,
+            11.631542,
+            11.250958,
+            11.396042,
+            11.930417
+          ]
+        },
+        "median_ms": {
+          "baseline": 11.568458,
+          "candidate": 11.631542
+        },
+        "paired_median_ratio": 0.981856091080864,
+        "paired_ratio_range": [
+          0.9667938583535143,
+          1.049308382185741
+        ]
+      },
+      "32768 query \"member-\" 80 UI events": {
+        "samples_ms": {
+          "baseline": [
+            11.332375,
+            11.346708000000001,
+            12.142834,
+            11.005084,
+            11.623041
+          ],
+          "candidate": [
+            11.332,
+            11.724625000000001,
+            11.59025,
+            11.566625,
+            11.405417
+          ]
+        },
+        "median_ms": {
+          "baseline": 11.346708000000001,
+          "candidate": 11.566625
+        },
+        "paired_median_ratio": 0.999966908966567,
+        "paired_ratio_range": [
+          0.9544929956219445,
+          1.0510255987141943
+        ]
+      },
+      "32768 40 clear/broad events": {
+        "samples_ms": {
+          "baseline": [
+            15.374749999999999,
+            15.211458,
+            15.521583999999999,
+            14.800832999999999,
+            15.155958
+          ],
+          "candidate": [
+            14.21725,
+            14.104375000000001,
+            13.782582999999999,
+            13.323375,
+            14.521875
+          ]
+        },
+        "median_ms": {
+          "baseline": 15.211458,
+          "candidate": 14.104375000000001
+        },
+        "paired_median_ratio": 0.9247142229954959,
+        "paired_ratio_range": [
+          0.8879624012600775,
+          0.9581627898414603
+        ]
+      },
+      "32768 40 filter events": {
+        "samples_ms": {
+          "baseline": [
+            37.138958,
+            35.157000000000004,
+            36.526083,
+            37.09775,
+            34.595082999999995
+          ],
+          "candidate": [
+            36.449292,
+            36.343,
+            35.301709,
+            35.025166000000006,
+            35.83325
+          ]
+        },
+        "median_ms": {
+          "baseline": 36.526083,
+          "candidate": 35.83325
+        },
+        "paired_median_ratio": 0.9814301198218861,
+        "paired_ratio_range": [
+          0.9441318139240252,
+          1.0357902595579842
+        ]
+      },
+      "100000 query \"\" 80 UI events": {
+        "samples_ms": {
+          "baseline": [
+            23.0575,
+            11.887709,
+            11.526667000000002,
+            11.558875,
+            12.255958000000001
+          ],
+          "candidate": [
+            10.885625,
+            10.757041000000001,
+            11.654582999999999,
+            11.483749999999999,
+            11.723334
+          ]
+        },
+        "median_ms": {
+          "baseline": 11.887709,
+          "candidate": 11.483749999999999
+        },
+        "paired_median_ratio": 0.9565416265297252,
+        "paired_ratio_range": [
+          0.4721077740431529,
+          1.0110973970185828
+        ]
+      },
+      "100000 query \"member-\" 80 UI events": {
+        "samples_ms": {
+          "baseline": [
+            14.742375000000001,
+            11.20975,
+            10.951417,
+            13.297082999999999,
+            11.61875
+          ],
+          "candidate": [
+            11.461041,
+            11.44075,
+            11.353167000000001,
+            11.926667,
+            11.788375
+          ]
+        },
+        "median_ms": {
+          "baseline": 11.61875,
+          "candidate": 11.461041
+        },
+        "paired_median_ratio": 1.0145992469069391,
+        "paired_ratio_range": [
+          0.7774216162592527,
+          1.036684750475669
+        ]
+      },
+      "100000 40 clear/broad events": {
+        "samples_ms": {
+          "baseline": [
+            52.80737499999999,
+            46.496083,
+            45.909125,
+            46.437792,
+            45.649791
+          ],
+          "candidate": [
+            41.282042,
+            42.433125000000004,
+            41.418666,
+            42.990541,
+            42.29625
+          ]
+        },
+        "median_ms": {
+          "baseline": 46.437792,
+          "candidate": 42.29625
+        },
+        "paired_median_ratio": 0.912617198313243,
+        "paired_ratio_range": [
+          0.7817476630868322,
+          0.9265376483322783
+        ]
+      },
+      "100000 40 filter events": {
+        "samples_ms": {
+          "baseline": [
+            108.983875,
+            109.44145800000001,
+            107.855459,
+            107.95125,
+            107.261292
+          ],
+          "candidate": [
+            106.348208,
+            108.93175,
+            105.161833,
+            110.323666,
+            108.384625
+          ]
+        },
+        "median_ms": {
+          "baseline": 107.95125,
+          "candidate": 108.384625
+        },
+        "paired_median_ratio": 0.9953426424563896,
+        "paired_ratio_range": [
+          0.9750255942075218,
+          1.0219767348687487
+        ]
+      }
+    },
+    "peak_rss": {
+      "samples_bytes": {
+        "baseline": [
+          50642944,
+          46415872,
+          49774592,
+          46366720,
+          47087616
+        ],
+        "candidate": [
+          49397760,
+          50249728,
+          47169536,
+          47104000,
+          49971200
+        ]
+      },
+      "median_bytes": {
+        "baseline": 47087616,
+        "candidate": 49397760
+      }
+    }
+  },
+  "allocations": {
+    "binaries": {
+      "baseline": "e3a20f7ea6517091b303cf4c1b4a91d64fad7d1683ea8b58dfc24cb59b99155c",
+      "candidate": "468681161ed4ce7f2397b54d477d321f0a118e605889d0d0934b09b546eb161a"
+    },
+    "archive_sha256": "f88d6739af77ded649715edc2bf7cb99361a906ff724b82a5c8a9886a15ba1b3",
+    "entries": 100000,
+    "allocation_definition": "Logical successful allocation and reallocation requests in actual mounted process during event; net is requested minus released bytes, peak is maximum tracked logical live delta. RSS sampled via ps after event, instrumented allocator tracking disabled.",
+    "samples": {
+      "baseline": [
+        {
+          "events": [
+            {
+              "phase": "open",
+              "requested": 32558027,
+              "released": 23138769,
+              "net": 9419258,
+              "peak": 27116042,
+              "requests": 231127,
+              "rss_kib": 42672
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 43504
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 43520
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 43536
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 43568
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 43584
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 43616
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 43616
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 43632
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 43632
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 43632
+            }
+          ],
+          "peak_rss_bytes": 44810240
+        },
+        {
+          "events": [
+            {
+              "phase": "open",
+              "requested": 32441387,
+              "released": 23022129,
+              "net": 9419258,
+              "peak": 27116042,
+              "requests": 229127,
+              "rss_kib": 42672
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 43456
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 43488
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 43520
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 43520
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 43536
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 43552
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 43568
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 43568
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 43568
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 43568
+            }
+          ],
+          "peak_rss_bytes": 44761088
+        },
+        {
+          "events": [
+            {
+              "phase": "open",
+              "requested": 32426807,
+              "released": 23007549,
+              "net": 9419258,
+              "peak": 27116042,
+              "requests": 228877,
+              "rss_kib": 43504
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 43680
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 44352
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 44368
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 44368
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 44384
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 44416
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 44432
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 44464
+            },
+            {
+              "phase": "clear",
+              "requested": 2106319,
+              "released": 2106347,
+              "net": -28,
+              "peak": 1048677,
+              "requests": 151,
+              "rss_kib": 44464
+            },
+            {
+              "phase": "broad",
+              "requested": 3807179,
+              "released": 3807151,
+              "net": 28,
+              "peak": 1048691,
+              "requests": 100166,
+              "rss_kib": 44464
+            }
+          ],
+          "peak_rss_bytes": 45662208
+        }
+      ],
+      "candidate": [
+        {
+          "events": [
+            {
+              "phase": "open",
+              "requested": 30380485,
+              "released": 22010003,
+              "net": 8370482,
+              "peak": 27116218,
+              "requests": 229735,
+              "rss_kib": 42336
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 42512
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 42544
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 42560
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 42560
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 42560
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 42608
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 42608
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 42624
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 42624
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 42656
+            }
+          ],
+          "peak_rss_bytes": 43778048
+        },
+        {
+          "events": [
+            {
+              "phase": "open",
+              "requested": 30344035,
+              "released": 21973553,
+              "net": 8370482,
+              "peak": 27116218,
+              "requests": 229110,
+              "rss_kib": 42336
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 42512
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 42544
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 42560
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 42560
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 42560
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 43408
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 43408
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 43424
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 43424
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 43472
+            }
+          ],
+          "peak_rss_bytes": 44613632
+        },
+        {
+          "events": [
+            {
+              "phase": "open",
+              "requested": 30344035,
+              "released": 21973553,
+              "net": 8370482,
+              "peak": 27116218,
+              "requests": 229110,
+              "rss_kib": 42272
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 43296
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 43328
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 43328
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 43344
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 43344
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 43360
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 43376
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 43376
+            },
+            {
+              "phase": "clear",
+              "requested": 9331,
+              "released": 1057935,
+              "net": -1048604,
+              "peak": 493,
+              "requests": 137,
+              "rss_kib": 43392
+            },
+            {
+              "phase": "broad",
+              "requested": 3807311,
+              "released": 2758707,
+              "net": 1048604,
+              "peak": 1054513,
+              "requests": 100168,
+              "rss_kib": 43408
+            }
+          ],
+          "peak_rss_bytes": 44548096
+        }
+      ]
+    },
+    "summary": {
+      "baseline": {
+        "open": {
+          "requested": 32441387,
+          "released": 23022129,
+          "net": 9419258,
+          "peak": 27116042,
+          "requests": 229127,
+          "rss_kib": 42672
+        },
+        "clear": {
+          "requested": 2106319,
+          "released": 2106347,
+          "net": -28,
+          "peak": 1048677,
+          "requests": 151,
+          "rss_kib": 43584
+        },
+        "broad": {
+          "requested": 3807179,
+          "released": 3807151,
+          "net": 28,
+          "peak": 1048691,
+          "requests": 100166,
+          "rss_kib": 43616
+        },
+        "clear_broad_cycle_requested": 5913498,
+        "peak_rss_bytes": 44810240
+      },
+      "candidate": {
+        "open": {
+          "requested": 30344035,
+          "released": 21973553,
+          "net": 8370482,
+          "peak": 27116218,
+          "requests": 229110,
+          "rss_kib": 42336
+        },
+        "clear": {
+          "requested": 9331,
+          "released": 1057935,
+          "net": -1048604,
+          "peak": 493,
+          "requests": 137,
+          "rss_kib": 42624
+        },
+        "broad": {
+          "requested": 3807311,
+          "released": 2758707,
+          "net": 1048604,
+          "peak": 1054513,
+          "requests": 100168,
+          "rss_kib": 43328
+        },
+        "clear_broad_cycle_requested": 3816642,
+        "peak_rss_bytes": 44548096
+      }
+    }
+  },
+  "scope": "Release mounted timing (five alternating pairs, 32768 and 100000 members) includes archive creation; temporary test-only harness is not committed. Focused three-pair allocation benchmark uses a common independently generated 100000-member ZIP with no in-process fixture creation. Temporary test allocator counts requested bytes and logical retained allocation, observed process RSS separately. Mixed timing RSS +4.9% median with overlapping sample ranges; focused same-input process peak RSS -0.59%, opening retains 1048776 fewer logical bytes, clearing filter requests 99.56% fewer logical bytes and clear/broad cycles -35.46%. No native renderer timings or device claims."
+}

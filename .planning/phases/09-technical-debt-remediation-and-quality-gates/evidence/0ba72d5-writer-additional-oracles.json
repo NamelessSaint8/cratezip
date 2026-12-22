@@ -1,0 +1,34 @@
+{
+  "compatibility": {
+    "binary": "/Volumes/Data/Dev/cratezip/archive-write-lab.Dmpjc9/cov-cache/llvm-cov-target/debug/deps/compatibility-641cc3145fc236b1",
+    "exit": 0,
+    "summary": [
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s"
+    ],
+    "log": "/Volumes/Data/Dev/cratezip/archive-write-lab.Dmpjc9/compatibility-oracle.log"
+  },
+  "compression_settings": {
+    "binary": "/Volumes/Data/Dev/cratezip/archive-write-lab.Dmpjc9/cov-cache/llvm-cov-target/debug/deps/compression_settings-c9a1cc9fcd269cfa",
+    "exit": 0,
+    "summary": [
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.11s"
+    ],
+    "log": "/Volumes/Data/Dev/cratezip/archive-write-lab.Dmpjc9/compression_settings-oracle.log"
+  },
+  "native_encryption": {
+    "binary": "/Volumes/Data/Dev/cratezip/archive-write-lab.Dmpjc9/cov-cache/llvm-cov-target/debug/deps/native_encryption-0b2035d79669ac31",
+    "exit": 0,
+    "summary": [
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 6.38s"
+    ],
+    "log": "/Volumes/Data/Dev/cratezip/archive-write-lab.Dmpjc9/native_encryption-oracle.log"
+  },
+  "numbered_writes": {
+    "binary": "/Volumes/Data/Dev/cratezip/archive-write-lab.Dmpjc9/cov-cache/llvm-cov-target/debug/deps/numbered_writes-1db5e1e8e34ea20d",
+    "exit": 0,
+    "summary": [
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 5.67s"
+    ],
+    "log": "/Volumes/Data/Dev/cratezip/archive-write-lab.Dmpjc9/numbered_writes-oracle.log"
+  }
+}

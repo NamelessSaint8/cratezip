@@ -1,0 +1,65 @@
+{
+  "sourceRevision": "5ca90c6129bcc07eeec864fc6a28e88b489a3e26",
+  "priorSourceRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a",
+  "rustToolchain": "1.99.1",
+  "releaseBinarySha256": {
+    "pathSelection": "83a1cd8d77206c68a58a1472012a9a47c2229a7db42d3218c0a47e25035bc62e",
+    "fallibleOutput": "93e9c23d63fae888163adf5fb3a46ab8fe3ae225f238c3095eba053bbaad2137"
+  },
+  "full": {
+    "passed": 266,
+    "failed": 0,
+    "ignored": 14,
+    "logSha256": "bf578a25a851c92709a1fc5f5954dde908abeaf95ff9637dc8482e17d0c38487"
+  },
+  "headless": {
+    "passed": 248,
+    "failed": 0,
+    "ignored": 14,
+    "logSha256": "d9b67fd9928d7d12aeb80735860f6f0e8cb84b3b5ee487ffa4ac7abf4fd541f4"
+  },
+  "changedProductionCoverage": {
+    "base": "f67012a",
+    "profile": "headless AST production changed additions",
+    "count": 86,
+    "covered": 86,
+    "files": {
+      "src/archive_paths.rs": {
+        "count": 3,
+        "covered": 3,
+        "missed": []
+      },
+      "src/main.rs": {
+        "count": 70,
+        "covered": 70,
+        "missed": []
+      },
+      "src/selection.rs": {
+        "count": 13,
+        "covered": 13,
+        "missed": []
+      }
+    },
+    "percent": 100
+  },
+  "allComparableCoverageFloorsPass": true,
+  "directChangedFileHealth": {
+    "src/archive_paths.rs": 10,
+    "src/selection.rs": 10,
+    "src/main.rs": 10,
+    "tests/archive_selection.rs": 10
+  },
+  "allChangedExecutableLinesCovered": true,
+  "outputFailureBehavior": "Four closed pipes previously panic exit101; the new normal CLI path reports a fallible I/O error and returns exit1. Same success outputs and errors for seven ordinary replay cases. Real 120k AR and 100k ZIP listing/manifest elapsed all within 0.7% of prior candidate.",
+  "python": {
+    "passed": 31,
+    "skipped": 0,
+    "actualMobileReportsReplayed": true,
+    "logSha256": "64802636f7b683ffc8c7752dfc0fcd55404b3b2069b136e462acb038be9f94b0"
+  },
+  "javascript": {
+    "passed": 7,
+    "failed": 0
+  },
+  "stableRustfmt": "passed"
+}

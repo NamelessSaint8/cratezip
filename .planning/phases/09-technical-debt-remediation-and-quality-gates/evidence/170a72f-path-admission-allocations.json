@@ -1,0 +1,143 @@
+{
+  "fixture": "/Volumes/Data/Dev/cratezip/creation-bench-edc3c4b/flat",
+  "member_count": 32769,
+  "binaries": {
+    "baseline": "fb949bb3b86804ba09c2b02219efeb42989030c7666c9e11393ffd2dcc07cfa8",
+    "candidate": "46c1ebb37329c97abc959ba1d734f015e72f44f7ea760b150e1bc014d6740068"
+  },
+  "definition": "Logical requested and released bytes counted in test-only System GlobalAlloc during true InputPaths::entries. Realloc counts new request/release old layout. Peak delta measured before result drop; process RSS independently from time -l.",
+  "samples": {
+    "baseline": [
+      {
+        "requested": 22413176,
+        "released": 14155582,
+        "requests": 262180,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 68316125,
+        "rss_bytes": 17006592
+      },
+      {
+        "requested": 22413176,
+        "released": 14155582,
+        "requests": 262180,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 64627000,
+        "rss_bytes": 17022976
+      },
+      {
+        "requested": 22413176,
+        "released": 14155582,
+        "requests": 262180,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 68361375,
+        "rss_bytes": 17039360
+      },
+      {
+        "requested": 22413176,
+        "released": 14155582,
+        "requests": 262180,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 62958209,
+        "rss_bytes": 17022976
+      },
+      {
+        "requested": 22413176,
+        "released": 14155582,
+        "requests": 262180,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 60023250,
+        "rss_bytes": 17022976
+      },
+      {
+        "requested": 22413176,
+        "released": 14155582,
+        "requests": 262180,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 64126750,
+        "rss_bytes": 17039360
+      }
+    ],
+    "candidate": [
+      {
+        "requested": 21462896,
+        "released": 13205302,
+        "requests": 196643,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 65245042,
+        "rss_bytes": 17055744
+      },
+      {
+        "requested": 21462896,
+        "released": 13205302,
+        "requests": 196643,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 60058333,
+        "rss_bytes": 17088512
+      },
+      {
+        "requested": 21462896,
+        "released": 13205302,
+        "requests": 196643,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 62403416,
+        "rss_bytes": 17055744
+      },
+      {
+        "requested": 21462896,
+        "released": 13205302,
+        "requests": 196643,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 60806167,
+        "rss_bytes": 17072128
+      },
+      {
+        "requested": 21462896,
+        "released": 13205302,
+        "requests": 196643,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 59985125,
+        "rss_bytes": 17121280
+      },
+      {
+        "requested": 21462896,
+        "released": 13205302,
+        "requests": 196643,
+        "net": 8257594,
+        "peak": 9044154,
+        "ns": 58079083,
+        "rss_bytes": 17072128
+      }
+    ]
+  },
+  "summary": {
+    "baseline": {
+      "requested": 22413176.0,
+      "released": 14155582.0,
+      "requests": 262180.0,
+      "net": 8257594.0,
+      "peak": 9044154.0,
+      "ns": 64376875.0,
+      "rss_bytes": 17022976.0
+    },
+    "candidate": {
+      "requested": 21462896.0,
+      "released": 13205302.0,
+      "requests": 196643.0,
+      "net": 8257594.0,
+      "peak": 9044154.0,
+      "ns": 60432250.0,
+      "rss_bytes": 17072128.0
+    }
+  }
+}

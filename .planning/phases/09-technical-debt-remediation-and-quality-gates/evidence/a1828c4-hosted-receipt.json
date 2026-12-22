@@ -1,0 +1,25 @@
+{
+  "sourceRevision": "a1828c4e4dd2d4fc4ad83a43536c1e6536ca4f43",
+  "runId": 50712604506,
+  "checksPassed": 13,
+  "checksFailed": 1,
+  "windowsProductionCoverage": 96.55,
+  "windowsOverwriteCriticalCoverage": 97.89,
+  "nativeCodeScene": {
+    "allHealthGatesPassed": true,
+    "analysisId": 8982475,
+    "overallCoverage": 96.4,
+    "changedCoverage": 96.9
+  },
+  "structuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Critical coverage regressed: src/extract_overwrite.rs (97.89 vs retained 98.07 floor)",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet",
+    "Java mean complexity and prior safety-fix growth",
+    "Python mean complexity",
+    "Swift mean complexity"
+  ],
+  "remediation": "9b074edee2c178071b17fc024f6db13c77dd5727 adds a cross-platform changed-parent publication rejection test. Local test and incremental CodeScene safeguard pass. The missing Windows executable line is the changed-directory ensure branch at line 341."
+}

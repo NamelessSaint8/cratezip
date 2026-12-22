@@ -1,0 +1,41 @@
+{
+  "covered": 26,
+  "total": 26,
+  "perFile": {
+    "src/archive_inputs.rs": {
+      "covered": 1,
+      "total": 1,
+      "uncovered": []
+    },
+    "src/archive_paths.rs": {
+      "covered": 10,
+      "total": 10,
+      "uncovered": []
+    },
+    "src/archive_read.rs": {
+      "covered": 11,
+      "total": 11,
+      "uncovered": []
+    },
+    "src/dmg_encrypted.rs": {
+      "covered": 0,
+      "total": 0,
+      "uncovered": []
+    },
+    "src/dmg_image.rs": {
+      "covered": 3,
+      "total": 3,
+      "uncovered": []
+    },
+    "src/lib.rs": {
+      "covered": 0,
+      "total": 0,
+      "uncovered": []
+    },
+    "src/wim_links.rs": {
+      "covered": 1,
+      "total": 1,
+      "uncovered": []
+    }
+  }
+}

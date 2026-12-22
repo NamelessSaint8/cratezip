@@ -1,0 +1,335 @@
+case_id	category	capability	operation	reference	status	details	evidence
+alias:7z:7z:recognize	alias	7z:7z	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:APFS:apfs:recognize	alias	APFS:apfs	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:APFS:img:recognize	alias	APFS:img	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:APM:apm:recognize	alias	APM:apm	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Ar:a:recognize	alias	Ar:a	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Ar:ar:recognize	alias	Ar:ar	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Ar:deb:recognize	alias	Ar:deb	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Ar:lib:recognize	alias	Ar:lib	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Ar:udeb:recognize	alias	Ar:udeb	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Arj:arj:recognize	alias	Arj:arj	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Base64:b64:recognize	alias	Base64:b64	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:COFF:obj:recognize	alias	COFF:obj	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Cab:cab:recognize	alias	Cab:cab	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Chm:chi:recognize	alias	Chm:chi	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Chm:chm:recognize	alias	Chm:chm	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Chm:chq:recognize	alias	Chm:chq	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Chm:chw:recognize	alias	Chm:chw	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Compound:aaf:recognize	alias	Compound:aaf	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Compound:doc:recognize	alias	Compound:doc	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Compound:msi:recognize	alias	Compound:msi	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Compound:msm:recognize	alias	Compound:msm	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Compound:msp:recognize	alias	Compound:msp	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Compound:ppt:recognize	alias	Compound:ppt	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Compound:xls:recognize	alias	Compound:xls	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Cpio:cpio:recognize	alias	Cpio:cpio	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:CramFS:cramfs:recognize	alias	CramFS:cramfs	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Dmg:dmg:recognize	alias	Dmg:dmg	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:ELF:elf:recognize	alias	ELF:elf	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Ext:ext:recognize	alias	Ext:ext	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Ext:ext2:recognize	alias	Ext:ext2	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Ext:ext3:recognize	alias	Ext:ext3	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Ext:ext4:recognize	alias	Ext:ext4	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Ext:img:recognize	alias	Ext:img	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:FAT:fat:recognize	alias	FAT:fat	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:FAT:img:recognize	alias	FAT:img	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:FLV:flv:recognize	alias	FLV:flv	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:GPT:gpt:recognize	alias	GPT:gpt	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:GPT:mbr:recognize	alias	GPT:mbr	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:HFS:hfs:recognize	alias	HFS:hfs	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:HFS:hfsx:recognize	alias	HFS:hfsx	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:asc:recognize	alias	Hash:asc	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:blake2b:recognize	alias	Hash:blake2b	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:blake2s:recognize	alias	Hash:blake2s	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:blake2sp:recognize	alias	Hash:blake2sp	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:cksum:recognize	alias	Hash:cksum	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:crc32:recognize	alias	Hash:crc32	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:crc64:recognize	alias	Hash:crc64	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:md5:recognize	alias	Hash:md5	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha:recognize	alias	Hash:sha	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha1:recognize	alias	Hash:sha1	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha2:recognize	alias	Hash:sha2	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha224:recognize	alias	Hash:sha224	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha256:recognize	alias	Hash:sha256	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha3:recognize	alias	Hash:sha3	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha3-224:recognize	alias	Hash:sha3-224	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha3-256:recognize	alias	Hash:sha3-256	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha3-384:recognize	alias	Hash:sha3-384	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha3-512:recognize	alias	Hash:sha3-512	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha384:recognize	alias	Hash:sha384	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha512:recognize	alias	Hash:sha512	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha512-224:recognize	alias	Hash:sha512-224	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:sha512-256:recognize	alias	Hash:sha512-256	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hash:xxh64:recognize	alias	Hash:xxh64	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hxs:hxi:recognize	alias	Hxs:hxi	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hxs:hxq:recognize	alias	Hxs:hxq	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hxs:hxr:recognize	alias	Hxs:hxr	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hxs:hxs:recognize	alias	Hxs:hxs	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hxs:hxw:recognize	alias	Hxs:hxw	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Hxs:lit:recognize	alias	Hxs:lit	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:IHex:ihex:recognize	alias	IHex:ihex	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Iso:img:recognize	alias	Iso:img	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Iso:iso:recognize	alias	Iso:iso	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:LP:img:recognize	alias	LP:img	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:LP:lpimg:recognize	alias	LP:lpimg	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Lzh:lha:recognize	alias	Lzh:lha	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Lzh:lzh:recognize	alias	Lzh:lzh	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:MBR:mbr:recognize	alias	MBR:mbr	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:MachO:macho:recognize	alias	MachO:macho	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:MsLZ:mslz:recognize	alias	MsLZ:mslz	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Mub:mub:recognize	alias	Mub:mub	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:NTFS:img:recognize	alias	NTFS:img	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:NTFS:ntfs:recognize	alias	NTFS:ntfs	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Nsis:nsis:recognize	alias	Nsis:nsis	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:PE:dll:recognize	alias	PE:dll	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:PE:exe:recognize	alias	PE:exe	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:PE:sys:recognize	alias	PE:sys	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Ppmd:pmd:recognize	alias	Ppmd:pmd	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:QCOW:qcow:recognize	alias	QCOW:qcow	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:QCOW:qcow2:recognize	alias	QCOW:qcow2	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:QCOW:qcow2c:recognize	alias	QCOW:qcow2c	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Rar5:r00:recognize	alias	Rar5:r00	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Rar5:rar:recognize	alias	Rar5:rar	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Rar:r00:recognize	alias	Rar:r00	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Rar:rar:recognize	alias	Rar:rar	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Rpm:rpm:recognize	alias	Rpm:rpm	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:SWF:swf:recognize	alias	SWF:swf	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:SWFc:swf:recognize	alias	SWFc:swf	recognize	7-Zip 26.06 (arm64) / Windows	Advertised	~.swf	7zip-i.txt
+alias:Sparse:img:recognize	alias	Sparse:img	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Sparse:simg:recognize	alias	Sparse:simg	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Split:001:recognize	alias	Split:001	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:SquashFS:squashfs:recognize	alias	SquashFS:squashfs	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:TE:te:recognize	alias	TE:te	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:UEFIc:scap:recognize	alias	UEFIc:scap	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:UEFIf:uefif:recognize	alias	UEFIf:uefif	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Udf:img:recognize	alias	Udf:img	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Udf:iso:recognize	alias	Udf:iso	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Udf:udf:recognize	alias	Udf:udf	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:VDI:vdi:recognize	alias	VDI:vdi	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:VHD:vhd:recognize	alias	VHD:vhd	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:VHDX:avhdx:recognize	alias	VHDX:avhdx	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:VHDX:vhdx:recognize	alias	VHDX:vhdx	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:VMDK:vmdk:recognize	alias	VMDK:vmdk	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Xar:pkg:recognize	alias	Xar:pkg	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Xar:xar:recognize	alias	Xar:xar	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Xar:xip:recognize	alias	Xar:xip	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:Z:taz:recognize	alias	Z:taz	recognize	7-Zip 26.06 (arm64) / Windows	Advertised	.tar	7zip-i.txt
+alias:Z:z:recognize	alias	Z:z	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:bzip2:bz2:recognize	alias	bzip2:bz2	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:bzip2:bzip2:recognize	alias	bzip2:bzip2	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:bzip2:tbz:recognize	alias	bzip2:tbz	recognize	7-Zip 26.06 (arm64) / Windows	Advertised	.tar	7zip-i.txt
+alias:bzip2:tbz2:recognize	alias	bzip2:tbz2	recognize	7-Zip 26.06 (arm64) / Windows	Advertised	.tar	7zip-i.txt
+alias:gzip:apk:recognize	alias	gzip:apk	recognize	7-Zip 26.06 (arm64) / Windows	Advertised	.tar	7zip-i.txt
+alias:gzip:gz:recognize	alias	gzip:gz	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:gzip:gzip:recognize	alias	gzip:gzip	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:gzip:tgz:recognize	alias	gzip:tgz	recognize	7-Zip 26.06 (arm64) / Windows	Advertised	.tar	7zip-i.txt
+alias:gzip:tpz:recognize	alias	gzip:tpz	recognize	7-Zip 26.06 (arm64) / Windows	Advertised	.tar	7zip-i.txt
+alias:lzma86:lzma86:recognize	alias	lzma86:lzma86	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:lzma:lzma:recognize	alias	lzma:lzma	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:tar:ova:recognize	alias	tar:ova	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:tar:tar:recognize	alias	tar:tar	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:wim:esd:recognize	alias	wim:esd	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:wim:ppkg:recognize	alias	wim:ppkg	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:wim:swm:recognize	alias	wim:swm	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:wim:wim:recognize	alias	wim:wim	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:xz:txz:recognize	alias	xz:txz	recognize	7-Zip 26.06 (arm64) / Windows	Advertised	.tar	7zip-i.txt
+alias:xz:xz:recognize	alias	xz:xz	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:apk:recognize	alias	zip:apk	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:appx:recognize	alias	zip:appx	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:docx:recognize	alias	zip:docx	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:epub:recognize	alias	zip:epub	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:ipa:recognize	alias	zip:ipa	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:jar:recognize	alias	zip:jar	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:ods:recognize	alias	zip:ods	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:odt:recognize	alias	zip:odt	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:xlsx:recognize	alias	zip:xlsx	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:xpi:recognize	alias	zip:xpi	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:z01:recognize	alias	zip:z01	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:zip:recognize	alias	zip:zip	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zip:zipx:recognize	alias	zip:zipx	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+alias:zstd:tzst:recognize	alias	zstd:tzst	recognize	7-Zip 26.06 (arm64) / Windows	Advertised	.tar	7zip-i.txt
+alias:zstd:zst:recognize	alias	zstd:zst	recognize	7-Zip 26.06 (arm64) / Windows	Advertised		7zip-i.txt
+codec:BCJ2:decode	codec	BCJ2	decode	7-Zip 26.06 (arm64) / Windows	Advertised	303011B 4ED	7zip-i.txt
+codec:BCJ2:encode	codec	BCJ2	encode	7-Zip 26.06 (arm64) / Windows	Advertised	303011B 4ED	7zip-i.txt
+codec:BZip2:decode	codec	BZip2	decode	7-Zip 26.06 (arm64) / Windows	Advertised	40202 ED	7zip-i.txt
+codec:BZip2:encode	codec	BZip2	encode	7-Zip 26.06 (arm64) / Windows	Advertised	40202 ED	7zip-i.txt
+codec:Copy:decode	codec	Copy	decode	7-Zip 26.06 (arm64) / Windows	Advertised	0 ED	7zip-i.txt
+codec:Copy:encode	codec	Copy	encode	7-Zip 26.06 (arm64) / Windows	Advertised	0 ED	7zip-i.txt
+codec:Deflate:decode	codec	Deflate	decode	7-Zip 26.06 (arm64) / Windows	Advertised	40108 ED	7zip-i.txt
+codec:Deflate:encode	codec	Deflate	encode	7-Zip 26.06 (arm64) / Windows	Advertised	40108 ED	7zip-i.txt
+codec:Deflate64:decode	codec	Deflate64	decode	7-Zip 26.06 (arm64) / Windows	Advertised	40109 ED	7zip-i.txt
+codec:Deflate64:encode	codec	Deflate64	encode	7-Zip 26.06 (arm64) / Windows	Advertised	40109 ED	7zip-i.txt
+codec:LZMA:decode	codec	LZMA	decode	7-Zip 26.06 (arm64) / Windows	Advertised	30101 ED	7zip-i.txt
+codec:LZMA:encode	codec	LZMA	encode	7-Zip 26.06 (arm64) / Windows	Advertised	30101 ED	7zip-i.txt
+codec:LZMA2:decode	codec	LZMA2	decode	7-Zip 26.06 (arm64) / Windows	Advertised	21 ED	7zip-i.txt
+codec:LZMA2:encode	codec	LZMA2	encode	7-Zip 26.06 (arm64) / Windows	Advertised	21 ED	7zip-i.txt
+codec:PPMD:decode	codec	PPMD	decode	7-Zip 26.06 (arm64) / Windows	Advertised	30401 ED	7zip-i.txt
+codec:PPMD:encode	codec	PPMD	encode	7-Zip 26.06 (arm64) / Windows	Advertised	30401 ED	7zip-i.txt
+codec:Rar1:decode	codec	Rar1	decode	7-Zip 26.06 (arm64) / Windows	Advertised	40301 D	7zip-i.txt
+codec:Rar2:decode	codec	Rar2	decode	7-Zip 26.06 (arm64) / Windows	Advertised	40302 D	7zip-i.txt
+codec:Rar3:decode	codec	Rar3	decode	7-Zip 26.06 (arm64) / Windows	Advertised	40303 D	7zip-i.txt
+codec:Rar5:decode	codec	Rar5	decode	7-Zip 26.06 (arm64) / Windows	Advertised	40305 D	7zip-i.txt
+command:a:invoke	command	a	invoke	7-Zip 26.06 (arm64) / Windows	Advertised	Add files to archive	7zip-help.txt
+command:b:invoke	command	b	invoke	7-Zip 26.06 (arm64) / Windows	Advertised	Benchmark	7zip-help.txt
+command:d:invoke	command	d	invoke	7-Zip 26.06 (arm64) / Windows	Advertised	Delete files from archive	7zip-help.txt
+command:e:invoke	command	e	invoke	7-Zip 26.06 (arm64) / Windows	Advertised	Extract files from archive (without using directory names)	7zip-help.txt
+command:h:invoke	command	h	invoke	7-Zip 26.06 (arm64) / Windows	Advertised	Calculate hash values for files	7zip-help.txt
+command:i:invoke	command	i	invoke	7-Zip 26.06 (arm64) / Windows	Advertised	Show information about supported formats	7zip-help.txt
+command:l:invoke	command	l	invoke	7-Zip 26.06 (arm64) / Windows	Advertised	List contents of archive	7zip-help.txt
+command:rn:invoke	command	rn	invoke	7-Zip 26.06 (arm64) / Windows	Advertised	Rename files in archive	7zip-help.txt
+command:t:invoke	command	t	invoke	7-Zip 26.06 (arm64) / Windows	Advertised	Test integrity of archive	7zip-help.txt
+command:u:invoke	command	u	invoke	7-Zip 26.06 (arm64) / Windows	Advertised	Update files to archive	7zip-help.txt
+command:x:invoke	command	x	invoke	7-Zip 26.06 (arm64) / Windows	Advertised	eXtract files with full paths	7zip-help.txt
+filter:7zAES:decode	filter	7zAES	decode	7-Zip 26.06 (arm64) / Windows	Advertised	6F10701 EDF	7zip-i.txt
+filter:7zAES:encode	filter	7zAES	encode	7-Zip 26.06 (arm64) / Windows	Advertised	6F10701 EDF	7zip-i.txt
+filter:AES256CBC:decode	filter	AES256CBC	decode	7-Zip 26.06 (arm64) / Windows	Advertised	6F00181 EDF	7zip-i.txt
+filter:AES256CBC:encode	filter	AES256CBC	encode	7-Zip 26.06 (arm64) / Windows	Advertised	6F00181 EDF	7zip-i.txt
+filter:ARM:decode	filter	ARM	decode	7-Zip 26.06 (arm64) / Windows	Advertised	3030501 EDF	7zip-i.txt
+filter:ARM:encode	filter	ARM	encode	7-Zip 26.06 (arm64) / Windows	Advertised	3030501 EDF	7zip-i.txt
+filter:ARM64:decode	filter	ARM64	decode	7-Zip 26.06 (arm64) / Windows	Advertised	A EDF	7zip-i.txt
+filter:ARM64:encode	filter	ARM64	encode	7-Zip 26.06 (arm64) / Windows	Advertised	A EDF	7zip-i.txt
+filter:ARMT:decode	filter	ARMT	decode	7-Zip 26.06 (arm64) / Windows	Advertised	3030701 EDF	7zip-i.txt
+filter:ARMT:encode	filter	ARMT	encode	7-Zip 26.06 (arm64) / Windows	Advertised	3030701 EDF	7zip-i.txt
+filter:BCJ:decode	filter	BCJ	decode	7-Zip 26.06 (arm64) / Windows	Advertised	3030103 EDF	7zip-i.txt
+filter:BCJ:encode	filter	BCJ	encode	7-Zip 26.06 (arm64) / Windows	Advertised	3030103 EDF	7zip-i.txt
+filter:Delta:decode	filter	Delta	decode	7-Zip 26.06 (arm64) / Windows	Advertised	3 EDF	7zip-i.txt
+filter:Delta:encode	filter	Delta	encode	7-Zip 26.06 (arm64) / Windows	Advertised	3 EDF	7zip-i.txt
+filter:IA64:decode	filter	IA64	decode	7-Zip 26.06 (arm64) / Windows	Advertised	3030401 EDF	7zip-i.txt
+filter:IA64:encode	filter	IA64	encode	7-Zip 26.06 (arm64) / Windows	Advertised	3030401 EDF	7zip-i.txt
+filter:PPC:decode	filter	PPC	decode	7-Zip 26.06 (arm64) / Windows	Advertised	3030205 EDF	7zip-i.txt
+filter:PPC:encode	filter	PPC	encode	7-Zip 26.06 (arm64) / Windows	Advertised	3030205 EDF	7zip-i.txt
+filter:RISCV:decode	filter	RISCV	decode	7-Zip 26.06 (arm64) / Windows	Advertised	B EDF	7zip-i.txt
+filter:RISCV:encode	filter	RISCV	encode	7-Zip 26.06 (arm64) / Windows	Advertised	B EDF	7zip-i.txt
+filter:SPARC:decode	filter	SPARC	decode	7-Zip 26.06 (arm64) / Windows	Advertised	3030805 EDF	7zip-i.txt
+filter:SPARC:encode	filter	SPARC	encode	7-Zip 26.06 (arm64) / Windows	Advertised	3030805 EDF	7zip-i.txt
+filter:Swap2:decode	filter	Swap2	decode	7-Zip 26.06 (arm64) / Windows	Advertised	20302 EDF	7zip-i.txt
+filter:Swap2:encode	filter	Swap2	encode	7-Zip 26.06 (arm64) / Windows	Advertised	20302 EDF	7zip-i.txt
+filter:Swap4:decode	filter	Swap4	decode	7-Zip 26.06 (arm64) / Windows	Advertised	20304 EDF	7zip-i.txt
+filter:Swap4:encode	filter	Swap4	encode	7-Zip 26.06 (arm64) / Windows	Advertised	20304 EDF	7zip-i.txt
+format:7z:open	format	7z	open	7-Zip 26.06 (arm64) / Windows	Advertised	C...F..........c.a.m+..	7zip-i.txt
+format:7z:update	format	7z	update	7-Zip 26.06 (arm64) / Windows	Advertised	C...F..........c.a.m+..	7zip-i.txt
+format:APFS:open	format	APFS	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:APM:open	format	APM	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Ar:open	format	Ar	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Arj:open	format	Arj	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Base64:open	format	Base64	open	7-Zip 26.06 (arm64) / Windows	Advertised	K.....O.....X.........	7zip-i.txt
+format:COFF:open	format	COFF	open	7-Zip 26.06 (arm64) / Windows	Advertised	......O...............	7zip-i.txt
+format:Cab:open	format	Cab	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Chm:open	format	Chm	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Compound:open	format	Compound	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Cpio:open	format	Cpio	open	7-Zip 26.06 (arm64) / Windows	Advertised	....M.................	7zip-i.txt
+format:CramFS:open	format	CramFS	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Dmg:open	format	Dmg	open	7-Zip 26.06 (arm64) / Windows	Advertised	.....G..B.............	7zip-i.txt
+format:ELF:open	format	ELF	open	7-Zip 26.06 (arm64) / Windows	Advertised	.........E............	7zip-i.txt
+format:Ext:open	format	Ext	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:FAT:open	format	FAT	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:FLV:open	format	FLV	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:GPT:open	format	GPT	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:HFS:open	format	HFS	open	7-Zip 26.06 (arm64) / Windows	Advertised	....M.................	7zip-i.txt
+format:Hash:open	format	Hash	open	7-Zip 26.06 (arm64) / Windows	Advertised	CK.....O.....XC........	7zip-i.txt
+format:Hash:update	format	Hash	update	7-Zip 26.06 (arm64) / Windows	Advertised	CK.....O.....XC........	7zip-i.txt
+format:Hxs:open	format	Hxs	open	7-Zip 26.06 (arm64) / Windows	Advertised	...F..................	7zip-i.txt
+format:IHex:open	format	IHex	open	7-Zip 26.06 (arm64) / Windows	Advertised	......O...............	7zip-i.txt
+format:Iso:open	format	Iso	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:LP:open	format	LP	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Lzh:open	format	Lzh	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:MBR:open	format	MBR	open	7-Zip 26.06 (arm64) / Windows	Advertised	.......P..............	7zip-i.txt
+format:MachO:open	format	MachO	open	7-Zip 26.06 (arm64) / Windows	Advertised	....M....E............	7zip-i.txt
+format:MsLZ:open	format	MsLZ	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Mub:open	format	Mub	open	7-Zip 26.06 (arm64) / Windows	Advertised	....M....E............	7zip-i.txt
+format:NTFS:open	format	NTFS	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Nsis:open	format	Nsis	open	7-Zip 26.06 (arm64) / Windows	Advertised	...F.G................	7zip-i.txt
+format:PE:open	format	PE	open	7-Zip 26.06 (arm64) / Windows	Advertised	.........E............	7zip-i.txt
+format:Ppmd:open	format	Ppmd	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:QCOW:open	format	QCOW	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Rar:open	format	Rar	open	7-Zip 26.06 (arm64) / Windows	Advertised	...F..................	7zip-i.txt
+format:Rar5:open	format	Rar5	open	7-Zip 26.06 (arm64) / Windows	Advertised	...F..................	7zip-i.txt
+format:Rpm:open	format	Rpm	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:SWF:open	format	SWF	open	7-Zip 26.06 (arm64) / Windows	Advertised	K.....................	7zip-i.txt
+format:SWFc:open	format	SWFc	open	7-Zip 26.06 (arm64) / Windows	Advertised	....M.................	7zip-i.txt
+format:Sparse:open	format	Sparse	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Split:open	format	Split	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:SquashFS:open	format	SquashFS	open	7-Zip 26.06 (arm64) / Windows	Advertised	....M.................	7zip-i.txt
+format:TE:open	format	TE	open	7-Zip 26.06 (arm64) / Windows	Advertised	.........E............	7zip-i.txt
+format:UEFIc:open	format	UEFIc	open	7-Zip 26.06 (arm64) / Windows	Advertised	...FM.................	7zip-i.txt
+format:UEFIf:open	format	UEFIf	open	7-Zip 26.06 (arm64) / Windows	Advertised	...FM.................	7zip-i.txt
+format:Udf:open	format	Udf	open	7-Zip 26.06 (arm64) / Windows	Advertised	....M.O...............	7zip-i.txt
+format:VDI:open	format	VDI	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:VHD:open	format	VHD	open	7-Zip 26.06 (arm64) / Windows	Advertised	.....G................	7zip-i.txt
+format:VHDX:open	format	VHDX	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:VMDK:open	format	VMDK	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Xar:open	format	Xar	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:Z:open	format	Z	open	7-Zip 26.06 (arm64) / Windows	Advertised	......................	7zip-i.txt
+format:bzip2:open	format	bzip2	open	7-Zip 26.06 (arm64) / Windows	Advertised	CK.....................	7zip-i.txt
+format:bzip2:update	format	bzip2	update	7-Zip 26.06 (arm64) / Windows	Advertised	CK.....................	7zip-i.txt
+format:gzip:open	format	gzip	open	7-Zip 26.06 (arm64) / Windows	Advertised	CK.................m+..	7zip-i.txt
+format:gzip:update	format	gzip	update	7-Zip 26.06 (arm64) / Windows	Advertised	CK.................m+..	7zip-i.txt
+format:lzma:open	format	lzma	open	7-Zip 26.06 (arm64) / Windows	Advertised	K.....O...............	7zip-i.txt
+format:lzma86:open	format	lzma86	open	7-Zip 26.06 (arm64) / Windows	Advertised	K.....................	7zip-i.txt
+format:tar:open	format	tar	open	7-Zip 26.06 (arm64) / Windows	Advertised	C......O...LH......m+..	7zip-i.txt
+format:tar:update	format	tar	update	7-Zip 26.06 (arm64) / Windows	Advertised	C......O...LH......m+..	7zip-i.txt
+format:wim:open	format	wim	open	7-Zip 26.06 (arm64) / Windows	Advertised	C.SN.......LH..c.a.m+..	7zip-i.txt
+format:wim:update	format	wim	update	7-Zip 26.06 (arm64) / Windows	Advertised	C.SN.......LH..c.a.m+..	7zip-i.txt
+format:xz:open	format	xz	open	7-Zip 26.06 (arm64) / Windows	Advertised	CK.....................	7zip-i.txt
+format:xz:update	format	xz	update	7-Zip 26.06 (arm64) / Windows	Advertised	CK.....................	7zip-i.txt
+format:zip:open	format	zip	open	7-Zip 26.06 (arm64) / Windows	Advertised	C...FMG........c.a.m+..	7zip-i.txt
+format:zip:update	format	zip	update	7-Zip 26.06 (arm64) / Windows	Advertised	C...FMG........c.a.m+..	7zip-i.txt
+format:zstd:open	format	zstd	open	7-Zip 26.06 (arm64) / Windows	Advertised	K.....................	7zip-i.txt
+hasher:BLAKE2sp:digest	hasher	BLAKE2sp	digest	7-Zip 26.06 (arm64) / Windows	Advertised	202 32 bytes	7zip-i.txt
+hasher:CRC32:digest	hasher	CRC32	digest	7-Zip 26.06 (arm64) / Windows	Advertised	1 4 bytes	7zip-i.txt
+hasher:CRC64:digest	hasher	CRC64	digest	7-Zip 26.06 (arm64) / Windows	Advertised	4 8 bytes	7zip-i.txt
+hasher:MD5:digest	hasher	MD5	digest	7-Zip 26.06 (arm64) / Windows	Advertised	208 16 bytes	7zip-i.txt
+hasher:SHA1:digest	hasher	SHA1	digest	7-Zip 26.06 (arm64) / Windows	Advertised	201 20 bytes	7zip-i.txt
+hasher:SHA256:digest	hasher	SHA256	digest	7-Zip 26.06 (arm64) / Windows	Advertised	A 32 bytes	7zip-i.txt
+hasher:SHA3-256:digest	hasher	SHA3-256	digest	7-Zip 26.06 (arm64) / Windows	Advertised	231 32 bytes	7zip-i.txt
+hasher:SHA384:digest	hasher	SHA384	digest	7-Zip 26.06 (arm64) / Windows	Advertised	222 48 bytes	7zip-i.txt
+hasher:SHA512:digest	hasher	SHA512	digest	7-Zip 26.06 (arm64) / Windows	Advertised	223 64 bytes	7zip-i.txt
+hasher:XXH64:digest	hasher	XXH64	digest	7-Zip 26.06 (arm64) / Windows	Advertised	211 8 bytes	7zip-i.txt
+switch:--:configure	switch	--	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-- : Stop switches and @listfile parsing	7zip-help.txt
+switch:-ai:configure	switch	-ai	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-ai[r[-|0]][m[-|2]][w[-]]{@listfile|!wildcard} : Include archives	7zip-help.txt
+switch:-an:configure	switch	-an	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-an : disable archive_name field	7zip-help.txt
+switch:-ao:configure	switch	-ao	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-ao{a|s|t|u} : set Overwrite mode	7zip-help.txt
+switch:-ax:configure	switch	-ax	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-ax[r[-|0]][m[-|2]][w[-]]{@listfile|!wildcard} : eXclude archives	7zip-help.txt
+switch:-bb:configure	switch	-bb	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-bb[0-3] : set output log level	7zip-help.txt
+switch:-bd:configure	switch	-bd	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-bd : disable progress indicator	7zip-help.txt
+switch:-bs:configure	switch	-bs	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-bs{o|e|p}{0|1|2} : set output stream for output/error/progress line	7zip-help.txt
+switch:-bt:configure	switch	-bt	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-bt : show execution time statistics	7zip-help.txt
+switch:-i:configure	switch	-i	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-i[r[-|0]][m[-|2]][w[-]]{@listfile|!wildcard} : Include filenames	7zip-help.txt
+switch:-m:configure	switch	-m	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-m{Parameters} : set compression Method	7zip-help.txt
+switch:-mmt:configure	switch	-mmt	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-mmt[N] : set number of CPU threads	7zip-help.txt
+switch:-mx:configure	switch	-mx	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-mx[N] : set compression level: -mx1 (fastest) ... -mx9 (ultra)	7zip-help.txt
+switch:-o:configure	switch	-o	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-o{Directory} : set Output directory	7zip-help.txt
+switch:-p:configure	switch	-p	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-p{Password} : set Password	7zip-help.txt
+switch:-r:configure	switch	-r	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-r[-|0] : Recurse subdirectories for name search	7zip-help.txt
+switch:-sa:configure	switch	-sa	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-sa{a|e|s} : set Archive name mode	7zip-help.txt
+switch:-scc:configure	switch	-scc	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-scc{UTF-8|WIN|DOS} : set charset for console input/output	7zip-help.txt
+switch:-scrc:configure	switch	-scrc	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-scrc[CRC32|CRC64|SHA256|SHA1|XXH64|*] : set hash function for x, e, h commands	7zip-help.txt
+switch:-scs:configure	switch	-scs	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-scs{UTF-8|UTF-16LE|UTF-16BE|WIN|DOS|{id}} : set charset for list files	7zip-help.txt
+switch:-sdel:configure	switch	-sdel	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-sdel : delete files after compression	7zip-help.txt
+switch:-seml:configure	switch	-seml	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-seml[.] : send archive by email	7zip-help.txt
+switch:-sfx:configure	switch	-sfx	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-sfx[{name}] : Create SFX archive	7zip-help.txt
+switch:-si:configure	switch	-si	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-si[{name}] : read data from stdin	7zip-help.txt
+switch:-slp:configure	switch	-slp	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-slp : set Large Pages mode	7zip-help.txt
+switch:-slt:configure	switch	-slt	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-slt : show technical information for l (List) command	7zip-help.txt
+switch:-snh:configure	switch	-snh	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-snh : store hard links as links	7zip-help.txt
+switch:-sni:configure	switch	-sni	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-sni : store NT security information	7zip-help.txt
+switch:-snl:configure	switch	-snl	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-snl : store symbolic links as links	7zip-help.txt
+switch:-sns:configure	switch	-sns	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-sns[-] : store NTFS alternate streams	7zip-help.txt
+switch:-so:configure	switch	-so	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-so : write data to stdout	7zip-help.txt
+switch:-spd:configure	switch	-spd	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-spd : disable wildcard matching for file names	7zip-help.txt
+switch:-spe:configure	switch	-spe	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-spe : eliminate duplication of root folder for extract command	7zip-help.txt
+switch:-spf:configure	switch	-spf	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-spf[2] : use fully qualified file paths	7zip-help.txt
+switch:-ssc:configure	switch	-ssc	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-ssc[-] : set sensitive case mode	7zip-help.txt
+switch:-sse:configure	switch	-sse	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-sse : stop archive creating, if it can't open some input file	7zip-help.txt
+switch:-ssp:configure	switch	-ssp	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-ssp : do not change Last Access Time of source files while archiving	7zip-help.txt
+switch:-ssw:configure	switch	-ssw	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-ssw : compress shared files	7zip-help.txt
+switch:-stl:configure	switch	-stl	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-stl : set archive timestamp from the most recently modified file	7zip-help.txt
+switch:-stm:configure	switch	-stm	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-stm{HexMask} : set CPU thread affinity mask (hexadecimal number)	7zip-help.txt
+switch:-stx:configure	switch	-stx	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-stx{Type} : exclude archive type	7zip-help.txt
+switch:-t:configure	switch	-t	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-t{Type} : Set type of archive	7zip-help.txt
+switch:-u:configure	switch	-u	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-u[-][p#][q#][r#][x#][y#][z#][!newArchiveName] : Update options	7zip-help.txt
+switch:-v:configure	switch	-v	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-v{Size}[b|k|m|g] : Create volumes	7zip-help.txt
+switch:-w:configure	switch	-w	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-w[{path}] : assign Work directory. Empty path means a temporary directory	7zip-help.txt
+switch:-x:configure	switch	-x	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-x[r[-|0]][m[-|2]][w[-]]{@listfile|!wildcard} : eXclude filenames	7zip-help.txt
+switch:-y:configure	switch	-y	configure	7-Zip 26.06 (arm64) / Windows	Advertised	-y : assume Yes on all queries	7zip-help.txt

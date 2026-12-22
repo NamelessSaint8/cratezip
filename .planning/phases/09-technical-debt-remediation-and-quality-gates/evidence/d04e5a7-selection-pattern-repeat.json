@@ -1,0 +1,157 @@
+{
+  "samples": [
+    {
+      "variant": "candidate",
+      "pair": 0,
+      "elapsed": 0.7638008750509471,
+      "cpu": 0.66,
+      "rss": 47611904
+    },
+    {
+      "variant": "baseline",
+      "pair": 0,
+      "elapsed": 0.7132320000091568,
+      "cpu": 0.68,
+      "rss": 45531136
+    },
+    {
+      "variant": "baseline",
+      "pair": 1,
+      "elapsed": 0.662605959107168,
+      "cpu": 0.64,
+      "rss": 45514752
+    },
+    {
+      "variant": "candidate",
+      "pair": 1,
+      "elapsed": 0.7011167920427397,
+      "cpu": 0.68,
+      "rss": 47661056
+    },
+    {
+      "variant": "candidate",
+      "pair": 2,
+      "elapsed": 0.7697261250577867,
+      "cpu": 0.7100000000000001,
+      "rss": 45498368
+    },
+    {
+      "variant": "baseline",
+      "pair": 2,
+      "elapsed": 0.6995190000161529,
+      "cpu": 0.67,
+      "rss": 47628288
+    },
+    {
+      "variant": "baseline",
+      "pair": 3,
+      "elapsed": 0.7288114170078188,
+      "cpu": 0.6900000000000001,
+      "rss": 45531136
+    },
+    {
+      "variant": "candidate",
+      "pair": 3,
+      "elapsed": 0.7348203340079635,
+      "cpu": 0.7000000000000001,
+      "rss": 45498368
+    },
+    {
+      "variant": "candidate",
+      "pair": 4,
+      "elapsed": 0.6655799170257524,
+      "cpu": 0.64,
+      "rss": 45481984
+    },
+    {
+      "variant": "baseline",
+      "pair": 4,
+      "elapsed": 0.727796082966961,
+      "cpu": 0.7000000000000001,
+      "rss": 47661056
+    },
+    {
+      "variant": "baseline",
+      "pair": 5,
+      "elapsed": 0.6638474999926984,
+      "cpu": 0.64,
+      "rss": 47611904
+    },
+    {
+      "variant": "candidate",
+      "pair": 5,
+      "elapsed": 0.6951064999448135,
+      "cpu": 0.67,
+      "rss": 47628288
+    },
+    {
+      "variant": "candidate",
+      "pair": 6,
+      "elapsed": 0.7123851659707725,
+      "cpu": 0.6900000000000001,
+      "rss": 47644672
+    },
+    {
+      "variant": "baseline",
+      "pair": 6,
+      "elapsed": 0.7106060000369325,
+      "cpu": 0.7000000000000001,
+      "rss": 47644672
+    },
+    {
+      "variant": "baseline",
+      "pair": 7,
+      "elapsed": 0.7051031670998782,
+      "cpu": 0.68,
+      "rss": 45531136
+    },
+    {
+      "variant": "candidate",
+      "pair": 7,
+      "elapsed": 0.7035345420008525,
+      "cpu": 0.6900000000000001,
+      "rss": 45498368
+    },
+    {
+      "variant": "candidate",
+      "pair": 8,
+      "elapsed": 0.6935498750535771,
+      "cpu": 0.67,
+      "rss": 47628288
+    },
+    {
+      "variant": "baseline",
+      "pair": 8,
+      "elapsed": 0.7182397079886869,
+      "cpu": 0.7000000000000001,
+      "rss": 47644672
+    },
+    {
+      "variant": "baseline",
+      "pair": 9,
+      "elapsed": 0.7318331670248881,
+      "cpu": 0.7100000000000001,
+      "rss": 45531136
+    },
+    {
+      "variant": "candidate",
+      "pair": 9,
+      "elapsed": 0.7190221669152379,
+      "cpu": 0.7000000000000001,
+      "rss": 47595520
+    }
+  ],
+  "medians": {
+    "baseline": {
+      "elapsed": 0.7119190000230446,
+      "cpu": 0.685,
+      "rss": 46571520.0
+    },
+    "candidate": {
+      "elapsed": 0.7079598539858125,
+      "cpu": 0.685,
+      "rss": 47603712.0
+    }
+  },
+  "pairedPercent": 0.5374273926953776
+}

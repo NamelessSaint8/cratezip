@@ -1,0 +1,45 @@
+{
+  "sourceRevision": "7bb3aa484462e7b70b8ab47feb636a94b53e5c51",
+  "compiler": "rustc 1.99.1",
+  "full": {
+    "command": "cargo test --locked --workspace --all-features --no-fail-fast",
+    "passed": 250,
+    "failed": 0,
+    "ignored": 14
+  },
+  "headless": {
+    "command": "node scripts/quality/check.mjs --coverage --targets",
+    "passed": 232,
+    "failed": 0,
+    "ignored": 14,
+    "production": 97.54,
+    "allComparableCoverageFloorsPassed": true,
+    "structuralFailures": [
+      "Production physical LOC increased",
+      "Detected module coupling increased",
+      "Standing mean Rust complexity target unmet",
+      "Standing Rust maintainability target unmet"
+    ]
+  },
+  "python": {
+    "passed": 17,
+    "failed": 0,
+    "ageReference": "1.3.1",
+    "sevenZipReference": "26.06",
+    "interoperabilityVerified": true
+  },
+  "qualityJavaScript": {
+    "passed": 7,
+    "failed": 0,
+    "lineCoverage": 98.89,
+    "branchCoverage": 95.54,
+    "functionCoverage": 97.92
+  },
+  "remainingLanguageStructuralFailures": [
+    "Java mean complexity and previously recorded safety-fix growth",
+    "Python mean complexity",
+    "Swift mean complexity"
+  ],
+  "performance": "evidence/wim-performance-2026-12-21/comparison-summary.json",
+  "nativeHosted": "pending"
+}

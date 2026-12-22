@@ -1,0 +1,23 @@
+Emulator window before readiness:
+      showing=true
+      secure=false
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+        mIsShowing=true
+  mCurrentFocus=Window{780d988 u0 NotificationShade}
+  mFocusedApp=ActivityRecord{140528307 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}
+Emulator window ready:
+      showing=false
+      secure=false
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+        mIsShowing=false
+  mCurrentFocus=Window{98c7609 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mFocusedApp=ActivityRecord{140528307 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}
+INSTRUMENTATION_RESULT: activity=Real archive browse, compression, extraction, multipart folder, picker, held-provider and paused-worker cancellation verified.
+INSTRUMENTATION_RESULT: archive=Native Android ZIP create, multipart browse and extraction, payload and missing-part cleanup passed.
+INSTRUMENTATION_RESULT: coverageData=AcDAEAcQABR1bmtub3duaG9zdC02MDk2YmUwYQAAAaKaAWBVAAABopoBcxkRsNMCNAQHdqQAHmRldi9zZXZlbi9wcm90b3R5cGUvQXJjaGl2ZUpvYmH//v9/rfb//y/s3f8BETVrrw2v31kcAC5kZXYvc2V2ZW4vcHJvdG90eXBlL0NvdmVyYWdlUHJvYmUkTmF0aXZlV29ya2VyCxcFEUfihcRZY+FiAB9kZXYvc2V2ZW4vcHJvdG90eXBlL1N0cmVhbVByb2Jl7gEP/P/p4EFPBb+CCy543/7/f/3/9/e7818Q9ncBsDQRAwPR15FbrQYAIGRldi9zZXZlbi9wcm90b3R5cGUvTWFpbkFjdGl2aXR5uQHf+///P+T/X/3///vv9/7////d//9//gERlwNJRR83C3sAIWRldi9zZXZlbi9wcm90b3R5cGUvQ292ZXJhZ2VQcm9iZdAC//9HcFT+/+/v//+/////X9//d/AXfCrs3wdP/f+///3/p5P3Ob79nz7uEViR9K2lMWXHAC9kZXYvc2V2ZW4vcHJvdG90eXBlL0RvY3VtZW50U3RvcmUkSW5wdXREb2N1bWVudAEBERVI16uSmk3zACNkZXYvc2V2ZW4vcHJvdG90eXBlL0NvdmVyYWdlUHJvYmUkMQirEU3X401wmPrJACFkZXYvc2V2ZW4vcHJvdG90eXBlL0RvY3VtZW50U3RvcmWTAfv/////z///BYL99/22fwre/wcRO0ipb7KkNm8AK2Rldi9zZXZlbi9wcm90b3R5cGUvQ292ZXJhZ2VBY3Rpdml0eSRQaWNrZXIN9B4R101BMV06FIsAIWRldi9zZXZlbi9wcm90b3R5cGUvU3RyZWFtUHJvYmUkMQMHEQdBIjeRColRACRkZXYvc2V2ZW4vcHJvdG90eXBlL0ZpeHR1cmVEb2N1bWVudHM/17/H/2/9b38RJ2t6V0qtvP8AIGRldi9zZXZlbi9wcm90b3R5cGUvUGlwZVByb3ZpZGVyNa/+/U3LGRoRqnQWBzZ2wksAJGRldi9zZXZlbi9wcm90b3R5cGUvQ292ZXJhZ2VBY3Rpdml0eRXv+x4RunMkF4PCpskAMGRldi9zZXZlbi9wcm90b3R5cGUvQ292ZXJhZ2VBY3Rpdml0eSRQaWNrZXJSZXBseQEBEVz6uU5r2/HYADBkZXYvc2V2ZW4vcHJvdG90eXBlL0RvY3VtZW50U3RvcmUkQ2xlYW51cEZhaWx1cmUBARGeFsfdlR7IrwAoZGV2L3NldmVuL3Byb3RvdHlwZS9BcmNoaXZlSm9iJE9wZXJhdGlvbgY9Efnj3pp4JPrGACFkZXYvc2V2ZW4vcHJvdG90eXBlL01vYmlsZVN0cmVhbXMR//8BEcSmQJ79sEZ0ACxkZXYvc2V2ZW4vcHJvdG90eXBlL0NvdmVyYWdlUHJvYmUkRGlhbG9nSXRlbQYpEaBB5m5bsRPDAClkZXYvc2V2ZW4vcHJvdG90eXBlL0FyY2hpdmVKb2IkT3V0cHV0S2luZAY8EUQWR1sMulvJAClkZXYvc2V2ZW4vcHJvdG90eXBlL1BpcGVQcm92aWRlciRTY2VuYXJpbwUc
+INSTRUMENTATION_RESULT: coverageFile=/storage/emulated/0/Android/data/dev.seven.coverageprobe/files/cratezip-coverage-349648018036747397/coverage.exec
+INSTRUMENTATION_RESULT: stream=Android provider pipe has unknown length; bounded copy and cancellation passed.
+INSTRUMENTATION_RESULT: workflow=Input validation, cancellation and provider staging failures passed.
+INSTRUMENTATION_CODE: -1

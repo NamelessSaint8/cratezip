@@ -1,0 +1,11 @@
+{
+  "id": 156169946756,
+  "name": "CodeScene Code Coverage (main)",
+  "head_sha": "624f11b6da4cef522678df1138df6af1e0ea69b2",
+  "status": "completed",
+  "conclusion": "failure",
+  "details_url": "https://codescene.io",
+  "started_at": "2026-12-20T10:12:42Z",
+  "completed_at": "2026-12-20T10:12:42Z",
+  "summary": "**Code Coverage Gates Failed**\n[![](https://codescene.io/imgs/svg/x1.svg)](#) Overall Coverage: **78.1%** `(required = 80%)`\n[![](https://codescene.io/imgs/svg/x1.svg)](#) New &amp; Changed Code Coverage: **77.5%** `(required = 95%)`\n\n\n\n<details><summary>Review details by gate</summary>\n\n- **Overall Coverage**\n  - **Pass/Fail Reason:**\n    The overall coverage gate was checked for all code and is too small: 78.1% covered &lt; threshold = 80%\n  - **Action:**\n    Start by adding tests to the following files (optionally, exclude content from the coverage gates via CodeScene&#39;s configuration): \n    \n    - `src/desktop/browse.rs` \u2014 *308 uncovered lines*\n    - `packaging/far/src/lib.rs` \u2014 *271 uncovered lines*\n    - `mobile/android/MainActivity.java` \u2014 *224 uncovered lines*\n    - `scripts/quality/check.test.mjs` \u2014 *184 uncovered lines*\n    - `src/desktop/create.rs` \u2014 *162 uncovered lines*\n\n- **New &amp; Changed Code Coverage**\n  - **Pass/Fail Reason:**\n    New or changed code lacks code coverage: 77.5% covered &lt; threshold = 95%\n  - **Action:**\n    Add tests to: \n    \n    - `src/desktop/browse.rs` \u2014 *uncovered line(s) = [24-32,59-61,63-68,70-73,75,77-82,85-88,90,92-97,99...and 61 more.]*\n    - `packaging/far/src/lib.rs` \u2014 *uncovered line(s) = [26,55-60,63-75,77-78,80-87,89-91,93,95,97-101,103...and 37 more.]*\n    - `mobile/android/MainActivity.java` \u2014 *uncovered line(s) = [40-80,82-93,95-113,115-120,122-127,129-150,152-159,161-171,173-185,187-197...and 6 more.]*\n    - `scripts/quality/check.test.mjs` \u2014 *uncovered line(s) = [11-60,62-79,81-105,107-134,136-144,147-163,166-174,176-186,188-204]*\n    - `src/desktop/create.rs` \u2014 *uncovered line(s) = [42-55,57-66,68-76,78-80,82-86,88,90-101,103-106,108-114,117-122...and 20 more.]*\n\n\n</details>"
+}

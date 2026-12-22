@@ -1,0 +1,41 @@
+{
+  "sourceRevision": "ac4879a7f6ba93b4fc1ed653ee47fbe3a60b8582",
+  "profile": "Actual iPad Pro simulator iOS 26.5; five picker and three workflow tests, real Xcode executable-line union",
+  "testCount": 8,
+  "failures": 0,
+  "production": {
+    "covered": 329,
+    "count": 350,
+    "percent": 94.0
+  },
+  "sources": [
+    {
+      "source": "mobile/ios/ArchiveWorkflow.swift",
+      "covered": 211,
+      "count": 225,
+      "percent": 93.78,
+      "sha256": "945142e74caab726a4101b26446f30b8b4abc311d331f4b5f00e048114e76c79"
+    },
+    {
+      "source": "mobile/ios/CrateZipApp.swift",
+      "covered": 118,
+      "count": 125,
+      "percent": 94.4,
+      "sha256": "8536b80ef1fa33db4cd2f58b3291f1512dc7243c3c71b5b0d94e22166f4317fe"
+    },
+    {
+      "source": "mobile/ios/test/PickerTests.swift",
+      "covered": 111,
+      "count": 113,
+      "percent": 98.23,
+      "sha256": "27558e6ddb9b5bf37eaab82752ad2ff82f329a537b281265b7484df66838ae60"
+    },
+    {
+      "source": "mobile/ios/test/WorkflowTests.swift",
+      "covered": 36,
+      "count": 36,
+      "percent": 100.0,
+      "sha256": "db0e882b250bacb22a4e205dbc4ea1fe838c3724716d42ca654bb5cafd399471"
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "sourceRevision": "6f1d73939c94c72a862796a2a5164e6a1a0c9e28",
+  "productionRevision": "77eb5f3d991b0b58f9219e9aed309055bc18ec18",
+  "baseRevision": "add2c4947febb5003a851444e95b070b2899250c",
+  "change": "Test-only selection expectation wait 8 to 30 seconds; predicate and archive assertions retained. Hosted logs show slow accessibility snapshot and selected file; all other tests passed.",
+  "testsPassed": 11,
+  "testsFailed": 0,
+  "testCases": [
+    {
+      "name": "-[Phase6UITests.PickerTests testBrowseGrantedFolderAfterCancellingSelection]",
+      "seconds": 40.016
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testCancelDestination]",
+      "seconds": 24.213
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testCancelFilesPicker]",
+      "seconds": 7.374
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testCreateFromFiles]",
+      "seconds": 38.137
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testFolderGrantedRoundtripAndMissingPart]",
+      "seconds": 63.313
+    },
+    {
+      "name": "-[Phase6UITests.PickerTests testIndividualPartsOutOfOrder]",
+      "seconds": 44.776
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testCancelledJobRejectsWork]",
+      "seconds": 0.001
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testInputValidation]",
+      "seconds": 0.004
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testPublicationNamesAndLateCancellation]",
+      "seconds": 0.046
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testStagingDoesNotReplaceCaseCollidingInput]",
+      "seconds": 0.005
+    },
+    {
+      "name": "-[Phase6WorkflowTests.WorkflowTests testStaleFolderSelectionAndNonRegularInput]",
+      "seconds": 0.009
+    }
+  ],
+  "coverage": {
+    "covered": 328,
+    "count": 343,
+    "percent": 95.63
+  },
+  "perFile": {
+    "mobile/ios/ArchiveWorkflow.swift": {
+      "covered": 210,
+      "count": 221,
+      "percent": 95.02
+    },
+    "mobile/ios/CrateZipApp.swift": {
+      "covered": 118,
+      "count": 122,
+      "percent": 96.72
+    },
+    "mobile/ios/test/PickerTests.swift": {
+      "covered": 150,
+      "count": 160,
+      "percent": 93.75
+    },
+    "mobile/ios/test/WorkflowTests.swift": {
+      "covered": 121,
+      "count": 127,
+      "percent": 95.28
+    }
+  },
+  "sourceHashes": {
+    "mobile/ios/ArchiveWorkflow.swift": "50f14960876306641491bd2c54ff288f47cf324783a9ea5b56628c03515b000a",
+    "mobile/ios/CrateZipApp.swift": "bde4492fa01fc71d0eec29b6b2d065f6355e03231c1d77f31596d7a645bdb403",
+    "mobile/ios/test/PickerTests.swift": "241ec8abe494f6837523a9bc60cd328588fa7eae7535785fcf6816325edd9d57",
+    "mobile/ios/test/WorkflowTests.swift": "833575439d4a5b3f6833f2a482bc16da1124daa64864784d7c6b191ee5767547"
+  },
+  "simulator": "CrateZip-Phase9-Coverage iOS26.5",
+  "xcode": "Xcode 27.3\nBuild version 27C47",
+  "rustStaticLibrarySha256": "4b5a46e32353de55be6b22e123215fee608694a21801ddc3e8aab1184b75cca8",
+  "directCodeSceneBefore": 10.0,
+  "directCodeSceneAfter": 10.0,
+  "isolatedSafeguard": {
+    "metadata": {
+      "checked-file-count": 1,
+      "code-health-eligible-file-count": 1,
+      "status": "no-issues-found",
+      "total-modified-file-count": 1
+    },
+    "quality_gates": "passed",
+    "results": []
+  },
+  "actualParentChangeSet": {
+    "metadata": {
+      "checked-file-count": 1,
+      "code-health-eligible-file-count": 1,
+      "status": "no-issues-found",
+      "total-modified-file-count": 1
+    },
+    "quality_gates": "passed",
+    "results": []
+  },
+  "actualBaseFindingFileSetUnchanged": true,
+  "workflowTimeoutApprovalPending": true
+}

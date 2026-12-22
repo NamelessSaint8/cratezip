@@ -1,0 +1,16 @@
+{
+  "sourceRevision": "b46941909c84ac70ea1726153c44378b18b9e0bc",
+  "ownerApproved": true,
+  "reason": "Run 50958311949 timed out in sixth UI test after first five passed, Rust release build8m05s and hosted accessibility actions slower than local. Run 50963209468 separately hit selection waiter; test-only synchronization correction 6f1d739 locally passed all eleven.",
+  "jobTimeoutMinutes": {
+    "before": 30,
+    "after": 45
+  },
+  "stepTimeoutMinutes": {
+    "before": 20,
+    "after": 35
+  },
+  "verification": "Parsed both workflow revisions with Ruby YAML, applied only the two approved integer changes to the baseline object, verified complete structural equality against candidate. CodeScene MCP reports .yml unsupported before and after.",
+  "coverageAndTestDefinitionsIdentical": true,
+  "productionSourceRevision": "77eb5f3d991b0b58f9219e9aed309055bc18ec18"
+}

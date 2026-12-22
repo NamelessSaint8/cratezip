@@ -1,0 +1,78 @@
+{
+  "list": {
+    "samples": 12,
+    "median_ms": {
+      "before": 12.116124969907105,
+      "after": 7.520791958086193
+    },
+    "change_pct": -37.92741510370988,
+    "output_identical": true,
+    "median_rss_bytes": {
+      "before": 7036928.0,
+      "after": 7004160.0
+    },
+    "rss_change_pct": -0.465657741559955
+  },
+  "test": {
+    "samples": 12,
+    "median_ms": {
+      "before": 10.362979606725276,
+      "after": 5.872374982573092
+    },
+    "change_pct": -43.33314157289193,
+    "output_identical": true,
+    "median_rss_bytes": {
+      "before": 6914048.0,
+      "after": 6856704.0
+    },
+    "rss_change_pct": -0.8293838862559189
+  },
+  "manifest": {
+    "samples": 12,
+    "median_ms": {
+      "before": 19.087041495367885,
+      "after": 14.747417066246271
+    },
+    "change_pct": -22.735972100101364,
+    "output_identical": true,
+    "median_rss_bytes": {
+      "before": 7307264.0,
+      "after": 7282688.0
+    },
+    "rss_change_pct": -0.33632286995515237
+  },
+  "short_signatures": {
+    "cases": 8,
+    "all_identical": true
+  },
+  "fixture": {
+    "name": "initramfs-many.img",
+    "size_bytes": 3319209,
+    "sha256": "2668153dbfc119c998de2af55c91112c476025ff690315412df941a96aaea2a2",
+    "members": 950,
+    "member_payload_bytes": 4096,
+    "raw_cpio_members": 760,
+    "gzip_cpio_members": 190,
+    "payload": "one repeated byte per member, i modulo 251",
+    "names": "file-0000 through file-0949",
+    "mode": "100644",
+    "crc": "newc (070701)",
+    "compression": "Python gzip.compress with mtime=0 for every fifth member"
+  },
+  "method": {
+    "build": "cargo +1.99.1 build --locked --release --no-default-features --bin cratezip",
+    "baseline_revision": "ef5c209",
+    "candidate_revision": "2848484",
+    "elapsed_samples_each": 12,
+    "rss_samples_each": 8,
+    "pair_order": "alternating before/after then after/before",
+    "timing": "time.perf_counter around actual release CLI subprocess",
+    "rss": "/usr/bin/time -l maximum resident set size in bytes",
+    "warmup": "one exact output comparison per workload before timed pairs",
+    "host": "macOS ARM64",
+    "binary_sha256": {
+      "before": "db107e7751219d62f6fd90600b8560d7a2b958d1c9c6a5b689e54a7f9558908a",
+      "after": "6e666e0db6b9d92caff281c300e77f4e858e0cc64bc5a4b3c179700c297cc13e"
+    }
+  }
+}

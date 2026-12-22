@@ -1,0 +1,728 @@
+{
+  "scope": "8736b0a",
+  "files": [
+    {
+      "file": "src/android_sparse.rs",
+      "maskSLOC": 196,
+      "removedTestLinesSLOC": 196,
+      "maskMI": 17.088180097315067,
+      "productionOnlyMI": 17.088180097315067,
+      "ploc": 181,
+      "lloc": 57,
+      "cyclomaticSum": 45
+    },
+    {
+      "file": "src/android_worker.rs",
+      "maskSLOC": 71,
+      "removedTestLinesSLOC": 68,
+      "maskMI": 33.54589991548386,
+      "productionOnlyMI": 33.95489943841741,
+      "ploc": 60,
+      "lloc": 20,
+      "cyclomaticSum": 21
+    },
+    {
+      "file": "src/apple_sparse.rs",
+      "maskSLOC": 211,
+      "removedTestLinesSLOC": 211,
+      "maskMI": 14.888978428308185,
+      "productionOnlyMI": 14.888978428308185,
+      "ploc": 195,
+      "lloc": 52,
+      "cyclomaticSum": 53
+    },
+    {
+      "file": "src/apple_sparse/windows.rs",
+      "maskSLOC": 202,
+      "removedTestLinesSLOC": 182,
+      "maskMI": 18.54321369938582,
+      "productionOnlyMI": 19.530949586669696,
+      "ploc": 167,
+      "lloc": 36,
+      "cyclomaticSum": 36
+    },
+    {
+      "file": "src/ar_cpio.rs",
+      "maskSLOC": 446,
+      "removedTestLinesSLOC": 446,
+      "maskMI": 0,
+      "productionOnlyMI": 0,
+      "ploc": 412,
+      "lloc": 110,
+      "cyclomaticSum": 122
+    },
+    {
+      "file": "src/archive_extract.rs",
+      "maskSLOC": 240,
+      "removedTestLinesSLOC": 240,
+      "maskMI": 14.997533841512615,
+      "productionOnlyMI": 14.997533841512615,
+      "ploc": 210,
+      "lloc": 22,
+      "cyclomaticSum": 48
+    },
+    {
+      "file": "src/archive_inputs.rs",
+      "maskSLOC": 167,
+      "removedTestLinesSLOC": 145,
+      "maskMI": 21.73561512378051,
+      "productionOnlyMI": 23.073868418481176,
+      "ploc": 140,
+      "lloc": 33,
+      "cyclomaticSum": 34
+    },
+    {
+      "file": "src/archive_paths.rs",
+      "maskSLOC": 229,
+      "removedTestLinesSLOC": 109,
+      "maskMI": 21.225199727021298,
+      "productionOnlyMI": 28.258217718522214,
+      "ploc": 104,
+      "lloc": 22,
+      "cyclomaticSum": 19
+    },
+    {
+      "file": "src/archive_publish.rs",
+      "maskSLOC": 315,
+      "removedTestLinesSLOC": 213,
+      "maskMI": 12.056092317163294,
+      "productionOnlyMI": 15.76295995721158,
+      "ploc": 190,
+      "lloc": 34,
+      "cyclomaticSum": 49
+    },
+    {
+      "file": "src/archive_query.rs",
+      "maskSLOC": 130,
+      "removedTestLinesSLOC": 130,
+      "maskMI": 21.913309918153228,
+      "productionOnlyMI": 21.913309918153228,
+      "ploc": 120,
+      "lloc": 24,
+      "cyclomaticSum": 47
+    },
+    {
+      "file": "src/archive_read.rs",
+      "maskSLOC": 429,
+      "removedTestLinesSLOC": 429,
+      "maskMI": 0,
+      "productionOnlyMI": 0,
+      "ploc": 403,
+      "lloc": 78,
+      "cyclomaticSum": 142
+    },
+    {
+      "file": "src/archive_staging.rs",
+      "maskSLOC": 372,
+      "removedTestLinesSLOC": 291,
+      "maskMI": 8.734055015716411,
+      "productionOnlyMI": 11.060513209311022,
+      "ploc": 274,
+      "lloc": 67,
+      "cyclomaticSum": 57
+    },
+    {
+      "file": "src/archive_write.rs",
+      "maskSLOC": 341,
+      "removedTestLinesSLOC": 341,
+      "maskMI": 6.499008486745759,
+      "productionOnlyMI": 6.499008486745759,
+      "ploc": 311,
+      "lloc": 45,
+      "cyclomaticSum": 76
+    },
+    {
+      "file": "src/bin/cratezip-gui.rs",
+      "maskSLOC": 25,
+      "removedTestLinesSLOC": 25,
+      "maskMI": 48.7272018142916,
+      "productionOnlyMI": 48.7272018142916,
+      "ploc": 23,
+      "lloc": 6,
+      "cyclomaticSum": 8
+    },
+    {
+      "file": "src/cabinet.rs",
+      "maskSLOC": 272,
+      "removedTestLinesSLOC": 272,
+      "maskMI": 10.331858750788113,
+      "productionOnlyMI": 10.331858750788113,
+      "ploc": 257,
+      "lloc": 100,
+      "cyclomaticSum": 64
+    },
+    {
+      "file": "src/cabinet/part.rs",
+      "maskSLOC": 358,
+      "removedTestLinesSLOC": 358,
+      "maskMI": 6.169126784956162,
+      "productionOnlyMI": 6.169126784956162,
+      "ploc": 337,
+      "lloc": 103,
+      "cyclomaticSum": 69
+    },
+    {
+      "file": "src/cabinet/stream.rs",
+      "maskSLOC": 201,
+      "removedTestLinesSLOC": 201,
+      "maskMI": 15.479502720856955,
+      "productionOnlyMI": 15.479502720856955,
+      "ploc": 191,
+      "lloc": 51,
+      "cyclomaticSum": 53
+    },
+    {
+      "file": "src/cli_compat.rs",
+      "maskSLOC": 972,
+      "removedTestLinesSLOC": 961,
+      "maskMI": 0,
+      "productionOnlyMI": 0,
+      "ploc": 894,
+      "lloc": 205,
+      "cyclomaticSum": 273
+    },
+    {
+      "file": "src/cli_compat/parser.rs",
+      "maskSLOC": 271,
+      "removedTestLinesSLOC": 271,
+      "maskMI": 10.266680927312551,
+      "productionOnlyMI": 10.266680927312551,
+      "ploc": 255,
+      "lloc": 76,
+      "cyclomaticSum": 68
+    },
+    {
+      "file": "src/cli_compat/parser/archive_switches.rs",
+      "maskSLOC": 151,
+      "removedTestLinesSLOC": 151,
+      "maskMI": 18.29396948581208,
+      "productionOnlyMI": 18.29396948581208,
+      "ploc": 140,
+      "lloc": 53,
+      "cyclomaticSum": 56
+    },
+    {
+      "file": "src/cli_compat/parser/switches.rs",
+      "maskSLOC": 116,
+      "removedTestLinesSLOC": 116,
+      "maskMI": 21.942432763988737,
+      "productionOnlyMI": 21.942432763988737,
+      "ploc": 110,
+      "lloc": 43,
+      "cyclomaticSum": 54
+    },
+    {
+      "file": "src/cli_compat/source.rs",
+      "maskSLOC": 116,
+      "removedTestLinesSLOC": 116,
+      "maskMI": 24.681881878625916,
+      "productionOnlyMI": 24.681881878625916,
+      "ploc": 107,
+      "lloc": 27,
+      "cyclomaticSum": 38
+    },
+    {
+      "file": "src/cli_hash.rs",
+      "maskSLOC": 136,
+      "removedTestLinesSLOC": 136,
+      "maskMI": 19.3432448561684,
+      "productionOnlyMI": 19.3432448561684,
+      "ploc": 125,
+      "lloc": 24,
+      "cyclomaticSum": 57
+    },
+    {
+      "file": "src/cli_listfile.rs",
+      "maskSLOC": 140,
+      "removedTestLinesSLOC": 140,
+      "maskMI": 23.12212041836839,
+      "productionOnlyMI": 23.12212041836839,
+      "ploc": 134,
+      "lloc": 28,
+      "cyclomaticSum": 32
+    },
+    {
+      "file": "src/debian.rs",
+      "maskSLOC": 185,
+      "removedTestLinesSLOC": 185,
+      "maskMI": 18.14035149932409,
+      "productionOnlyMI": 18.14035149932409,
+      "ploc": 172,
+      "lloc": 50,
+      "cyclomaticSum": 42
+    },
+    {
+      "file": "src/desktop.rs",
+      "maskSLOC": 462,
+      "removedTestLinesSLOC": 431,
+      "maskMI": 2.047418534125595,
+      "productionOnlyMI": 2.7054303328644607,
+      "ploc": 396,
+      "lloc": 85,
+      "cyclomaticSum": 78
+    },
+    {
+      "file": "src/desktop/browse.rs",
+      "maskSLOC": 646,
+      "removedTestLinesSLOC": 626,
+      "maskMI": 0,
+      "productionOnlyMI": 0,
+      "ploc": 593,
+      "lloc": 111,
+      "cyclomaticSum": 94
+    },
+    {
+      "file": "src/desktop/create.rs",
+      "maskSLOC": 362,
+      "removedTestLinesSLOC": 349,
+      "maskMI": 7.681557616699218,
+      "productionOnlyMI": 8.028031939446688,
+      "ploc": 334,
+      "lloc": 68,
+      "cyclomaticSum": 60
+    },
+    {
+      "file": "src/desktop/dialogs.rs",
+      "maskSLOC": 89,
+      "removedTestLinesSLOC": 89,
+      "maskMI": 31.26616338614083,
+      "productionOnlyMI": 31.26616338614083,
+      "ploc": 76,
+      "lloc": 13,
+      "cyclomaticSum": 21
+    },
+    {
+      "file": "src/desktop_pq.rs",
+      "maskSLOC": 423,
+      "removedTestLinesSLOC": 357,
+      "maskMI": 5.198723862950016,
+      "productionOnlyMI": 6.805805521265546,
+      "ploc": 335,
+      "lloc": 46,
+      "cyclomaticSum": 69
+    },
+    {
+      "file": "src/dmg_encrypted.rs",
+      "maskSLOC": 187,
+      "removedTestLinesSLOC": 135,
+      "maskMI": 21.601727679389928,
+      "productionOnlyMI": 24.68857456964826,
+      "ploc": 125,
+      "lloc": 34,
+      "cyclomaticSum": 22
+    },
+    {
+      "file": "src/dmg_image.rs",
+      "maskSLOC": 443,
+      "removedTestLinesSLOC": 443,
+      "maskMI": 0,
+      "productionOnlyMI": 0,
+      "ploc": 413,
+      "lloc": 102,
+      "cyclomaticSum": 103
+    },
+    {
+      "file": "src/edit.rs",
+      "maskSLOC": 812,
+      "removedTestLinesSLOC": 798,
+      "maskMI": 0,
+      "productionOnlyMI": 0,
+      "ploc": 733,
+      "lloc": 184,
+      "cyclomaticSum": 198
+    },
+    {
+      "file": "src/edit_members.rs",
+      "maskSLOC": 474,
+      "removedTestLinesSLOC": 409,
+      "maskMI": 0,
+      "productionOnlyMI": 0,
+      "ploc": 374,
+      "lloc": 83,
+      "cyclomaticSum": 108
+    },
+    {
+      "file": "src/edit_seven.rs",
+      "maskSLOC": 133,
+      "removedTestLinesSLOC": 133,
+      "maskMI": 23.82603346419749,
+      "productionOnlyMI": 23.82603346419749,
+      "ploc": 126,
+      "lloc": 29,
+      "cyclomaticSum": 32
+    },
+    {
+      "file": "src/edit_time.rs",
+      "maskSLOC": 233,
+      "removedTestLinesSLOC": 125,
+      "maskMI": 17.81922078903395,
+      "productionOnlyMI": 23.718718101002995,
+      "ploc": 116,
+      "lloc": 24,
+      "cyclomaticSum": 39
+    },
+    {
+      "file": "src/edit_zip.rs",
+      "maskSLOC": 153,
+      "removedTestLinesSLOC": 153,
+      "maskMI": 19.01644871438463,
+      "productionOnlyMI": 19.01644871438463,
+      "ploc": 145,
+      "lloc": 54,
+      "cyclomaticSum": 50
+    },
+    {
+      "file": "src/extract_overwrite.rs",
+      "maskSLOC": 469,
+      "removedTestLinesSLOC": 339,
+      "maskMI": 2.3476102710934774,
+      "productionOnlyMI": 5.4227933759276485,
+      "ploc": 311,
+      "lloc": 79,
+      "cyclomaticSum": 82
+    },
+    {
+      "file": "src/extraction_control.rs",
+      "maskSLOC": 160,
+      "removedTestLinesSLOC": 160,
+      "maskMI": 22.398716252910642,
+      "productionOnlyMI": 22.398716252910642,
+      "ploc": 140,
+      "lloc": 33,
+      "cyclomaticSum": 30
+    },
+    {
+      "file": "src/initramfs.rs",
+      "maskSLOC": 156,
+      "removedTestLinesSLOC": 156,
+      "maskMI": 19.04901513741904,
+      "productionOnlyMI": 19.04901513741904,
+      "ploc": 145,
+      "lloc": 60,
+      "cyclomaticSum": 50
+    },
+    {
+      "file": "src/ios_bridge.rs",
+      "maskSLOC": 131,
+      "removedTestLinesSLOC": 128,
+      "maskMI": 24.692309328236433,
+      "productionOnlyMI": 24.911786731956237,
+      "ploc": 120,
+      "lloc": 27,
+      "cyclomaticSum": 30
+    },
+    {
+      "file": "src/iso_image.rs",
+      "maskSLOC": 302,
+      "removedTestLinesSLOC": 302,
+      "maskMI": 7.8466718766365435,
+      "productionOnlyMI": 7.8466718766365435,
+      "ploc": 281,
+      "lloc": 89,
+      "cyclomaticSum": 71
+    },
+    {
+      "file": "src/lib.rs",
+      "maskSLOC": 507,
+      "removedTestLinesSLOC": 312,
+      "maskMI": 9.516610602600572,
+      "productionOnlyMI": 14.116158331058784,
+      "ploc": 271,
+      "lloc": 9,
+      "cyclomaticSum": 28
+    },
+    {
+      "file": "src/mac_services.rs",
+      "maskSLOC": 97,
+      "removedTestLinesSLOC": 97,
+      "maskMI": 30.659006088296756,
+      "productionOnlyMI": 30.659006088296756,
+      "ploc": 84,
+      "lloc": 23,
+      "cyclomaticSum": 13
+    },
+    {
+      "file": "src/main.rs",
+      "maskSLOC": 544,
+      "removedTestLinesSLOC": 531,
+      "maskMI": 0,
+      "productionOnlyMI": 0,
+      "ploc": 468,
+      "lloc": 117,
+      "cyclomaticSum": 135
+    },
+    {
+      "file": "src/manifest.rs",
+      "maskSLOC": 107,
+      "removedTestLinesSLOC": 107,
+      "maskMI": 28.20161642268372,
+      "productionOnlyMI": 28.20161642268372,
+      "ploc": 97,
+      "lloc": 24,
+      "cyclomaticSum": 23
+    },
+    {
+      "file": "src/nsis_archive.rs",
+      "maskSLOC": 152,
+      "removedTestLinesSLOC": 152,
+      "maskMI": 21.543096988384434,
+      "productionOnlyMI": 21.543096988384434,
+      "ploc": 141,
+      "lloc": 58,
+      "cyclomaticSum": 34
+    },
+    {
+      "file": "src/numbered_write.rs",
+      "maskSLOC": 173,
+      "removedTestLinesSLOC": 173,
+      "maskMI": 20.094627594936075,
+      "productionOnlyMI": 20.094627594936075,
+      "ploc": 161,
+      "lloc": 34,
+      "cyclomaticSum": 37
+    },
+    {
+      "file": "src/pe_sfx.rs",
+      "maskSLOC": 185,
+      "removedTestLinesSLOC": 185,
+      "maskMI": 17.1513155969329,
+      "productionOnlyMI": 17.1513155969329,
+      "ploc": 170,
+      "lloc": 67,
+      "cyclomaticSum": 49
+    },
+    {
+      "file": "src/pq.rs",
+      "maskSLOC": 220,
+      "removedTestLinesSLOC": 137,
+      "maskMI": 16.0018525227758,
+      "productionOnlyMI": 20.489031033005414,
+      "ploc": 128,
+      "lloc": 36,
+      "cyclomaticSum": 51
+    },
+    {
+      "file": "src/rar.rs",
+      "maskSLOC": 347,
+      "removedTestLinesSLOC": 324,
+      "maskMI": 4.620960777535878,
+      "productionOnlyMI": 5.270678016894584,
+      "ploc": 309,
+      "lloc": 104,
+      "cyclomaticSum": 84
+    },
+    {
+      "file": "src/rpm_archive.rs",
+      "maskSLOC": 84,
+      "removedTestLinesSLOC": 84,
+      "maskMI": 29.89584748864122,
+      "productionOnlyMI": 29.89584748864122,
+      "ploc": 76,
+      "lloc": 30,
+      "cyclomaticSum": 25
+    },
+    {
+      "file": "src/selection.rs",
+      "maskSLOC": 161,
+      "removedTestLinesSLOC": 130,
+      "maskMI": 20.798958698482085,
+      "productionOnlyMI": 22.825094730860958,
+      "ploc": 115,
+      "lloc": 24,
+      "cyclomaticSum": 42
+    },
+    {
+      "file": "src/seven/mod.rs",
+      "maskSLOC": 492,
+      "removedTestLinesSLOC": 325,
+      "maskMI": 0.6716015361762857,
+      "productionOnlyMI": 4.599898175611164,
+      "ploc": 300,
+      "lloc": 97,
+      "cyclomaticSum": 89
+    },
+    {
+      "file": "src/split.rs",
+      "maskSLOC": 467,
+      "removedTestLinesSLOC": 384,
+      "maskMI": 0,
+      "productionOnlyMI": 0,
+      "ploc": 353,
+      "lloc": 108,
+      "cyclomaticSum": 122
+    },
+    {
+      "file": "src/squash_image.rs",
+      "maskSLOC": 215,
+      "removedTestLinesSLOC": 215,
+      "maskMI": 14.845249072810319,
+      "productionOnlyMI": 14.845249072810319,
+      "ploc": 203,
+      "lloc": 58,
+      "cyclomaticSum": 50
+    },
+    {
+      "file": "src/streams.rs",
+      "maskSLOC": 419,
+      "removedTestLinesSLOC": 419,
+      "maskMI": 0,
+      "productionOnlyMI": 0,
+      "ploc": 391,
+      "lloc": 95,
+      "cyclomaticSum": 141
+    },
+    {
+      "file": "src/wim_image.rs",
+      "maskSLOC": 369,
+      "removedTestLinesSLOC": 366,
+      "maskMI": 3.245457683741744,
+      "productionOnlyMI": 3.322794310849587,
+      "ploc": 331,
+      "lloc": 64,
+      "cyclomaticSum": 90
+    },
+    {
+      "file": "src/wim_image/catalogue.rs",
+      "maskSLOC": 279,
+      "removedTestLinesSLOC": 279,
+      "maskMI": 11.705996860398939,
+      "productionOnlyMI": 11.705996860398939,
+      "ploc": 268,
+      "lloc": 56,
+      "cyclomaticSum": 54
+    },
+    {
+      "file": "src/wim_image/part.rs",
+      "maskSLOC": 369,
+      "removedTestLinesSLOC": 369,
+      "maskMI": 3.570244766638031,
+      "productionOnlyMI": 3.570244766638031,
+      "ploc": 348,
+      "lloc": 116,
+      "cyclomaticSum": 86
+    },
+    {
+      "file": "src/wim_image/tree.rs",
+      "maskSLOC": 197,
+      "removedTestLinesSLOC": 179,
+      "maskMI": 17.76065718507263,
+      "productionOnlyMI": 18.66840592830959,
+      "ploc": 166,
+      "lloc": 53,
+      "cyclomaticSum": 40
+    },
+    {
+      "file": "src/wim_integrity.rs",
+      "maskSLOC": 111,
+      "removedTestLinesSLOC": 108,
+      "maskMI": 27.269773122729205,
+      "productionOnlyMI": 27.529342351879762,
+      "ploc": 101,
+      "lloc": 37,
+      "cyclomaticSum": 24
+    },
+    {
+      "file": "src/wim_links.rs",
+      "maskSLOC": 134,
+      "removedTestLinesSLOC": 131,
+      "maskMI": 24.310204724264718,
+      "productionOnlyMI": 24.524712398736128,
+      "ploc": 122,
+      "lloc": 42,
+      "cyclomaticSum": 28
+    },
+    {
+      "file": "src/wim_native.rs",
+      "maskSLOC": 178,
+      "removedTestLinesSLOC": 175,
+      "maskMI": 19.114469780748546,
+      "productionOnlyMI": 19.275499451608685,
+      "ploc": 161,
+      "lloc": 52,
+      "cyclomaticSum": 39
+    },
+    {
+      "file": "src/wim_native/security.rs",
+      "maskSLOC": 575,
+      "removedTestLinesSLOC": 458,
+      "maskMI": 0,
+      "productionOnlyMI": 0,
+      "ploc": 410,
+      "lloc": 138,
+      "cyclomaticSum": 100
+    },
+    {
+      "file": "src/wim_restore.rs",
+      "maskSLOC": 448,
+      "removedTestLinesSLOC": 423,
+      "maskMI": 0,
+      "productionOnlyMI": 0,
+      "ploc": 398,
+      "lloc": 96,
+      "cyclomaticSum": 103
+    },
+    {
+      "file": "src/wim_write.rs",
+      "maskSLOC": 396,
+      "removedTestLinesSLOC": 393,
+      "maskMI": 1.6189766063335829,
+      "productionOnlyMI": 1.6910201794567188,
+      "ploc": 368,
+      "lloc": 117,
+      "cyclomaticSum": 91
+    },
+    {
+      "file": "src/wim_write/capture.rs",
+      "maskSLOC": 303,
+      "removedTestLinesSLOC": 303,
+      "maskMI": 7.097836301917721,
+      "productionOnlyMI": 7.097836301917721,
+      "ploc": 287,
+      "lloc": 101,
+      "cyclomaticSum": 78
+    },
+    {
+      "file": "src/wim_write/directory.rs",
+      "maskSLOC": 122,
+      "removedTestLinesSLOC": 122,
+      "maskMI": 25.25088199603342,
+      "productionOnlyMI": 25.25088199603342,
+      "ploc": 117,
+      "lloc": 68,
+      "cyclomaticSum": 22
+    },
+    {
+      "file": "src/wim_write/image.rs",
+      "maskSLOC": 254,
+      "removedTestLinesSLOC": 254,
+      "maskMI": 13.194000639522743,
+      "productionOnlyMI": 13.194000639522743,
+      "ploc": 233,
+      "lloc": 74,
+      "cyclomaticSum": 50
+    },
+    {
+      "file": "src/wim_write/xml.rs",
+      "maskSLOC": 227,
+      "removedTestLinesSLOC": 205,
+      "maskMI": 13.885488829464329,
+      "productionOnlyMI": 14.851236561134803,
+      "ploc": 196,
+      "lloc": 66,
+      "cyclomaticSum": 56
+    },
+    {
+      "file": "src/zip_span.rs",
+      "maskSLOC": 258,
+      "removedTestLinesSLOC": 258,
+      "maskMI": 11.215366723207092,
+      "productionOnlyMI": 11.215366723207092,
+      "ploc": 244,
+      "lloc": 98,
+      "cyclomaticSum": 59
+    }
+  ],
+  "maskMeanMI": 13.97,
+  "productionOnlyMeanMI": 14.65,
+  "samePLocLlocAndCyclomaticSum": true
+}

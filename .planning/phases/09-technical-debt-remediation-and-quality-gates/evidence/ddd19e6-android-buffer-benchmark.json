@@ -1,0 +1,542 @@
+[
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 0,
+    "variant": "baseline",
+    "nanos": 3544916,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 0,
+    "variant": "baseline",
+    "nanos": 6197083,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 0,
+    "variant": "baseline",
+    "nanos": 4172833,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 0,
+    "variant": "candidate",
+    "nanos": 560209,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 0,
+    "variant": "candidate",
+    "nanos": 501791,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 0,
+    "variant": "candidate",
+    "nanos": 903000,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 1,
+    "variant": "candidate",
+    "nanos": 555666,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 1,
+    "variant": "candidate",
+    "nanos": 767208,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 1,
+    "variant": "candidate",
+    "nanos": 498708,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 1,
+    "variant": "baseline",
+    "nanos": 3549125,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 1,
+    "variant": "baseline",
+    "nanos": 5584667,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 1,
+    "variant": "baseline",
+    "nanos": 4333500,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 2,
+    "variant": "baseline",
+    "nanos": 8760834,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 2,
+    "variant": "baseline",
+    "nanos": 5065375,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 2,
+    "variant": "baseline",
+    "nanos": 7069875,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 2,
+    "variant": "candidate",
+    "nanos": 537084,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 2,
+    "variant": "candidate",
+    "nanos": 491958,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 2,
+    "variant": "candidate",
+    "nanos": 490166,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 3,
+    "variant": "candidate",
+    "nanos": 635750,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 3,
+    "variant": "candidate",
+    "nanos": 1285583,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 3,
+    "variant": "candidate",
+    "nanos": 570458,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 3,
+    "variant": "baseline",
+    "nanos": 3805959,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 3,
+    "variant": "baseline",
+    "nanos": 4235750,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 3,
+    "variant": "baseline",
+    "nanos": 4517041,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 4,
+    "variant": "baseline",
+    "nanos": 4147250,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 4,
+    "variant": "baseline",
+    "nanos": 7590958,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 4,
+    "variant": "baseline",
+    "nanos": 6632375,
+    "allocated": 268599328,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 4,
+    "variant": "candidate",
+    "nanos": 2675459,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 4,
+    "variant": "candidate",
+    "nanos": 501542,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 4096,
+    "size": 1024,
+    "pair": 4,
+    "variant": "candidate",
+    "nanos": 494000,
+    "allocated": 163904,
+    "crc": 1453945915
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 0,
+    "variant": "baseline",
+    "nanos": 3921334,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 0,
+    "variant": "baseline",
+    "nanos": 4402083,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 0,
+    "variant": "baseline",
+    "nanos": 4334958,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 0,
+    "variant": "candidate",
+    "nanos": 4224083,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 0,
+    "variant": "candidate",
+    "nanos": 4036542,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 0,
+    "variant": "candidate",
+    "nanos": 4412667,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 1,
+    "variant": "candidate",
+    "nanos": 5138750,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 1,
+    "variant": "candidate",
+    "nanos": 4336000,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 1,
+    "variant": "candidate",
+    "nanos": 4284541,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 1,
+    "variant": "baseline",
+    "nanos": 6359000,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 1,
+    "variant": "baseline",
+    "nanos": 5018333,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 1,
+    "variant": "baseline",
+    "nanos": 7182416,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 2,
+    "variant": "baseline",
+    "nanos": 4768292,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 2,
+    "variant": "baseline",
+    "nanos": 7086708,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 2,
+    "variant": "baseline",
+    "nanos": 6858750,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 2,
+    "variant": "candidate",
+    "nanos": 4157458,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 2,
+    "variant": "candidate",
+    "nanos": 6345459,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 2,
+    "variant": "candidate",
+    "nanos": 4472625,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 3,
+    "variant": "candidate",
+    "nanos": 5508125,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 3,
+    "variant": "candidate",
+    "nanos": 7124083,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 3,
+    "variant": "candidate",
+    "nanos": 6603375,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 3,
+    "variant": "baseline",
+    "nanos": 6035500,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 3,
+    "variant": "baseline",
+    "nanos": 5184542,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 3,
+    "variant": "baseline",
+    "nanos": 4638958,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 4,
+    "variant": "baseline",
+    "nanos": 17317375,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 4,
+    "variant": "baseline",
+    "nanos": 6037000,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 4,
+    "variant": "baseline",
+    "nanos": 5193584,
+    "allocated": 65608,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 4,
+    "variant": "candidate",
+    "nanos": 4601125,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 4,
+    "variant": "candidate",
+    "nanos": 4060500,
+    "allocated": 65624,
+    "crc": 714948832
+  },
+  {
+    "files": 1,
+    "size": 33554432,
+    "pair": 4,
+    "variant": "candidate",
+    "nanos": 4080750,
+    "allocated": 65624,
+    "crc": 714948832
+  }
+]

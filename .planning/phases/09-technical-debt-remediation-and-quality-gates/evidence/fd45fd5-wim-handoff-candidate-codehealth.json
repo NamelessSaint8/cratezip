@@ -1,0 +1,22 @@
+{
+  "src/archive_staging.rs": {
+    "path": "src/archive_staging.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_restore.rs": {
+    "path": "src/wim_restore.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_image/catalogue.rs": {
+    "path": "src/wim_image/catalogue.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/wim_parts.rs": {
+    "path": "tests/wim_parts.rs",
+    "review": [],
+    "score": 10.0
+  }
+}

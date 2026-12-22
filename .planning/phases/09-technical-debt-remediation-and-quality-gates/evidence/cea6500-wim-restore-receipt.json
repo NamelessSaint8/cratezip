@@ -1,0 +1,835 @@
+{
+  "source": "6a12c8da1d41ebccf042b935ad191e30fefe8d68",
+  "baseline": "a0b08328314093635f0f85cb8dc1ff71fdb19fb2",
+  "policyReference": "084177f",
+  "isolated": true,
+  "scope": "WIM restore receives path, read options, cancellation and platform ACL guard. Stage lifecycle and publication own rollback. Retire duplicate StageRequest, borrow staging path, resolve member directory/file classification once. No API or policy changes.",
+  "hashes": {
+    "src/archive_staging.rs": "2aed1080465bdacad6a48e41e89d642f56a4fd8035a5cd79aef3768bf78ffad5",
+    "src/archive_staging/native_tests.rs": "61d162485f3fa2248381c5c052c2e08814ffed54bb57a80686a30195bac6d482",
+    "src/lib.rs": "06b682684568d94cdb16fabe1e84ea004401ce9fcb7da28aec1d208b3b06fe7b",
+    "src/wim_restore.rs": "4fbd1d69707ebd27fc8cf0e2c639ca49cba1abb1df97d8dbd9bb84a8789db576"
+  },
+  "tools": {
+    "rca": "0.0.25",
+    "astGrep": "0.51.4",
+    "rustGrammar": "0.0.8",
+    "jscpd": "5.4.4",
+    "llvmCov": "0.9.4"
+  },
+  "static": {
+    "before": {
+      "files": 72,
+      "ploc": 17277,
+      "lloc": 4521,
+      "functions": 1406,
+      "decisionPoints": 2863,
+      "meanCC": 3.04,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.96
+    },
+    "after": {
+      "files": 72,
+      "ploc": 17265,
+      "lloc": 4518,
+      "functions": 1407,
+      "decisionPoints": 2861,
+      "meanCC": 3.03,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 13.97
+    },
+    "beforeDuplicate": {
+      "lines": 0,
+      "percent": 0,
+      "clones": 0
+    },
+    "afterDuplicate": {
+      "lines": 0,
+      "percent": 0,
+      "clones": 0
+    },
+    "beforeEdges": 98,
+    "afterEdges": 96,
+    "removedEdges": [
+      "lib -> archive_staging",
+      "wim_restore -> archive_staging"
+    ],
+    "newEdges": []
+  },
+  "coverage": {
+    "production": {
+      "count": 10301,
+      "covered": 10065,
+      "percent": 97.71
+    },
+    "host": "aarch64-apple-darwin",
+    "critical": {
+      "src/archive_staging.rs": {
+        "count": 186,
+        "covered": 186,
+        "percent": 100
+      },
+      "src/lib.rs": {
+        "count": 75,
+        "covered": 75,
+        "percent": 100
+      },
+      "src/wim_restore.rs": {
+        "count": 212,
+        "covered": 209,
+        "percent": 98.58
+      },
+      "archive-core": {
+        "count": 1491,
+        "covered": 1469,
+        "percent": 98.52
+      }
+    },
+    "changedInstrumentedProduction": {
+      "covered": 64,
+      "count": 64
+    },
+    "unverified": "Native Windows-specific ACL lines require actual host runtime."
+  },
+  "gates": {
+    "retained": "Exact published 084177f checkReport(report,policy,true) reports only same four known standing or historical size/coupling gaps. No new ratchet failure.",
+    "remaining": [
+      "Production physical LOC increased",
+      "Detected module coupling increased",
+      "Standing mean Rust complexity target unmet",
+      "Standing Rust maintainability target unmet"
+    ]
+  },
+  "codescene": {
+    "before": {
+      "src/wim_restore.rs": {
+        "path": "src/wim_restore.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/archive_staging.rs": {
+        "path": "src/archive_staging.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/lib.rs": {
+        "path": "src/lib.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "after": {
+      "src/wim_restore.rs": {
+        "path": "src/wim_restore.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/archive_staging.rs": {
+        "path": "src/archive_staging.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/lib.rs": {
+        "path": "src/lib.rs",
+        "review": [],
+        "score": 10.0
+      },
+      "src/archive_staging/native_tests.rs": {
+        "path": "src/archive_staging/native_tests.rs",
+        "review": [],
+        "score": 10.0
+      }
+    },
+    "safeguard": {
+      "metadata": {
+        "checked-file-count": 4,
+        "code-health-eligible-file-count": 4,
+        "status": "no-issues-found",
+        "total-modified-file-count": 4
+      },
+      "quality_gates": "passed",
+      "results": []
+    },
+    "changeSet": {
+      "metadata": {
+        "checked-file-count": 4,
+        "code-health-eligible-file-count": 4,
+        "status": "no-issues-found",
+        "total-modified-file-count": 4
+      },
+      "quality_gates": "passed",
+      "results": []
+    }
+  },
+  "testResults": {
+    "focused": {
+      "logSHA256": "95a554bc96d24dd0c979bc3dfae48c2ef0edf43ce81030670033d9c9458f7ca3",
+      "testTotalsPassedFailedIgnored": [
+        98,
+        0,
+        1
+      ],
+      "result": "macOS release Rust 1.99.1, locked, no-default-features, focused lib+WIM tests."
+    },
+    "coverage": {
+      "logSHA256": "ffb51f66376deeb1ad839609b15ac12b37e2e84eab237bba0dd27849d040fc1f",
+      "testTotalsPassedFailedIgnored": [
+        253,
+        0,
+        14
+      ],
+      "result": "macOS Rust 1.99.1 pinned actual headless coverage run."
+    },
+    "linux": {
+      "logSHA256": "4e73ff0e2ad85c93dae3ae6e44c0177dd501d90ea8eaaae021566459a07fef72",
+      "testTotalsPassedFailedIgnored": [
+        98,
+        0,
+        1
+      ],
+      "result": "Native linux/arm64 container Rust 1.95.0, offline locked, focused lib+WIM tests."
+    },
+    "windows-check": {
+      "logSHA256": "91f9739d4f3fb5f581de1cd7bfbd505ee149a240ee99d71c3a6b412f0ca451ce",
+      "testTotalsPassedFailedIgnored": [
+        0,
+        0,
+        0
+      ],
+      "result": "ARM64 target typecheck passed, native execution pending. Existing UTM route unavailable (OSStatus -1743)."
+    },
+    "release": {
+      "logSHA256": "ee71452dfc30b26b67d60f7ba3ab10c733b0b99359edb0155633dae7d36b68f5",
+      "testTotalsPassedFailedIgnored": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "ownershipMock": {
+    "sourceExtracted": "Exact candidate StagedExtraction and published implementation compiled with Windows fields enabled, mock guard and temp directory operations only. This confirms Rust drop ordering; native access semantics are pending actual host execution.",
+    "results": [
+      "prepare_failed: [\"guard_drop\", \"remove\"]",
+      "cancelled_mid_apply: [\"restore\", \"remove\"]",
+      "publication_failed: [\"restore\", \"remove\"]",
+      "publication_succeeded: [\"commit\", \"guard_drop\", \"keep\", \"kept_drop\"]"
+    ],
+    "scratchSHA256": "4a31bb964db4208621ab619bc6f67150e48ccc966cf43364d5c2d4637dd095df"
+  },
+  "linkedWim": {
+    "archiveSHA256": "ac227acb45f20ebb9674982a41a3ebc331b66dd877960cebcc3064dff1d35c36",
+    "runs": {
+      "baseline": {
+        "symlink": "../plain.txt",
+        "hardlink": true,
+        "payloadSHA256": "45e33fdc5df9e5062a201b41c10d1adfb4a681795ff25b223c974ec1a2288261",
+        "metadata": {
+          "plain.txt": {
+            "mode": 33188,
+            "mtimeNs": 1700000000000000000
+          },
+          "twin.txt": {
+            "mode": 33188,
+            "mtimeNs": 1700000000000000000
+          },
+          "sub": {
+            "mode": 16877,
+            "mtimeNs": 1700000000000000000
+          }
+        },
+        "error": "Error: WIM symbolic link target is absent for /Volumes/Data/Dev/cratezip/cratezip-phase9-wim-restore-boundary/target/wim-restore-lab/link-oracle/./.seven-extract-STAGED/tree/sub/link.txt: No such file or directory (os error 2)\n",
+        "code": 2
+      },
+      "candidate": {
+        "symlink": "../plain.txt",
+        "hardlink": true,
+        "payloadSHA256": "45e33fdc5df9e5062a201b41c10d1adfb4a681795ff25b223c974ec1a2288261",
+        "metadata": {
+          "plain.txt": {
+            "mode": 33188,
+            "mtimeNs": 1700000000000000000
+          },
+          "twin.txt": {
+            "mode": 33188,
+            "mtimeNs": 1700000000000000000
+          },
+          "sub": {
+            "mode": 16877,
+            "mtimeNs": 1700000000000000000
+          }
+        },
+        "error": "Error: WIM symbolic link target is absent for /Volumes/Data/Dev/cratezip/cratezip-phase9-wim-restore-boundary/target/wim-restore-lab/link-oracle/./.seven-extract-STAGED/tree/sub/link.txt: No such file or directory (os error 2)\n",
+        "code": 2
+      }
+    }
+  },
+  "timingDataVolume": {
+    "source": "a0b0832",
+    "binaries": {
+      "baseline": "9e52fae5c7f1d8fe79e2052fc3fa3fd475f43fab4b58841f9d1d2c8ae50119b0",
+      "candidate": "9dcee5b120319bafd44704c9fdb75e3fa8a471ab24ea8b3cee5008d622e18265"
+    },
+    "cases": {
+      "lzx-many": {
+        "archiveSHA256": "3ea8b74b83f818ed6e086197fc563d79ec3939cf29999ca0469d1ffb4d408c35",
+        "expectedFiles": 4096,
+        "rows": [
+          {
+            "round": 0,
+            "variant": "baseline",
+            "elapsed": 1.0225241250591353,
+            "time": {
+              "real": 1.01,
+              "user": 0.87,
+              "sys": 0.47
+            },
+            "peakRSSBytes": 12976128,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 0,
+            "variant": "candidate",
+            "elapsed": 2.364285916904919,
+            "time": {
+              "real": 2.35,
+              "user": 1.08,
+              "sys": 1.07
+            },
+            "peakRSSBytes": 13795328,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 1,
+            "variant": "candidate",
+            "elapsed": 2.4638164170319214,
+            "time": {
+              "real": 2.46,
+              "user": 1.09,
+              "sys": 1.07
+            },
+            "peakRSSBytes": 13205504,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 1,
+            "variant": "baseline",
+            "elapsed": 2.5851608329685405,
+            "time": {
+              "real": 2.57,
+              "user": 1.15,
+              "sys": 1.09
+            },
+            "peakRSSBytes": 13287424,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 2,
+            "variant": "baseline",
+            "elapsed": 2.4610125420149416,
+            "time": {
+              "real": 2.45,
+              "user": 1.17,
+              "sys": 1.08
+            },
+            "peakRSSBytes": 14024704,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 2,
+            "variant": "candidate",
+            "elapsed": 2.5654538749950007,
+            "time": {
+              "real": 2.56,
+              "user": 1.1,
+              "sys": 1.09
+            },
+            "peakRSSBytes": 13369344,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 3,
+            "variant": "candidate",
+            "elapsed": 2.5252015000442043,
+            "time": {
+              "real": 2.52,
+              "user": 1.06,
+              "sys": 1.08
+            },
+            "peakRSSBytes": 13500416,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 3,
+            "variant": "baseline",
+            "elapsed": 2.3454718339489773,
+            "time": {
+              "real": 2.34,
+              "user": 1.08,
+              "sys": 1.04
+            },
+            "peakRSSBytes": 13516800,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          }
+        ],
+        "pairedMedianPercent": 5.953336062743631,
+        "medianPeakRSSBytes": {
+          "baseline": 13402112.0,
+          "candidate": 13434880.0
+        }
+      },
+      "wim-selected": {
+        "archiveSHA256": "cc8c8fd15bb69568d5ed0164c2b7db13930a2021aa7a64a8ae8d78425eb66cb0",
+        "expectedFiles": 100,
+        "rows": [
+          {
+            "round": 0,
+            "variant": "baseline",
+            "elapsed": 0.130084624979645,
+            "time": {
+              "real": 0.12,
+              "user": 0.07,
+              "sys": 0.02
+            },
+            "peakRSSBytes": 54820864,
+            "directorySHA256": "ed77a61e0b5976a0208c78597f9a1fbdaab9b412fdba1944f6291b8eb908e6d8"
+          },
+          {
+            "round": 0,
+            "variant": "candidate",
+            "elapsed": 0.11122604203410447,
+            "time": {
+              "real": 0.1,
+              "user": 0.07,
+              "sys": 0.02
+            },
+            "peakRSSBytes": 53854208,
+            "directorySHA256": "ed77a61e0b5976a0208c78597f9a1fbdaab9b412fdba1944f6291b8eb908e6d8"
+          },
+          {
+            "round": 1,
+            "variant": "candidate",
+            "elapsed": 0.1125252500642091,
+            "time": {
+              "real": 0.1,
+              "user": 0.07,
+              "sys": 0.02
+            },
+            "peakRSSBytes": 53821440,
+            "directorySHA256": "ed77a61e0b5976a0208c78597f9a1fbdaab9b412fdba1944f6291b8eb908e6d8"
+          },
+          {
+            "round": 1,
+            "variant": "baseline",
+            "elapsed": 0.10778841702267528,
+            "time": {
+              "real": 0.1,
+              "user": 0.07,
+              "sys": 0.02
+            },
+            "peakRSSBytes": 53706752,
+            "directorySHA256": "ed77a61e0b5976a0208c78597f9a1fbdaab9b412fdba1944f6291b8eb908e6d8"
+          },
+          {
+            "round": 2,
+            "variant": "baseline",
+            "elapsed": 0.10757049999665469,
+            "time": {
+              "real": 0.1,
+              "user": 0.07,
+              "sys": 0.02
+            },
+            "peakRSSBytes": 53723136,
+            "directorySHA256": "ed77a61e0b5976a0208c78597f9a1fbdaab9b412fdba1944f6291b8eb908e6d8"
+          },
+          {
+            "round": 2,
+            "variant": "candidate",
+            "elapsed": 0.11145737499464303,
+            "time": {
+              "real": 0.1,
+              "user": 0.07,
+              "sys": 0.02
+            },
+            "peakRSSBytes": 53968896,
+            "directorySHA256": "ed77a61e0b5976a0208c78597f9a1fbdaab9b412fdba1944f6291b8eb908e6d8"
+          },
+          {
+            "round": 3,
+            "variant": "candidate",
+            "elapsed": 0.11640820803586394,
+            "time": {
+              "real": 0.11,
+              "user": 0.07,
+              "sys": 0.02
+            },
+            "peakRSSBytes": 54984704,
+            "directorySHA256": "ed77a61e0b5976a0208c78597f9a1fbdaab9b412fdba1944f6291b8eb908e6d8"
+          },
+          {
+            "round": 3,
+            "variant": "baseline",
+            "elapsed": 0.14091062499210238,
+            "time": {
+              "real": 0.13,
+              "user": 0.07,
+              "sys": 0.02
+            },
+            "peakRSSBytes": 54263808,
+            "directorySHA256": "ed77a61e0b5976a0208c78597f9a1fbdaab9b412fdba1944f6291b8eb908e6d8"
+          }
+        ],
+        "pairedMedianPercent": -5.441918584694777,
+        "medianPeakRSSBytes": {
+          "baseline": 53993472.0,
+          "candidate": 53911552.0
+        }
+      },
+      "wim-full": {
+        "archiveSHA256": "cc8c8fd15bb69568d5ed0164c2b7db13930a2021aa7a64a8ae8d78425eb66cb0",
+        "expectedFiles": 65536,
+        "rows": [
+          {
+            "round": 0,
+            "variant": "baseline",
+            "elapsed": 8.034578999970108,
+            "time": {
+              "real": 8.03,
+              "user": 0.22,
+              "sys": 6.43
+            },
+            "peakRSSBytes": 60424192,
+            "directorySHA256": "9a7d0714d3a558aaab0a3bceebf4bd7bad89564ef4ef235ceb4935af42c5e1ec"
+          },
+          {
+            "round": 0,
+            "variant": "candidate",
+            "elapsed": 8.293840166996233,
+            "time": {
+              "real": 8.28,
+              "user": 0.22,
+              "sys": 6.27
+            },
+            "peakRSSBytes": 65667072,
+            "directorySHA256": "9a7d0714d3a558aaab0a3bceebf4bd7bad89564ef4ef235ceb4935af42c5e1ec"
+          },
+          {
+            "round": 1,
+            "variant": "candidate",
+            "elapsed": 4.989957250072621,
+            "time": {
+              "real": 4.98,
+              "user": 0.2,
+              "sys": 4.7
+            },
+            "peakRSSBytes": 61374464,
+            "directorySHA256": "9a7d0714d3a558aaab0a3bceebf4bd7bad89564ef4ef235ceb4935af42c5e1ec"
+          },
+          {
+            "round": 1,
+            "variant": "baseline",
+            "elapsed": 4.965158874983899,
+            "time": {
+              "real": 4.96,
+              "user": 0.2,
+              "sys": 4.65
+            },
+            "peakRSSBytes": 60620800,
+            "directorySHA256": "9a7d0714d3a558aaab0a3bceebf4bd7bad89564ef4ef235ceb4935af42c5e1ec"
+          }
+        ],
+        "pairedMedianPercent": 1.8631324202866506,
+        "medianPeakRSSBytes": {
+          "baseline": 60522496.0,
+          "candidate": 63520768.0
+        }
+      },
+      "zip-span-selected": {
+        "archiveSHA256": "f4130794a1822f519287c762854fa87bcdd8f75010778d7cda6ce07d4f9a6c1c",
+        "expectedFiles": 1000,
+        "rows": [
+          {
+            "round": 0,
+            "variant": "baseline",
+            "elapsed": 1.3838362080277875,
+            "time": {
+              "real": 1.38,
+              "user": 0.09,
+              "sys": 1.22
+            },
+            "peakRSSBytes": 24199168,
+            "directorySHA256": "482776952cfaf9f8cc83b491da61cdbb2ca5373abe66ea6da60a9ffaca4a8cec"
+          },
+          {
+            "round": 0,
+            "variant": "candidate",
+            "elapsed": 1.3988989579956979,
+            "time": {
+              "real": 1.39,
+              "user": 0.1,
+              "sys": 1.27
+            },
+            "peakRSSBytes": 24166400,
+            "directorySHA256": "482776952cfaf9f8cc83b491da61cdbb2ca5373abe66ea6da60a9ffaca4a8cec"
+          },
+          {
+            "round": 1,
+            "variant": "candidate",
+            "elapsed": 1.3978075420018286,
+            "time": {
+              "real": 1.39,
+              "user": 0.1,
+              "sys": 1.26
+            },
+            "peakRSSBytes": 24248320,
+            "directorySHA256": "482776952cfaf9f8cc83b491da61cdbb2ca5373abe66ea6da60a9ffaca4a8cec"
+          },
+          {
+            "round": 1,
+            "variant": "baseline",
+            "elapsed": 1.3562975829700008,
+            "time": {
+              "real": 1.35,
+              "user": 0.09,
+              "sys": 1.23
+            },
+            "peakRSSBytes": 24215552,
+            "directorySHA256": "482776952cfaf9f8cc83b491da61cdbb2ca5373abe66ea6da60a9ffaca4a8cec"
+          },
+          {
+            "round": 2,
+            "variant": "baseline",
+            "elapsed": 1.3758325000526384,
+            "time": {
+              "real": 1.37,
+              "user": 0.09,
+              "sys": 1.25
+            },
+            "peakRSSBytes": 24051712,
+            "directorySHA256": "482776952cfaf9f8cc83b491da61cdbb2ca5373abe66ea6da60a9ffaca4a8cec"
+          },
+          {
+            "round": 2,
+            "variant": "candidate",
+            "elapsed": 1.6617540000006557,
+            "time": {
+              "real": 1.65,
+              "user": 0.1,
+              "sys": 1.3
+            },
+            "peakRSSBytes": 24100864,
+            "directorySHA256": "482776952cfaf9f8cc83b491da61cdbb2ca5373abe66ea6da60a9ffaca4a8cec"
+          },
+          {
+            "round": 3,
+            "variant": "candidate",
+            "elapsed": 1.366144583094865,
+            "time": {
+              "real": 1.36,
+              "user": 0.1,
+              "sys": 1.24
+            },
+            "peakRSSBytes": 24231936,
+            "directorySHA256": "482776952cfaf9f8cc83b491da61cdbb2ca5373abe66ea6da60a9ffaca4a8cec"
+          },
+          {
+            "round": 3,
+            "variant": "baseline",
+            "elapsed": 1.3606646250700578,
+            "time": {
+              "real": 1.35,
+              "user": 0.09,
+              "sys": 1.24
+            },
+            "peakRSSBytes": 24018944,
+            "directorySHA256": "482776952cfaf9f8cc83b491da61cdbb2ca5373abe66ea6da60a9ffaca4a8cec"
+          }
+        ],
+        "pairedMedianPercent": 2.0745062840573425,
+        "medianPeakRSSBytes": {
+          "baseline": 24125440.0,
+          "candidate": 24199168.0
+        }
+      }
+    }
+  },
+  "timingSystemRepeat": {
+    "source": "a0b0832",
+    "binaries": {
+      "baseline": "9e52fae5c7f1d8fe79e2052fc3fa3fd475f43fab4b58841f9d1d2c8ae50119b0",
+      "candidate": "9dcee5b120319bafd44704c9fdb75e3fa8a471ab24ea8b3cee5008d622e18265"
+    },
+    "cases": {
+      "lzx-many": {
+        "archiveSHA256": "3ea8b74b83f818ed6e086197fc563d79ec3939cf29999ca0469d1ffb4d408c35",
+        "expectedFiles": 4096,
+        "rows": [
+          {
+            "round": 0,
+            "variant": "baseline",
+            "elapsed": 1.0187368330080062,
+            "time": {
+              "real": 1.01,
+              "user": 0.86,
+              "sys": 0.44
+            },
+            "peakRSSBytes": 13582336,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 0,
+            "variant": "candidate",
+            "elapsed": 0.9909474169835448,
+            "time": {
+              "real": 0.98,
+              "user": 0.84,
+              "sys": 0.43
+            },
+            "peakRSSBytes": 13664256,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 1,
+            "variant": "candidate",
+            "elapsed": 1.0084198750555515,
+            "time": {
+              "real": 1.0,
+              "user": 0.85,
+              "sys": 0.43
+            },
+            "peakRSSBytes": 13238272,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 1,
+            "variant": "baseline",
+            "elapsed": 1.0020217499695718,
+            "time": {
+              "real": 0.99,
+              "user": 0.87,
+              "sys": 0.41
+            },
+            "peakRSSBytes": 13516800,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 2,
+            "variant": "baseline",
+            "elapsed": 1.0212959579657763,
+            "time": {
+              "real": 1.01,
+              "user": 0.87,
+              "sys": 0.42
+            },
+            "peakRSSBytes": 13238272,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 2,
+            "variant": "candidate",
+            "elapsed": 1.0092367079341784,
+            "time": {
+              "real": 1.0,
+              "user": 0.86,
+              "sys": 0.46
+            },
+            "peakRSSBytes": 13680640,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 3,
+            "variant": "candidate",
+            "elapsed": 1.0436110000591725,
+            "time": {
+              "real": 1.04,
+              "user": 0.85,
+              "sys": 0.44
+            },
+            "peakRSSBytes": 13729792,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 3,
+            "variant": "baseline",
+            "elapsed": 1.0077778339618817,
+            "time": {
+              "real": 1.0,
+              "user": 0.88,
+              "sys": 0.43
+            },
+            "peakRSSBytes": 12976128,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 4,
+            "variant": "baseline",
+            "elapsed": 1.0164057919755578,
+            "time": {
+              "real": 1.01,
+              "user": 0.88,
+              "sys": 0.44
+            },
+            "peakRSSBytes": 13402112,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          },
+          {
+            "round": 4,
+            "variant": "candidate",
+            "elapsed": 0.98716283403337,
+            "time": {
+              "real": 0.98,
+              "user": 0.85,
+              "sys": 0.43
+            },
+            "peakRSSBytes": 13008896,
+            "directorySHA256": "42a9c14fc98c653de63b4d560466ec7c09bef46be0cbf1293b2d214b28bc2428"
+          }
+        ],
+        "pairedMedianPercent": -1.180779179388669,
+        "medianPeakRSSBytes": {
+          "baseline": 13402112,
+          "candidate": 13664256
+        }
+      },
+      "wim-full": {
+        "archiveSHA256": "cc8c8fd15bb69568d5ed0164c2b7db13930a2021aa7a64a8ae8d78425eb66cb0",
+        "expectedFiles": 65536,
+        "rows": [
+          {
+            "round": 0,
+            "variant": "baseline",
+            "elapsed": 5.603573750006035,
+            "time": {
+              "real": 5.59,
+              "user": 0.19,
+              "sys": 5.12
+            },
+            "peakRSSBytes": 75382784,
+            "directorySHA256": "9a7d0714d3a558aaab0a3bceebf4bd7bad89564ef4ef235ceb4935af42c5e1ec"
+          },
+          {
+            "round": 0,
+            "variant": "candidate",
+            "elapsed": 5.5888255829922855,
+            "time": {
+              "real": 5.57,
+              "user": 0.2,
+              "sys": 5.24
+            },
+            "peakRSSBytes": 58310656,
+            "directorySHA256": "9a7d0714d3a558aaab0a3bceebf4bd7bad89564ef4ef235ceb4935af42c5e1ec"
+          }
+        ],
+        "pairedMedianPercent": -0.26319216399594003,
+        "medianPeakRSSBytes": {
+          "baseline": 75382784,
+          "candidate": 58310656
+        }
+      }
+    }
+  },
+  "timingEnvironment": "Data-volume rounds coexisted with an unrelated VS Code session running rust-code-analysis-cli and native tests and high filesystem event load. System workspace repeat recorded after those heavy jobs cleared; raw timing variation retained. Existing fixtures, independent expected file hashes and exact directory digest checked for every timed extraction.",
+  "nativeWindowsPending": "New native test applies protected DACL denying listing, cancels publication, then asserts staging cleanup and no destination. Existing ACL rollback, native WIM stream/hardlink/permission/junction tests are unchanged. Source remains isolated until actual Windows runtime verifies."
+}

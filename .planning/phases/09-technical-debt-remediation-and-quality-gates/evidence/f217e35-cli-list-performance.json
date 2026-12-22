@@ -1,0 +1,569 @@
+{
+  "fixture": "/Volumes/Data/Dev/cratezip/catalogue-architecture-lab.Z4n8Hh/fixtures/ordinary.a",
+  "fixtureSha256": "53b73152cbfb742dc4225304772211078e892a5dc4116aebf64c2a172f538236",
+  "sourceBaseline": "9c02a9d (headless source differs only in CLI candidate)",
+  "binarySha256": {
+    "baseline": "01b619ece7facb5ad6879b17ecd0af010e34cb8c750f698d927dc3e6b99e8e48",
+    "candidate": "bef87f5c906fb19d1bd1fe8a8968cca2c139601d891b72901674187b978e206d"
+  },
+  "differential": [
+    {
+      "options": [],
+      "stdoutSha256": "acb762f4d85c4a5748969f08aca129133fa886eff0f1e46e22f2e716a9b44a93",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdoutBytes": 3240135,
+      "stderrBytes": 0
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "stdoutSha256": "9d985c86c41d187a5d5510e571c953ef4aaa1fbe43ceff8121300b6248639ec1",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdoutBytes": 5040146,
+      "stderrBytes": 0
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "9d985c86c41d187a5d5510e571c953ef4aaa1fbe43ceff8121300b6248639ec1",
+      "stdoutBytes": 0,
+      "stderrBytes": 5040146
+    },
+    {
+      "options": [
+        "-bso0",
+        "-slt"
+      ],
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    }
+  ],
+  "rows": [
+    {
+      "options": [],
+      "pair": 0,
+      "variant": "baseline",
+      "ns": 1013616458,
+      "childCpuSeconds": 0.563053
+    },
+    {
+      "options": [],
+      "pair": 0,
+      "variant": "candidate",
+      "ns": 655535875,
+      "childCpuSeconds": 0.27858799999999984
+    },
+    {
+      "options": [],
+      "pair": 1,
+      "variant": "candidate",
+      "ns": 399771458,
+      "childCpuSeconds": 0.29263300000000014
+    },
+    {
+      "options": [],
+      "pair": 1,
+      "variant": "baseline",
+      "ns": 840382500,
+      "childCpuSeconds": 0.48575199999999974
+    },
+    {
+      "options": [],
+      "pair": 2,
+      "variant": "baseline",
+      "ns": 796251209,
+      "childCpuSeconds": 0.48784200000000033
+    },
+    {
+      "options": [],
+      "pair": 2,
+      "variant": "candidate",
+      "ns": 325434792,
+      "childCpuSeconds": 0.27657
+    },
+    {
+      "options": [],
+      "pair": 3,
+      "variant": "candidate",
+      "ns": 320839208,
+      "childCpuSeconds": 0.278165
+    },
+    {
+      "options": [],
+      "pair": 3,
+      "variant": "baseline",
+      "ns": 631201542,
+      "childCpuSeconds": 0.5391580000000002
+    },
+    {
+      "options": [],
+      "pair": 4,
+      "variant": "baseline",
+      "ns": 873522667,
+      "childCpuSeconds": 0.5245739999999992
+    },
+    {
+      "options": [],
+      "pair": 4,
+      "variant": "candidate",
+      "ns": 383454208,
+      "childCpuSeconds": 0.29986900000000083
+    },
+    {
+      "options": [],
+      "pair": 5,
+      "variant": "candidate",
+      "ns": 306147875,
+      "childCpuSeconds": 0.2856749999999999
+    },
+    {
+      "options": [],
+      "pair": 5,
+      "variant": "baseline",
+      "ns": 553612458,
+      "childCpuSeconds": 0.5228089999999994
+    },
+    {
+      "options": [],
+      "pair": 6,
+      "variant": "baseline",
+      "ns": 581900583,
+      "childCpuSeconds": 0.5333000000000003
+    },
+    {
+      "options": [],
+      "pair": 6,
+      "variant": "candidate",
+      "ns": 293254958,
+      "childCpuSeconds": 0.2765920000000004
+    },
+    {
+      "options": [],
+      "pair": 7,
+      "variant": "candidate",
+      "ns": 309576167,
+      "childCpuSeconds": 0.28189399999999987
+    },
+    {
+      "options": [],
+      "pair": 7,
+      "variant": "baseline",
+      "ns": 549658917,
+      "childCpuSeconds": 0.512812
+    },
+    {
+      "options": [],
+      "pair": 8,
+      "variant": "baseline",
+      "ns": 558713625,
+      "childCpuSeconds": 0.5245949999999997
+    },
+    {
+      "options": [],
+      "pair": 8,
+      "variant": "candidate",
+      "ns": 305809959,
+      "childCpuSeconds": 0.28108200000000005
+    },
+    {
+      "options": [],
+      "pair": 9,
+      "variant": "candidate",
+      "ns": 340583250,
+      "childCpuSeconds": 0.3047559999999998
+    },
+    {
+      "options": [],
+      "pair": 9,
+      "variant": "baseline",
+      "ns": 576303208,
+      "childCpuSeconds": 0.5365519999999999
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 0,
+      "variant": "baseline",
+      "ns": 1522887500,
+      "childCpuSeconds": 1.4207680000000007
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 0,
+      "variant": "candidate",
+      "ns": 767710917,
+      "childCpuSeconds": 0.719106
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 1,
+      "variant": "candidate",
+      "ns": 783962458,
+      "childCpuSeconds": 0.7258599999999991
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 1,
+      "variant": "baseline",
+      "ns": 1603170459,
+      "childCpuSeconds": 1.3932040000000012
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 2,
+      "variant": "baseline",
+      "ns": 1639380916,
+      "childCpuSeconds": 1.4465849999999998
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 2,
+      "variant": "candidate",
+      "ns": 759611625,
+      "childCpuSeconds": 0.7245469999999989
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 3,
+      "variant": "candidate",
+      "ns": 769700583,
+      "childCpuSeconds": 0.724955
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 3,
+      "variant": "baseline",
+      "ns": 1838580833,
+      "childCpuSeconds": 1.5147839999999988
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 4,
+      "variant": "baseline",
+      "ns": 1930006292,
+      "childCpuSeconds": 1.5942720000000001
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 4,
+      "variant": "candidate",
+      "ns": 764151209,
+      "childCpuSeconds": 0.7133340000000019
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 5,
+      "variant": "candidate",
+      "ns": 740462375,
+      "childCpuSeconds": 0.7046409999999983
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 5,
+      "variant": "baseline",
+      "ns": 1451934208,
+      "childCpuSeconds": 1.3689170000000033
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 6,
+      "variant": "baseline",
+      "ns": 1504261667,
+      "childCpuSeconds": 1.3678169999999974
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 6,
+      "variant": "candidate",
+      "ns": 790973000,
+      "childCpuSeconds": 0.7152429999999996
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 7,
+      "variant": "candidate",
+      "ns": 763944500,
+      "childCpuSeconds": 0.7089300000000014
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 7,
+      "variant": "baseline",
+      "ns": 1507481334,
+      "childCpuSeconds": 1.392863999999999
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 8,
+      "variant": "baseline",
+      "ns": 1401883042,
+      "childCpuSeconds": 1.364476999999999
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 8,
+      "variant": "candidate",
+      "ns": 670956750,
+      "childCpuSeconds": 0.6667329999999998
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 9,
+      "variant": "candidate",
+      "ns": 669799875,
+      "childCpuSeconds": 0.6657320000000002
+    },
+    {
+      "options": [
+        "-slt"
+      ],
+      "pair": 9,
+      "variant": "baseline",
+      "ns": 1347445417,
+      "childCpuSeconds": 1.3130190000000006
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 0,
+      "variant": "baseline",
+      "ns": 3935857083,
+      "childCpuSeconds": 3.843308000000002
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 0,
+      "variant": "candidate",
+      "ns": 3835001416,
+      "childCpuSeconds": 3.7789099999999998
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 1,
+      "variant": "candidate",
+      "ns": 3976822958,
+      "childCpuSeconds": 3.8705649999999974
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 1,
+      "variant": "baseline",
+      "ns": 4038550917,
+      "childCpuSeconds": 3.934761
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 2,
+      "variant": "baseline",
+      "ns": 4040144250,
+      "childCpuSeconds": 3.917373999999999
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 2,
+      "variant": "candidate",
+      "ns": 4075773750,
+      "childCpuSeconds": 3.9023390000000004
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 3,
+      "variant": "candidate",
+      "ns": 3946517500,
+      "childCpuSeconds": 3.9190049999999994
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 3,
+      "variant": "baseline",
+      "ns": 3763627958,
+      "childCpuSeconds": 3.7405870000000006
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 4,
+      "variant": "baseline",
+      "ns": 3804397125,
+      "childCpuSeconds": 3.7690150000000013
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 4,
+      "variant": "candidate",
+      "ns": 3723874458,
+      "childCpuSeconds": 3.6948100000000075
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 5,
+      "variant": "candidate",
+      "ns": 3781723584,
+      "childCpuSeconds": 3.7356029999999887
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 5,
+      "variant": "baseline",
+      "ns": 3895009083,
+      "childCpuSeconds": 3.8132060000000045
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 6,
+      "variant": "baseline",
+      "ns": 3809747833,
+      "childCpuSeconds": 3.7800289999999954
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 6,
+      "variant": "candidate",
+      "ns": 3865758083,
+      "childCpuSeconds": 3.7382270000000046
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 7,
+      "variant": "candidate",
+      "ns": 3779577667,
+      "childCpuSeconds": 3.728171999999999
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 7,
+      "variant": "baseline",
+      "ns": 4280084334,
+      "childCpuSeconds": 4.018091000000007
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 8,
+      "variant": "baseline",
+      "ns": 4267310083,
+      "childCpuSeconds": 3.9774779999999934
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 8,
+      "variant": "candidate",
+      "ns": 4028726250,
+      "childCpuSeconds": 3.9301530000000016
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 9,
+      "variant": "candidate",
+      "ns": 3948531084,
+      "childCpuSeconds": 3.8549919999999966
+    },
+    {
+      "options": [
+        "-bso2",
+        "-slt"
+      ],
+      "pair": 9,
+      "variant": "baseline",
+      "ns": 3974274958,
+      "childCpuSeconds": 3.889125999999999
+    }
+  ]
+}

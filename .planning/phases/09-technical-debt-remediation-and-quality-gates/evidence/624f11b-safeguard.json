@@ -1,0 +1,113 @@
+{
+  "metadata": {
+    "checked-file-count": 34,
+    "code-health-eligible-file-count": 34,
+    "status": "issues-found",
+    "total-modified-file-count": 42
+  },
+  "quality_gates": "failed",
+  "results": [
+    {
+      "findings": [
+        {
+          "category": "Overall Code Complexity",
+          "change-details": [
+            {
+              "change-type": "improved",
+              "description": "The mean cyclomatic complexity decreases from 4.80 to 4.60, threshold = 4",
+              "value": 4.6,
+              "value-before": 4.8
+            }
+          ],
+          "change-type": "unchanged",
+          "new-pp": 2.0,
+          "old-pp": 2.0,
+          "threshold": 4
+        }
+      ],
+      "name": "scripts/capture-upstream-baseline.py",
+      "verdict": "stable"
+    },
+    {
+      "findings": [
+        {
+          "category": "Primitive Obsession",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "In this module, 92.3% of all function arguments are primitive types, threshold = 30.0%",
+              "value": 0.9230769230769232,
+              "value-before": 0.5294117647058824
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 0.3
+        },
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "query is no longer above the threshold for number of arguments",
+              "locations": [
+                {
+                  "end-line-before": 17,
+                  "function": "query",
+                  "start-line-before": 17
+                }
+              ],
+              "value-before": 5
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.0,
+          "threshold": 4
+        },
+        {
+          "category": "String Heavy Function Arguments",
+          "change-details": [
+            {
+              "change-type": "degraded",
+              "description": "The ratio of strings in function arguments increases from 52.94% to 92.31%, threshold = 39.0%",
+              "value": 0.9230769230769232,
+              "value-before": 0.5294117647058824
+            }
+          ],
+          "change-type": "unchanged",
+          "new-pp": 1.0,
+          "old-pp": 1.0,
+          "threshold": 0.39
+        }
+      ],
+      "name": "mobile/android/test/PipeProvider.java",
+      "verdict": "stable"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "records has a cyclomatic complexity of 10, threshold = 9",
+              "locations": [
+                {
+                  "end-line": 42,
+                  "function": "records",
+                  "start-line": 18
+                }
+              ],
+              "value": 10
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 9
+        }
+      ],
+      "name": "scripts/quality/xccov-to-lcov.py",
+      "verdict": "degraded"
+    }
+  ]
+}

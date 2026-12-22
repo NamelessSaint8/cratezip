@@ -1,0 +1,261 @@
+{
+  "sourceRevision": "699e5344915d53daf839cf4eee98db54ff7ec003",
+  "baseRevision": "5272306",
+  "packages": {
+    "originalCommits": {
+      "2a0f069": "a37b3f24890bcb926372fd27fff639c545728e70",
+      "edc3c4b": "65b725182769fa4e2adb06b9b8589a2660441c12",
+      "c8604e9": "588b2b1fc3dcacdf4031203d04911e1721e5509e",
+      "35a556a": "78b70d98fc0c69a2c9d7f8b927cde9579f04a9bf",
+      "097fee3": "4832940d8dc3f4715f4da66ac5a871e9185a9177",
+      "c1d3d54": "ff2f647c015b1fa3d740ef993d82092dccb1ec76",
+      "699e534": "f51f80f6d7753573f0f433f72f7bfc834ace1732"
+    },
+    "exactSourceAndTestBlobs": {
+      "2a0f069": [
+        "src/cli_compat.rs",
+        "src/cli_compat/parser.rs",
+        "src/cli_listfile.rs",
+        "tests/cli_compat.rs"
+      ],
+      "edc3c4b": [
+        "src/desktop.rs",
+        "src/desktop/create.rs",
+        "src/desktop/ui_tests.rs",
+        "src/desktop_pq.rs"
+      ],
+      "c8604e9": [
+        "src/rar.rs",
+        "src/split.rs",
+        "src/wim_image/part.rs",
+        "src/zip_span.rs",
+        "tests/zip_span_infozip.rs"
+      ],
+      "35a556a": [
+        "src/main.rs",
+        "tests/modern_cli.rs"
+      ],
+      "097fee3": [
+        "src/wim_image.rs",
+        "src/wim_write/xml.rs",
+        "src/wim_write/xml/selection_tests.rs",
+        "tests/wim_writes.rs"
+      ],
+      "c1d3d54": [
+        "src/initramfs.rs",
+        "src/streams.rs",
+        "tests/initramfs_archives.rs",
+        "tests/stream_archives.rs"
+      ],
+      "699e534": [
+        "src/archive_inputs.rs",
+        "src/archive_inputs/tests.rs"
+      ]
+    }
+  },
+  "all72ProductionHashesMatch": true,
+  "static": {
+    "files": 72,
+    "ploc": 17222,
+    "lloc": 4489,
+    "functions": 1414,
+    "decisionPoints": 2833,
+    "meanCC": 3,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 14.02
+  },
+  "exactMean": 3.0035360678925036,
+  "fixedFunctionMeanGap": 6,
+  "edges": 92,
+  "duplicate": {
+    "lines": 0,
+    "percent": 0,
+    "clones": 0
+  },
+  "fullTests": {
+    "passed": 289,
+    "ignored": 14
+  },
+  "headlessTests": {
+    "passed": 268,
+    "ignored": 14
+  },
+  "macosProductionCoverage": {
+    "count": 10274,
+    "covered": 10066,
+    "percent": 97.98
+  },
+  "changedProductionCoverage": {
+    "headless": {
+      "covered": 264,
+      "total": 265,
+      "perFile": {
+        "src/archive_inputs.rs": {
+          "covered": 21,
+          "total": 21,
+          "uncovered": []
+        },
+        "src/cli_compat.rs": {
+          "covered": 8,
+          "total": 8,
+          "uncovered": []
+        },
+        "src/cli_compat/parser.rs": {
+          "covered": 23,
+          "total": 23,
+          "uncovered": []
+        },
+        "src/cli_listfile.rs": {
+          "covered": 7,
+          "total": 7,
+          "uncovered": []
+        },
+        "src/initramfs.rs": {
+          "covered": 6,
+          "total": 6,
+          "uncovered": []
+        },
+        "src/main.rs": {
+          "covered": 26,
+          "total": 26,
+          "uncovered": []
+        },
+        "src/rar.rs": {
+          "covered": 9,
+          "total": 9,
+          "uncovered": []
+        },
+        "src/split.rs": {
+          "covered": 81,
+          "total": 81,
+          "uncovered": []
+        },
+        "src/streams.rs": {
+          "covered": 32,
+          "total": 33,
+          "uncovered": [
+            153
+          ]
+        },
+        "src/wim_image.rs": {
+          "covered": 4,
+          "total": 4,
+          "uncovered": []
+        },
+        "src/wim_image/part.rs": {
+          "covered": 34,
+          "total": 34,
+          "uncovered": []
+        },
+        "src/wim_write/xml.rs": {
+          "covered": 3,
+          "total": 3,
+          "uncovered": []
+        },
+        "src/zip_span.rs": {
+          "covered": 10,
+          "total": 10,
+          "uncovered": []
+        }
+      }
+    },
+    "separateExactMountedDesktop": {
+      "covered": 99,
+      "total": 99
+    },
+    "combined": {
+      "covered": 363,
+      "total": 364,
+      "percent": 99.73
+    }
+  },
+  "allComparableCriticalFloorsPassed": true,
+  "strengthenedMacCoverageReference": {
+    "overall": [
+      97.77,
+      97.98
+    ],
+    "critical": {
+      "src/split.rs": [
+        96.47,
+        99.66
+      ],
+      "src/zip_span.rs": [
+        98.31,
+        98.76
+      ],
+      "src/rar.rs": [
+        93.75,
+        93.83
+      ],
+      "archive-core": [
+        98.53,
+        98.79
+      ],
+      "src/archive_inputs.rs": [
+        94.19,
+        98.85
+      ],
+      "src/wim_image/part.rs": [
+        99.61,
+        99.62
+      ]
+    }
+  },
+  "CodeScene": {
+    "sourceRevision": "699e5344915d53daf839cf4eee98db54ff7ec003",
+    "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+    "attempted": 231,
+    "scored": 206,
+    "mean": 9.966699029126213,
+    "optimal": 186,
+    "green": 20,
+    "yellow": 0,
+    "red": 0,
+    "below9_50": {
+      "mobile/android/test/PipeProvider.java": 9.38
+    },
+    "newDirectReviews": [
+      "mobile/android/test/build-stream-probe.sh",
+      "src/archive_inputs.rs",
+      "src/archive_inputs/tests.rs",
+      "src/cli_compat.rs",
+      "src/cli_compat/parser.rs",
+      "src/cli_listfile.rs",
+      "src/desktop.rs",
+      "src/desktop/create.rs",
+      "src/desktop/ui_tests.rs",
+      "src/desktop_pq.rs",
+      "src/initramfs.rs",
+      "src/main.rs",
+      "src/rar.rs",
+      "src/split.rs",
+      "src/streams.rs",
+      "src/wim_image.rs",
+      "src/wim_image/part.rs",
+      "src/wim_write/xml.rs",
+      "src/wim_write/xml/selection_tests.rs",
+      "src/zip_span.rs",
+      "tests/cli_compat.rs",
+      "tests/initramfs_archives.rs",
+      "tests/modern_cli.rs",
+      "tests/stream_archives.rs",
+      "tests/wim_writes.rs",
+      "tests/zip_span_infozip.rs"
+    ],
+    "reusedPreviousInventoryScoresForUnchangedExactHashes": 205,
+    "actualCombinedStagedEligible25Pass": true
+  },
+  "protectedStructuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet"
+  ],
+  "desktopDragAcceptance": "Windows owner confirmed; prior Linux actual scoped drop receipts verified",
+  "isolatedVendor": "ef2ac2f808ba2054f2c669f507d5f56e3353849c, independent evidence 65cb483a79d29eff1547ce5c3f5409c79d88542e, remains isolated",
+  "pending": "Exact hosted native tests including Linux-specific filename/relative path assertions, physical Apple smoke owner-deferred, structural compliance.",
+  "qualityCheckerTestsPassed": 7,
+  "formatCheck": "passed"
+}

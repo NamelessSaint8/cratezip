@@ -1,0 +1,16 @@
+{
+  "sourceRevision": "9b01e9db61c82635635cec04835b2a34c586f790",
+  "toolchain": "Rust 1.99.1",
+  "command": "cargo test --locked --workspace --all-features --no-fail-fast",
+  "results": {
+    "passed": 220,
+    "failed": 0,
+    "ignored": 13
+  },
+  "formatCheck": "passed",
+  "qualityTooling": {
+    "nodeTestsPassed": 7,
+    "productionLineCoveragePercent": 98.9,
+    "pythonRatchetTestsPassed": 3
+  }
+}

@@ -1,0 +1,449 @@
+use crate::{
+    ArchiveReadOptions, EntryKind, ExtractionControl, parent_dir, require_new_path,
+    wim_image::WimArchive, wim_links,
+};
+#[cfg(windows)]
+use crate::{ExtractionWriter, archive_paths::stream_path};
+use anyhow::{Context, Result, ensure};
+use burnout_wim::{Dentry, ExtraStream, sha1::Digest};
+use std::{
+    cmp::Reverse,
+    collections::HashMap,
+    fs::{self, FileTimes},
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+#[cfg(windows)]
+use std::{
+    fs::OpenOptions,
+    io::{BufWriter, Write},
+};
+
+pub(crate) struct RestoreLocation {
+    pub(crate) kind: EntryKind,
+    pub(crate) image: usize,
+    pub(crate) numbered: bool,
+}
+
+pub(crate) struct RestoreEntry {
+    pub(crate) destination: Option<PathBuf>,
+    location: RestoreLocation,
+    link_group: u64,
+    hash: Option<Digest>,
+    streams: Vec<ExtraStream>,
+    reparse_tag: Option<u32>,
+    fixed_link: bool,
+    metadata: RestoreMetadata,
+}
+
+struct RestoreMetadata {
+    descriptor: Option<Arc<[u8]>>,
+    #[cfg(windows)]
+    created: u64,
+    accessed: u64,
+    modified: u64,
+}
+
+impl RestoreEntry {
+    pub(crate) fn new(
+        location: RestoreLocation,
+        entry: &Dentry,
+        descriptor: Option<Arc<[u8]>>,
+        fixed_link: bool,
+    ) -> Self {
+        Self {
+            destination: None,
+            location,
+            link_group: entry.hard_link_group,
+            hash: entry.data_hash().copied(),
+            streams: entry
+                .streams
+                .iter()
+                .filter(|stream| !stream.name.is_empty())
+                .cloned()
+                .collect(),
+            reparse_tag: entry.reparse_tag,
+            fixed_link,
+            metadata: RestoreMetadata {
+                descriptor,
+                #[cfg(windows)]
+                created: entry.creation_time,
+                accessed: entry.last_access_time,
+                modified: entry.last_write_time,
+            },
+        }
+    }
+}
+
+pub(crate) struct RestoreRequest<'a> {
+    pub(crate) root: &'a Path,
+    pub(crate) destination: Option<&'a Path>,
+    pub(crate) options: ArchiveReadOptions<'a>,
+    pub(crate) control: &'a ExtractionControl,
+}
+
+pub(crate) fn restore(
+    archive: &mut WimArchive,
+    request: RestoreRequest<'_>,
+    records: Vec<RestoreEntry>,
+    #[cfg(windows)] acls: &mut crate::wim_native::RestoreAcls,
+) -> Result<()> {
+    let mut restore = Restoration {
+        request,
+        absolute_root: None,
+        links: HashMap::new(),
+        symlinks: Vec::new(),
+        times: Vec::new(),
+    };
+    restore.collect(archive, records)?;
+    restore.create_links()?;
+    restore.restore_times()?;
+    #[cfg(windows)]
+    restore.apply_security(acls)?;
+    Ok(())
+}
+
+struct LinkGroup {
+    target: PathBuf,
+    hash: Option<Digest>,
+    streams: Vec<ExtraStream>,
+    descriptor: Option<Arc<[u8]>>,
+}
+
+struct PreparedLink {
+    destination: PathBuf,
+    target: PathBuf,
+    directory: bool,
+    tag: u32,
+    #[cfg(windows)]
+    descriptor: Option<Arc<[u8]>>,
+}
+
+struct Restoration<'a> {
+    request: RestoreRequest<'a>,
+    absolute_root: Option<PathBuf>,
+    links: HashMap<(usize, u64), LinkGroup>,
+    symlinks: Vec<PreparedLink>,
+    times: Vec<(PathBuf, RestoreMetadata)>,
+}
+
+impl Restoration<'_> {
+    fn collect(&mut self, archive: &mut WimArchive, records: Vec<RestoreEntry>) -> Result<()> {
+        for mut record in records {
+            self.request.control.check_cancelled()?;
+            let Some(destination) = record.destination.take() else {
+                continue;
+            };
+            if record.location.kind == EntryKind::Special {
+                self.prepare_link(archive, record, destination)?;
+            } else {
+                self.restore_regular(archive, record, destination)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn prepare_link(
+        &mut self,
+        archive: &mut WimArchive,
+        record: RestoreEntry,
+        destination: PathBuf,
+    ) -> Result<()> {
+        let tag = record
+            .reparse_tag
+            .filter(|_| self.request.options.wim_links)
+            .with_context(|| {
+                format!("Unsupported WIM reparse point at {}", destination.display())
+            })?;
+        let image_root = if record.location.numbered {
+            self.request.root.join(record.location.image.to_string())
+        } else {
+            self.request.root.to_owned()
+        };
+        let member = destination.strip_prefix(&image_root)?;
+        let hash = record.hash.context("Missing WIM symbolic link content")?;
+        let mut data = Vec::new();
+        archive.copy_edit_blob(&hash, &mut data, wim_links::MAX_REPARSE_DATA)?;
+        require_new_path(&destination)?;
+        let decoded = wim_links::decode(member, tag, record.fixed_link, &data)?;
+        let (target, staged_target) = self.link_target(decoded, &destination, &image_root)?;
+        // All targets must already resolve within the staged image before
+        // any links are created. This also rules out link chains.
+        let resolved = fs::canonicalize(staged_target).with_context(|| {
+            format!(
+                "WIM symbolic link target is absent for {}",
+                destination.display()
+            )
+        })?;
+        ensure!(
+            resolved.starts_with(fs::canonicalize(image_root)?),
+            "WIM symbolic link target leaves its image"
+        );
+        self.symlinks.push(PreparedLink {
+            destination,
+            target,
+            directory: resolved.is_dir(),
+            tag,
+            #[cfg(windows)]
+            descriptor: record.metadata.descriptor,
+        });
+        Ok(())
+    }
+
+    fn link_target(
+        &mut self,
+        decoded: wim_links::LinkTarget,
+        destination: &Path,
+        image_root: &Path,
+    ) -> Result<(PathBuf, PathBuf)> {
+        match decoded {
+            wim_links::LinkTarget::Relative(target) => {
+                let staged = parent_dir(destination).join(&target);
+                Ok((target, staged))
+            }
+            wim_links::LinkTarget::ImageRelative(target) => {
+                let staged = image_root.join(target);
+                let relative = staged.strip_prefix(self.request.root)?;
+                let published = self.published_image_root()?.join(relative);
+                Ok((published, staged))
+            }
+        }
+    }
+
+    fn published_image_root(&mut self) -> Result<&Path> {
+        if self.absolute_root.is_none() {
+            let output = self
+                .request
+                .destination
+                .context("Absolute WIM links require an explicit extraction directory")?;
+            let leaf = output
+                .file_name()
+                .context("Missing extraction directory name")?;
+            self.absolute_root = Some(fs::canonicalize(parent_dir(output))?.join(leaf));
+        }
+        Ok(self.absolute_root.as_deref().unwrap())
+    }
+
+    fn restore_regular(
+        &mut self,
+        _archive: &mut WimArchive,
+        mut record: RestoreEntry,
+        destination: PathBuf,
+    ) -> Result<()> {
+        let group = (record.location.kind == EntryKind::File && record.link_group != 0)
+            .then_some((record.location.image, record.link_group));
+        if let Some(existing) = group.and_then(|group| self.links.get(&group)) {
+            return existing.restore(self.request.root, &destination, &record);
+        }
+        if self.request.options.wim_streams {
+            #[cfg(windows)]
+            self.restore_streams(_archive, &record, &destination)?;
+            #[cfg(not(windows))]
+            anyhow::bail!("NTFS streams require Windows");
+        }
+        if let Some(group) = group {
+            self.links.insert(
+                group,
+                LinkGroup {
+                    target: destination.clone(),
+                    hash: record.hash,
+                    streams: std::mem::take(&mut record.streams),
+                    descriptor: record.metadata.descriptor.clone(),
+                },
+            );
+        }
+        self.times.push((destination, record.metadata));
+        Ok(())
+    }
+
+    // NTFS alternate data stream syntax must never open ordinary files on Unix.
+    #[cfg(windows)]
+    fn restore_streams(
+        &self,
+        archive: &mut WimArchive,
+        record: &RestoreEntry,
+        destination: &Path,
+    ) -> Result<()> {
+        for stream in &record.streams {
+            self.request.control.check_cancelled()?;
+            let file = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(stream_path(destination, &stream.name)?)
+                .with_context(|| format!("Restore NTFS stream on {}", destination.display()))?;
+            if stream.hash != [0; 20] {
+                let mut output = ExtractionWriter {
+                    file: BufWriter::new(file),
+                    control: self.request.control.clone(),
+                };
+                archive.copy_edit_blob(&stream.hash, &mut output, u64::MAX)?;
+                output.flush()?;
+            }
+        }
+        Ok(())
+    }
+
+    fn create_links(&self) -> Result<()> {
+        for link in &self.symlinks {
+            self.request.control.check_cancelled()?;
+            link.create()?;
+        }
+        Ok(())
+    }
+
+    fn restore_times(&mut self) -> Result<()> {
+        self.times
+            .sort_by_key(|(path, _)| Reverse(path.components().count()));
+        for (path, record) in &self.times {
+            self.request.control.check_cancelled()?;
+            restore_times(path, record)
+                .with_context(|| format!("Restore WIM timestamps for {}", path.display()))?;
+        }
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    fn apply_security(self, acls: &mut crate::wim_native::RestoreAcls) -> Result<()> {
+        if !self.request.options.wim_security_enabled() {
+            return Ok(());
+        }
+        for (path, descriptor) in self
+            .times
+            .into_iter()
+            .map(|(path, record)| (path, record.descriptor))
+            .chain(
+                self.symlinks
+                    .into_iter()
+                    .map(|link| (link.destination, link.descriptor)),
+            )
+        {
+            self.request.control.check_cancelled()?;
+            if let Some(descriptor) = descriptor {
+                acls.prepare(&path, &descriptor, self.request.options.wim_full_security)
+                    .with_context(|| format!("Prepare WIM permissions for {}", path.display()))?;
+            }
+        }
+        acls.apply(|| self.request.control.check_cancelled())
+            .context("Restore WIM permissions")
+    }
+}
+
+impl LinkGroup {
+    fn restore(&self, root: &Path, destination: &Path, record: &RestoreEntry) -> Result<()> {
+        ensure!(
+            record.hash == self.hash
+                && record.streams == self.streams
+                && record.metadata.descriptor == self.descriptor,
+            "Conflicting WIM hard-link data for {}",
+            destination.display()
+        );
+        let scratch = tempfile::tempdir_in(root)?;
+        let link = scratch.path().join("link");
+        fs::hard_link(&self.target, &link)
+            .with_context(|| format!("Restore WIM hard link {}", destination.display()))?;
+        fs::rename(link, destination)?;
+        Ok(())
+    }
+}
+
+impl PreparedLink {
+    fn create(&self) -> Result<()> {
+        if self.tag == wim_links::JUNCTION_TAG {
+            ensure!(self.directory, "WIM junction target must be a directory");
+            #[cfg(windows)]
+            crate::wim_native::create_junction(&self.target, &self.destination)
+                .with_context(|| format!("Restore WIM junction {}", self.destination.display()))?;
+            #[cfg(not(windows))]
+            anyhow::bail!("WIM junction restoration requires Windows");
+        } else {
+            create_symlink(&self.target, &self.destination, self.directory).with_context(|| {
+                format!("Restore WIM symbolic link {}", self.destination.display())
+            })?;
+        }
+        Ok(())
+    }
+}
+
+fn create_symlink(target: &Path, path: &Path, _directory: bool) -> Result<()> {
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, path)?;
+    #[cfg(windows)]
+    if _directory {
+        std::os::windows::fs::symlink_dir(target, path)?;
+    } else {
+        std::os::windows::fs::symlink_file(target, path)?;
+    }
+    #[cfg(not(any(unix, windows)))]
+    anyhow::bail!("WIM symbolic link restoration is unavailable on this platform");
+    #[cfg(any(unix, windows))]
+    Ok(())
+}
+
+fn restore_times(path: &Path, record: &RestoreMetadata) -> Result<()> {
+    let mut times = FileTimes::new();
+    if let Some(time) = system_time(record.accessed) {
+        times = times.set_accessed(time);
+    }
+    if let Some(time) = system_time(record.modified) {
+        times = times.set_modified(time);
+    }
+    #[cfg(windows)]
+    let file = {
+        use std::os::windows::fs::{FileTimesExt, OpenOptionsExt};
+        use windows_sys::Win32::Storage::FileSystem::{
+            FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_WRITE_ATTRIBUTES,
+        };
+        if let Some(time) = system_time(record.created) {
+            times = times.set_created(time);
+        }
+        OpenOptions::new()
+            .access_mode(FILE_WRITE_ATTRIBUTES)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
+            .open(path)?
+    };
+    #[cfg(not(windows))]
+    let file = fs::File::open(path)?;
+    file.set_times(times)?;
+    Ok(())
+}
+
+fn system_time(ticks: u64) -> Option<SystemTime> {
+    const EPOCH: u64 = 116_444_736_000_000_000;
+    const SECOND: u64 = 10_000_000;
+    if ticks == 0 {
+        return None;
+    }
+    let offset = ticks.abs_diff(EPOCH);
+    let duration = Duration::new(offset / SECOND, (offset % SECOND) as u32 * 100);
+    if ticks >= EPOCH {
+        UNIX_EPOCH.checked_add(duration)
+    } else {
+        UNIX_EPOCH.checked_sub(duration)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prepared_link_creation_preserves_an_occupied_path() {
+        let temp = tempfile::tempdir().unwrap();
+        let destination = temp.path().join("occupied");
+        fs::write(&destination, b"keep this data").unwrap();
+        for directory in [false, true] {
+            let link = PreparedLink {
+                destination: destination.clone(),
+                target: PathBuf::from("existing-target"),
+                directory,
+                tag: wim_links::SYMLINK_TAG,
+                #[cfg(windows)]
+                descriptor: None,
+            };
+            let error = link.create().unwrap_err();
+            assert!(format!("{error:#}").contains("Restore WIM symbolic link"));
+            assert_eq!(fs::read(&destination).unwrap(), b"keep this data");
+        }
+    }
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "conclusion": "success",
+    "details_url": "https://codescene.io",
+    "head_sha": "04b82c47a9133d9fcf083d33dbcf7e7b974dc5a1",
+    "name": "CodeScene Code Coverage (main)",
+    "output": {
+      "summary": "\n\n**Code Coverage Gates Passed**\n[![](https://codescene.io/imgs/svg/pass1.svg)](#) Overall Coverage: **96.4%** `(required = 80%)`\n[![](https://codescene.io/imgs/svg/pass1.svg)](#) New &amp; Changed Code Coverage: **96.8%** `(required = 95%)`\n\n\n<details><summary>Review details by gate</summary>\n\n\n- **Overall Coverage**\n  - **Pass/Fail Reason:**\n    The overall coverage gate was checked for all code and meets the goal: 96.4% covered &gt;= threshold = 80%\n  - **Action:**\n    You have 109 files with a sum of 16444 covered and 620 uncovered lines of code.\n    \n\n- **New &amp; Changed Code Coverage**\n  - **Pass/Fail Reason:**\n    New or changed code meets coverage goal: 96.8% covered &gt;= threshold = 95%\n  - **Action:**\n    You modified 109 files, and covered 14832 added/modified lines of code.\n    \n\n</details>",
+      "title": "\u2705 Code Coverage Gate Passed"
+    },
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "details_url": "https://github.com/NamelessSaint8/cratezip/actions/runs/50691830924/job/156425672603",
+    "head_sha": "04b82c47a9133d9fcf083d33dbcf7e7b974dc5a1",
+    "name": "CodeScene coverage integration",
+    "output": {
+      "summary": null,
+      "title": null
+    },
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "details_url": "https://codescene.io/projects/89507/delta/results/8981175",
+    "head_sha": "04b82c47a9133d9fcf083d33dbcf7e7b974dc5a1",
+    "name": "CodeScene Code Health Review (main)",
+    "output": {
+      "summary": "## [![](https://codescene.io/imgs/svg/pass.svg)](#) **Quality Gate Passed**\n[![](https://codescene.io/imgs/svg/pass1.svg)](#) Code Health Improved `(26 files improve in Code Health)`\n\n\n\n**Gates Passed**\n[![](https://codescene.io/imgs/svg/pass1.svg)](#) 6 Quality Gates Passed\n\n\n[See analysis details in CodeScene](https://codescene.io/projects/89507/delta/results/8981175)\n\n<details><summary>View Improvements</summary>\n\n| File | Code Health Impact | Categories Improved |\n|-|----|--|\n| native_encryption.rs | 9.58 \u2192 10.00 | Large Method |\n| desktop.rs | 5.89 \u2192 10.00 | Complex Method, Complex Conditional, Large Method, Bumpy Road Ahead, Overall Code Complexity |\n| lib.rs | 7.72 \u2192 10.00 | Code Duplication, Complex Method, Large Method, Bumpy Road Ahead, Excess Number of Function Arguments |\n| ar_cpio.rs | 8.16 \u2192 10.00 | Complex Method, Large Method, Bumpy Road Ahead, Overall Code Complexity, Excess Number of Function Arguments |\n| cabinet.rs | 9.16 \u2192 10.00 | Complex Method, Large Method, Bumpy Road Ahead |\n| debian.rs | 8.41 \u2192 10.00 | Complex Method, Complex Conditional, Large Method |\n| dmg_image.rs | 8.73 \u2192 10.00 | Complex Method, Large Method, Bumpy Road Ahead, Deep, Nested Complexity |\n| initramfs.rs | 9.10 \u2192 10.00 | Complex Method, Complex Conditional |\n| iso_image.rs | 8.03 \u2192 10.00 | Complex Method, Large Method, Bumpy Road Ahead, Overall Code Complexity, Deep, Nested Complexity |\n| main.rs | 8.73 \u2192 10.00 | Complex Method, Complex Conditional, Large Method, Bumpy Road Ahead |\n| rar.rs | 8.22 \u2192 10.00 | Complex Method, Complex Conditional, Large Method, Bumpy Road Ahead, Overall Code Complexity |\n| squash_image.rs | 8.54 \u2192 10.00 | Complex Method, Complex Conditional, Large Method, Overall Code Complexity |\n| streams.rs | 9.54 \u2192 10.00 | Complex Method, Bumpy Road Ahead |\n| install-linux.py | 9.49 \u2192 10.00 | Complex Method, Bumpy Road Ahead |\n| split.rs | 9.31 \u2192 10.00 | Complex Method, Large Method |\n| ar_cpio_formats.rs | 9.69 \u2192 10.00 | Excess Number of Function Arguments |\n| MainActivity.java | 8.28 \u2192 10.00 | Complex Method, Complex Conditional, Bumpy Road Ahead, Overall Code Complexity |\n| desktop_pq.rs | 8.90 \u2192 10.00 | Complex Method, Large Method, Bumpy Road Ahead |\n| CrateZipApp.swift | 9.84 \u2192 10.00 | Bumpy Road Ahead |\n| apple_sparse_images.rs | 9.39 \u2192 10.00 | Code Duplication |\n| dmg_images.rs | 9.10 \u2192 10.00 | Large Assertion Blocks |\n| initramfs_archives.rs | 9.69 \u2192 10.00 | Excess Number of Function Arguments |\n| post_quantum.rs | 9.47 \u2192 10.00 | Large Method |\n| zip_span.rs | 8.61 \u2192 10.00 | Complex Method, Large Method, Overall Code Complexity |\n| windows.rs | 8.74 \u2192 10.00 | Complex Method, Complex Conditional, Large Method |\n| dmg_encrypted.rs | 9.31 \u2192 10.00 | Complex Method, Large Method |\n\n</details>\n\n**Active suppressions**\n[15 suppressions](https://codescene.io/projects/89507/delta/results/8981175?active-suppressions=true)\n**Absence of Expected Change Pattern**\n* cratezip/src/lib.rs is usually changed with: cratezip/.planning/COMPATIBILITY.tsv\n* cratezip/src/main.rs is usually changed with: cratezip/.planning/COMPATIBILITY.tsv\n* cratezip/src/desktop.rs is usually changed with: cratezip/.planning/COMPATIBILITY.tsv\n* cratezip/src/streams.rs is usually changed with: cratezip/.planning/COMPATIBILITY.tsv\n\n##              \n**Quality Gate Profile:** [Pay Down Tech Debt](https://codescene.io/projects/89507/config/delta-analysis)\n[Install CodeScene MCP](https://codescene.io/docs/developer-tools/mcp/codescene-mcp-server.html): safeguard and uplift AI-generated code. Catch issues early with our [IDE extension](https://codescene.com/developer-hub) and [CLI tool](https://codescene.io/docs/cli/index.html).",
+      "title": "CodeScene PR Check"
+    },
+    "status": "completed"
+  }
+]

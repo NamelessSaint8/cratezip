@@ -1,38 +1,21 @@
-use std::{fs, process::Command};
+use std::{
+    fs,
+    path::Path,
+    process::{Command, Output},
+};
 
 #[test]
 fn pq_cli_round_trip_and_failure_without_output() {
     let dir = tempfile::tempdir().unwrap();
     let path = |name: &str| dir.path().join(name);
     let run = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_seven-rust"))
+        Command::new(env!("CARGO_BIN_EXE_cratezip"))
             .current_dir(dir.path())
             .args(args)
             .output()
             .unwrap()
     };
-    let key = run(&["pq-keygen", "identity.txt"]);
-    assert!(key.status.success());
-    let public = String::from_utf8(key.stdout).unwrap();
-    assert!(public.starts_with("age1pq1"));
-    assert!(!public.contains("SECRET"));
-    let original_key = fs::read(path("identity.txt")).unwrap();
-    let duplicate = run(&["pq-keygen", "identity.txt"]);
-    assert!(!duplicate.status.success());
-    assert!(duplicate.stdout.is_empty());
-    assert!(fs::read(path("identity.txt")).unwrap() == original_key);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        assert_eq!(
-            fs::metadata(path("identity.txt"))
-                .unwrap()
-                .permissions()
-                .mode()
-                & 0o777,
-            0o600
-        );
-    }
+    let public = generate_private_identity(dir.path(), &run);
     // Deterministic pseudo-random fixture so Deflate still crosses several age chunks.
     let mut state = 0xA5A5_1234u32;
     let payload = (0..300_000)
@@ -44,7 +27,7 @@ fn pq_cli_round_trip_and_failure_without_output() {
         })
         .collect::<Vec<_>>();
     fs::write(path("source.txt"), &payload).unwrap();
-    seven_rust::create(&[path("source.txt")], &path("input.zip")).unwrap();
+    cratezip::create(&[path("source.txt")], &path("input.zip")).unwrap();
     assert!(
         run(&["pq-seal", "input.zip", public.trim(), "sealed.age"])
             .status
@@ -66,7 +49,7 @@ fn pq_cli_round_trip_and_failure_without_output() {
         fs::read(path("input.zip")).unwrap(),
         fs::read(path("output.zip")).unwrap()
     );
-    assert_eq!(seven_rust::test(&path("output.zip")).unwrap(), 1);
+    assert_eq!(cratezip::test(&path("output.zip")).unwrap(), 1);
     assert!(run(&["pq-keygen", "wrong.txt"]).status.success());
     assert!(
         !run(&["pq-open", "sealed.age", "wrong.txt", "wrong.zip"])
@@ -84,25 +67,12 @@ fn pq_cli_round_trip_and_failure_without_output() {
         fs::read(path("output.zip")).unwrap()
     );
 
-    assert!(envelope.len() > 3 * 65_536);
-    fs::write(path("truncated.age"), &envelope[..envelope.len() - 1]).unwrap();
-    let mut tampered = envelope;
-    let last = tampered.last_mut().unwrap();
-    *last ^= 0x80;
-    fs::write(path("tampered.age"), tampered).unwrap();
-    for damaged in ["truncated.age", "tampered.age", "input.zip"] {
-        assert!(
-            !run(&["pq-open", damaged, "identity.txt", "damaged.zip"])
-                .status
-                .success()
-        );
-        assert!(!path("damaged.zip").exists());
-    }
+    verify_damaged_envelopes(dir.path(), &run, envelope);
 }
 
 #[test]
 fn pq_rejects_invalid_credentials_and_unsupported_recipients() {
-    use seven_rust::pq;
+    use cratezip::pq;
 
     let dir = tempfile::tempdir().unwrap();
     let path = |name: &str| dir.path().join(name);
@@ -135,7 +105,7 @@ fn pq_rejects_invalid_credentials_and_unsupported_recipients() {
 
 #[test]
 fn pq_concurrent_seal_publishes_only_one_result() {
-    use seven_rust::pq;
+    use cratezip::pq;
     use std::sync::Barrier;
 
     let dir = tempfile::tempdir().unwrap();
@@ -170,4 +140,49 @@ fn pq_concurrent_seal_publishes_only_one_result() {
     };
     pq::open(&output, &restored, &identity).unwrap();
     assert_eq!(fs::read(winner).unwrap(), fs::read(restored).unwrap());
+}
+
+fn generate_private_identity(root: &Path, run: impl Fn(&[&str]) -> Output) -> String {
+    let path = |name: &str| root.join(name);
+    let key = run(&["pq-keygen", "identity.txt"]);
+    assert!(key.status.success());
+    let public = String::from_utf8(key.stdout).unwrap();
+    assert!(public.starts_with("age1pq1"));
+    assert!(!public.contains("SECRET"));
+    let original_key = fs::read(path("identity.txt")).unwrap();
+    let duplicate = run(&["pq-keygen", "identity.txt"]);
+    assert!(!duplicate.status.success());
+    assert!(duplicate.stdout.is_empty());
+    assert!(fs::read(path("identity.txt")).unwrap() == original_key);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(
+            fs::metadata(path("identity.txt"))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777,
+            0o600
+        );
+    }
+    public
+}
+
+fn verify_damaged_envelopes(root: &Path, run: impl Fn(&[&str]) -> Output, envelope: Vec<u8>) {
+    let path = |name: &str| root.join(name);
+    assert!(envelope.len() > 3 * 65_536);
+    fs::write(path("truncated.age"), &envelope[..envelope.len() - 1]).unwrap();
+    let mut tampered = envelope;
+    let last = tampered.last_mut().unwrap();
+    *last ^= 0x80;
+    fs::write(path("tampered.age"), tampered).unwrap();
+    for damaged in ["truncated.age", "tampered.age", "input.zip"] {
+        assert!(
+            !run(&["pq-open", damaged, "identity.txt", "damaged.zip"])
+                .status
+                .success()
+        );
+        assert!(!path("damaged.zip").exists());
+    }
 }

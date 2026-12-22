@@ -1,0 +1,27 @@
+{
+  "packaging/install-linux.py": {
+    "path": "packaging/install-linux.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/capture-upstream-baseline.py": {
+    "path": "scripts/capture-upstream-baseline.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/phase5-compatibility.py": {
+    "path": "scripts/phase5-compatibility.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/verify-age-interop.py": {
+    "path": "scripts/verify-age-interop.py",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/test_tooling_quality.py": {
+    "path": "tests/test_tooling_quality.py",
+    "review": [],
+    "score": 10.0
+  }
+}

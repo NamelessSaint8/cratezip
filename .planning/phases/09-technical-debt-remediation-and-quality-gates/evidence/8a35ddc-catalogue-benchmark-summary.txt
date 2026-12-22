@@ -1,0 +1,16 @@
+listing-equivalence ar 120000 acb762f4d85c4a5748969f08aca129133fa886eff0f1e46e22f2e716a9b44a93
+listing-equivalence cpio 120000 213930624d932e9e17d4cde7f5a6f507e049c9d7a63c03fb44a2b238c05212ee
+listing-equivalence initramfs 120000 1067bb0b40519de3a37cf208754bb2d24940bfc819a2f61daa775683f47b558c
+listing-equivalence iso 120000 1157eb10e6cf7a187335691aa60a8a9d79cec29f4f8e710f5671155c4110dac1
+listing-equivalence wim 4160 f7232fca8747c68233b2d99cb0a9318312b5637be417c8208761db4594f3f29b
+exact-boundary-error too-many.cpio 2 Error: Archive metadata limit exceeded
+exact-boundary-error too-many.iso 2 Error: ISO9660 name limit or duplicate member
+exact-boundary-error long-names.iso 2 Error: ISO9660 name limit or duplicate member
+benchmark ar l {"baseline": {"wall_ns": 506708750, "rss_bytes": 18432000, "user_s": 0.08, "sys_s": 0.41}, "candidate": {"wall_ns": 499557000, "rss_bytes": 18415616, "user_s": 0.08, "sys_s": 0.4}} pairedPercent -3.443
+benchmark cpio l {"baseline": {"wall_ns": 546278041, "rss_bytes": 18464768, "user_s": 0.09, "sys_s": 0.43}, "candidate": {"wall_ns": 534766417, "rss_bytes": 18464768, "user_s": 0.09, "sys_s": 0.43}} pairedPercent 3.395
+benchmark initramfs l {"baseline": {"wall_ns": 544569292, "rss_bytes": 18841600, "user_s": 0.09, "sys_s": 0.43}, "candidate": {"wall_ns": 543980917, "rss_bytes": 18759680, "user_s": 0.09, "sys_s": 0.43}} pairedPercent -1.989
+benchmark iso l {"baseline": {"wall_ns": 520581417, "rss_bytes": 33603584, "user_s": 0.07, "sys_s": 0.43}, "candidate": {"wall_ns": 529165417, "rss_bytes": 33554432, "user_s": 0.07, "sys_s": 0.44}} pairedPercent 1.791
+benchmark wim l {"baseline": {"wall_ns": 35717292, "rss_bytes": 10829824, "user_s": 0.0, "sys_s": 0.01}, "candidate": {"wall_ns": 34990708, "rss_bytes": 10731520, "user_s": 0.0, "sys_s": 0.01}} pairedPercent -4.7
+benchmark cpio t {"baseline": {"wall_ns": 49003333, "rss_bytes": 6602752, "user_s": 0.03, "sys_s": 0.0}, "candidate": {"wall_ns": 55736083, "rss_bytes": 6569984, "user_s": 0.03, "sys_s": 0.0}} pairedPercent 13.77
+benchmark initramfs t {"baseline": {"wall_ns": 46007292, "rss_bytes": 6979584, "user_s": 0.03, "sys_s": 0.0}, "candidate": {"wall_ns": 48019000, "rss_bytes": 6881280, "user_s": 0.03, "sys_s": 0.0}} pairedPercent 4.373
+benchmark wim t {"baseline": {"wall_ns": 866690750, "rss_bytes": 10715136, "user_s": 0.83, "sys_s": 0.01}, "candidate": {"wall_ns": 855571042, "rss_bytes": 10747904, "user_s": 0.83, "sys_s": 0.01}} pairedPercent -0.737

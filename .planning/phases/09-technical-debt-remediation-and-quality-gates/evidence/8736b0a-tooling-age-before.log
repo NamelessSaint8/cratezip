@@ -1,0 +1,5 @@
+Go age v1.3.1 and CrateZip verified both directions.
+Verified one mlkem768x25519 stanza in each envelope.
+ZIP size 100663416 bytes, SHA-256 825dbe8abdde80c9d23cb62417f6e9b52610610e148d8a0e120ed2729d843e1b in both restored copies.
+Restored with the copied backup after removing the generated original identity.
+Wrong identity, truncated input and occupied destination left no new output or staging file.

@@ -1,7 +1,8 @@
 //! Read RPM package payloads without invoking the package manager or scripts.
-use super::{ArchiveSource, Entry};
-use anyhow::{Context, Result, bail, ensure};
-use std::io::{BufReader, Read, Seek, SeekFrom};
+use super::{ArchiveSource, Format, ar_cpio, streams};
+use crate::{MemberVisitor, PlainReader};
+use anyhow::{Context, Result, ensure};
+use std::io::{Read, Seek, SeekFrom};
 
 pub(super) struct RpmArchive {
     source: ArchiveSource,
@@ -64,49 +65,20 @@ impl RpmArchive {
         ensure!(source.length() - payload >= 6, "Missing RPM payload");
         Ok(Self { source, payload })
     }
+}
 
-    pub(super) fn inspect(&mut self) -> Result<Vec<Entry>> {
-        let mut entries = Vec::new();
-        self.process(|entry, _| {
-            entries.push(Entry {
-                name: entry.name.clone(),
-                kind: entry.kind,
-                size: entry.size,
-                has_stream: entry.has_stream,
-            });
-            Ok(())
-        })?;
-        Ok(entries)
-    }
-
-    pub(super) fn process(
-        &mut self,
-        mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
-    ) -> Result<usize> {
+impl PlainReader for RpmArchive {
+    fn process(&mut self, mut visit: &mut MemberVisitor<'_>) -> Result<usize> {
         self.source.seek(SeekFrom::Start(self.payload))?;
         let mut magic = [0; 6];
         self.source.read_exact(&mut magic)?;
         self.source.seek(SeekFrom::Start(self.payload))?;
-        let mut reader: Box<dyn Read + '_> = match &magic {
-            b"070701" | b"070702" => Box::new(&mut self.source),
-            [0x1f, 0x8b, 8, ..] => Box::new(flate2::read::MultiGzDecoder::new(&mut self.source)),
-            b"\xfd7zXZ\x00" => Box::new(liblzma::bufread::XzDecoder::new_stream(
-                BufReader::new(&mut self.source),
-                liblzma::stream::Stream::new_stream_decoder(
-                    128 << 20,
-                    liblzma::stream::CONCATENATED,
-                )?,
-            )),
-            [0x28, 0xb5, 0x2f, 0xfd, ..] => {
-                let mut decoder = zstd::stream::read::Decoder::new(&mut self.source)?;
-                decoder.window_log_max(27)?;
-                Box::new(decoder)
-            }
-            [b'B', b'Z', b'h', b'1'..=b'9', ..] => {
-                Box::new(bzip2::read::MultiBzDecoder::new(&mut self.source))
-            }
-            _ => bail!("Unsupported RPM payload compression"),
+        let format = match streams::compression_format(&magic) {
+            Some(format @ (Format::Gzip | Format::Xz | Format::Zstd | Format::Bzip2)) => format,
+            None if ar_cpio::is_newc(&magic) => Format::Cpio,
+            _ => anyhow::bail!("Unsupported RPM payload compression"),
         };
-        super::ar_cpio::cpio(&mut reader, &mut visit).context("Read ordinary newc/CRC RPM payload")
+        let mut reader = streams::reader(format, &mut self.source)?;
+        ar_cpio::cpio(&mut reader, &mut visit).context("Read ordinary newc/CRC RPM payload")
     }
 }

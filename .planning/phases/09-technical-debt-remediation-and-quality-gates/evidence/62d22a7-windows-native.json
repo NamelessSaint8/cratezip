@@ -1,0 +1,28 @@
+{
+  "sourceRevision": "62d22a7baa7ef103134d9efbb4f64046f3f8560b",
+  "host": "Actual Windows 11 ARM64 UTM guest",
+  "rustCrossToolchain": "1.95.0, MSVC xwin SDK 10.0.26100 and CRT 14.44.17.14",
+  "verified": [
+    "Real final Rust library and FAR ABI executables, including numbered WIM cross-image link isolation",
+    "Actual isolated NSIS installer, both installed executable hashes, registered shell action, ZIP extraction, CLI list, uninstall and preservation of existing installation and registration"
+  ],
+  "libraryTests": {
+    "passed": 59,
+    "failed": 0,
+    "ignored": 1
+  },
+  "farTests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "artifactHashes": {
+    "CrateZip-Phase9-verified-setup.exe": "c8c03465e975a3b187d39f3c710aeefc460fbaea62d0b1fbe58a7c0ebc7549ca",
+    "smoke.zip": "779d2bf03287a714507a9706f0187831329fc6fc240b2a94875e1305286298d7",
+    "expected.txt": "98dbb72969cb528751d43292c93dc0fb656e55f7fd55bc40dc19ab071e635a23",
+    "native-far-tests.exe": "8d527398009dca097163f5ae27c7669cb37b282a76864a4ce4b871edf8373fbf",
+    "cratezip.exe": "d4c27b16b78777b0d3d52ba02dee5957a505542fd03e653a356aea5c802ba131",
+    "native-rust-tests.exe": "e320b43124a05c155f8764ab8f7469906d533a35f474be98957a76cb0371582a",
+    "cratezip-gui.exe": "ee6b72181001f8991959a8e9e4e977f1397febda7e055e16da78ad1b73f22038"
+  },
+  "payloadSha256": "98DBB72969CB528751D43292C93DC0FB656E55F7FD55BC40DC19AB071E635A23"
+}

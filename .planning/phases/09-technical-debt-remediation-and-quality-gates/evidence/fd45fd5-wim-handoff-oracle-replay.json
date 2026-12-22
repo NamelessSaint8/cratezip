@@ -1,0 +1,132 @@
+{
+  "cliSha256": "af7f7836c42d5d968dc48214ec162f8ce47600a7cee70e6e6af4adb5096267eb",
+  "fixtures": [
+    {
+      "archive": "checked.wim",
+      "sha256": "db4cd7acce8fc39a61573070ccfdeed972390dba7f656f84713921128c66b249",
+      "files": {
+        "empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes.bin": "7daca2095d0438260fa849183dfc67faa459fdf4936e1bc91eec6b281b27e4c2",
+        "deep/payload.txt": "852eb180fb9d65e8742bf402ed19f3d775327fbad929ff3fe2853279e8904c6f"
+      }
+    },
+    {
+      "archive": "lzms-32k.wim",
+      "sha256": "f363aa300f37e48a53b40a23a9ed1258ccab130273cfb9e30c8050833dc60d2c",
+      "files": {
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "calls.bin": "22a646b12e08f773d90724e5e091a615489026c0c838f6b05ed3c46237543232",
+        "noise.bin": "306065dd5248412dade5c2dcdbf492ff065f2d81369051cea47f08aa6f1e314d",
+        "docs/text.txt": "103c5d3c8f5f6d2661b4f8ae76c7765e77b9f0779c9a07195c56d764f1eb4261",
+        "docs/deep/small.txt": "3887c2cd3bec16420dc71507a74cf7f0a5effdd361f6d9cbe27b77831de8f65f"
+      }
+    },
+    {
+      "archive": "lzms-solid-64k.wim",
+      "sha256": "9abeefe02acfbf9ecf4a74b6adf581766b3ed98f2118d3303075271f175ee4ac",
+      "files": {
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "calls.bin": "22a646b12e08f773d90724e5e091a615489026c0c838f6b05ed3c46237543232",
+        "noise.bin": "306065dd5248412dade5c2dcdbf492ff065f2d81369051cea47f08aa6f1e314d",
+        "docs/text.txt": "103c5d3c8f5f6d2661b4f8ae76c7765e77b9f0779c9a07195c56d764f1eb4261",
+        "docs/deep/small.txt": "3887c2cd3bec16420dc71507a74cf7f0a5effdd361f6d9cbe27b77831de8f65f"
+      }
+    },
+    {
+      "archive": "lzms-solid.wim",
+      "sha256": "f6345feba15d557ba19eb61ee553796a4abc06d6c8123eb8a81d9d02c9c0182a",
+      "files": {
+        "Windows/notepad.exe": "432eff1235e438ea221110c3c0fc7d73aa220cb548e658c21686b4b33f252cb4",
+        "Windows/System32/notepad.exe": "432eff1235e438ea221110c3c0fc7d73aa220cb548e658c21686b4b33f252cb4",
+        "Windows/System32/drivers/small.sys": "4c47b3e816fbe7d40cef9f665ba8f0be1ae68b5e8e7ed70f5b6bab7f70528e8f",
+        "Windows/Boot/Resources/bootres.dll": "9e6adde07539809b8f4bbe467baab2317e3737660f081da03dca5639e67774a3",
+        "Windows/Boot/PCAT/bootmgr": "675185e573141fc928982d64fce9350ce1b22e531557b40050e669de42214474",
+        "Windows/Boot/PCAT/bootnxt": "80b930c0499903f4d11cdac316935d605752d33510c0431f152ed6b5031575c8",
+        "Windows/Boot/Fonts/segmono_boot.ttf": "0d27dd1ec1c2a82edab29dcb6c466e562683c3f4b0ec33fada1bc29b402195f9",
+        "Windows/Boot/EFI/bootmgfw.efi": "22496cbdf8cc6aa9993249e7eae8d4d73f7fcca5e5e20a25fa0c9656648756de",
+        "Windows/Boot/EFI/en-US/bootmgfw.efi.mui": "593f04dd31bd41f033a3824b4507276d2986751ff027b49c20574064a9cb03f1",
+        "Windows/Boot/PCAT/en-US/bootmgr.exe.mui": "dc9c4a9c62e33a29897cdb3cb0f895736d4e4bfecbf3da8fc4bb10572afb4660"
+      }
+    },
+    {
+      "archive": "lzx-32k.wim",
+      "sha256": "ded587314e21b986af9856f49b6818a0b67f0d5eb779208628b0d828d8ece8b6",
+      "files": {
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "calls.bin": "22a646b12e08f773d90724e5e091a615489026c0c838f6b05ed3c46237543232",
+        "noise.bin": "306065dd5248412dade5c2dcdbf492ff065f2d81369051cea47f08aa6f1e314d",
+        "docs/text.txt": "103c5d3c8f5f6d2661b4f8ae76c7765e77b9f0779c9a07195c56d764f1eb4261",
+        "docs/deep/small.txt": "3887c2cd3bec16420dc71507a74cf7f0a5effdd361f6d9cbe27b77831de8f65f"
+      }
+    },
+    {
+      "archive": "lzx-64k.wim",
+      "sha256": "57bbe3b6e4a02c60617c7536bcd4d0abb31ffa7bc31a85fed718ed8f16fd6ee5",
+      "files": {
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "calls.bin": "22a646b12e08f773d90724e5e091a615489026c0c838f6b05ed3c46237543232",
+        "noise.bin": "306065dd5248412dade5c2dcdbf492ff065f2d81369051cea47f08aa6f1e314d",
+        "docs/text.txt": "103c5d3c8f5f6d2661b4f8ae76c7765e77b9f0779c9a07195c56d764f1eb4261",
+        "docs/deep/small.txt": "3887c2cd3bec16420dc71507a74cf7f0a5effdd361f6d9cbe27b77831de8f65f"
+      }
+    },
+    {
+      "archive": "roundtrip.wim",
+      "sha256": "2ec52c7b35a3fd03a8664bec7251f73326082f6fde7a86dc0c15c53e166730b6",
+      "files": {
+        "added.txt": "eb39fbab05424d3534ab83893ecb3d67dd08b6a5430dc9b135c85315d649cd35",
+        "docs/empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "docs/renamed.txt": "96507081f298bb59ec6b1f9e9aecb17a98bca73c7eb4ef0ff328c00dd19c2ea9"
+      }
+    },
+    {
+      "archive": "to-go.wim",
+      "sha256": "6e90b0f8ae9cb4acff3c5f7d748787a920766df49d3399d0e24f1b795df547e5",
+      "files": {
+        "Windows/notepad.exe": "432eff1235e438ea221110c3c0fc7d73aa220cb548e658c21686b4b33f252cb4",
+        "Windows/System32/notepad.exe": "432eff1235e438ea221110c3c0fc7d73aa220cb548e658c21686b4b33f252cb4",
+        "Windows/System32/drivers/small.sys": "4c47b3e816fbe7d40cef9f665ba8f0be1ae68b5e8e7ed70f5b6bab7f70528e8f",
+        "Windows/Boot/Resources/bootres.dll": "9e6adde07539809b8f4bbe467baab2317e3737660f081da03dca5639e67774a3",
+        "Windows/Boot/PCAT/bootmgr": "675185e573141fc928982d64fce9350ce1b22e531557b40050e669de42214474",
+        "Windows/Boot/PCAT/bootnxt": "80b930c0499903f4d11cdac316935d605752d33510c0431f152ed6b5031575c8",
+        "Windows/Boot/Fonts/segmono_boot.ttf": "0d27dd1ec1c2a82edab29dcb6c466e562683c3f4b0ec33fada1bc29b402195f9",
+        "Windows/Boot/EFI/bootmgfw.efi": "22496cbdf8cc6aa9993249e7eae8d4d73f7fcca5e5e20a25fa0c9656648756de",
+        "Windows/Boot/EFI/en-US/bootmgfw.efi.mui": "593f04dd31bd41f033a3824b4507276d2986751ff027b49c20574064a9cb03f1",
+        "Windows/Boot/PCAT/en-US/bootmgr.exe.mui": "dc9c4a9c62e33a29897cdb3cb0f895736d4e4bfecbf3da8fc4bb10572afb4660"
+      }
+    },
+    {
+      "archive": "xpress-32k.wim",
+      "sha256": "9a2cb8f324a918811b956daabe25431d8ae33664ccde1be4d6a1f6a17b38d75d",
+      "files": {
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "calls.bin": "22a646b12e08f773d90724e5e091a615489026c0c838f6b05ed3c46237543232",
+        "noise.bin": "306065dd5248412dade5c2dcdbf492ff065f2d81369051cea47f08aa6f1e314d",
+        "docs/text.txt": "103c5d3c8f5f6d2661b4f8ae76c7765e77b9f0779c9a07195c56d764f1eb4261",
+        "docs/deep/small.txt": "3887c2cd3bec16420dc71507a74cf7f0a5effdd361f6d9cbe27b77831de8f65f"
+      }
+    },
+    {
+      "archive": "xpress-64k.wim",
+      "sha256": "e74fb8b4f3b3e10077357652d1b065e4aa86872d2099565f51dce69923dbf1ad",
+      "files": {
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "calls.bin": "22a646b12e08f773d90724e5e091a615489026c0c838f6b05ed3c46237543232",
+        "noise.bin": "306065dd5248412dade5c2dcdbf492ff065f2d81369051cea47f08aa6f1e314d",
+        "docs/text.txt": "103c5d3c8f5f6d2661b4f8ae76c7765e77b9f0779c9a07195c56d764f1eb4261",
+        "docs/deep/small.txt": "3887c2cd3bec16420dc71507a74cf7f0a5effdd361f6d9cbe27b77831de8f65f"
+      }
+    }
+  ],
+  "exactHashCount": 56,
+  "corruption": "rejected test and extract, no output",
+  "newWriter": {
+    "sha256": "7cfdadc26657bed4638c95715bd947d60038e3aa71dbdd0952d9e8d2795c3a7f",
+    "files": {
+      "input/empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "input/bytes.bin": "7daca2095d0438260fa849183dfc67faa459fdf4936e1bc91eec6b281b27e4c2",
+      "input/deep/payload.txt": "852eb180fb9d65e8742bf402ed19f3d775327fbad929ff3fe2853279e8904c6f"
+    },
+    "wimlib": "verified"
+  }
+}

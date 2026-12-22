@@ -1,0 +1,41 @@
+{
+  "sourceRevision": "d735031",
+  "platform": "iPadOS 26.5 simulator",
+  "testsPassed": 5,
+  "targets": [
+    {
+      "target": "Phase6Mobile.app",
+      "coveredLines": 682,
+      "executableLines": 720,
+      "percent": 94.72,
+      "files": [
+        {
+          "name": "ArchiveWorkflow.swift",
+          "coveredLines": 339,
+          "executableLines": 366,
+          "percent": 92.62
+        },
+        {
+          "name": "CrateZipApp.swift",
+          "coveredLines": 343,
+          "executableLines": 354,
+          "percent": 96.89
+        }
+      ]
+    },
+    {
+      "target": "Phase6UITests.xctest",
+      "coveredLines": 130,
+      "executableLines": 141,
+      "percent": 92.2,
+      "files": [
+        {
+          "name": "PickerTests.swift",
+          "coveredLines": 130,
+          "executableLines": 141,
+          "percent": 92.2
+        }
+      ]
+    }
+  ]
+}

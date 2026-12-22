@@ -1,0 +1,8 @@
+{
+  "sourceRevision": "624f11b6da4cef522678df1138df6af1e0ea69b2",
+  "command": "cargo test --locked --workspace --all-features --no-fail-fast",
+  "passed": 156,
+  "failed": 0,
+  "ignored": 13,
+  "suites": 37
+}

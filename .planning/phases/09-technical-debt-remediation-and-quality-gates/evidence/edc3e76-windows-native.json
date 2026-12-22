@@ -1,0 +1,34 @@
+{
+  "testRevision": "edc3e76302b5a20982763dfc7dd5692b3ace261f",
+  "binaryRevision": "10b9ae2e06252d30c67695678ce24b3a600f1aee",
+  "desktopInteractiveRevision": "4460dfbffc78f62720e08a925db104b5dd3d6b7d",
+  "host": "Actual Windows 11 ARM64 UTM guest",
+  "rustToolchain": "1.95.0, MSVC xwin SDK 10.0.26100 and CRT 14.44.17.14",
+  "artifactHashes": {
+    "smoke.zip": "779d2bf03287a714507a9706f0187831329fc6fc240b2a94875e1305286298d7",
+    "expected.txt": "98dbb72969cb528751d43292c93dc0fb656e55f7fd55bc40dc19ab071e635a23",
+    "native-far-tests.exe": "f5afcde5b8067963848a28062c7e99fa591a3c89fa67c4e6b3b4c34d335fd326",
+    "cratezip.exe": "163d1e9cba3f237c9389b6a8597252fbc9bd4a171146f519af3ca99c7ef652ec",
+    "native-rust-tests.exe": "b5134aac34a89411d2288114687b8ad86144055aa198aa7a385e297341ad09ae",
+    "cratezip-gui.exe": "52ac9d1321fd8d055b36cf119e933a5b6e1d604fdd2b033709f200a7bde834c7",
+    "CrateZip-Phase9-latest-setup.exe": "5100f8c24902edac64548ddf5f903e5e143330ccce2269f36aa7caa7bbd871cd"
+  },
+  "libraryTests": {
+    "passed": 58,
+    "failed": 0,
+    "ignored": 1
+  },
+  "farTests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "verified": [
+    "NTFS alternate streams, ACLs, hard links, relative symbolic links and junctions",
+    "Actual native FAR exported callback ABI, archive analysis, navigation, member copy and invalid/closed-handle refusal",
+    "Isolated Windows NSIS install, two installed executable hash comparisons, registered shell action, actual GUI extraction, CLI listing and uninstall",
+    "Previous installed executable hash, registration and shortcut restored",
+    "Actual native picker opens ZIP, Test verifies it, Extract here restores it; Add files and native Save dialog create 7z and extraction restores it"
+  ],
+  "payloadSha256": "98DBB72969CB528751D43292C93DC0FB656E55F7FD55BC40DC19AB071E635A23",
+  "limitation": "UTM automated dragging selects the file without delivering a drop to the application; manual drag remains pending. The full FAR host application itself was not installed."
+}

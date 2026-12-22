@@ -1,0 +1,18 @@
+[package]
+name = "cratezip-far"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(windows)'.dependencies]
+cratezip = { path = "../..", default-features = false }
+anyhow = "1.0.105"
+windows-sys = "0.61.2"
+
+[target.'cfg(windows)'.dev-dependencies]
+tempfile = "=3.27.0"

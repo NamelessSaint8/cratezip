@@ -1,0 +1,18 @@
+{
+  "sourceRevision": "244896d16141526766168a42b7fc2cabe7e39f75",
+  "environment": "Dedicated actual iPad Pro 13-inch simulator, iOS 26.5",
+  "tests": {
+    "passed": 8,
+    "pickerPassed": 5,
+    "workflowPassed": 3,
+    "failed": 0
+  },
+  "production": {
+    "covered": 331,
+    "count": 352,
+    "percent": 94.03
+  },
+  "observedRuntimeWarnings": [
+    "Update the Info.plist: Support for all orientations will soon be required."
+  ]
+}

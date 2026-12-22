@@ -1,0 +1,192 @@
+
+round 1 baseline
+
+running 1 test
+editbench baseline 1 zip noop 72.271416 9b6e5ddfc5d479fb168691e23d6efa40c6b3ae7698bd069c2ca35e908b93f47c
+editbench baseline 1 zip delete 368.697958 061984c51263411ae11339ff227fec096a3218eba625e87fe7d6d45249820e3e
+editbench baseline 1 zip rename 370.904875 0ff0476cb576a711ce57848b2b796c9183f7a6c1d9806a4639f9b911959f2296
+editbench baseline 1 7z noop 16.279042 5fdd623eec4cbf968688b5abaf191ff54aab5e2cdfc92f79b0f5a71d04adf96c
+editbench baseline 1 7z delete 332.861292 552bb2f597c02d4e155eabcbc4041b5d7ee16c3250030bec7a37fdb8e75834e2
+editbench baseline 1 7z rename 325.936625 7c70e8101ff3a3536da617295a494c2aeaf79c02707414724228a3e9bcb62358
+test benchmark_many_members ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
+
+        2.06 real         0.93 user         1.07 sys
+           158384128  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               10240  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  32  voluntary context switches
+                2485  involuntary context switches
+         28330953964  instructions retired
+          8064311097  cycles elapsed
+           152437288  peak memory footprint
+
+round 1 candidate
+
+running 1 test
+editbench candidate 1 zip noop 70.260292 9b6e5ddfc5d479fb168691e23d6efa40c6b3ae7698bd069c2ca35e908b93f47c
+editbench candidate 1 zip delete 366.820334 061984c51263411ae11339ff227fec096a3218eba625e87fe7d6d45249820e3e
+editbench candidate 1 zip rename 369.189292 0ff0476cb576a711ce57848b2b796c9183f7a6c1d9806a4639f9b911959f2296
+editbench candidate 1 7z noop 13.881500 5fdd623eec4cbf968688b5abaf191ff54aab5e2cdfc92f79b0f5a71d04adf96c
+editbench candidate 1 7z delete 332.184791 552bb2f597c02d4e155eabcbc4041b5d7ee16c3250030bec7a37fdb8e75834e2
+editbench candidate 1 7z rename 329.958458 7c70e8101ff3a3536da617295a494c2aeaf79c02707414724228a3e9bcb62358
+test benchmark_many_members ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.09s
+
+        2.09 real         0.93 user         1.10 sys
+           159416320  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               10145  page reclaims
+                 158  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  32  voluntary context switches
+                2850  involuntary context switches
+         28014360251  instructions retired
+          8022950694  cycles elapsed
+           153502248  peak memory footprint
+
+round 2 candidate
+
+running 1 test
+editbench candidate 2 zip noop 74.393792 9b6e5ddfc5d479fb168691e23d6efa40c6b3ae7698bd069c2ca35e908b93f47c
+editbench candidate 2 zip delete 355.725417 061984c51263411ae11339ff227fec096a3218eba625e87fe7d6d45249820e3e
+editbench candidate 2 zip rename 371.566959 0ff0476cb576a711ce57848b2b796c9183f7a6c1d9806a4639f9b911959f2296
+editbench candidate 2 7z noop 13.000833 5fdd623eec4cbf968688b5abaf191ff54aab5e2cdfc92f79b0f5a71d04adf96c
+editbench candidate 2 7z delete 323.856625 552bb2f597c02d4e155eabcbc4041b5d7ee16c3250030bec7a37fdb8e75834e2
+editbench candidate 2 7z rename 329.272875 7c70e8101ff3a3536da617295a494c2aeaf79c02707414724228a3e9bcb62358
+test benchmark_many_members ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
+
+        2.06 real         0.92 user         1.08 sys
+           159252480  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               10293  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  31  voluntary context switches
+                2857  involuntary context switches
+         28002329895  instructions retired
+          8009812195  cycles elapsed
+           153354816  peak memory footprint
+
+round 2 baseline
+
+running 1 test
+editbench baseline 2 zip noop 74.622334 9b6e5ddfc5d479fb168691e23d6efa40c6b3ae7698bd069c2ca35e908b93f47c
+editbench baseline 2 zip delete 371.127750 061984c51263411ae11339ff227fec096a3218eba625e87fe7d6d45249820e3e
+editbench baseline 2 zip rename 387.177834 0ff0476cb576a711ce57848b2b796c9183f7a6c1d9806a4639f9b911959f2296
+editbench baseline 2 7z noop 16.466166 5fdd623eec4cbf968688b5abaf191ff54aab5e2cdfc92f79b0f5a71d04adf96c
+editbench baseline 2 7z delete 338.623125 552bb2f597c02d4e155eabcbc4041b5d7ee16c3250030bec7a37fdb8e75834e2
+editbench baseline 2 7z rename 329.769416 7c70e8101ff3a3536da617295a494c2aeaf79c02707414724228a3e9bcb62358
+test benchmark_many_members ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+
+        2.10 real         0.95 user         1.10 sys
+           156975104  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               10156  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  31  voluntary context switches
+                2451  involuntary context switches
+         28344244184  instructions retired
+          8058245230  cycles elapsed
+           151044672  peak memory footprint
+
+round 3 baseline
+
+running 1 test
+editbench baseline 3 zip noop 71.893000 9b6e5ddfc5d479fb168691e23d6efa40c6b3ae7698bd069c2ca35e908b93f47c
+editbench baseline 3 zip delete 368.051834 061984c51263411ae11339ff227fec096a3218eba625e87fe7d6d45249820e3e
+editbench baseline 3 zip rename 368.586833 0ff0476cb576a711ce57848b2b796c9183f7a6c1d9806a4639f9b911959f2296
+editbench baseline 3 7z noop 16.094833 5fdd623eec4cbf968688b5abaf191ff54aab5e2cdfc92f79b0f5a71d04adf96c
+editbench baseline 3 7z delete 330.257292 552bb2f597c02d4e155eabcbc4041b5d7ee16c3250030bec7a37fdb8e75834e2
+editbench baseline 3 7z rename 326.024333 7c70e8101ff3a3536da617295a494c2aeaf79c02707414724228a3e9bcb62358
+test benchmark_many_members ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
+
+        2.07 real         0.93 user         1.08 sys
+           158187520  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               10228  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  31  voluntary context switches
+                2242  involuntary context switches
+         28326768174  instructions retired
+          8029516794  cycles elapsed
+           152240680  peak memory footprint
+
+round 3 candidate
+
+running 1 test
+editbench candidate 3 zip noop 66.819875 9b6e5ddfc5d479fb168691e23d6efa40c6b3ae7698bd069c2ca35e908b93f47c
+editbench candidate 3 zip delete 376.421917 061984c51263411ae11339ff227fec096a3218eba625e87fe7d6d45249820e3e
+editbench candidate 3 zip rename 372.126167 0ff0476cb576a711ce57848b2b796c9183f7a6c1d9806a4639f9b911959f2296
+editbench candidate 3 7z noop 12.765667 5fdd623eec4cbf968688b5abaf191ff54aab5e2cdfc92f79b0f5a71d04adf96c
+editbench candidate 3 7z delete 329.930750 552bb2f597c02d4e155eabcbc4041b5d7ee16c3250030bec7a37fdb8e75834e2
+editbench candidate 3 7z rename 334.404334 7c70e8101ff3a3536da617295a494c2aeaf79c02707414724228a3e9bcb62358
+test benchmark_many_members ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s
+
+        2.07 real         0.93 user         1.08 sys
+           158629888  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               10257  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  31  voluntary context switches
+                2322  involuntary context switches
+         27972628864  instructions retired
+          7994178637  cycles elapsed
+           152732224  peak memory footprint

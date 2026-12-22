@@ -1,0 +1,80 @@
+{
+  "sourceRevision": "ce53232c8e7ae1a99586c64d0856cc3b37ec65a0",
+  "productionRevision": "170a72f51759b27483f159284d9a373e00f3da04",
+  "run": 50958311949,
+  "attempt": 1,
+  "completedChecks": 13,
+  "passingChecks": 10,
+  "failedChecks": [
+    "CodeScene coverage integration",
+    "iPad simulator production coverage",
+    "Code quality non-regression"
+  ],
+  "nativeCodeScene": {
+    "analysis": 8999743,
+    "healthGatesPassed": 6,
+    "improvedFiles": 26,
+    "approvedSuppressions": 15,
+    "coverageIntegrationFailure": "iPad artifact missing after UI step timeout"
+  },
+  "nativeProduction": {
+    "windows": {
+      "count": 10985,
+      "covered": 10647,
+      "percent": 96.92
+    },
+    "macosLocal": {
+      "count": 10272,
+      "covered": 10064,
+      "percent": 97.98
+    },
+    "androidHosted": {
+      "covered": 362,
+      "count": 365,
+      "percent": 99.18
+    },
+    "iPadHosted": {
+      "testsPassedBeforeTimeout": [
+        "2026-12-22T03:09:30.7703200Z Test Case '-[Phase6UITests.PickerTests testBrowseGrantedFolderAfterCancellingSelection]' passed (97.079 seconds).",
+        "2026-12-22T03:10:35.5272330Z Test Case '-[Phase6UITests.PickerTests testCancelDestination]' passed (64.750 seconds).",
+        "2026-12-22T03:11:24.8023680Z Test Case '-[Phase6UITests.PickerTests testCancelFilesPicker]' passed (49.271 seconds).",
+        "2026-12-22T03:13:43.8894390Z Test Case '-[Phase6UITests.PickerTests testCreateFromFiles]' passed (139.025 seconds).",
+        "2026-12-22T03:16:49.7697810Z Test Case '-[Phase6UITests.PickerTests testFolderGrantedRoundtripAndMissingPart]' passed (185.946 seconds)."
+      ],
+      "testInProgress": "testIndividualPartsOutOfOrder",
+      "timeout": [
+        "2026-12-22T03:17:31.9067400Z ##[error]The action 'Run iPad picker and workflow tests' has timed out after 20 minutes."
+      ],
+      "releaseBuildDuration": "8m05s",
+      "coverageArtifactAvailable": false
+    }
+  },
+  "all72ProductionHashesMatchedAfterLineEndingNormalization": true,
+  "allAdditionalLanguageTargetsPass": true,
+  "languageMetricsMatchPrevious": true,
+  "allComparableCriticalCoveragePassed": true,
+  "androidWarmCache": "2026-12-22T02:59:48.9438168Z Cache hit occurred on the primary key cratezip-jacoco-0.8.14-0372447f54900b4e77bcb216985b7d31cf5318fc599f8f9346ee35830448c125, not saving cache.",
+  "structuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing Rust maintainability target unmet"
+  ],
+  "exactRust": {
+    "files": 72,
+    "ploc": 17222,
+    "lloc": 4485,
+    "functions": 1417,
+    "decisionPoints": 2831,
+    "meanCC": 3,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 14.01
+  },
+  "ruleset": 30025902,
+  "bypassActors": [],
+  "enforcement": "active",
+  "mergeState": "blocked: three failing checks",
+  "normalizedHostedJsonArtifacts": [
+    "ce53232-ci-language-metrics.json"
+  ]
+}

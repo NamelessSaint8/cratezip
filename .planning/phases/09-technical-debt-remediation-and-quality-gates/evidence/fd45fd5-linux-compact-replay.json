@@ -1,0 +1,13 @@
+{
+  "sourceRevision": "fd45fd5c397949630bb2afdb26b28fec031c2527",
+  "guiSha256": "eba3054aeb858ff22ab852ee23ca5068863b04a91d03c0cdc9fff5b88a6fe3db",
+  "linux": "native ARM64 WebKitGTK, real Nautilus, Xvfb",
+  "dropMethod": "Single mouse press and gradual 7\u201310 pixel pointer increments with ~20\u201325ms per event; actual application reported extraction success and selected create source. Earlier jumped-pointer attempts were inconclusive.",
+  "compactExtractBlankArea": "Passed, actual output file and app status",
+  "compactCompress": "Passed, actual source selected, native save 7z, CLI test/extract confirmed",
+  "expectedPayloadSha256": "e70d58dc1c593b5e421d667d1877f774609dc6ac4b1120ca897283626b691e80",
+  "actualPayloadSha256": [
+    "e70d58dc1c593b5e421d667d1877f774609dc6ac4b1120ca897283626b691e80",
+    "e70d58dc1c593b5e421d667d1877f774609dc6ac4b1120ca897283626b691e80"
+  ]
+}

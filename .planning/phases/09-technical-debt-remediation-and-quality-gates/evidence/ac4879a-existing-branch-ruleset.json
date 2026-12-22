@@ -1,0 +1,44 @@
+{
+  "name": "Verified CI and pull requests",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": [
+        "refs/heads/main"
+      ]
+    }
+  },
+  "requiredStatusChecks": [
+    {
+      "context": "test (windows-11-vs2026-arm)",
+      "integration_id": 15368
+    },
+    {
+      "context": "test (macos-15)",
+      "integration_id": 15368
+    },
+    {
+      "context": "test (ubuntu-24.04)",
+      "integration_id": 15368
+    },
+    {
+      "context": "test (windows-2025)",
+      "integration_id": 15368
+    },
+    {
+      "context": "CodeScene Code Health Review (main)",
+      "integration_id": 3755875
+    },
+    {
+      "context": "Code quality non-regression",
+      "integration_id": 15368
+    },
+    {
+      "context": "CodeScene coverage integration",
+      "integration_id": 15368
+    }
+  ],
+  "strict": true,
+  "phase9ChangesApplied": false
+}

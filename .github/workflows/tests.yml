@@ -10,6 +10,426 @@ permissions:
   contents: read
 
 jobs:
+  quality:
+    name: Code quality non-regression
+    runs-on: windows-2025
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: rustup toolchain install 1.99.1 --profile minimal --component llvm-tools-preview
+      - run: cargo install rust-code-analysis-cli --version 0.0.25 --locked
+      - run: cargo install cargo-llvm-cov --version 0.9.4 --locked
+      - run: npm ci --prefix scripts/quality --no-audit --no-fund --ignore-scripts
+      - name: Test quality tooling and collect JavaScript coverage
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target/quality
+          node --test --experimental-test-coverage --test-coverage-include=scripts/quality/check.mjs --test-coverage-include=scripts/quality/rust-metrics.mjs --test-coverage-include=scripts/quality/headless-coverage.mjs --test-coverage-include=scripts/quality/normalize-coverage.mjs --test-coverage-lines=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=target/quality/quality-checker.info scripts/quality/check.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/quality/normalize-coverage.mjs target/quality/quality-checker.info target/quality/quality-checker.info
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # CodeScene includes this executed test source in its native denominator.
+          node --test --experimental-test-coverage --test-coverage-exclude="**/node_modules/**" --test-coverage-include=scripts/quality/check.test.mjs --test-reporter=lcov --test-reporter-destination=target/quality/quality-test.info scripts/quality/check.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/quality/normalize-coverage.mjs target/quality/quality-test.info target/quality/quality-test.info
+      - run: node scripts/quality/check.mjs --coverage --targets
+        if: ${{ !cancelled() }}
+      - uses: actions/setup-python@v5
+        id: quality-python
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.14.11' # Verified current Windows x64 build in the setup-python version manifest.
+      - name: Check separately measured production languages
+        if: ${{ !cancelled() && steps.quality-python.outcome == 'success' }}
+        run: |
+          python -m pip install lizard==1.26.2
+          python scripts/quality/measure-languages.py --targets
+      - name: Prepare repository-relative CodeScene LCOV report
+        if: ${{ !cancelled() }}
+        run: node scripts/quality/normalize-coverage.mjs target/quality/coverage.lcov target/quality/headless.info
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: codescene-headless
+          path: |
+            target/quality/headless.info
+            target/quality/quality-checker.info
+            target/quality/quality-test.info
+            target/quality/report.json
+            target/quality/languages.json
+          if-no-files-found: error
+          retention-days: 7
+
+  native-coverage:
+    name: Native production coverage (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libarchive-tools zip bzip2 xz-utils
+      - run: rustup toolchain install 1.99.1 --profile minimal --component llvm-tools-preview
+      - run: cargo install cargo-llvm-cov --version 0.9.4 --locked
+      - name: Measure and normalize native code
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target/quality
+          cargo llvm-cov --locked --no-fail-fast --workspace --all-features --no-default-ignore-filename-regex --lcov --output-path target/quality/native.lcov
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/quality/normalize-coverage.mjs target/quality/native.lcov target/quality/native.info --workspace
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - if: runner.os == 'Linux'
+        name: Run pinned interoperability workflows with native coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          refs="$RUNNER_TEMP/native-reference"
+          mkdir -p "$refs/7zip"
+          curl --fail --silent --show-error --location https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-x64.tar.xz -o "$refs/7zip.tar.xz"
+          echo "2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e  $refs/7zip.tar.xz" | sha256sum --check --strict
+          tar -xJf "$refs/7zip.tar.xz" -C "$refs/7zip" 7zz
+          curl --fail --silent --show-error --location https://www.rarlab.com/rar/rarlinux-x64-730.tar.gz -o "$refs/rar.tar.gz"
+          echo "34831e28e6171ec02c2c099d84062740160835db0b81c9a4935d472163bfa3da  $refs/rar.tar.gz" | sha256sum --check --strict
+          tar -xzf "$refs/rar.tar.gz" -C "$refs" rar/unrar
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/libarchive/libarchive/v3.8.5/libarchive/test/test_read_format_rar_binary_data.rar.uu -o "$refs/legacy.uu"
+          echo "93fd0f03a0b6759ad685c9eaeacf361a446f2f83ef295bfcaf8d17af577d554a  $refs/legacy.uu" | sha256sum --check --strict
+          python3 - "$refs/legacy.uu" "$refs/legacy.rar" <<'PY'
+          import binascii
+          from pathlib import Path
+          import sys
+          lines = Path(sys.argv[1]).read_bytes().splitlines()
+          assert lines[0].startswith(b"begin ") and lines[-1] == b"end"
+          Path(sys.argv[2]).write_bytes(b"".join(binascii.a2b_uu(line) for line in lines[1:-1]))
+          PY
+          echo "fccf458e9a70e1d5b814cfbad81de52092ff865c07c82471b9ef68d8f1bc129f  $refs/legacy.rar" | sha256sum --check --strict
+          export CRATEZIP_REFERENCE_7ZZ="$refs/7zip/7zz"
+          export CRATEZIP_UPSTREAM_7ZZ="$CRATEZIP_REFERENCE_7ZZ"
+          export CRATEZIP_REFERENCE_UNRAR="$refs/rar/unrar"
+          export CRATEZIP_REFERENCE_INFOZIP="$(command -v zip)"
+          export CRATEZIP_LEGACY_RAR="$refs/legacy.rar"
+          export CRATEZIP_PHASE3_FIXTURES="$refs/phase3"
+          export CRATEZIP_CUTOVER_FIXTURES="$refs/cutover"
+          export CRATEZIP_CUTOVER_CLI="$GITHUB_WORKSPACE/target/llvm-cov-target/debug/cratezip"
+          python3 scripts/generate-cutover-fixture.py "$CRATEZIP_CUTOVER_FIXTURES" --seven-zip "$CRATEZIP_REFERENCE_7ZZ" --mib 65
+          cargo llvm-cov --locked --all-features --no-report --no-fail-fast --test archive_editing --test compatibility --test compression_settings --test numbered_writes --test phase2_failures --test native_encryption --test zip_span_infozip --test desktop_cutover -- --include-ignored --test-threads=1
+          for oracle in phase3_format_oracle_acceptance phase3_rar_oracle_acceptance phase3_reference_replay; do
+            cargo llvm-cov --locked --all-features --no-report --test everyday_formats -- --ignored "$oracle"
+          done
+          cargo llvm-cov report --no-default-ignore-filename-regex --lcov --output-path target/quality/oracles.lcov
+          node scripts/quality/normalize-coverage.mjs target/quality/oracles.lcov target/quality/oracles.info --workspace
+          node scripts/quality/normalize-coverage.mjs --merge target/quality/native-merged.info target/quality/native.info target/quality/oracles.info
+          mv target/quality/native-merged.info target/quality/native.info
+      - name: Measure and normalize vendored code
+        shell: pwsh
+        run: |
+          cargo llvm-cov --locked --no-fail-fast --all-features --dep-coverage sevenz-rust2 --no-default-ignore-filename-regex --lcov --output-path target/quality/vendor.lcov
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/quality/normalize-coverage.mjs target/quality/vendor.lcov target/quality/vendor.info --vendor
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: codescene-native-${{ matrix.os }}
+          path: |
+            target/quality/native.info
+            target/quality/vendor.info
+          if-no-files-found: error
+          retention-days: 7
+
+  ios-coverage:
+    name: iPad simulator production coverage
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10' # Available on the macOS 15 ARM64 image and setup-python manifest.
+      - run: python -m pip install coverage==7.18.0
+      - run: rustup toolchain install 1.99.1 --profile minimal --target aarch64-apple-ios-sim
+      - name: Install verified XcodeGen
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          zip="$RUNNER_TEMP/xcodegen.zip"
+          curl --fail --silent --show-error --location https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$zip"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $zip" | shasum -a 256 -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          test "$("$RUNNER_TEMP/xcodegen/bin/xcodegen" --version)" = "Version: 2.49.1"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Create and boot dedicated iPad simulator
+        id: ipad
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          runtime=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; runtimes=[r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and ".iOS-" in r["identifier"]]; print(max(runtimes,key=lambda r:tuple(map(int,r["version"].split("."))))["identifier"])')
+          device_type=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; types=[d for d in json.load(sys.stdin)["devicetypes"] if "iPad" in d["name"] and "13-inch" in d["name"]]; print(types[-1]["identifier"])')
+          device=$(xcrun simctl create "CrateZip CI iPad" "$device_type" "$runtime")
+          echo "device=$device" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Run iPad picker and workflow tests
+        timeout-minutes: 35
+        shell: bash
+        env:
+          DEVICE: ${{ steps.ipad.outputs.device }}
+        run: |
+          lab="$RUNNER_TEMP/cratezip-ios-picker"
+          bash mobile/ios/test/run-picker-tests.sh "$DEVICE" "$lab"
+          mkdir -p target/quality
+          export COVERAGE_FILE="$lab/.coverage-converter"
+          python -m coverage run --source=scripts/quality,tests scripts/quality/xccov-to-lcov.py "$lab" > target/quality/ios.info
+          CRATEZIP_XCCOV_LAB="$lab" python -m coverage run --append --source=scripts/quality,tests -m unittest discover -s tests -p 'test_xccov_quality.py'
+          python -m coverage lcov --include='scripts/quality/xccov-to-lcov.py,tests/test_xccov_quality.py' -o target/quality/xccov-python.lcov
+          node scripts/quality/normalize-coverage.mjs target/quality/xccov-python.lcov target/quality/xccov-python.info
+      - name: Delete dedicated simulator
+        if: ${{ always() && steps.ipad.outputs.device != '' }}
+        shell: bash
+        env:
+          DEVICE: ${{ steps.ipad.outputs.device }}
+        run: |
+          xcrun simctl shutdown "$DEVICE" || true
+          xcrun simctl delete "$DEVICE"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: codescene-ios
+          path: |
+            target/quality/ios.info
+            target/quality/xccov-python.info
+          if-no-files-found: error
+          retention-days: 7
+
+  python-coverage:
+    name: Python tooling and packaging coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - run: python -m pip install coverage==7.18.0 lizard==1.26.2
+      - run: rustup toolchain install 1.99.1 --profile minimal
+      - run: cargo install rust-code-analysis-cli --version 0.0.25 --locked
+      - run: npm ci --prefix scripts/quality --no-audit --no-fund --ignore-scripts
+      - name: Install verified interoperability references
+        shell: bash
+        run: |
+          set -euo pipefail
+          refs="$RUNNER_TEMP/python-reference"
+          mkdir -p "$refs/7zip"
+          curl --fail --silent --show-error --location https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-x64.tar.xz -o "$refs/7zip.tar.xz"
+          echo "2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e  $refs/7zip.tar.xz" | sha256sum --check --strict
+          tar -xJf "$refs/7zip.tar.xz" -C "$refs/7zip" 7zz
+          curl --fail --silent --show-error --location https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-linux-amd64.tar.gz -o "$refs/age.tar.gz"
+          echo "bdc69c09cbdd6cf8b1f333d372a1f58247b3a33146406333e30c0f26e8f51377  $refs/age.tar.gz" | sha256sum --check --strict
+          tar -xzf "$refs/age.tar.gz" -C "$refs"
+          echo "CRATEZIP_REFERENCE_7ZZ=$refs/7zip/7zz" >> "$GITHUB_ENV"
+          echo "CRATEZIP_AGE_TOOLS=$refs/age" >> "$GITHUB_ENV"
+      - name: Run real tooling workflows and collect Python coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked --no-default-features --bin cratezip
+          export CRATEZIP_TEST_CLI="$GITHUB_WORKSPACE/target/debug/cratezip"
+          export COVERAGE_FILE="$RUNNER_TEMP/.coverage-tooling"
+          mkdir -p target/quality
+          python -m coverage --version
+          python -m coverage run --source=scripts,packaging,tests -m unittest discover -s tests -p 'test_*quality*.py' -v
+          python -m coverage lcov --include='scripts/*.py,scripts/quality/*.py,packaging/*.py,tests/test_*quality*.py' -o target/quality/python.lcov
+          node scripts/quality/normalize-coverage.mjs target/quality/python.lcov target/quality/python.info
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: codescene-python
+          path: target/quality/python.info
+          if-no-files-found: error
+          retention-days: 7
+
+  android-coverage:
+    name: Android emulator production coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - run: python -m pip install coverage==7.18.0
+      - run: rustup toolchain install 1.99.1 --profile minimal --target x86_64-linux-android
+      - name: Prepare Android SDK and dedicated emulator
+        shell: bash
+        run: |
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          test -x "$tools/sdkmanager" && test -x "$tools/avdmanager"
+          (set +o pipefail; yes | "$tools/sdkmanager" --licenses)
+          "$tools/sdkmanager" --install 'platform-tools' 'emulator' 'platforms;android-35' 'build-tools;36.0.0' 'ndk;28.2.13676358' 'system-images;android-35;google_apis;x86_64'
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          sudo chmod a+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          export ANDROID_USER_HOME="$RUNNER_TEMP/cratezip-android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          "$tools/avdmanager" create avd --force --name cratezip-ci --package 'system-images;android-35;google_apis;x86_64' --device pixel_6 --path "$ANDROID_AVD_HOME/cratezip-ci.avd" </dev/null
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx cratezip-ci
+      - name: Cache verified JaCoCo jars
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/cratezip-android/cli.jar
+            ${{ runner.temp }}/cratezip-android/agent.jar
+          key: cratezip-jacoco-0.8.14-0372447f54900b4e77bcb216985b7d31cf5318fc599f8f9346ee35830448c125
+      - name: Run real Android Activity and native-engine coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          lab="$RUNNER_TEMP/cratezip-android"
+          mkdir -p "$lab"
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx cratezip-ci
+          "$ANDROID_HOME/emulator/emulator" -avd cratezip-ci -port 5580 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 2048 > "$lab/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'timeout 5 adb -s emulator-5580 emu kill || kill "$emulator_pid" 2>/dev/null || true' EXIT
+          deadline=$((SECONDS + 480))
+          until [[ "$(timeout 5 adb -s emulator-5580 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || (( SECONDS >= deadline )); then
+              cat "$lab/emulator.log"
+              exit 1
+            fi
+            sleep 2
+          done
+          adb -s emulator-5580 shell input keyevent 82
+          for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb -s emulator-5580 shell settings put global "$setting" 0
+          done
+          bash mobile/android/test/run-coverage.sh emulator-5580 emulated "$lab"
+          mkdir -p target/quality
+          cp "$lab/android.info" target/quality/android.info
+          export COVERAGE_FILE="$lab/.coverage-converter"
+          export CRATEZIP_JACOCO_REPORT="$lab/report.xml"
+          python -m coverage run --include='mobile/android/test/jacoco-to-lcov.py' mobile/android/test/jacoco-to-lcov.py "$CRATEZIP_JACOCO_REPORT" > "$lab/replayed.info"
+          cmp "$lab/android.info" "$lab/replayed.info"
+          python -m coverage run --append --include='mobile/android/test/jacoco-to-lcov.py,tests/test_jacoco_quality.py' -m unittest discover -s tests -p test_jacoco_quality.py -v
+          python -m coverage report --include='mobile/android/test/jacoco-to-lcov.py' --fail-under=95
+          python -m coverage lcov -o target/quality/android-converter.info
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: codescene-android
+          path: |
+            target/quality/android.info
+            target/quality/android-converter.info
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: android-probe-diagnostics
+          path: |
+            ${{ runner.temp }}/cratezip-android/emulator.log
+            ${{ runner.temp }}/cratezip-android/probe.log
+            ${{ runner.temp }}/cratezip-android/report.xml
+            ${{ runner.temp }}/cratezip-android/source.sha256
+          if-no-files-found: warn
+          retention-days: 7
+
+  codescene-coverage:
+    name: CodeScene coverage integration
+    if: ${{ always() && !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    needs: [quality, native-coverage, ios-coverage, android-coverage, python-coverage]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: codescene-*
+          path: coverage/
+      - name: Require CodeScene credential
+        shell: bash
+        env:
+          CS_ACCESS_TOKEN: ${{ secrets.CS_ACCESS_TOKEN }}
+        run: |
+          if [[ -z "$CS_ACCESS_TOKEN" ]]; then
+            echo "::error::Configure the CS_ACCESS_TOKEN repository secret before running CodeScene coverage."
+            exit 1
+          fi
+      - name: Install verified CodeScene coverage CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip="$RUNNER_TEMP/cs-coverage.zip"
+          curl --fail --silent --show-error --location "https://downloads.codescene.io/enterprise/cli/cs-coverage-linux-amd64-latest.zip" -o "$zip"
+          echo "9537b418a06fceccdde7cde1960f06762fc8237ed62207de8a99fbef7d127c94  $zip" | sha256sum --check --strict
+          unzip -q "$zip" -d "$RUNNER_TEMP/cs-coverage"
+          chmod +x "$RUNNER_TEMP/cs-coverage/cs-coverage"
+          "$RUNNER_TEMP/cs-coverage/cs-coverage" version
+      - name: Submit pull request coverage result to CodeScene
+        shell: bash
+        env:
+          CS_ACCESS_TOKEN: ${{ secrets.CS_ACCESS_TOKEN }}
+        run: |
+          test -s coverage/codescene-headless/headless.info
+          test -s coverage/codescene-headless/quality-checker.info
+          test -s coverage/codescene-headless/quality-test.info
+          test -s coverage/codescene-ios/ios.info
+          test -s coverage/codescene-ios/xccov-python.info
+          test -s coverage/codescene-android/android.info
+          test -s coverage/codescene-android/android-converter.info
+          test -s coverage/codescene-python/python.info
+          for os in macos-15 windows-2025 ubuntu-24.04; do
+            test -s "coverage/codescene-native-$os/native.info"
+            test -s "coverage/codescene-native-$os/vendor.info"
+          done
+          node scripts/quality/normalize-coverage.mjs --merge coverage/combined.info coverage/codescene-*/*.info
+          test -s coverage/combined.info
+          "$RUNNER_TEMP/cs-coverage/cs-coverage" check --project-id 89507 --coverage-files "$GITHUB_WORKSPACE/coverage/combined.info"
+
   test:
     strategy:
       fail-fast: false
@@ -24,5 +444,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
       - run: cargo +1.95.0 fmt --all -- --check
-      - run: cargo +1.95.0 test --locked --no-default-features
-      - run: cargo +1.95.0 test --locked
+      - run: cargo +1.95.0 test --locked --no-default-features --no-fail-fast
+      - run: cargo +1.95.0 test --locked --no-fail-fast
+        if: ${{ !cancelled() }}

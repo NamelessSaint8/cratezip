@@ -1,0 +1,1 @@
+{"bypass_actors":[],"enforcement":"active","id":30025902,"name":"Verified CI and pull requests","required_checks":["test (windows-11-vs2026-arm)","test (macos-15)","test (ubuntu-24.04)","test (windows-2025)","CodeScene Code Health Review (main)","Code quality non-regression","CodeScene coverage integration"]}

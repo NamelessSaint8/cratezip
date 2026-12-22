@@ -1,0 +1,21 @@
+{
+  "sourceRevision": "91700684eb829562d63c02120ea61730c7bc3b11",
+  "environment": "Hosted iPad simulator",
+  "passedTests": 8,
+  "failedTests": 0,
+  "production": {
+    "covered": 337,
+    "count": 358,
+    "percent": 94.13
+  },
+  "classes": {
+    "ArchiveWorkflow.swift": {
+      "covered": 217,
+      "count": 231
+    },
+    "CrateZipApp.swift": {
+      "covered": 120,
+      "count": 127
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "rule_sets": [
+    {
+      "matching_content_path": "**/*",
+      "quality_gates": "pay_down_tech_debt"
+    }
+  ]
+}

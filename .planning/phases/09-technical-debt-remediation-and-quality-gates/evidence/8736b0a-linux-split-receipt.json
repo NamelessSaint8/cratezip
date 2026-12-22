@@ -1,0 +1,21 @@
+{
+  "sourceRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a",
+  "nativeBuildRevision": "6652ccffb641ef5fd91109aa749f15fea78cb89c",
+  "rustToolchain": "1.95.0",
+  "environment": "Native Linux desktop in isolated Docker display :94 using Nautilus and actual CrateZip binary",
+  "guiSha256": "dafbfb83cca68ba82897ff0eceab5ea77f88a54d940abe404680baff7e9f7fe5",
+  "cliSha256": "fb53a13fcf841a253e88e2f112bea2c486e91640163a3baf9921760b131850a4",
+  "actualDrop": "Source folder via compact Compress drop zone; saved four 1 MiB numbered volumes inside selected source directory",
+  "entryCount": 3,
+  "volumeCount": 4,
+  "archiveEntries": [
+    "source-folder",
+    "source-folder/empty-dir",
+    "source-folder/payload.bin"
+  ],
+  "payloadSha256": "71f3013dc9f25a34db8642168776d0fa541578e0a94e021c4a1306372f5bbebd",
+  "integrityTestPassed": true,
+  "extractionFromLaterPartPassed": true,
+  "scratchExcluded": true,
+  "sourceAndRestoredHashesMatch": true
+}

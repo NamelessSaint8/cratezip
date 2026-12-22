@@ -1,5 +1,5 @@
-The CrateZip/Seven project remains MIT licensed. This preview includes the
-following unmodified Atlas crates by Julian A. Loy, version 26.1.1-a:
+CrateZip includes the following unmodified Atlas crates by Julian A. Loy,
+version 26.1.1-a:
 
 atlas-apfs — Mozilla Public License 2.0 (MPL-2.0.txt)
 Source: https://crates.io/api/v1/crates/atlas-apfs/26.1.1-a/download

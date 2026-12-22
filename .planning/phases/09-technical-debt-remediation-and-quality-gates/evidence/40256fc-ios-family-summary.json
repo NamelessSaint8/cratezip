@@ -1,0 +1,41 @@
+{
+  "full-family": {
+    "baselineMedianMs": 32.9917915,
+    "candidateMedianMs": 28.5439375,
+    "pairedMedianChangePercent": -14.629132222212009,
+    "baselineRangeMs": [
+      32.017375,
+      34.032083
+    ],
+    "candidateRangeMs": [
+      27.848583,
+      28.984125
+    ]
+  },
+  "mixed-folder": {
+    "baselineMedianMs": 12.5007915,
+    "candidateMedianMs": 11.5254165,
+    "pairedMedianChangePercent": -6.7420412538875265,
+    "baselineRangeMs": [
+      12.081375,
+      33.634458
+    ],
+    "candidateRangeMs": [
+      11.25325,
+      12.713875
+    ]
+  },
+  "ordinary-folder": {
+    "baselineMedianMs": 4.155792,
+    "candidateMedianMs": 4.0769795,
+    "pairedMedianChangePercent": -1.3026663658053512,
+    "baselineRangeMs": [
+      3.879625,
+      5.783375
+    ],
+    "candidateRangeMs": [
+      3.854083,
+      4.275
+    ]
+  }
+}

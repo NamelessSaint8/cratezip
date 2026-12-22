@@ -1,6 +1,6 @@
-use seven_rust::{
-    Format, extract_here_with_password, extract_with_password, inspect, inspect_with_password,
-    test, test_with_password,
+use cratezip::{
+    ArchiveReadOptions, Format, Selection, extract_here_with_password, extract_with_password,
+    inspect, inspect_with_password, manifest, test, test_with_password,
 };
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -41,6 +41,17 @@ fn independently_generated_solid_rar5_lists_tests_and_extracts() {
 }
 
 #[test]
+fn duplicate_rar_members_cannot_be_published() {
+    let archive = fixture("duplicate-names.rar");
+    assert_eq!(test(&archive).unwrap(), 2);
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("out");
+    let error = extract_with_password(&archive, &out, None).unwrap_err();
+    assert!(error.to_string().contains("Duplicate RAR entry"));
+    assert!(!out.exists());
+}
+
+#[test]
 fn data_and_header_encryption_require_correct_password() {
     let dir = tempfile::tempdir().unwrap();
     for (name, listed_without_password) in [("data-encrypted.rar", 2), ("headers-encrypted.rar", 0)]
@@ -66,6 +77,21 @@ fn data_and_header_encryption_require_correct_password() {
             2
         );
         verify_texts(&out);
+        let rows = manifest(
+            &archive,
+            ArchiveReadOptions {
+                password: Some(PASS),
+                ..Default::default()
+            },
+            &Selection::default(),
+        )
+        .unwrap();
+        assert_eq!(rows.len(), 2);
+        for row in rows {
+            let bytes = fs::read(out.join(&row.name)).unwrap();
+            assert_eq!(row.size, bytes.len() as u64);
+            assert_eq!(row.sha256, Some(format!("{:x}", Sha256::digest(bytes))));
+        }
     }
 }
 
@@ -89,15 +115,42 @@ fn native_encrypted_volumes_accept_later_part_and_fail_on_gap() {
         format!("{:x}", Sha256::digest(data)),
         "959b9b20d9192b9addee4956287037a3a5e4a74a94a8519d649f3e66449d01c7"
     );
+    let options = ArchiveReadOptions {
+        password: Some(PASS),
+        ..Default::default()
+    };
+    let selection = Selection::default();
+    let rows = manifest(&later, options, &selection).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].size, 5500);
+    assert_eq!(
+        rows[0].sha256.as_deref(),
+        Some("959b9b20d9192b9addee4956287037a3a5e4a74a94a8519d649f3e66449d01c7")
+    );
     fs::remove_file(dir.path().join("numbered.part3.rar")).unwrap();
+    assert!(manifest(&later, options, &selection).is_err());
     let out = dir.path().join("must-not-publish");
     assert!(extract_with_password(&later, &out, Some(PASS)).is_err());
     assert!(!out.exists());
 }
 
 #[test]
+fn incorrect_password_cannot_list_encrypted_rar_headers() {
+    let archive = fixture("headers-encrypted.rar");
+    let error = inspect_with_password(&archive, Some(b"incorrect"))
+        .err()
+        .unwrap();
+    assert!(
+        format!("{error:#}")
+            .to_ascii_lowercase()
+            .contains("password"),
+        "{error:#}"
+    );
+}
+
+#[test]
 fn cli_can_list_encrypted_headers_via_stdin() {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_seven-rust"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_cratezip"))
         .args(["list", "--password-stdin"])
         .arg(fixture("headers-encrypted.rar"))
         .stdin(Stdio::piped())

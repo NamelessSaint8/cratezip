@@ -1,0 +1,65 @@
+{
+  "platform": "iPadOS 26.5 simulator",
+  "testsPassed": 8,
+  "uniqueProductionLineCoverage": {
+    "covered": 329,
+    "count": 350,
+    "percent": 94.0
+  },
+  "targets": [
+    {
+      "target": "Phase6Mobile.app",
+      "coveredLines": 693,
+      "executableLines": 720,
+      "percent": 96.25,
+      "files": [
+        {
+          "name": "CrateZipApp.swift",
+          "coveredLines": 343,
+          "executableLines": 354,
+          "percent": 96.89
+        },
+        {
+          "name": "ArchiveWorkflow.swift",
+          "coveredLines": 350,
+          "executableLines": 366,
+          "percent": 95.63
+        }
+      ]
+    },
+    {
+      "target": "Phase6UITests.xctest",
+      "coveredLines": 130,
+      "executableLines": 141,
+      "percent": 92.2,
+      "files": [
+        {
+          "name": "PickerTests.swift",
+          "coveredLines": 130,
+          "executableLines": 141,
+          "percent": 92.2
+        }
+      ]
+    },
+    {
+      "target": "Phase6WorkflowTests.xctest",
+      "coveredLines": 404,
+      "executableLines": 420,
+      "percent": 96.19,
+      "files": [
+        {
+          "name": "WorkflowTests.swift",
+          "coveredLines": 54,
+          "executableLines": 54,
+          "percent": 100
+        },
+        {
+          "name": "ArchiveWorkflow.swift",
+          "coveredLines": 350,
+          "executableLines": 366,
+          "percent": 95.63
+        }
+      ]
+    }
+  ]
+}

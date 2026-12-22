@@ -1,0 +1,52 @@
+{
+  "scripts/generate-mobile-fixture.py": {
+    "path": "scripts/generate-mobile-fixture.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/generate-cutover-fixture.py": {
+    "path": "scripts/generate-cutover-fixture.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/verify-age-interop.py": {
+    "path": "scripts/verify-age-interop.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/phase5-compatibility.py": {
+    "path": "scripts/phase5-compatibility.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/capture-upstream-baseline.py": {
+    "path": "scripts/capture-upstream-baseline.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/test-phase5-readers.py": {
+    "path": "scripts/test-phase5-readers.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/fixture_evidence.py": {
+    "path": "scripts/fixture_evidence.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/quality/xccov-to-lcov.py": {
+    "path": "scripts/quality/xccov-to-lcov.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/quality/measure-languages.py": {
+    "path": "scripts/quality/measure-languages.py",
+    "review": [],
+    "score": 10.0
+  },
+  "packaging/install-linux.py": {
+    "path": "packaging/install-linux.py",
+    "review": [],
+    "score": 10.0
+  }
+}

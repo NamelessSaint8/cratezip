@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {productionFiles,round} from '/Volumes/Data/Dev/cratezip/cratezip-phase9/scripts/quality/rust-metrics.mjs';
+const root=process.argv[2];const scope=process.argv[3];const stage=fs.mkdtempSync(path.join(os.tmpdir(),'cratezip-mi-diagnostic-'));const files=productionFiles(root);const result={scope,files:[]};
+const read=(text,name)=>{const f=path.join(stage,path.basename(name));fs.writeFileSync(f,text);return JSON.parse(execFileSync('rust-code-analysis-cli',['-m','-p',f,'-O','json'],{encoding:'utf8'})).metrics};
+try {
+ for(const file of files){const stripped=file.text.split('\n').filter((line,index)=>line.trim()||!file.testLines.some(([a,b])=>index+1>=a&&index+1<=b)).join('\n');const old=read(file.text,file.name);const now=read(stripped,file.name);if(old.loc.ploc!==now.loc.ploc||old.loc.lloc!==now.loc.lloc||old.cyclomatic.sum!==now.cyclomatic.sum)throw Error(file.name);result.files.push({file:file.name,maskSLOC:old.loc.sloc,removedTestLinesSLOC:now.loc.sloc,maskMI:old.mi.mi_visual_studio,productionOnlyMI:now.mi.mi_visual_studio,ploc:old.loc.ploc,lloc:old.loc.lloc,cyclomaticSum:old.cyclomatic.sum});}
+} finally {fs.rmSync(stage,{recursive:true,force:true})}
+result.maskMeanMI=round(result.files.reduce((s,x)=>s+round(x.maskMI),0)/files.length);result.productionOnlyMeanMI=round(result.files.reduce((s,x)=>s+round(x.productionOnlyMI),0)/files.length);result.samePLocLlocAndCyclomaticSum=true; console.log(JSON.stringify(result,null,2));

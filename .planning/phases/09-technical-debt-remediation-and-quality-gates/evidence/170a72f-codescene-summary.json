@@ -1,0 +1,25 @@
+{
+  "sourceRevision": "170a72f51759b27483f159284d9a373e00f3da04",
+  "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+  "attempted": 231,
+  "scored": 206,
+  "mean": 9.966699029126213,
+  "optimal": 186,
+  "green": 20,
+  "yellow": 0,
+  "red": 0,
+  "below9_50": {
+    "mobile/android/test/PipeProvider.java": 9.38
+  },
+  "newDirectReviews": [
+    "src/archive_inputs.rs",
+    "src/archive_paths.rs",
+    "src/archive_read.rs",
+    "src/dmg_encrypted.rs",
+    "src/dmg_image.rs",
+    "src/lib.rs",
+    "src/wim_links.rs",
+    "tests/dmg_encrypted_images.rs"
+  ],
+  "reusedPreviousInventoryScoresForUnchangedExactHashes": 223
+}

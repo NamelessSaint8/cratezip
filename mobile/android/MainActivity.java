@@ -1,35 +1,251 @@
 package dev.seven.prototype;
-import android.app.*; import android.content.*; import android.os.*; import android.net.Uri; import android.database.Cursor; import android.provider.*; import android.widget.*; import java.io.*; import java.nio.file.*; import java.util.*;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.Intent;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.WindowInsets;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import dev.seven.prototype.ArchiveJob.Operation;
+import dev.seven.prototype.DocumentStore.InputDocument;
+import dev.seven.prototype.DocumentStore.CleanupFailure;
+
 public class MainActivity extends Activity {
- static final int OPEN=1, EXTRACT=2, COMPRESS=3, DEST=4;
- TextView status; LinearLayout panel; File job, result;
- @Override public void onCreate(Bundle s){super.onCreate(s); panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(32,100,32,32);setContentView(panel);
- Button a=new Button(this);a.setText("Browse archive");a.setOnClickListener(v->pick(OPEN));panel.addView(a);
- Button b=new Button(this);b.setText("Extract archive");b.setOnClickListener(v->pick(EXTRACT));panel.addView(b);
- Button c=new Button(this);c.setText("Compress files to ZIP");c.setOnClickListener(v->pick(COMPRESS));panel.addView(c);
- status=new TextView(this);android.widget.ScrollView scroll=new ScrollView(this);scroll.addView(status);panel.addView(scroll);}
- void pick(int op){ Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(i,op);}
- @Override protected void onActivityResult(int op,int code,Intent data){super.onActivityResult(op,code,data); if(code!=RESULT_OK||data==null)return;
- if(op==DEST){File j=job,r=result; job=null;result=null; Uri uri=data.getData();work(()->{try{export(DocumentsContract.buildDocumentUriUsingTree(uri,DocumentsContract.getTreeDocumentId(uri)),r);info("Saved in selected folder.");}finally{remove(j);}});return;}
- ArrayList<Uri> uris=new ArrayList<>(); if(data.getClipData()!=null){for(int n=0;n<data.getClipData().getItemCount();n++)uris.add(data.getClipData().getItemAt(n).getUri());} else if(data.getData()!=null)uris.add(data.getData());
- work(()->{if(uris.isEmpty())return; if(job!=null){remove(job);job=null;result=null;}
- File temp=Files.createTempDirectory(getCacheDir().toPath(),"seven-").toFile();boolean keep=false;
- try{File source=new File(temp,"input");if(!source.mkdir())throw new IOException("Unable to prepare input");
- ArrayList<String> paths=new ArrayList<>(); for(Uri u:uris){String name;try(Cursor c=getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst())throw new IOException("Cannot read selected filename");name=c.getString(0);}
- if(name==null||name.isEmpty()||name.equals(".")||name.equals("..")||name.contains("/")||name.contains("\\"))throw new IOException("Invalid filename");
- File f=new File(source,name);try(InputStream in=getContentResolver().openInputStream(u); OutputStream out=Files.newOutputStream(f.toPath(),StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE)){copy(in,out);}paths.add(f.getAbsolutePath());}
- String first=paths.get(0); if(op!=COMPRESS&&paths.size()>1){String basename=first.replaceFirst("\\.[0-9]{3,}$","");for(String p:paths)if(!p.matches(java.util.regex.Pattern.quote(basename)+"\\.[0-9]{3,}$"))throw new IOException("Select one archive or parts from the same set.");}
- if(op==OPEN)info(run("list",first));else{File out=new File(temp,op==COMPRESS?"Archive.zip":"Extracted"); if(op==COMPRESS){paths.add(0,out.getAbsolutePath());paths.add(0,"create");run(paths.toArray(new String[0]));}else run("extract",first,out.getAbsolutePath());
- job=temp;result=out;keep=true;runOnUiThread(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),DEST));}
- }finally{if(!keep)remove(temp);}});}
- interface Job{void run()throws Exception;}
- void work(Job j){for(int i=0;i<3;i++)panel.getChildAt(i).setEnabled(false);info("Working…");new Thread(()->{try{j.run();}catch(Exception e){info(e.getMessage());}finally{runOnUiThread(()->{for(int i=0;i<3;i++)panel.getChildAt(i).setEnabled(true);});}}).start();}
- void info(String s){runOnUiThread(()->status.setText(s));}
- static void copy(InputStream in,OutputStream out)throws IOException{if(in==null||out==null)throw new IOException("Cannot open the selected file");byte[] b=new byte[65536];for(int n;(n=in.read(b))!=-1;)out.write(b,0,n);}
- String run(String... args)throws Exception{ArrayList<String> cmd=new ArrayList<>();cmd.add(getApplicationInfo().nativeLibraryDir+"/libseven_cli.so");Collections.addAll(cmd,args);
- java.lang.Process p=new ProcessBuilder(cmd).redirectErrorStream(true).start(); StringBuilder output=new StringBuilder(); try(BufferedReader r=new BufferedReader(new InputStreamReader(p.getInputStream()))){char[] b=new char[8192];for(int n;(n=r.read(b))!=-1;)if(output.length()<128000)output.append(b,0,n);}
- if(p.waitFor()!=0)throw new IOException(output.toString());return output.toString();}
- void export(Uri dir,File file)throws IOException{boolean d=file.isDirectory();Uri dest=DocumentsContract.createDocument(getContentResolver(),dir,d?DocumentsContract.Document.MIME_TYPE_DIR:"application/zip",file.getName());
- if(dest==null)throw new IOException("The chosen provider could not create "+file.getName());if(d){File[] children=file.listFiles();if(children==null)throw new IOException("Unable to list output");for(File f:children)export(dest,f);}else try(InputStream in=new FileInputStream(file);OutputStream out=getContentResolver().openOutputStream(dest)){copy(in,out);}}
- static void remove(File file){if(file==null)return;File[] children=file.listFiles();if(children!=null)for(File f:children)remove(f);file.delete();}
+    private static final int PICKER = 1;
+    private DocumentStore documents;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final List<Button> actions = new ArrayList<>();
+    private Consumer<Intent> pickerResult;
+    private TextView status;
+    private Button cancel;
+    private ArchiveJob active;
+
+    @Override public void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        documents = new DocumentStore(getContentResolver());
+        if (getActionBar() != null) getActionBar().hide();
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        int margin = Math.round(16 * getResources().getDisplayMetrics().density);
+        panel.setPadding(margin, margin, margin, margin);
+        if (Build.VERSION.SDK_INT >= 35) {
+            panel.setOnApplyWindowInsetsListener((view, insets) -> {
+                Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                view.setPadding(bars.left + margin, bars.top + margin,
+                    bars.right + margin, bars.bottom + margin);
+                return insets;
+            });
+        }
+        setContentView(panel);
+        action(panel, "Browse archive", Operation.BROWSE);
+        action(panel, "Extract archive", Operation.EXTRACT);
+        action(panel, "Compress files to ZIP", Operation.COMPRESS);
+        cancel = new Button(this);
+        cancel.setText("Cancel");
+        cancel.setEnabled(false);
+        cancel.setOnClickListener(v -> {
+            if (active != null && active.cancel()) {
+                cancel.setEnabled(false);
+                status.setText("Cancelling…");
+            }
+        });
+        panel.addView(cancel);
+        Button privacy = new Button(this);
+        privacy.setText("Privacy policy");
+        privacy.setOnClickListener(v -> showPrivacyPolicy());
+        panel.addView(privacy);
+        status = new TextView(this);
+        status.setAccessibilityLiveRegion(TextView.ACCESSIBILITY_LIVE_REGION_POLITE);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(status);
+        panel.addView(scroll);
+    }
+
+    private void showPrivacyPolicy() {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                getAssets().open("privacy-policy.txt"), StandardCharsets.UTF_8))) {
+            new AlertDialog.Builder(this)
+                .setTitle("Privacy policy")
+                .setMessage(reader.lines().collect(Collectors.joining("\n")))
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+        } catch (IOException | java.io.UncheckedIOException error) {
+            status.setText("Could not open the privacy policy.");
+        }
+    }
+
+    private void action(LinearLayout panel, String label, Operation op) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setOnClickListener(v -> {
+            if (op == Operation.COMPRESS) {
+                pickFiles(op);
+            } else {
+                new AlertDialog.Builder(this)
+                    .setTitle("Choose archive input")
+                    .setItems(new String[]{"Choose files", "Choose source folder"}, (d, index) -> {
+                        if (index == 0) pickFiles(op);
+                        else pickTree(false, folder -> readSourceFolder(op, folder));
+                    }).show();
+            }
+        });
+        actions.add(button);
+        panel.addView(button);
+    }
+
+    private void pickFiles(Operation op) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        pick(intent, data -> readSelectedFiles(op, data));
+    }
+
+    private void pickTree(boolean output, Consumer<Uri> selected) {
+        int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | (output ? Intent.FLAG_GRANT_WRITE_URI_PERMISSION : 0);
+        pick(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(flags), data -> {
+            Uri tree = data.getData();
+            if (tree != null) selected.accept(tree);
+        });
+    }
+
+    private void pick(Intent intent, Consumer<Intent> result) {
+        pickerResult = result;
+        startActivityForResult(intent, PICKER);
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICKER) return;
+        Consumer<Intent> handler = pickerResult;
+        pickerResult = null;
+        if (result != RESULT_OK || data == null) {
+            status.setText("Cancelled.");
+            return;
+        }
+        if (handler != null) handler.accept(data);
+    }
+
+    private void readSourceFolder(Operation op, Uri folder) {
+        start(job -> {
+            List<InputDocument> files = documents.children(DocumentStore.treeDocument(folder));
+            job.check();
+            files.sort(Comparator.comparing(file -> file.name));
+            return files;
+        }, files -> showSourceChoices(op, files));
+    }
+
+    private void showSourceChoices(Operation op, List<InputDocument> files) {
+        if (files.isEmpty()) {
+            status.setText("No files in the selected folder.");
+            return;
+        }
+        status.setText("Choose an archive or numbered part.");
+        String[] labels = files.stream().map(file -> file.name).toArray(String[]::new);
+        new AlertDialog.Builder(this)
+            .setTitle("Choose an archive or numbered part")
+            .setItems(labels, (d, i) -> accept(op, archiveGroup(files, files.get(i))))
+            .setOnCancelListener(d -> status.setText("Cancelled."))
+            .show();
+    }
+
+    private static List<InputDocument> archiveGroup(List<InputDocument> files, InputDocument selected) {
+        List<InputDocument> group = new ArrayList<>();
+        group.add(selected);
+        String stem = MobileStreams.volumeStem(selected.name);
+        files.stream().filter(file -> file != selected && MobileStreams.volumeMember(stem, file.name)).forEach(group::add);
+        return group;
+    }
+
+    private void readSelectedFiles(Operation op, Intent data) {
+        start(job -> {
+            ClipData clip = data.getClipData();
+            Uri single = data.getData();
+            int count = clip != null ? clip.getItemCount() : (single == null ? 0 : 1);
+            DocumentStore.requireInputCount(count, "Choose between 1 and " + DocumentStore.MAX_DOCUMENTS + " files.");
+            List<InputDocument> inputs = new ArrayList<>(count);
+            for (int index = 0; index < count; index++) {
+                job.check();
+                inputs.add(documents.document(clip != null ? clip.getItemAt(index).getUri() : single));
+            }
+            return inputs;
+        }, inputs -> {
+            status.setText("Reading selected files…");
+            accept(op, inputs);
+        });
+    }
+
+    private void accept(Operation op, List<InputDocument> inputs) {
+        try {
+            DocumentStore.validateInputs(inputs, op);
+            if (op == Operation.BROWSE) {
+                start(job -> job.process(inputs, op, null), status::setText);
+            } else {
+                pickTree(true, destination -> start(
+                    job -> job.process(inputs, op, DocumentStore.treeDocument(destination)), status::setText));
+            }
+        } catch (IOException error) {
+            status.setText(error.getMessage());
+        }
+    }
+
+    private <T> void start(Work<T> work, Consumer<T> completed) {
+        if (active != null) return;
+        ArchiveJob job = new ArchiveJob(getCacheDir(), getApplicationInfo().nativeLibraryDir + "/libcratezip_cli.so", documents);
+        active = job;
+        setWorking(true);
+        status.setText("Working…");
+        new Thread(() -> {
+            try {
+                T value = work.run(job);
+                complete(job, () -> completed.accept(value), false);
+            } catch (Exception error) {
+                complete(job, () -> status.setText(Objects.toString(error.getMessage(), "Archive operation failed.")),
+                    error instanceof CleanupFailure);
+            }
+        }, "cratezip-archive").start();
+    }
+
+    private void complete(ArchiveJob job, Runnable completed, boolean cleanupFailed) {
+        ui.post(() -> {
+            if (active != job || isFinishing()) return;
+            active = null;
+            setWorking(false);
+            if (job.cancelled && !cleanupFailed) status.setText("Cancelled.");
+            else completed.run();
+        });
+    }
+
+    private void setWorking(boolean working) {
+        actions.forEach(action -> action.setEnabled(!working));
+        cancel.setEnabled(working);
+    }
+
+    @Override protected void onDestroy() {
+        ArchiveJob job = active;
+        active = null;
+        if (job != null) job.cancel();
+        super.onDestroy();
+    }
+
+    private interface Work<T> { T run(ArchiveJob job) throws Exception; }
 }

@@ -1,0 +1,26 @@
+   Compiling cratezip v1.0.0 (/Volumes/Data/Dev/cratezip/cratezip-phase9-desktop-spike)
+   Compiling sevenz-rust2 v0.28.0 (/Volumes/Data/Dev/cratezip/cratezip-phase9-desktop-spike/vendor/sevenz-rust2)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.74s
+     Running unittests src/lib.rs (target/debug/deps/cratezip-ed763c9a7370d84b)
+
+running 18 tests
+test desktop::browse::tests::filter_uses_complete_volume_names_and_case_insensitive_query ... ok
+test desktop::create::tests::volume_size_is_positive_and_bounded ... ok
+test desktop::post_quantum::tests::transfer_requests_preserve_output_names ... ok
+test desktop::post_quantum::tests::transfer_cancel_button_reports_running_and_publishing ... ok
+test desktop::ui_tests::extraction_cancel_button_distinguishes_running_and_publishing ... ok
+test desktop::tests::shell_compression_queue_updates_create_sources ... ok
+test desktop::ui_tests::create_with_existing_output_preserves_data_and_reports_error ... ok
+test desktop::ui_tests::drop_zones_reject_relative_paths_and_open_valid_archives ... ok
+test desktop::ui_tests::encryption_workspace_rejects_invalid_recipient_and_occupied_identity ... ok
+test desktop::ui_tests::browse_reports_picker_conflicts_and_occupied_extraction_destination ... ok
+test desktop::ui_tests::browse_picker_filter_test_and_selected_extraction ... ok
+test desktop::ui_tests::browse_apfs_volume_selection_controls_real_extraction ... ok
+test desktop::ui_tests::shell_dispatches_extraction_and_reports_missing_archive ... ok
+test desktop::ui_tests::create_picker_cancel_and_save_updates_workspace ... ok
+test desktop::ui_tests::encryption_workspace_generates_seals_and_restores ... ok
+test desktop::ui_tests::sparse_bundle_picker_and_main_drop_actions_use_real_archive ... ok
+test desktop::ui_tests::browse_pages_and_toggles_selection ... ok
+test desktop::ui_tests::shell_opens_locked_archive_and_unlocks_after_password_validation ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 3.87s

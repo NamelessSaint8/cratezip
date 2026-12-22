@@ -1,0 +1,17 @@
+{
+  "src/archive_staging.rs": {
+    "covered": 171,
+    "lines": 187,
+    "percentage": 91.44385026737967
+  },
+  "src/wim_image/catalogue.rs": {
+    "covered": 183,
+    "lines": 199,
+    "percentage": 91.95979899497488
+  },
+  "src/wim_restore.rs": {
+    "covered": 210,
+    "lines": 213,
+    "percentage": 98.59154929577464
+  }
+}

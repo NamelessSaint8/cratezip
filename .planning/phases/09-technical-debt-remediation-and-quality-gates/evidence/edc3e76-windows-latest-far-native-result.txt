@@ -1,0 +1,9 @@
+
+running 3 tests
+test tests::exported_plugin_identity_and_analysis_validate_abi ... ok
+test tests::exported_archive_panel_navigates_and_copies_members ... ok
+test tests::exported_panel_rejects_invalid_copy_requests_and_closed_handles ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+exit=0

@@ -1,0 +1,45 @@
+{
+  "sourceRevision": "7d8aadb9681580b5630c12df4642f227173c1aed",
+  "job": "https://github.com/NamelessSaint8/cratezip/actions/runs/50653724532/job/156300860505",
+  "testsPassed": 8,
+  "measurements": {
+    "ios.info": {
+      "mobile/ios/ArchiveWorkflow.swift": {
+        "covered": 213,
+        "count": 227,
+        "percent": 93.83
+      },
+      "mobile/ios/CrateZipApp.swift": {
+        "covered": 118,
+        "count": 125,
+        "percent": 94.4
+      },
+      "mobile/ios/test/PickerTests.swift": {
+        "covered": 124,
+        "count": 134,
+        "percent": 92.54
+      },
+      "mobile/ios/test/WorkflowTests.swift": {
+        "covered": 36,
+        "count": 36,
+        "percent": 100.0
+      }
+    },
+    "xccov-python.info": {
+      "scripts/quality/xccov-to-lcov.py": {
+        "covered": 28,
+        "count": 28,
+        "percent": 100.0
+      },
+      "tests/test_xccov_quality.py": {
+        "covered": 27,
+        "count": 27,
+        "percent": 100.0
+      }
+    }
+  },
+  "production": {
+    "covered": 331,
+    "count": 352
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "sourceRevision": "86b062f",
+  "desktopSource": "610a52022c0c05e5842f78ada65b141329b01341",
+  "fullWorkspace": {
+    "passed": 252,
+    "failed": 0,
+    "ignored": 14
+  },
+  "headless": {
+    "passed": 234,
+    "failed": 0,
+    "ignored": 14
+  },
+  "production": {
+    "count": 10441,
+    "covered": 10185,
+    "percent": 97.55
+  },
+  "rust": {
+    "files": 72,
+    "ploc": 17373,
+    "lloc": 4576,
+    "functions": 1379,
+    "decisionPoints": 2909,
+    "meanCC": 3.11,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 13.98
+  },
+  "edges": 99,
+  "duplication": {
+    "lines": 0,
+    "percent": 0,
+    "clones": 0
+  },
+  "structuralFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing mean Rust complexity target unmet",
+    "Standing Rust maintainability target unmet"
+  ],
+  "performanceEvidence": "610a520-desktop-listing-performance.log"
+}

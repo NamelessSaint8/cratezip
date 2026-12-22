@@ -1,0 +1,59 @@
+import Foundation
+import Darwin
+private let invalidInputCharacters = CharacterSet(charactersIn: "/\\\0")
+
+private func validInputName(_ name: String) -> Bool {
+    !["", ".", ".."].contains(name) && name.rangeOfCharacter(from: invalidInputCharacters) == nil
+}
+
+private func volumeStem(_ filename: String) -> String? {
+    guard let dot = filename.lastIndex(of: "."), dot > filename.startIndex else { return nil }
+    let digits = filename[filename.index(after: dot)...].utf8
+    guard digits.count >= 3, digits.allSatisfy({ (48...57).contains($0) }),
+          digits.contains(where: { $0 != 48 }) else { return nil }
+    return String(filename[..<dot])
+}
+
+
+func choose(_ files: [URL], name: String, candidate: Bool) -> [URL] {
+    let selected: URL
+    let related: [URL]
+    if candidate {
+        var remaining = files
+        let index = remaining.firstIndex { $0.lastPathComponent == name }!
+        selected = remaining[index]
+        related = volumeStem(name).map { shared in
+            remaining.remove(at: index)
+            return remaining.filter { volumeStem($0.lastPathComponent) == shared }
+        } ?? []
+    } else {
+        selected = files.first { $0.lastPathComponent == name }!
+        related = volumeStem(name).map { shared in
+            files.filter { $0 != selected && volumeStem($0.lastPathComponent) == shared }
+        } ?? []
+    }
+    let chosen = [selected] + related
+    let names = Set(chosen.lazy.map(\.lastPathComponent))
+    precondition(names.count == chosen.count && names.allSatisfy(validInputName))
+    if !candidate && names.count > 1 {
+        precondition(names.first.flatMap(volumeStem).map { family in names.allSatisfy { volumeStem($0) == family } } == true)
+    }
+    return chosen
+}
+let numbered = (1...4096).map { URL(fileURLWithPath: String(format: "/fixture/parts.zip.%05d", $0)) }
+let mixed = numbered.prefix(512) + (0..<3584).map { URL(fileURLWithPath: "/fixture/other-\($0).zip") }
+let cases = [("full-family", numbered, "parts.zip.01000"), ("mixed-folder", Array(mixed), "parts.zip.00100"), ("ordinary-folder", Array(mixed), "other-2000.zip")]
+for (_, files, name) in cases { precondition(choose(files, name: name, candidate: false) == choose(files, name: name, candidate: true)) }
+print("case,pair,version,elapsed_ns,checksum")
+for pair in 0..<16 {
+    for variant in [pair%2,1-pair%2] {
+        let candidate = variant == 1
+        for (label, files, name) in cases {
+            var result = 0
+            let start = DispatchTime.now().uptimeNanoseconds
+            for _ in 0..<10 { result += choose(files, name: name, candidate: candidate).count }
+            print("\(label),\(pair),\(variant),\(DispatchTime.now().uptimeNanoseconds-start),\(result)")
+        }
+
+    }
+}

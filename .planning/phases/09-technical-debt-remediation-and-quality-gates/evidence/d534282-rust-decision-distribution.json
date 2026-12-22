@@ -1,0 +1,434 @@
+[
+  {
+    "file": "src/cli_compat.rs",
+    "functions": 60,
+    "decisions": 196,
+    "mean": 4.266666666666667
+  },
+  {
+    "file": "src/edit.rs",
+    "functions": 66,
+    "decisions": 122,
+    "mean": 2.8484848484848486
+  },
+  {
+    "file": "src/streams.rs",
+    "functions": 39,
+    "decisions": 98,
+    "mean": 3.5128205128205128
+  },
+  {
+    "file": "src/archive_read.rs",
+    "functions": 39,
+    "decisions": 97,
+    "mean": 3.4871794871794872
+  },
+  {
+    "file": "src/ar_cpio.rs",
+    "functions": 28,
+    "decisions": 91,
+    "mean": 4.25
+  },
+  {
+    "file": "src/main.rs",
+    "functions": 60,
+    "decisions": 71,
+    "mean": 2.1833333333333336
+  },
+  {
+    "file": "src/wim_restore.rs",
+    "functions": 31,
+    "decisions": 69,
+    "mean": 3.225806451612903
+  },
+  {
+    "file": "src/dmg_image.rs",
+    "functions": 29,
+    "decisions": 65,
+    "mean": 3.2413793103448274
+  },
+  {
+    "file": "src/split.rs",
+    "functions": 52,
+    "decisions": 63,
+    "mean": 2.2115384615384617
+  },
+  {
+    "file": "src/wim_write.rs",
+    "functions": 26,
+    "decisions": 63,
+    "mean": 3.423076923076923
+  },
+  {
+    "file": "src/edit_members.rs",
+    "functions": 41,
+    "decisions": 62,
+    "mean": 2.5121951219512195
+  },
+  {
+    "file": "src/wim_image/part.rs",
+    "functions": 21,
+    "decisions": 62,
+    "mean": 3.9523809523809526
+  },
+  {
+    "file": "src/seven/mod.rs",
+    "functions": 28,
+    "decisions": 60,
+    "mean": 3.142857142857143
+  },
+  {
+    "file": "src/rar.rs",
+    "functions": 22,
+    "decisions": 59,
+    "mean": 3.6818181818181817
+  },
+  {
+    "file": "src/wim_native/security.rs",
+    "functions": 33,
+    "decisions": 59,
+    "mean": 2.787878787878788
+  },
+  {
+    "file": "src/wim_write/capture.rs",
+    "functions": 17,
+    "decisions": 58,
+    "mean": 4.411764705882353
+  },
+  {
+    "file": "src/wim_image.rs",
+    "functions": 32,
+    "decisions": 51,
+    "mean": 2.59375
+  },
+  {
+    "file": "src/iso_image.rs",
+    "functions": 18,
+    "decisions": 50,
+    "mean": 3.7777777777777777
+  },
+  {
+    "file": "src/cli_compat/parser.rs",
+    "functions": 18,
+    "decisions": 48,
+    "mean": 3.6666666666666665
+  },
+  {
+    "file": "src/extract_overwrite.rs",
+    "functions": 29,
+    "decisions": 48,
+    "mean": 2.655172413793103
+  },
+  {
+    "file": "src/cli_compat/parser/switches.rs",
+    "functions": 6,
+    "decisions": 46,
+    "mean": 8.666666666666668
+  },
+  {
+    "file": "src/cabinet/part.rs",
+    "functions": 18,
+    "decisions": 45,
+    "mean": 3.5
+  },
+  {
+    "file": "src/desktop.rs",
+    "functions": 31,
+    "decisions": 44,
+    "mean": 2.4193548387096775
+  },
+  {
+    "file": "src/wim_write/xml.rs",
+    "functions": 10,
+    "decisions": 44,
+    "mean": 5.4
+  },
+  {
+    "file": "src/cli_hash.rs",
+    "functions": 10,
+    "decisions": 43,
+    "mean": 5.3
+  },
+  {
+    "file": "src/cabinet.rs",
+    "functions": 19,
+    "decisions": 42,
+    "mean": 3.210526315789474
+  },
+  {
+    "file": "src/desktop/browse.rs",
+    "functions": 49,
+    "decisions": 42,
+    "mean": 1.8571428571428572
+  },
+  {
+    "file": "src/archive_write.rs",
+    "functions": 26,
+    "decisions": 41,
+    "mean": 2.5769230769230766
+  },
+  {
+    "file": "src/cli_compat/parser/archive_switches.rs",
+    "functions": 14,
+    "decisions": 40,
+    "mean": 3.857142857142857
+  },
+  {
+    "file": "src/initramfs.rs",
+    "functions": 10,
+    "decisions": 40,
+    "mean": 5
+  },
+  {
+    "file": "src/zip_span.rs",
+    "functions": 12,
+    "decisions": 40,
+    "mean": 4.333333333333334
+  },
+  {
+    "file": "src/edit_zip.rs",
+    "functions": 10,
+    "decisions": 39,
+    "mean": 4.9
+  },
+  {
+    "file": "src/pe_sfx.rs",
+    "functions": 10,
+    "decisions": 39,
+    "mean": 4.9
+  },
+  {
+    "file": "src/archive_staging.rs",
+    "functions": 19,
+    "decisions": 37,
+    "mean": 2.947368421052632
+  },
+  {
+    "file": "src/cabinet/stream.rs",
+    "functions": 13,
+    "decisions": 36,
+    "mean": 3.769230769230769
+  },
+  {
+    "file": "src/desktop_pq.rs",
+    "functions": 30,
+    "decisions": 36,
+    "mean": 2.2
+  },
+  {
+    "file": "src/squash_image.rs",
+    "functions": 12,
+    "decisions": 36,
+    "mean": 4
+  },
+  {
+    "file": "src/archive_query.rs",
+    "functions": 13,
+    "decisions": 34,
+    "mean": 3.6153846153846154
+  },
+  {
+    "file": "src/desktop/create.rs",
+    "functions": 23,
+    "decisions": 34,
+    "mean": 2.4782608695652173
+  },
+  {
+    "file": "src/apple_sparse.rs",
+    "functions": 16,
+    "decisions": 33,
+    "mean": 3.0625
+  },
+  {
+    "file": "src/wim_image/catalogue.rs",
+    "functions": 18,
+    "decisions": 33,
+    "mean": 2.833333333333333
+  },
+  {
+    "file": "src/android_sparse.rs",
+    "functions": 9,
+    "decisions": 31,
+    "mean": 4.444444444444445
+  },
+  {
+    "file": "src/debian.rs",
+    "functions": 11,
+    "decisions": 30,
+    "mean": 3.727272727272727
+  },
+  {
+    "file": "src/edit_time.rs",
+    "functions": 7,
+    "decisions": 30,
+    "mean": 5.285714285714286
+  },
+  {
+    "file": "src/pq.rs",
+    "functions": 20,
+    "decisions": 30,
+    "mean": 2.5
+  },
+  {
+    "file": "src/wim_write/image.rs",
+    "functions": 19,
+    "decisions": 29,
+    "mean": 2.526315789473684
+  },
+  {
+    "file": "src/wim_image/tree.rs",
+    "functions": 12,
+    "decisions": 26,
+    "mean": 3.1666666666666665
+  },
+  {
+    "file": "src/archive_publish.rs",
+    "functions": 20,
+    "decisions": 25,
+    "mean": 2.25
+  },
+  {
+    "file": "src/nsis_archive.rs",
+    "functions": 7,
+    "decisions": 25,
+    "mean": 4.571428571428571
+  },
+  {
+    "file": "src/wim_native.rs",
+    "functions": 11,
+    "decisions": 25,
+    "mean": 3.272727272727273
+  },
+  {
+    "file": "src/cli_compat/source.rs",
+    "functions": 12,
+    "decisions": 24,
+    "mean": 3
+  },
+  {
+    "file": "src/apple_sparse/windows.rs",
+    "functions": 12,
+    "decisions": 23,
+    "mean": 2.916666666666667
+  },
+  {
+    "file": "src/archive_inputs.rs",
+    "functions": 8,
+    "decisions": 23,
+    "mean": 3.875
+  },
+  {
+    "file": "src/cli_listfile.rs",
+    "functions": 8,
+    "decisions": 22,
+    "mean": 3.75
+  },
+  {
+    "file": "src/wim_links.rs",
+    "functions": 5,
+    "decisions": 22,
+    "mean": 5.4
+  },
+  {
+    "file": "src/archive_extract.rs",
+    "functions": 22,
+    "decisions": 21,
+    "mean": 1.9545454545454546
+  },
+  {
+    "file": "src/numbered_write.rs",
+    "functions": 9,
+    "decisions": 21,
+    "mean": 3.3333333333333335
+  },
+  {
+    "file": "src/selection.rs",
+    "functions": 18,
+    "decisions": 21,
+    "mean": 2.166666666666667
+  },
+  {
+    "file": "src/edit_seven.rs",
+    "functions": 12,
+    "decisions": 19,
+    "mean": 2.583333333333333
+  },
+  {
+    "file": "src/rpm_archive.rs",
+    "functions": 4,
+    "decisions": 19,
+    "mean": 5.75
+  },
+  {
+    "file": "src/ios_bridge.rs",
+    "functions": 11,
+    "decisions": 18,
+    "mean": 2.6363636363636367
+  },
+  {
+    "file": "src/wim_write/directory.rs",
+    "functions": 5,
+    "decisions": 16,
+    "mean": 4.2
+  },
+  {
+    "file": "src/dmg_encrypted.rs",
+    "functions": 8,
+    "decisions": 13,
+    "mean": 2.625
+  },
+  {
+    "file": "src/wim_integrity.rs",
+    "functions": 10,
+    "decisions": 12,
+    "mean": 2.2
+  },
+  {
+    "file": "src/android_worker.rs",
+    "functions": 7,
+    "decisions": 11,
+    "mean": 2.571428571428571
+  },
+  {
+    "file": "src/archive_paths.rs",
+    "functions": 7,
+    "decisions": 11,
+    "mean": 2.571428571428571
+  },
+  {
+    "file": "src/manifest.rs",
+    "functions": 7,
+    "decisions": 11,
+    "mean": 2.571428571428571
+  },
+  {
+    "file": "src/extraction_control.rs",
+    "functions": 17,
+    "decisions": 9,
+    "mean": 1.5294117647058822
+  },
+  {
+    "file": "src/mac_services.rs",
+    "functions": 2,
+    "decisions": 9,
+    "mean": 5.5
+  },
+  {
+    "file": "src/desktop/dialogs.rs",
+    "functions": 9,
+    "decisions": 8,
+    "mean": 1.8888888888888888
+  },
+  {
+    "file": "src/lib.rs",
+    "functions": 7,
+    "decisions": 7,
+    "mean": 2
+  },
+  {
+    "file": "src/bin/cratezip-gui.rs",
+    "functions": 2,
+    "decisions": 5,
+    "mean": 3.5
+  }
+]

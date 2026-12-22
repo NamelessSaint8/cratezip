@@ -1,9 +1,12 @@
-use super::{ArchiveSource, Entry, EntryKind, Format, safe_path};
+use super::{ArchiveSource, Entry, EntryBudget, EntryKind, Format, record_output, validate_path};
 use anyhow::{Context, Result, bail, ensure};
 use atlas_dmg::udif::UdifSource;
 use atlas_fs_core::{
     error::{Error, IoContext},
-    fs::{DirBatch, DirProgress, EntryFlags, FileSystem, NodeId, NodeKind, Stream, VolumeState},
+    fs::{
+        DirBatch, DirEntry, DirProgress, EntryFlags, FileSystem, NodeId, NodeKind, Stream,
+        VolumeState,
+    },
     io::block::{BlockSource, check_range},
 };
 use atlas_partition::TypeHint;
@@ -13,18 +16,30 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+const UDIF_TRAILER_BYTES: u64 = 512;
 const MAX_METADATA: u64 = 16 << 20;
 const MAX_ENTRIES: usize = 100_000;
 const MAX_PATH_BYTES: usize = 32 << 20;
 const MAX_DEPTH: usize = 64;
 const MAX_VOLUMES: usize = 32;
 
-struct ImageSource {
-    source: Mutex<ArchiveSource>,
+pub(super) struct ImageSource<R> {
+    reader: Mutex<R>,
     len: u64,
+    unavailable: &'static str,
 }
 
-impl BlockSource for ImageSource {
+impl<R> ImageSource<R> {
+    pub(super) fn new(reader: R, len: u64, unavailable: &'static str) -> Self {
+        Self {
+            reader: Mutex::new(reader),
+            len,
+            unavailable,
+        }
+    }
+}
+
+impl<R: Read + Seek + Send> BlockSource for ImageSource<R> {
     fn len(&self) -> u64 {
         self.len
     }
@@ -36,9 +51,9 @@ impl BlockSource for ImageSource {
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> atlas_fs_core::error::Result<()> {
         check_range(offset, buf.len(), self.len)?;
         let mut source = self
-            .source
+            .reader
             .lock()
-            .map_err(|_| Error::unsupported("unavailable DMG reader"))?;
+            .map_err(|_| Error::unsupported(self.unavailable))?;
         source
             .seek(SeekFrom::Start(offset))
             .and_then(|_| source.read_exact(buf))
@@ -75,24 +90,23 @@ impl Read for Member {
     }
 }
 
-pub(super) fn detects(source: &mut ArchiveSource) -> Result<bool> {
-    if source.length() < 512 {
-        return Ok(false);
-    }
+/// An offset admitted by the disk's checked trailer range.
+pub(crate) struct UdifTrailer(u64);
+
+pub(crate) fn probe_udif(source: &mut ArchiveSource) -> Result<Option<UdifTrailer>> {
+    let Some(offset) = source.length().checked_sub(UDIF_TRAILER_BYTES) else {
+        return Ok(None);
+    };
     let mut sig = [0; 4];
-    source.seek(SeekFrom::End(-512))?;
+    source.seek(SeekFrom::Start(offset))?;
     source.read_exact(&mut sig)?;
-    source.seek(SeekFrom::Start(0))?;
-    Ok(&sig == b"koly")
+    source.rewind()?;
+    Ok((&sig == b"koly").then_some(UdifTrailer(offset)))
 }
 
-fn read_udif(file: Arc<dyn BlockSource>) -> Result<Arc<dyn BlockSource>> {
-    let offset = file
-        .len()
-        .checked_sub(512)
-        .context("Truncated UDIF image")?;
+fn read_udif(file: Arc<dyn BlockSource>, trailer: UdifTrailer) -> Result<Arc<dyn BlockSource>> {
     let mut bytes = [0; 8];
-    file.read_at(offset + 224, &mut bytes)?;
+    file.read_at(trailer.0 + 224, &mut bytes)?;
     ensure!(
         u64::from_be_bytes(bytes) <= MAX_METADATA,
         "DMG metadata exceeds preview limit"
@@ -182,7 +196,7 @@ fn open_filesystems(disk: Arc<dyn BlockSource>) -> Result<Vec<ImageVolume>> {
         .collect()
 }
 
-pub(super) struct DmgArchive {
+pub(crate) struct DmgArchive {
     filesystems: Vec<ImageVolume>,
     nodes: Vec<(usize, NodeId)>,
     pub(super) entries: Vec<Entry>,
@@ -191,24 +205,21 @@ pub(super) struct DmgArchive {
 }
 
 impl DmgArchive {
-    pub(super) fn open(source: ArchiveSource) -> Result<Self> {
+    pub(crate) fn open(source: ArchiveSource, trailer: UdifTrailer) -> Result<Self> {
         let len = source.length();
-        let file = Arc::new(ImageSource {
-            source: Mutex::new(source),
-            len,
-        });
-        Self::from_disk(read_udif(file)?, Format::Dmg)
+        let file = Arc::new(ImageSource::new(source, len, "unavailable DMG reader"));
+        Self::from_disk(read_udif(file, trailer)?, Format::Dmg)
     }
 
-    pub(super) fn from_decrypted(mut disk: Arc<dyn BlockSource>) -> Result<Self> {
+    pub(crate) fn from_decrypted(mut disk: Arc<dyn BlockSource>) -> Result<Self> {
         let at = disk
             .len()
-            .checked_sub(512)
+            .checked_sub(UDIF_TRAILER_BYTES)
             .context("Truncated encrypted DMG")?;
         let mut sig = [0; 4];
         disk.read_at(at, &mut sig)?;
         if &sig == b"koly" {
-            disk = read_udif(disk)?;
+            disk = read_udif(disk, UdifTrailer(at))?;
         }
         let mut archive =
             Self::from_disk(disk, Format::Dmg).context("Read decrypted DMG filesystem")?;
@@ -216,24 +227,22 @@ impl DmgArchive {
         Ok(archive)
     }
 
-    pub(super) fn from_disk(disk: Arc<dyn BlockSource>, format: Format) -> Result<Self> {
+    pub(crate) fn from_disk(disk: Arc<dyn BlockSource>, format: Format) -> Result<Self> {
         let filesystems = open_filesystems(disk)?;
-        let mut result = Self {
+        let mut catalogue = Catalogue::default();
+        for (index, volume) in filesystems.iter().enumerate() {
+            catalogue.volume(index, volume.filesystem.as_ref(), filesystems.len() > 1)?;
+        }
+        Ok(Self {
             filesystems,
-            nodes: Vec::new(),
-            entries: Vec::new(),
+            nodes: catalogue.nodes,
+            entries: catalogue.entries,
             format,
             encrypted: false,
-        };
-        let mut path_bytes = 0usize;
-        let mut total = 0u64;
-        for index in 0..result.filesystems.len() {
-            result.catalogue(index, &mut path_bytes, &mut total)?;
-        }
-        Ok(result)
+        })
     }
 
-    pub(super) fn volume_names(&self) -> Vec<String> {
+    pub(crate) fn volume_names(&self) -> Vec<String> {
         if self.filesystems.len() > 1 {
             self.filesystems
                 .iter()
@@ -244,127 +253,22 @@ impl DmgArchive {
         }
     }
 
-    pub(super) fn select_volume(&mut self, number: usize) -> Result<()> {
+    pub(crate) fn select_volume(&mut self, number: usize) -> Result<()> {
         ensure!(
             (1..=self.filesystems.len()).contains(&number),
             "Apple image volume {number} does not exist"
         );
-        let mut selected = Vec::new();
-        let mut nodes = Vec::new();
-        for (entry, node) in self.entries.drain(..).zip(self.nodes.drain(..)) {
-            if node.0 == number - 1 {
-                selected.push(entry);
-                nodes.push(node);
-            }
-        }
-        self.entries = selected;
-        self.nodes = nodes;
+        let selected = self
+            .entries
+            .drain(..)
+            .zip(self.nodes.drain(..))
+            .filter(|(_, node)| node.0 == number - 1)
+            .unzip();
+        (self.entries, self.nodes) = selected;
         Ok(())
     }
 
-    fn catalogue(&mut self, index: usize, path_bytes: &mut usize, total: &mut u64) -> Result<()> {
-        let filesystem = self.filesystems[index].filesystem.clone();
-        let root = filesystem.root();
-        let prefix = if self.filesystems.len() > 1 {
-            let entry_index = self.entries.len();
-            let name = format!("Volume {}", index + 1);
-            *path_bytes += name.len();
-            ensure!(
-                *path_bytes <= MAX_PATH_BYTES && entry_index < MAX_ENTRIES,
-                "DMG catalogue limit exceeded"
-            );
-            self.nodes.push((index, root));
-            self.entries.push(Entry {
-                name,
-                kind: EntryKind::Directory,
-                size: 0,
-                has_stream: false,
-            });
-            Some(entry_index)
-        } else {
-            None
-        };
-        let mut pending: Vec<(NodeId, Option<usize>, usize)> = vec![(root, prefix, 0usize)];
-        let mut directories = HashSet::from([root]);
-        let mut names = HashSet::new();
-        let mut batch = DirBatch::with_capacity(64, 8192);
-        while let Some((node, parent, depth)) = pending.pop() {
-            let mut stream = filesystem
-                .read_dir(node)
-                .context("Read Apple image directory")?;
-            loop {
-                batch.clear();
-                let status = stream.next_batch(&mut batch, 64)?;
-                for child in batch.iter() {
-                    ensure!(self.entries.len() < MAX_ENTRIES, "DMG entry limit exceeded");
-                    ensure!(
-                        !child.name.is_empty()
-                            && !matches!(child.name, "." | "..")
-                            && !child.name.contains(['/', '\\', ':', '\0']),
-                        "Unsupported Apple image filename: {:?}",
-                        child.name
-                    );
-                    let name = match parent {
-                        Some(index) => format!("{}/{}", self.entries[index].name, child.name),
-                        None => child.name.to_owned(),
-                    };
-                    safe_path(&name)?;
-                    *path_bytes += name.len();
-                    ensure!(
-                        name.len() <= 4096 && *path_bytes <= MAX_PATH_BYTES,
-                        "DMG path limit exceeded"
-                    );
-                    ensure!(
-                        names.insert(name.clone()),
-                        "Duplicate Apple image path: {name}"
-                    );
-                    let kind = match child.kind {
-                        NodeKind::Directory => {
-                            ensure!(depth < MAX_DEPTH, "DMG directory depth limit exceeded");
-                            ensure!(
-                                directories.insert(child.node),
-                                "Repeated Apple image directory: {name}"
-                            );
-                            pending.push((child.node, Some(self.entries.len()), depth + 1));
-                            EntryKind::Directory
-                        }
-                        NodeKind::File if !child.flags.contains(EntryFlags::ALIAS) => {
-                            EntryKind::File
-                        }
-                        _ => EntryKind::Special,
-                    };
-                    let size = if kind == EntryKind::File {
-                        child
-                            .size
-                            .with_context(|| format!("Cannot read Apple image file size: {name}"))?
-                    } else {
-                        0
-                    };
-                    *total = total
-                        .checked_add(size)
-                        .context("DMG output size overflow")?;
-                    ensure!(*total <= 1 << 40, "DMG output exceeds 1 TiB preview limit");
-                    self.nodes.push((index, child.node));
-                    self.entries.push(Entry {
-                        name,
-                        kind,
-                        size,
-                        has_stream: kind == EntryKind::File,
-                    });
-                }
-                match status {
-                    DirProgress::Done => break,
-                    DirProgress::More if batch.is_empty() => {
-                        bail!("Apple image directory reader did not advance")
-                    }
-                    DirProgress::More => {}
-                }
-            }
-        }
-        Ok(())
-    }
-
-    pub(super) fn process(
+    pub(crate) fn process(
         &self,
         mut visit: impl FnMut(&Entry, &mut dyn Read) -> Result<()>,
     ) -> Result<usize> {
@@ -391,5 +295,150 @@ impl DmgArchive {
             );
         }
         Ok(self.entries.len())
+    }
+}
+
+#[derive(Default)]
+struct Catalogue {
+    entries: Vec<Entry>,
+    nodes: Vec<(usize, NodeId)>,
+    budget: EntryBudget<MAX_ENTRIES, MAX_PATH_BYTES>,
+    total: u64,
+}
+
+impl Catalogue {
+    fn push(&mut self, node: (usize, NodeId), entry: Entry) -> Result<()> {
+        ensure!(self.budget.record_count(), "DMG entry limit exceeded");
+        ensure!(
+            entry.name.len() <= 4096 && self.budget.record_name(entry.name.len()),
+            "DMG path limit exceeded"
+        );
+        record_output::<{ 1 << 40 }>(
+            &mut self.total,
+            entry.size,
+            "DMG output size overflow",
+            "DMG output exceeds 1 TiB preview limit",
+        )?;
+        self.nodes.push(node);
+        self.entries.push(entry);
+        Ok(())
+    }
+
+    fn volume(&mut self, index: usize, filesystem: &dyn FileSystem, numbered: bool) -> Result<()> {
+        let root = filesystem.root();
+        let prefix = if numbered {
+            let entry_index = self.entries.len();
+            self.push(
+                (index, root),
+                Entry::new(format!("Volume {}", index + 1), EntryKind::Directory, 0),
+            )?;
+            Some(entry_index)
+        } else {
+            None
+        };
+        let mut walk = VolumeWalk {
+            index,
+            filesystem,
+            pending: vec![Directory {
+                node: root,
+                parent: prefix,
+                depth: 0,
+            }],
+            directories: HashSet::from([root]),
+            names: HashSet::new(),
+        };
+        let mut batch = DirBatch::with_capacity(64, 8192);
+        while let Some(dir) = walk.pending.pop() {
+            walk.directory(self, &dir, &mut batch)?;
+        }
+        Ok(())
+    }
+}
+
+struct Directory {
+    node: NodeId,
+    parent: Option<usize>,
+    depth: usize,
+}
+
+struct VolumeWalk<'a> {
+    index: usize,
+    filesystem: &'a dyn FileSystem,
+    pending: Vec<Directory>,
+    directories: HashSet<NodeId>,
+    names: HashSet<String>,
+}
+
+impl VolumeWalk<'_> {
+    fn directory(
+        &mut self,
+        catalogue: &mut Catalogue,
+        dir: &Directory,
+        batch: &mut DirBatch,
+    ) -> Result<()> {
+        self.names.clear();
+        let mut stream = self
+            .filesystem
+            .read_dir(dir.node)
+            .context("Read Apple image directory")?;
+        loop {
+            batch.clear();
+            let status = stream.next_batch(batch, 64)?;
+            batch
+                .iter()
+                .try_for_each(|child| self.child(catalogue, child, dir))?;
+            if status == DirProgress::Done {
+                return Ok(());
+            }
+            ensure!(
+                !batch.is_empty(),
+                "Apple image directory reader did not advance"
+            );
+        }
+    }
+
+    fn child(
+        &mut self,
+        catalogue: &mut Catalogue,
+        child: DirEntry<'_>,
+        dir: &Directory,
+    ) -> Result<()> {
+        ensure!(
+            !["", ".", ".."].contains(&child.name) && !child.name.contains(['/', '\\', ':', '\0']),
+            "Unsupported Apple image filename: {:?}",
+            child.name
+        );
+        let name = match dir.parent {
+            Some(index) => format!("{}/{}", catalogue.entries[index].name, child.name),
+            None => child.name.to_owned(),
+        };
+        validate_path(&name)?;
+        ensure!(
+            self.names.insert(child.name.to_owned()),
+            "Duplicate Apple image path: {name}"
+        );
+        let (kind, size) = match child.kind {
+            NodeKind::Directory => {
+                ensure!(dir.depth < MAX_DEPTH, "DMG directory depth limit exceeded");
+                ensure!(
+                    self.directories.insert(child.node),
+                    "Repeated Apple image directory: {name}"
+                );
+                self.pending.push(Directory {
+                    node: child.node,
+                    parent: Some(catalogue.entries.len()),
+                    depth: dir.depth + 1,
+                });
+                (EntryKind::Directory, 0)
+            }
+            NodeKind::File if !child.flags.contains(EntryFlags::ALIAS) => {
+                let size = child
+                    .size
+                    .with_context(|| format!("Cannot read Apple image file size: {name}"))?;
+                (EntryKind::File, size)
+            }
+            _ => (EntryKind::Special, 0),
+        };
+        catalogue.push((self.index, child.node), Entry::new(name, kind, size))
     }
 }

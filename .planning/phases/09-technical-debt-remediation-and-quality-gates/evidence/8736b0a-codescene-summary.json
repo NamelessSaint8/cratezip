@@ -1,0 +1,42 @@
+{
+  "sourceRevision": "8736b0af485a2f6fd2b616beb26a5b81b9648e8a",
+  "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+  "attempted": 225,
+  "scored": 200,
+  "unscored": 25,
+  "mean": 9.9657,
+  "optimal": 180,
+  "green": 20,
+  "yellow": 0,
+  "red": 0,
+  "below9_50": {
+    "mobile/android/test/PipeProvider.java": 9.38
+  },
+  "changedFiles": [
+    "mobile/android/DocumentStore.java",
+    "mobile/android/MainActivity.java",
+    "mobile/android/test/CoverageProbe.java",
+    "mobile/ios/ArchiveWorkflow.swift",
+    "mobile/ios/test/WorkflowTests.swift",
+    "scripts/capture-upstream-baseline.py",
+    "scripts/quality/measure-languages.py",
+    "scripts/test-phase5-readers.py",
+    "scripts/verify-age-interop.py",
+    "src/archive_write.rs",
+    "src/cli_compat.rs",
+    "src/cli_compat/parser.rs",
+    "src/cli_compat/parser/switches.rs",
+    "src/cli_compat/source.rs",
+    "src/cli_hash.rs",
+    "src/cli_listfile.rs",
+    "src/numbered_write.rs",
+    "src/pe_sfx.rs",
+    "src/seven/mod.rs",
+    "tests/cli_compat.rs",
+    "tests/creation_compatibility.rs",
+    "tests/numbered_writes.rs",
+    "tests/sfx_archives.rs",
+    "tests/test_language_quality.py",
+    "tests/test_tooling_quality.py"
+  ]
+}

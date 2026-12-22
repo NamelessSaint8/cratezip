@@ -1,0 +1,2980 @@
+{
+  "metadata": {
+    "checked-file-count": 172,
+    "code-health-eligible-file-count": 172,
+    "status": "issues-found",
+    "total-modified-file-count": 253
+  },
+  "quality_gates": "failed",
+  "results": [
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "add_decoder has 6 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 262,
+                  "function": "add_decoder",
+                  "start-line": 241
+                }
+              ],
+              "value": 6
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "vendor/sevenz-rust2/src/decoder.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "add_member_filter has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 290,
+                  "function": "add_member_filter",
+                  "start-line": 262
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "Arguments.extract_to_directory has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 470,
+                  "function": "Arguments.extract_to_directory",
+                  "start-line": 440
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "Arguments.extract_to_existing_directory has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 500,
+                  "function": "Arguments.extract_to_existing_directory",
+                  "start-line": 472
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "Arguments.add has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 676,
+                  "function": "Arguments.add",
+                  "start-line": 655
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "Arguments.create_or_edit has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 788,
+                  "function": "Arguments.create_or_edit",
+                  "start-line": 749
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/cli_compat.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "write_update_archive has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 114,
+                  "function": "write_update_archive",
+                  "start-line": 76
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "rewrite_edit has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 326,
+                  "function": "rewrite_edit",
+                  "start-line": 307
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/edit.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "ArchiveWriter.push_raw_block has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 270,
+                  "function": "ArchiveWriter.push_raw_block",
+                  "start-line": 255
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "write_file_bits has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 542,
+                  "function": "write_file_bits",
+                  "start-line": 519
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "vendor/sevenz-rust2/src/writer.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "ArchiveEntry.from_path has a cyclomatic complexity of 12, threshold = 9",
+              "locations": [
+                {
+                  "end-line": 261,
+                  "function": "ArchiveEntry.from_path",
+                  "start-line": 207
+                }
+              ],
+              "value": 12
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.08,
+          "threshold": 9
+        },
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "ArchiveEntry.from_path has 2 blocks with nested conditional logic. Any nesting of 2 or deeper is considered. Threshold is 2 blocks per function",
+              "locations": [
+                {
+                  "end-line": 261,
+                  "function": "ArchiveEntry.from_path",
+                  "start-line": 207
+                }
+              ],
+              "value": 2
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 0.5,
+          "threshold": 2
+        }
+      ],
+      "name": "vendor/sevenz-rust2/src/archive.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Primitive Obsession",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "In this module, 37.0% of all function arguments are primitive types, threshold = 30.0%",
+              "value": 0.3703703703703704,
+              "value-before": 0
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 0.3
+        }
+      ],
+      "name": "vendor/sevenz-rust2/src/encoder_options.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "run is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 191,
+                  "function": "run",
+                  "start-line-before": 35
+                }
+              ],
+              "value-before": 25
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.808,
+          "threshold": 9
+        },
+        {
+          "category": "Complex Conditional",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "run no longer has a complex conditional",
+              "locations": [
+                {
+                  "end-line-before": 127,
+                  "function": "run",
+                  "start-line-before": 127
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.0,
+          "threshold": 2
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "run is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 191,
+                  "function": "run",
+                  "start-line-before": 35
+                }
+              ],
+              "value-before": 156
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        },
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "run is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 191,
+                  "function": "run",
+                  "start-line-before": 35
+                }
+              ],
+              "value-before": 3
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.5,
+          "threshold": 2
+        }
+      ],
+      "name": "src/main.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Primitive Obsession",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "In this module, 39.0% of all function arguments are primitive types, threshold = 30.0%",
+              "value": 0.3902439024390244,
+              "value-before": 0
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 0.3
+        }
+      ],
+      "name": "src/wim_native/security.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "Aes256Sha256Encoder.write has 2 blocks with nested conditional logic. Any nesting of 2 or deeper is considered. Threshold is 2 blocks per function",
+              "locations": [
+                {
+                  "end-line": 373,
+                  "function": "Aes256Sha256Encoder.write",
+                  "start-line": 334
+                }
+              ],
+              "value": 2
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 0.5,
+          "threshold": 2
+        },
+        {
+          "category": "Primitive Obsession",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "In this module, 38.5% of all function arguments are primitive types, threshold = 30.0%",
+              "value": 0.3846153846153846,
+              "value-before": 0
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 0.3
+        }
+      ],
+      "name": "vendor/sevenz-rust2/src/encryption/aes.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "decompress_with_extract_fn_password_and_limits has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 210,
+                  "function": "decompress_with_extract_fn_password_and_limits",
+                  "start-line": 202
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "vendor/sevenz-rust2/src/util/decompress.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "Archive.init_archive has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 263,
+                  "function": "Archive.init_archive",
+                  "start-line": 230
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "Archive.read_encoded_header has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 350,
+                  "function": "Archive.read_encoded_header",
+                  "start-line": 300
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "vendor/sevenz-rust2/src/reader/header.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "RestoreEntry.new has 6 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 63,
+                  "function": "RestoreEntry.new",
+                  "start-line": 35
+                }
+              ],
+              "value": 6
+            },
+            {
+              "change-type": "introduced",
+              "description": "restore has 7 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 93,
+                  "function": "restore",
+                  "start-line": 66
+                }
+              ],
+              "value": 7
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/wim_restore.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "upstream_7zip_native_encryption_when_available is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 164,
+                  "function": "upstream_7zip_native_encryption_when_available",
+                  "start-line-before": 89
+                }
+              ],
+              "value-before": 75
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.35,
+          "threshold": 70
+        }
+      ],
+      "name": "tests/native_encryption.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "apply_update has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 126,
+                  "function": "apply_update",
+                  "start-line": 114
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "plan_additions has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 300,
+                  "function": "plan_additions",
+                  "start-line": 283
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/edit_members.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "app is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 767,
+                  "function": "app",
+                  "start-line-before": 83
+                }
+              ],
+              "value-before": 91
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 12.294,
+          "threshold": 9
+        },
+        {
+          "category": "Complex Conditional",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "app no longer has a complex conditional",
+              "locations": [
+                {
+                  "end-line-before": 374,
+                  "function": "app",
+                  "start-line-before": 373
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.0,
+          "threshold": 2
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "app is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 767,
+                  "function": "app",
+                  "start-line-before": 83
+                }
+              ],
+              "value-before": 683
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        },
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "app is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 767,
+                  "function": "app",
+                  "start-line-before": 83
+                }
+              ],
+              "value-before": 8
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.0,
+          "threshold": 2
+        },
+        {
+          "category": "Overall Code Complexity",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "The mean cyclomatic complexity in this module is no longer above the threshold",
+              "value": 2.9375,
+              "value-before": 9.818181818181818
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/desktop.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "DmgArchive.catalogue is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 365,
+                  "function": "DmgArchive.catalogue",
+                  "start-line-before": 265
+                }
+              ],
+              "value-before": 15
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.818,
+          "threshold": 9
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "DmgArchive.catalogue is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 365,
+                  "function": "DmgArchive.catalogue",
+                  "start-line-before": 265
+                }
+              ],
+              "value-before": 101
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        },
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "DmgArchive.catalogue is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 365,
+                  "function": "DmgArchive.catalogue",
+                  "start-line-before": 265
+                }
+              ],
+              "value-before": 2
+            },
+            {
+              "change-type": "introduced",
+              "description": "VolumeWalk.directory has 2 blocks with nested conditional logic. Any nesting of 2 or deeper is considered. Threshold is 2 blocks per function",
+              "locations": [
+                {
+                  "end-line": 409,
+                  "function": "VolumeWalk.directory",
+                  "start-line": 385
+                }
+              ],
+              "value": 2
+            }
+          ],
+          "change-type": "unchanged",
+          "new-pp": 0.5,
+          "old-pp": 0.5,
+          "threshold": 2
+        },
+        {
+          "category": "Deep, Nested Complexity",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "DmgArchive.catalogue is no longer above the threshold for nested complexity depth",
+              "locations": [
+                {
+                  "end-line-before": 365,
+                  "function": "DmgArchive.catalogue",
+                  "start-line-before": 265
+                }
+              ],
+              "value-before": 4
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/dmg_image.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "PostQuantum is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 193,
+                  "function": "PostQuantum",
+                  "start-line-before": 15
+                }
+              ],
+              "value-before": 22
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 3.186,
+          "threshold": 9
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "PostQuantum is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 193,
+                  "function": "PostQuantum",
+                  "start-line-before": 15
+                }
+              ],
+              "value-before": 177
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        },
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "PostQuantum is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 193,
+                  "function": "PostQuantum",
+                  "start-line-before": 15
+                }
+              ],
+              "value-before": 3
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.5,
+          "threshold": 2
+        }
+      ],
+      "name": "src/desktop_pq.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "process_tar is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 278,
+                  "function": "process_tar",
+                  "start-line-before": 223
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.5,
+          "threshold": 2
+        }
+      ],
+      "name": "src/streams.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "one_archive_selection is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 181,
+                  "function": "one_archive_selection",
+                  "start-line-before": 121
+                }
+              ],
+              "value-before": 11
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.0,
+          "threshold": 9
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "ArchiveSource.open is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 97,
+                  "function": "ArchiveSource.open",
+                  "start-line-before": 27
+                }
+              ],
+              "value-before": 70
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.26,
+          "threshold": 70
+        }
+      ],
+      "name": "src/split.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "WimWriter.retain_member has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 129,
+                  "function": "WimWriter.retain_member",
+                  "start-line": 120
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "WimWriter.move_member has 6 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 145,
+                  "function": "WimWriter.move_member",
+                  "start-line": 131
+                }
+              ],
+              "value": 6
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/wim_write.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "ar is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 210,
+                  "function": "ar",
+                  "start-line-before": 94
+                }
+              ],
+              "value-before": 15
+            },
+            {
+              "change-type": "fixed",
+              "description": "cpio_member is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 318,
+                  "function": "cpio_member",
+                  "start-line-before": 254
+                }
+              ],
+              "value-before": 10
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 3.006,
+          "threshold": 9
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "ar is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 210,
+                  "function": "ar",
+                  "start-line-before": 94
+                }
+              ],
+              "value-before": 117
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        },
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "ar is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 210,
+                  "function": "ar",
+                  "start-line-before": 94
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.5,
+          "threshold": 2
+        },
+        {
+          "category": "Overall Code Complexity",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "The mean cyclomatic complexity in this module is no longer above the threshold",
+              "value": 2.7,
+              "value-before": 4.1
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.0,
+          "threshold": 4
+        },
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "emit is no longer above the threshold for number of arguments",
+              "locations": [
+                {
+                  "end-line-before": 92,
+                  "function": "emit",
+                  "start-line-before": 56
+                }
+              ],
+              "value-before": 7
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/ar_cpio.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "DeclaredSizeReader.read has a cyclomatic complexity of 9, threshold = 9",
+              "locations": [
+                {
+                  "end-line": 285,
+                  "function": "DeclaredSizeReader.read",
+                  "start-line": 234
+                }
+              ],
+              "value": 9
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 9
+        }
+      ],
+      "name": "vendor/sevenz-rust2/src/reader/framing.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "extract_overwriting has 6 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 40,
+                  "function": "extract_overwriting",
+                  "start-line": 23
+                }
+              ],
+              "value": 6
+            },
+            {
+              "change-type": "introduced",
+              "description": "extract_overwriting_controlled has 7 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 88,
+                  "function": "extract_overwriting_controlled",
+                  "start-line": 43
+                }
+              ],
+              "value": 7
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/extract_overwrite.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "RarArchive.read is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 120,
+                  "function": "RarArchive.read",
+                  "start-line-before": 40
+                }
+              ],
+              "value-before": 12
+            },
+            {
+              "change-type": "fixed",
+              "description": "RarSet.entries is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 286,
+                  "function": "RarSet.entries",
+                  "start-line-before": 235
+                }
+              ],
+              "value-before": 9
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.25,
+          "threshold": 9
+        },
+        {
+          "category": "Complex Conditional",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "first_volume_path no longer has a complex conditional",
+              "locations": [
+                {
+                  "end-line-before": 329,
+                  "function": "first_volume_path",
+                  "start-line-before": 327
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.0,
+          "threshold": 2
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "RarArchive.read is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 120,
+                  "function": "RarArchive.read",
+                  "start-line-before": 40
+                }
+              ],
+              "value-before": 80
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        },
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "RarArchive.read is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 120,
+                  "function": "RarArchive.read",
+                  "start-line-before": 40
+                }
+              ],
+              "value-before": 2
+            },
+            {
+              "change-type": "fixed",
+              "description": "RarSet.entries is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 286,
+                  "function": "RarSet.entries",
+                  "start-line-before": 235
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.0,
+          "threshold": 2
+        },
+        {
+          "category": "Overall Code Complexity",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "The mean cyclomatic complexity in this module is no longer above the threshold",
+              "value": 3.5833333333333335,
+              "value-before": 5.222222222222222
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/rar.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Conditional",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "GetFilesW has 1 complex conditionals with 2 branches, threshold = 2",
+              "locations": [
+                {
+                  "end-line": 346,
+                  "function": "GetFilesW",
+                  "start-line": 346
+                }
+              ],
+              "value": 2
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 2
+        }
+      ],
+      "name": "packaging/far/src/lib.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Code Duplication",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "The module no longer contains too many functions with similar structure",
+              "locations": [
+                {
+                  "function": "inspect_with_password"
+                },
+                {
+                  "function": "test_with_password"
+                },
+                {
+                  "function": "extract_with_report"
+                },
+                {
+                  "function": "extract_here_with_report"
+                }
+              ]
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.0
+        },
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "Archive.open is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 637,
+                  "function": "Archive.open",
+                  "start-line-before": 569
+                }
+              ],
+              "value-before": 14
+            },
+            {
+              "change-type": "fixed",
+              "description": "create_with_encryption is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 836,
+                  "function": "create_with_encryption",
+                  "start-line-before": 760
+                }
+              ],
+              "value-before": 10
+            },
+            {
+              "change-type": "fixed",
+              "description": "safe_path is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 536,
+                  "function": "safe_path",
+                  "start-line-before": 482
+                }
+              ],
+              "value-before": 9
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 3.42,
+          "threshold": 9
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "Archive.process is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 737,
+                  "function": "Archive.process",
+                  "start-line-before": 663
+                }
+              ],
+              "value-before": 75
+            },
+            {
+              "change-type": "fixed",
+              "description": "create_with_encryption is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 836,
+                  "function": "create_with_encryption",
+                  "start-line-before": 760
+                }
+              ],
+              "value-before": 75
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.35,
+          "threshold": 70
+        },
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "Archive.open is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 637,
+                  "function": "Archive.open",
+                  "start-line-before": 569
+                }
+              ],
+              "value-before": 4
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.5,
+          "threshold": 2
+        },
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "create_numbered is no longer above the threshold for number of arguments",
+              "locations": [
+                {
+                  "end-line-before": 899,
+                  "function": "create_numbered",
+                  "start-line-before": 839
+                }
+              ],
+              "value-before": 5
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/lib.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "Span.open is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 180,
+                  "function": "Span.open",
+                  "start-line-before": 26
+                }
+              ],
+              "value-before": 25
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.772,
+          "threshold": 9
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "Span.open is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 180,
+                  "function": "Span.open",
+                  "start-line-before": 26
+                }
+              ],
+              "value-before": 154
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        },
+        {
+          "category": "Overall Code Complexity",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "The mean cyclomatic complexity in this module is no longer above the threshold",
+              "value": 3.6666666666666665,
+              "value-before": 5.444444444444445
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/zip_span.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "onActivityResult is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 24,
+                  "function": "onActivityResult",
+                  "start-line-before": 12
+                }
+              ],
+              "value-before": 24
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.0,
+          "threshold": 9
+        },
+        {
+          "category": "Complex Conditional",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "onActivityResult no longer has a complex conditional",
+              "locations": [
+                {
+                  "end-line-before": 19,
+                  "function": "onActivityResult",
+                  "start-line-before": 19
+                }
+              ],
+              "value-before": 5
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.5,
+          "threshold": 2
+        },
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "onActivityResult is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 24,
+                  "function": "onActivityResult",
+                  "start-line-before": 12
+                }
+              ],
+              "value-before": 4
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.5,
+          "threshold": 2
+        },
+        {
+          "category": "Overall Code Complexity",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "The mean cyclomatic complexity in this module is no longer above the threshold",
+              "value": 3.8125,
+              "value-before": 4.555555555555555
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.0,
+          "threshold": 4
+        }
+      ],
+      "name": "mobile/android/MainActivity.java",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "NamesReader.next has 2 blocks with nested conditional logic. Any nesting of 2 or deeper is considered. Threshold is 2 blocks per function",
+              "locations": [
+                {
+                  "end-line": 276,
+                  "function": "NamesReader.next",
+                  "start-line": 244
+                }
+              ],
+              "value": 2
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 0.5,
+          "threshold": 2
+        }
+      ],
+      "name": "vendor/sevenz-rust2/src/reader/header_primitives.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "IsoArchive.open is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 246,
+                  "function": "IsoArchive.open",
+                  "start-line-before": 116
+                }
+              ],
+              "value-before": 28
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.52,
+          "threshold": 9
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "IsoArchive.open is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 246,
+                  "function": "IsoArchive.open",
+                  "start-line-before": 116
+                }
+              ],
+              "value-before": 131
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        },
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "IsoArchive.open is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 246,
+                  "function": "IsoArchive.open",
+                  "start-line-before": 116
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.5,
+          "threshold": 2
+        },
+        {
+          "category": "Overall Code Complexity",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "The mean cyclomatic complexity in this module is no longer above the threshold",
+              "value": 3.230769230769231,
+              "value-before": 6.428571428571429
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.0,
+          "threshold": 4
+        },
+        {
+          "category": "Deep, Nested Complexity",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "IsoArchive.open is no longer above the threshold for nested complexity depth",
+              "locations": [
+                {
+                  "end-line-before": 246,
+                  "function": "IsoArchive.open",
+                  "start-line-before": 116
+                }
+              ],
+              "value-before": 4
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/iso_image.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "WimWriter.add has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 103,
+                  "function": "WimWriter.add",
+                  "start-line": 67
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/wim_write/capture.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "create_from_reader has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 183,
+                  "function": "create_from_reader",
+                  "start-line": 161
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "stage_archive_entries has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 261,
+                  "function": "stage_archive_entries",
+                  "start-line": 201
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/archive_write.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "preflight is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 190,
+                  "function": "preflight",
+                  "start-line-before": 62
+                }
+              ],
+              "value-before": 18
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.286,
+          "threshold": 9
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "preflight is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 190,
+                  "function": "preflight",
+                  "start-line-before": 62
+                }
+              ],
+              "value-before": 127
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        },
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "preflight is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 190,
+                  "function": "preflight",
+                  "start-line-before": 62
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.5,
+          "threshold": 2
+        }
+      ],
+      "name": "src/cabinet.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "SquashArchive.open is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 215,
+                  "function": "SquashArchive.open",
+                  "start-line-before": 103
+                }
+              ],
+              "value-before": 20
+            },
+            {
+              "change-type": "fixed",
+              "description": "SquashArchive.probe is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 101,
+                  "function": "SquashArchive.probe",
+                  "start-line-before": 59
+                }
+              ],
+              "value-before": 11
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.034,
+          "threshold": 9
+        },
+        {
+          "category": "Complex Conditional",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "SquashArchive.probe no longer has a complex conditional",
+              "locations": [
+                {
+                  "end-line-before": 66,
+                  "function": "SquashArchive.probe",
+                  "start-line-before": 66
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.0,
+          "threshold": 2
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "SquashArchive.open is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 215,
+                  "function": "SquashArchive.open",
+                  "start-line-before": 103
+                }
+              ],
+              "value-before": 113
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        },
+        {
+          "category": "Overall Code Complexity",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "The mean cyclomatic complexity in this module is no longer above the threshold",
+              "value": 3.076923076923077,
+              "value-before": 5.25
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/squash_image.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "DebianArchive.process is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 194,
+                  "function": "DebianArchive.process",
+                  "start-line-before": 55
+                }
+              ],
+              "value-before": 21
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.502,
+          "threshold": 9
+        },
+        {
+          "category": "Complex Conditional",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "DebianArchive.process no longer has a complex conditional",
+              "locations": [
+                {
+                  "end-line-before": 152,
+                  "function": "DebianArchive.process",
+                  "start-line-before": 116
+                }
+              ],
+              "value-before": 12
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 3.0,
+          "threshold": 2
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "DebianArchive.process is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 194,
+                  "function": "DebianArchive.process",
+                  "start-line-before": 55
+                }
+              ],
+              "value-before": 139
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        }
+      ],
+      "name": "src/debian.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "BlockDecoder.new has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 37,
+                  "function": "BlockDecoder.new",
+                  "start-line": 22
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "BlockDecoder.new_with_memory_limit has 6 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 61,
+                  "function": "BlockDecoder.new_with_memory_limit",
+                  "start-line": 43
+                }
+              ],
+              "value": 6
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "vendor/sevenz-rust2/src/reader/entries.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "LegacyCpio.append has 6 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 184,
+                  "function": "LegacyCpio.append",
+                  "start-line": 135
+                }
+              ],
+              "value": 6
+            }
+          ],
+          "change-type": "unchanged",
+          "new-pp": 1.0,
+          "old-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "tests/ar_cpio_formats.rs",
+      "verdict": "stable"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "phase2_classic_span_oracle_acceptance has a cyclomatic complexity of 10, threshold = 9",
+              "locations": [
+                {
+                  "end-line": 188,
+                  "function": "phase2_classic_span_oracle_acceptance",
+                  "start-line": 104
+                }
+              ],
+              "value": 10
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.476,
+          "threshold": 9
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "phase2_classic_span_oracle_acceptance has 82 lines, threshold = 70",
+              "locations": [
+                {
+                  "end-line": 188,
+                  "function": "phase2_classic_span_oracle_acceptance",
+                  "start-line": 104
+                }
+              ],
+              "value": 82
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 0.0,
+          "threshold": 70
+        }
+      ],
+      "name": "tests/zip_span_infozip.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "extract_selected has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 147,
+                  "function": "extract_selected",
+                  "start-line": 132
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "extract_selected_controlled has 6 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 193,
+                  "function": "extract_selected_controlled",
+                  "start-line": 150
+                }
+              ],
+              "value": 6
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/archive_extract.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "pq_cli_round_trip_and_failure_without_output is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 101,
+                  "function": "pq_cli_round_trip_and_failure_without_output",
+                  "start-line-before": 4
+                }
+              ],
+              "value-before": 96
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.728,
+          "threshold": 70
+        }
+      ],
+      "name": "tests/post_quantum.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "check_header is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 161,
+                  "function": "check_header",
+                  "start-line-before": 84
+                }
+              ],
+              "value-before": 25
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.25,
+          "threshold": 9
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "check_header is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 161,
+                  "function": "check_header",
+                  "start-line-before": 84
+                }
+              ],
+              "value-before": 78
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        }
+      ],
+      "name": "src/dmg_encrypted.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "child is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 152,
+                  "function": "child",
+                  "start-line-before": 77
+                }
+              ],
+              "value-before": 9
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.26,
+          "threshold": 9
+        },
+        {
+          "category": "Complex Conditional",
+          "change-details": [
+            {
+              "change-type": "improved",
+              "description": "child decreases from 1 complex conditionals with 3 branches to 1 complex conditionals with 2 branches, threshold = 2",
+              "locations": [
+                {
+                  "end-line": 81,
+                  "end-line-before": 84,
+                  "function": "child",
+                  "start-line": 78,
+                  "start-line-before": 80
+                }
+              ],
+              "value": 2,
+              "value-before": 3
+            },
+            {
+              "change-type": "fixed",
+              "description": "validate no longer has a complex conditional",
+              "locations": [
+                {
+                  "end-line-before": 51,
+                  "function": "validate",
+                  "start-line-before": 49
+                }
+              ],
+              "value-before": 3
+            }
+          ],
+          "change-type": "improved",
+          "new-pp": 1.0,
+          "old-pp": 3.0,
+          "threshold": 2
+        },
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "child is no longer above the threshold for lines of code",
+              "locations": [
+                {
+                  "end-line-before": 152,
+                  "function": "child",
+                  "start-line-before": 77
+                }
+              ],
+              "value-before": 70
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.0,
+          "threshold": 70
+        }
+      ],
+      "name": "src/apple_sparse/windows.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Overall Code Complexity",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "This module has a mean cyclomatic complexity of 4.80 across 10 functions. The mean complexity threshold is 4",
+              "value": 4.8
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 2.0,
+          "threshold": 4
+        }
+      ],
+      "name": "scripts/capture-upstream-baseline.py",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "decompress_with_limits has 6 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 55,
+                  "function": "decompress_with_limits",
+                  "start-line": 36
+                }
+              ],
+              "value": 6
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "vendor/sevenz-rust2/src/util/wasm.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "String Heavy Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "In this module, 50.0% of all arguments to its 7 functions are strings. The threshold for string arguments is 39.0%",
+              "value": 0.5,
+              "value-before": 0.0
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 0.39
+        }
+      ],
+      "name": "src/cli_compat/parser/archive_switches.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "Initramfs.detects is no longer above the threshold for cyclomatic complexity",
+              "locations": [
+                {
+                  "end-line-before": 46,
+                  "function": "Initramfs.detects",
+                  "start-line-before": 28
+                }
+              ],
+              "value-before": 10
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 1.0,
+          "threshold": 9
+        },
+        {
+          "category": "Complex Conditional",
+          "change-details": [
+            {
+              "change-type": "improved",
+              "description": "Initramfs.detects decreases from 1 complex conditionals with 4 branches to 1 complex conditionals with 2 branches, threshold = 2",
+              "locations": [
+                {
+                  "end-line": 37,
+                  "end-line-before": 31,
+                  "function": "Initramfs.detects",
+                  "start-line": 37,
+                  "start-line-before": 31
+                }
+              ],
+              "value": 2,
+              "value-before": 4
+            }
+          ],
+          "change-type": "improved",
+          "new-pp": 1.0,
+          "old-pp": 2.0,
+          "threshold": 2
+        }
+      ],
+      "name": "src/initramfs.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "replay has 2 blocks with nested conditional logic. Any nesting of 2 or deeper is considered. Threshold is 2 blocks per function",
+              "locations": [
+                {
+                  "end-line": 117,
+                  "function": "replay",
+                  "start-line": 78
+                }
+              ],
+              "value": 2
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 0.5,
+          "threshold": 2
+        },
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "verify_rejected_restores has 6 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 76,
+                  "function": "verify_rejected_restores",
+                  "start-line": 64
+                }
+              ],
+              "value": 6
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "scripts/verify-age-interop.py",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Large Assertion Blocks",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "The test suite no longer contains large assertion blocks that exceed the threshold",
+              "locations": [],
+              "value-before": 5
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 3.0,
+          "threshold": 4
+        }
+      ],
+      "name": "tests/dmg_images.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "extract_into_directory has 6 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 51,
+                  "function": "extract_into_directory",
+                  "start-line": 34
+                }
+              ],
+              "value": 6
+            },
+            {
+              "change-type": "introduced",
+              "description": "extract_into_directory_controlled has 7 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 90,
+                  "function": "extract_into_directory_controlled",
+                  "start-line": 54
+                }
+              ],
+              "value": 7
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/archive_publish.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "create_self_extractor has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 147,
+                  "function": "create_self_extractor",
+                  "start-line": 107
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/pe_sfx.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Large Method",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "installed_archive_replay has 82 lines, threshold = 70",
+              "locations": [
+                {
+                  "end-line": 126,
+                  "function": "installed_archive_replay",
+                  "start-line": 43
+                }
+              ],
+              "value": 82
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.476,
+          "threshold": 70
+        }
+      ],
+      "name": "tests/desktop_cutover.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "files has 2 blocks with nested conditional logic. Any nesting of 2 or deeper is considered. Threshold is 2 blocks per function",
+              "locations": [
+                {
+                  "end-line": 134,
+                  "function": "files",
+                  "start-line": 104
+                }
+              ],
+              "value": 2
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 0.5,
+          "threshold": 2
+        }
+      ],
+      "name": "src/cli_hash.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "create_numbered has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 28,
+                  "function": "create_numbered",
+                  "start-line": 13
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "create_numbered_with_options has 6 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 46,
+                  "function": "create_numbered_with_options",
+                  "start-line": 30
+                }
+              ],
+              "value": 6
+            },
+            {
+              "change-type": "introduced",
+              "description": "create_numbered_archive has 6 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 109,
+                  "function": "create_numbered_archive",
+                  "start-line": 48
+                }
+              ],
+              "value": 6
+            },
+            {
+              "change-type": "introduced",
+              "description": "create_numbered_beside has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 148,
+                  "function": "create_numbered_beside",
+                  "start-line": 112
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/numbered_write.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "main is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 94,
+                  "function": "main",
+                  "start-line-before": 30
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.5,
+          "threshold": 2
+        }
+      ],
+      "name": "packaging/install-linux.py",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "Code Duplication",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "The module no longer contains too many functions with similar structure",
+              "locations": [
+                {
+                  "function": "sparse_bundle_refuses_symlinked_plist_and_band"
+                },
+                {
+                  "function": "sparse_bundle_refuses_hardlinked_metadata_and_bands"
+                }
+              ]
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 2.0
+        }
+      ],
+      "name": "tests/apple_sparse_images.rs",
+      "verdict": "improved"
+    },
+    {
+      "findings": [
+        {
+          "category": "String Heavy Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "In this module, 50.0% of all arguments to its 11 functions are strings. The threshold for string arguments is 39.0%",
+              "value": 0.5,
+              "value-before": 0.0
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 0.39
+        }
+      ],
+      "name": "src/selection.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "decode has a cyclomatic complexity of 9, threshold = 9",
+              "locations": [
+                {
+                  "end-line": 102,
+                  "function": "decode",
+                  "start-line": 47
+                }
+              ],
+              "value": 9
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 9
+        }
+      ],
+      "name": "src/wim_links.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "manifest has a cyclomatic complexity of 10, threshold = 9",
+              "locations": [
+                {
+                  "end-line": 123,
+                  "function": "manifest",
+                  "start-line": 71
+                }
+              ],
+              "value": 10
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 9
+        },
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "manifest has 2 blocks with nested conditional logic. Any nesting of 2 or deeper is considered. Threshold is 2 blocks per function",
+              "locations": [
+                {
+                  "end-line": 123,
+                  "function": "manifest",
+                  "start-line": 71
+                }
+              ],
+              "value": 2
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 0.5,
+          "threshold": 2
+        }
+      ],
+      "name": "src/manifest.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "mergeCoverage has a cyclomatic complexity of 10, threshold = 10",
+              "locations": [
+                {
+                  "end-line": 60,
+                  "function": "mergeCoverage",
+                  "start-line": 35
+                }
+              ],
+              "value": 10
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 10
+        }
+      ],
+      "name": "scripts/quality/normalize-coverage.mjs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "SourceSearch.visit has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 78,
+                  "function": "SourceSearch.visit",
+                  "start-line": 56
+                }
+              ],
+              "value": 5
+            },
+            {
+              "change-type": "introduced",
+              "description": "SourceSearch.visit_child has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 100,
+                  "function": "SourceSearch.visit_child",
+                  "start-line": 80
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/cli_compat/source.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "seven_ios_run has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 93,
+                  "function": "seven_ios_run",
+                  "start-line": 29
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/ios_bridge.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "checksums has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 96,
+                  "function": "checksums",
+                  "start-line": 73
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        }
+      ],
+      "name": "src/wim_integrity.rs",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Excess Number of Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "query has 5 arguments, max arguments = 4",
+              "locations": [
+                {
+                  "end-line": 17,
+                  "function": "query",
+                  "start-line": 17
+                }
+              ],
+              "value": 5
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 4
+        },
+        {
+          "category": "String Heavy Function Arguments",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "In this module, 52.9% of all arguments to its 7 functions are strings. The threshold for string arguments is 39.0%",
+              "value": 0.5294117647058824,
+              "value-before": 0.0
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 0.39
+        }
+      ],
+      "name": "mobile/android/test/PipeProvider.java",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Complex Method",
+          "change-details": [
+            {
+              "change-type": "introduced",
+              "description": "copy has a cyclomatic complexity of 10, threshold = 9",
+              "locations": [
+                {
+                  "end-line": 36,
+                  "function": "copy",
+                  "start-line": 24
+                }
+              ],
+              "value": 10
+            }
+          ],
+          "change-type": "introduced",
+          "new-pp": 1.0,
+          "threshold": 9
+        }
+      ],
+      "name": "mobile/android/MobileStreams.java",
+      "verdict": "degraded"
+    },
+    {
+      "findings": [
+        {
+          "category": "Bumpy Road Ahead",
+          "change-details": [
+            {
+              "change-type": "fixed",
+              "description": "ArchiveView.run is no longer above the threshold for logical blocks with deeply nested code",
+              "locations": [
+                {
+                  "end-line-before": 99,
+                  "function": "ArchiveView.run",
+                  "start-line-before": 50
+                }
+              ],
+              "value-before": 2
+            }
+          ],
+          "change-type": "fixed",
+          "old-pp": 0.5,
+          "threshold": 2
+        }
+      ],
+      "name": "mobile/ios/SevenApp.swift",
+      "verdict": "unknown"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "sourceRevision": "fd45fd5c397949630bb2afdb26b28fec031c2527",
+  "nativeRustCompiler": "1.99.1",
+  "nativeStaticLibrarySha256": "12f09706e777008234089a2a7082382d10d45656070eb20ea8c36c16fb90beab",
+  "passed": 11,
+  "failed": 0,
+  "skipped": 0,
+  "productionCovered": 321,
+  "productionCount": 337,
+  "percent": 95.25222551928783,
+  "sourceHashesMatch": true,
+  "device": "iPad Pro 13-inch (M5)",
+  "os": "26.5",
+  "files": {
+    "mobile/ios/ArchiveWorkflow.swift": [
+      205,
+      216
+    ],
+    "mobile/ios/CrateZipApp.swift": [
+      116,
+      121
+    ],
+    "mobile/ios/test/PickerTests.swift": [
+      150,
+      160
+    ],
+    "mobile/ios/test/WorkflowTests.swift": [
+      107,
+      113
+    ]
+  }
+}

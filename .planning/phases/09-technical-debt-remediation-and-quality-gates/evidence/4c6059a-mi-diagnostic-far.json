@@ -1,0 +1,48 @@
+{
+  "scope": "8736b0a-far",
+  "files": [
+    {
+      "file": "src/abi.rs",
+      "maskSLOC": 170,
+      "removedTestLinesSLOC": 170,
+      "maskMI": 29.043050486833355,
+      "productionOnlyMI": 29.043050486833355,
+      "ploc": 153,
+      "lloc": 0,
+      "cyclomaticSum": 1
+    },
+    {
+      "file": "src/callback.rs",
+      "maskSLOC": 87,
+      "removedTestLinesSLOC": 87,
+      "maskMI": 29.512507499070168,
+      "productionOnlyMI": 29.512507499070168,
+      "ploc": 76,
+      "lloc": 15,
+      "cyclomaticSum": 30
+    },
+    {
+      "file": "src/lib.rs",
+      "maskSLOC": 177,
+      "removedTestLinesSLOC": 174,
+      "maskMI": 18.000934894046505,
+      "productionOnlyMI": 18.162882157450394,
+      "ploc": 154,
+      "lloc": 54,
+      "cyclomaticSum": 50
+    },
+    {
+      "file": "src/panel.rs",
+      "maskSLOC": 183,
+      "removedTestLinesSLOC": 183,
+      "maskMI": 18.733728218633615,
+      "productionOnlyMI": 18.733728218633615,
+      "ploc": 167,
+      "lloc": 41,
+      "cyclomaticSum": 43
+    }
+  ],
+  "maskMeanMI": 23.82,
+  "productionOnlyMeanMI": 23.86,
+  "samePLocLlocAndCyclomaticSum": true
+}

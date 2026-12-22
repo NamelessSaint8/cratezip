@@ -1,0 +1,38 @@
+{
+  "sourceRevision": "66a99de55b4cf92c4cbf2b740c73d36bc66d9158",
+  "run": 50689321653,
+  "windows": {
+    "x64Job": 156412653698,
+    "arm64Job": 156412653151,
+    "testedBothFeatureProfiles": true,
+    "passed": [
+      "apple_sparse::windows::tests::child_requires_a_single_ascii_component",
+      "wim_write::tests::native::editing_numbered_wim_root_replaces_its_named_streams"
+    ]
+  },
+  "ipad": {
+    "job": 156412653384,
+    "pickerTestsPassed": 5,
+    "workflowTestsPassed": 3,
+    "failed": 0,
+    "productionCoverage": {
+      "covered": 337,
+      "count": 358,
+      "percent": 94.13
+    }
+  },
+  "android": {
+    "productionCoverage": {
+      "covered": 379,
+      "count": 383,
+      "percent": 98.96
+    }
+  },
+  "python": {
+    "fixtureEvidenceCoverage": {
+      "covered": 12,
+      "count": 12,
+      "percent": 100
+    }
+  }
+}

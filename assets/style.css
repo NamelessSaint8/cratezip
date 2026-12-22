@@ -67,8 +67,9 @@ h1 { font-size: 25px; font-weight: 680; letter-spacing: -.55px; white-space: now
 table { width: 100%; table-layout: fixed; border-spacing: 0; text-align: left; }
 th, td { padding: 11px 14px; border-bottom: 1px solid #242d3a; }
 th { position: sticky; top: 0; background: #1b2330; color: var(--muted); font-size: 12px; }
-th:nth-child(2) { width: 85px; }
-th:nth-child(3) { width: 114px; }
+th.selection-column { width: 44px; }
+th.kind-column { width: 85px; }
+th.numeric { width: 114px; }
 tbody tr:hover { background: #1b2631; }
 .numeric { text-align: right; font-variant-numeric: tabular-nums; }
 .entry-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -105,3 +106,5 @@ tbody tr:hover { background: #1b2631; }
 .drop-action { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px; border: 1px dashed #53647c; border-radius: 9px; }
 .drop-action:hover, .drop-action:focus-within { border-color: #9fbefa; }
 .drop-action span { color: #b6c5da; font-size: 0.82rem; }
+.source-drop { justify-content: center; margin: 12px; color: #b6c5da; text-align: center; }
+.source-drop-empty { flex: 1; }

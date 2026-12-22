@@ -1,0 +1,16 @@
+{
+  "sourceRevision": "fd45fd5c397949630bb2afdb26b28fec031c2527",
+  "compiler": "1.95.0",
+  "platform": "Linux ARM64 WebKitGTK; real Nautilus on Xvfb",
+  "guiSha256": "eba3054aeb858ff22ab852ee23ca5068863b04a91d03c0cdc9fff5b88a6fe3db",
+  "cliSha256": "1aeb6ab06ac98018ba463aa1313af223f4d19a84b01c42718b4ed26ca8af92f0",
+  "browseDrop": "Actual selected ZIP displayed with member row",
+  "toolbarExtractDrop": "Passed at label, new output absent before release and application status confirms extraction",
+  "createDrop": "Passed, file listed, native save 7z then CLI test and extract passed",
+  "expectedPayloadSha256": "e70d58dc1c593b5e421d667d1877f774609dc6ac4b1120ca897283626b691e80",
+  "actualPayloadSha256": {
+    "toolbarExtract": "e70d58dc1c593b5e421d667d1877f774609dc6ac4b1120ca897283626b691e80",
+    "createdArchiveExtraction": "e70d58dc1c593b5e421d667d1877f774609dc6ac4b1120ca897283626b691e80"
+  },
+  "remaining": "Compact extract empty area did not deliver; compact Compress label/button attempts did not deliver. Early rapid repeated clicks invoked Nautilus default extraction before drop; excluded from evidence. Successful tests used a single press and actual UI output after release."
+}

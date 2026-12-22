@@ -1,0 +1,64 @@
+from pathlib import Path
+import hashlib,json,re,statistics,subprocess,time,sys
+repo=Path('/Volumes/Data/Dev/cratezip/cratezip-phase9-cli-next')
+lab=repo/'target/cli-next-bench'
+base=repo/'target/cli-next-baseline'
+cand=repo/'target/release/cratezip'
+reference=Path('/opt/homebrew/bin/7zz')
+def run(bin,args,input=b''):
+    result=subprocess.run([bin,*args],cwd=lab,input=input,capture_output=True)
+    return (result.returncode,result.stdout,result.stderr)
+def checked(bin,args,input=b''):
+    status,out,err=run(bin,args,input)
+    assert status==0, (bin,args,status,err)
+    return out
+(lab/'invalid.lst').write_bytes(b'sample\n\xff')
+(lab/'nul.lst').write_bytes(b'sample\x00\n')
+(lab/'empty.lst').write_bytes(b'\r\n \n')
+(lab/'odd.lst').write_bytes(b'\xff\xfea')
+(lab/'wrong.lst').write_bytes(b'\xfe\xff\x00a')
+(lab/'incomplete.lst').write_bytes(b'\xef\xbb\xbf\xc3')
+(lab/'oversize.lst').write_bytes(b' '*((4<<20)+1))
+(lab/'order.lst').write_bytes(b'\xef\xbb\xbf"multiblock"\r\n sample\n')
+(lab/'unicode-utf16.lst').write_bytes(('\ufeffsample\r\nmultiblock\n').encode('utf-16-le'))
+(lab/'oracle.zip').unlink(missing_ok=True)
+checked(reference,['a','-tzip','oracle.zip','sample','multiblock'])
+cases=[
+['i'], ['h','sample'], ['h','sample','-scrc'], ['h','-scrcCRC32','sample'], ['h','-scrc*','sample'], ['h','-scrc*','multiblock'], ['h','-scrcSHA3-256','sample'], ['h','-scrcMd5','sample'], ['h','-scrc*','-scrc','sample'], ['h','-scrc','-scrc*','sample'],
+['h','sample','@order.lst','multiblock'], ['h','@unicode-utf16.lst','-scsUTF-16LE'], ['h','@invalid.lst'], ['h','@invalid.lst','-scrcBAD'], ['h','@nul.lst'], ['h','@empty.lst'], ['h','@odd.lst','-scsUTF-16LE'], ['h','@wrong.lst','-scsUTF-16LE'], ['h','@incomplete.lst'], ['h','@oversize.lst'], ['h','@limit.lst'], ['h','-scsUTF-8','--','@order.lst'], ['h','files/*.txt','-r-'], ['h','-spd','files/*.txt'],
+['l','oracle.zip','@order.lst','-slt'], ['l','oracle.zip','-x@empty.lst'], ['l','oracle.zip','-i@empty.lst'], ['l','oracle.zip','-i@invalid.lst'], ['x','oracle.zip','-so','sample'], ['x','oracle.zip','-so','-bse1','sample'], ['x','oracle.zip','-so','-ooutput','sample'], ['t','oracle.zip','-bb1','sample'], ['a','rejected.zip','-si','-v1k'], ['a','rejected.zip','-si','-sfx'], ['a','rejected.zip','-up1','-v1k','sample'], ['a','rejected.zip','-v1k','-sfx','sample'], ['a','rejected.zip','-tzip','-snh','-v1k','sample'], ['a','rejected.zip','-u-','-up1!alternative.zip','-v1k','sample']]
+comparison=[]
+for args in cases:
+    left=run(base,args); right=run(cand,args)
+    assert left==right, (args,left,right)
+    comparison.append({'argv':args,'status':left[0],'stdout_sha256':hashlib.sha256(left[1]).hexdigest(),'stderr_sha256':hashlib.sha256(left[2]).hexdigest()})
+for name in ['sample','multiblock']:
+    oracle=checked(reference,['h','-scrc*',name]).decode()
+    actual=checked(cand,['h','-scrc*',name]).decode()
+    expected=dict(re.findall(r'^(\S+) +for data: +([0-9a-fA-F]+)$',oracle,re.M))
+    found={method:val for val,method,_ in (line.split() for line in actual.splitlines())}
+    assert expected==found and len(expected)==10,(name,expected,found)
+    for method,val in expected.items():
+        assert checked(cand,['h','-scrc'+method,name]).decode()==f'{val}  {name}\n'
+print(f'Baseline/candidate exact stdout, stderr and exit status: {len(comparison)} command cases; 7zz 26.06 independently verified 20 all-method and 20 named-method digests.',flush=True)
+assert checked(cand,['x','oracle.zip','-so','sample'])==checked(reference,['x','oracle.zip','-so','sample'])==(lab/'sample').read_bytes()
+results={}
+for label,args in [('directory_crc32',['h','files/*.txt']),('directory_all',['h','-scrc*','files/*.txt']),('listfile_many',['h','@many.lst']),('listfile_limit',['h','@limit.lst']),('large_all',['h','-scrc*','chunk64'])]:
+    expected=checked(base,args)
+    assert checked(cand,args)==expected
+    times={'baseline':[],'candidate':[]}
+    for i in range(9):
+        variants=[('baseline',base),('candidate',cand)]
+        if i%2: variants.reverse()
+        for key,bin in variants:
+            start=time.perf_counter()
+            completed=subprocess.run(['/usr/bin/time','-l',bin,*args],cwd=lab,capture_output=True)
+            elapsed=time.perf_counter()-start
+            assert completed.returncode==0 and completed.stdout==expected,(label,key,completed.stderr)
+            rss=int(re.search(rb'^\s*(\d+)\s+maximum resident set size',completed.stderr,re.M).group(1))
+            times[key].append({'wall':elapsed,'rss_bytes':rss})
+    results[label]={'argv':args,'samples':times,'sha256':hashlib.sha256(expected).hexdigest()}
+    for name,samples in times.items():
+        results[label][name]={'median_wall':statistics.median(s['wall'] for s in samples),'median_rss':statistics.median(s['rss_bytes'] for s in samples)}
+    print(label,results[label]['baseline'],results[label]['candidate'],flush=True)
+Path('/tmp/cratezip-cli-next-verify.json').write_text(json.dumps({'baseline_sha256':hashlib.sha256(base.read_bytes()).hexdigest(),'candidate_sha256':hashlib.sha256(cand.read_bytes()).hexdigest(),'reference':'7zz 26.06 arm64','comparison':comparison,'timing':results},indent=2))

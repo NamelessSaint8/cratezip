@@ -1,0 +1,27 @@
+{
+  "scripts/quality/rust-metrics.mjs": {
+    "path": "scripts/quality/rust-metrics.mjs",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/quality/check.mjs": {
+    "path": "scripts/quality/check.mjs",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/quality/check.test.mjs": {
+    "path": "scripts/quality/check.test.mjs",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/quality/headless-coverage.mjs": {
+    "path": "scripts/quality/headless-coverage.mjs",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/quality/normalize-coverage.mjs": {
+    "path": "scripts/quality/normalize-coverage.mjs",
+    "review": [],
+    "score": 10.0
+  }
+}

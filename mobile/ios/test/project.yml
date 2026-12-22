@@ -1,0 +1,46 @@
+name: Phase6Mobile
+options:
+  deploymentTarget:
+    iOS: "18.0"
+targets:
+  Phase6Mobile:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: ["Info.plist"]
+    settings:
+      INFOPLIST_FILE: App/Info.plist
+      EXECUTABLE_NAME: CrateZip
+      PRODUCT_BUNDLE_IDENTIFIER: local.seven.prototype
+      OTHER_LDFLAGS: "$(SRCROOT)/libcratezip.a"
+      SWIFT_OBJC_BRIDGING_HEADER: App/CrateZipBridge.h
+  Phase6UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/PickerTests.swift]
+    dependencies:
+      - target: Phase6Mobile
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: local.seven.phase6uitests
+  Phase6WorkflowTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: App/ArchiveWorkflow.swift
+      - path: Tests/WorkflowTests.swift
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: local.seven.phase6workflowtests
+      OTHER_LDFLAGS: "$(SRCROOT)/libcratezip.a"
+      SWIFT_OBJC_BRIDGING_HEADER: App/CrateZipBridge.h
+schemes:
+  Phase6Mobile:
+    build:
+      targets:
+        Phase6Mobile: all
+        Phase6UITests: [test]
+        Phase6WorkflowTests: [test]
+    test:
+      targets: [Phase6UITests, Phase6WorkflowTests]

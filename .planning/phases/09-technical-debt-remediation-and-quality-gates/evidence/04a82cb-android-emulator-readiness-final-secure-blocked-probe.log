@@ -1,0 +1,16 @@
+Emulator window before readiness:
+      showing=true
+      secure=true
+      screenState=SCREEN_STATE_OFF
+      interactiveState=INTERACTIVE_STATE_SLEEP
+        mIsShowing=true
+  mCurrentFocus=Window{780d988 u0 NotificationShade}
+  mFocusedApp=ActivityRecord{140528307 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}
+Emulator window is not awake and unlocked.
+      showing=true
+      secure=true
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+        mIsShowing=true
+  mCurrentFocus=Window{780d988 u0 NotificationShade}
+  mFocusedApp=ActivityRecord{140528307 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}

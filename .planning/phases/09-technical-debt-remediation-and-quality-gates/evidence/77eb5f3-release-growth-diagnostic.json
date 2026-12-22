@@ -1,0 +1,324 @@
+{
+  "baselineRevision": "1e28269662a274f819282c5fef927a71c7f6817e",
+  "sourceRevision": "77eb5f3d991b0b58f9219e9aed309055bc18ec18",
+  "analyzerVersions": {
+    "rca": "0.0.25",
+    "astGrep": "0.51.4",
+    "rustGrammar": "0.0.8",
+    "jscpd": "5.4.4",
+    "llvmCov": "0.9.4"
+  },
+  "baselineRust": {
+    "files": 41,
+    "ploc": 15007,
+    "lloc": 4666,
+    "functions": 940,
+    "decisionPoints": 3121,
+    "meanCC": 4.32,
+    "maxCC": 178,
+    "above15": 43,
+    "meanMI": 12.91
+  },
+  "currentRust": {
+    "files": 72,
+    "ploc": 17222,
+    "lloc": 4485,
+    "functions": 1417,
+    "decisionPoints": 2830,
+    "meanCC": 3,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 14.02
+  },
+  "baselineCoupling": {
+    "allDetectedEdges": 65,
+    "withinSubsystemEdges": 20,
+    "crossSubsystemEdges": 45,
+    "distinctCrossSubsystemPairs": 15,
+    "rawCrossSubsystemPairs": {
+      "Other codecs and utilities -> Shared archive core": 6,
+      "CLI -> Desktop": 2,
+      "CAB -> Shared archive core": 1,
+      "CLI -> Shared archive core": 2,
+      "Desktop -> Shared archive core": 1,
+      "Desktop -> Other codecs and utilities": 1,
+      "Editing -> Shared archive core": 2,
+      "Editing -> Other codecs and utilities": 1,
+      "Editing -> WIM": 2,
+      "Shared archive core -> Other codecs and utilities": 17,
+      "Shared archive core -> CAB": 1,
+      "Shared archive core -> Editing": 2,
+      "Shared archive core -> WIM": 5,
+      "CLI -> Other codecs and utilities": 1,
+      "WIM -> Editing": 1
+    }
+  },
+  "currentCoupling": {
+    "allDetectedEdges": 91,
+    "withinSubsystemEdges": 39,
+    "crossSubsystemEdges": 52,
+    "distinctCrossSubsystemPairs": 15,
+    "rawCrossSubsystemPairs": {
+      "Other codecs and utilities -> Shared archive core": 6,
+      "Shared archive core -> Other codecs and utilities": 19,
+      "Shared archive core -> CAB": 1,
+      "Shared archive core -> WIM": 5,
+      "Shared archive core -> Editing": 2,
+      "CLI -> Desktop": 2,
+      "CAB -> Shared archive core": 1,
+      "CLI -> Shared archive core": 2,
+      "Desktop -> Shared archive core": 1,
+      "Desktop -> Other codecs and utilities": 1,
+      "Editing -> Shared archive core": 4,
+      "Editing -> Other codecs and utilities": 2,
+      "Editing -> WIM": 2,
+      "CLI -> Other codecs and utilities": 1,
+      "WIM -> Shared archive core": 3
+    }
+  },
+  "subsystems": {
+    "CAB": {
+      "baseline": {
+        "files": [
+          "src/cabinet.rs"
+        ],
+        "ploc": 684,
+        "lloc": 248
+      },
+      "current": {
+        "files": [
+          "src/cabinet.rs",
+          "src/cabinet/part.rs",
+          "src/cabinet/stream.rs"
+        ],
+        "ploc": 788,
+        "lloc": 254
+      },
+      "plocDelta": 104,
+      "llocDelta": 6
+    },
+    "CLI": {
+      "baseline": {
+        "files": [
+          "src/bin/cratezip-gui.rs",
+          "src/cli_compat.rs",
+          "src/cli_hash.rs",
+          "src/cli_listfile.rs",
+          "src/main.rs"
+        ],
+        "ploc": 1835,
+        "lloc": 583
+      },
+      "current": {
+        "files": [
+          "src/bin/cratezip-gui.rs",
+          "src/cli_compat.rs",
+          "src/cli_compat/parser.rs",
+          "src/cli_compat/parser/archive_switches.rs",
+          "src/cli_compat/parser/switches.rs",
+          "src/cli_compat/source.rs",
+          "src/cli_hash.rs",
+          "src/cli_listfile.rs",
+          "src/main.rs"
+        ],
+        "ploc": 2274,
+        "lloc": 558
+      },
+      "plocDelta": 439,
+      "llocDelta": -25
+    },
+    "Desktop": {
+      "baseline": {
+        "files": [
+          "src/desktop.rs",
+          "src/desktop_pq.rs",
+          "src/mac_services.rs"
+        ],
+        "ploc": 1386,
+        "lloc": 338
+      },
+      "current": {
+        "files": [
+          "src/desktop.rs",
+          "src/desktop/browse.rs",
+          "src/desktop/create.rs",
+          "src/desktop/dialogs.rs",
+          "src/desktop_pq.rs",
+          "src/mac_services.rs"
+        ],
+        "ploc": 1786,
+        "lloc": 339
+      },
+      "plocDelta": 400,
+      "llocDelta": 1
+    },
+    "Editing": {
+      "baseline": {
+        "files": [
+          "src/edit.rs",
+          "src/edit_time.rs"
+        ],
+        "ploc": 1206,
+        "lloc": 395
+      },
+      "current": {
+        "files": [
+          "src/edit.rs",
+          "src/edit_members.rs",
+          "src/edit_seven.rs",
+          "src/edit_time.rs",
+          "src/edit_zip.rs"
+        ],
+        "ploc": 1494,
+        "lloc": 374
+      },
+      "plocDelta": 288,
+      "llocDelta": -21
+    },
+    "Mobile bridge and worker": {
+      "baseline": {
+        "files": [
+          "src/ios_bridge.rs"
+        ],
+        "ploc": 95,
+        "lloc": 24
+      },
+      "current": {
+        "files": [
+          "src/android_worker.rs",
+          "src/ios_bridge.rs"
+        ],
+        "ploc": 180,
+        "lloc": 47
+      },
+      "plocDelta": 85,
+      "llocDelta": 23
+    },
+    "Other codecs and utilities": {
+      "baseline": {
+        "files": [
+          "src/android_sparse.rs",
+          "src/apple_sparse.rs",
+          "src/apple_sparse/windows.rs",
+          "src/ar_cpio.rs",
+          "src/debian.rs",
+          "src/dmg_encrypted.rs",
+          "src/dmg_image.rs",
+          "src/initramfs.rs",
+          "src/iso_image.rs",
+          "src/nsis_archive.rs",
+          "src/pe_sfx.rs",
+          "src/pq.rs",
+          "src/rar.rs",
+          "src/rpm_archive.rs",
+          "src/seven/mod.rs",
+          "src/squash_image.rs",
+          "src/streams.rs",
+          "src/zip_span.rs"
+        ],
+        "ploc": 4131,
+        "lloc": 1368
+      },
+      "current": {
+        "files": [
+          "src/android_sparse.rs",
+          "src/apple_sparse.rs",
+          "src/apple_sparse/windows.rs",
+          "src/ar_cpio.rs",
+          "src/debian.rs",
+          "src/dmg_encrypted.rs",
+          "src/dmg_image.rs",
+          "src/initramfs.rs",
+          "src/iso_image.rs",
+          "src/nsis_archive.rs",
+          "src/pe_sfx.rs",
+          "src/pq.rs",
+          "src/rar.rs",
+          "src/rpm_archive.rs",
+          "src/seven/mod.rs",
+          "src/squash_image.rs",
+          "src/streams.rs",
+          "src/zip_span.rs"
+        ],
+        "ploc": 3999,
+        "lloc": 1204
+      },
+      "plocDelta": -132,
+      "llocDelta": -164
+    },
+    "Shared archive core": {
+      "baseline": {
+        "files": [
+          "src/extract_overwrite.rs",
+          "src/lib.rs",
+          "src/manifest.rs",
+          "src/selection.rs",
+          "src/split.rs"
+        ],
+        "ploc": 2628,
+        "lloc": 630
+      },
+      "current": {
+        "files": [
+          "src/archive_extract.rs",
+          "src/archive_inputs.rs",
+          "src/archive_paths.rs",
+          "src/archive_publish.rs",
+          "src/archive_query.rs",
+          "src/archive_read.rs",
+          "src/archive_staging.rs",
+          "src/archive_write.rs",
+          "src/extract_overwrite.rs",
+          "src/extraction_control.rs",
+          "src/lib.rs",
+          "src/manifest.rs",
+          "src/numbered_write.rs",
+          "src/selection.rs",
+          "src/split.rs"
+        ],
+        "ploc": 3196,
+        "lloc": 628
+      },
+      "plocDelta": 568,
+      "llocDelta": -2
+    },
+    "WIM": {
+      "baseline": {
+        "files": [
+          "src/wim_image.rs",
+          "src/wim_integrity.rs",
+          "src/wim_links.rs",
+          "src/wim_native.rs",
+          "src/wim_restore.rs",
+          "src/wim_write.rs"
+        ],
+        "ploc": 3042,
+        "lloc": 1080
+      },
+      "current": {
+        "files": [
+          "src/wim_image.rs",
+          "src/wim_image/catalogue.rs",
+          "src/wim_image/part.rs",
+          "src/wim_image/tree.rs",
+          "src/wim_integrity.rs",
+          "src/wim_links.rs",
+          "src/wim_native.rs",
+          "src/wim_native/security.rs",
+          "src/wim_restore.rs",
+          "src/wim_write.rs",
+          "src/wim_write/capture.rs",
+          "src/wim_write/directory.rs",
+          "src/wim_write/image.rs",
+          "src/wim_write/xml.rs"
+        ],
+        "ploc": 3505,
+        "lloc": 1081
+      },
+      "plocDelta": 463,
+      "llocDelta": 1
+    }
+  },
+  "scope": "Pinned analyzer exactly remeasures the original 1.0-derived reference. Groupings are explicitly listed and diagnostic only, with raw file metrics retained. Newly created files include genuine extraction of previously oversized modules; physical growth is not itself proof of unnecessary logic. The active policy, raw detected-edge count and raw physical ceiling remain authoritative.",
+  "nextFocus": "Shared archive core, WIM, CLI and desktop account for 1870 of 2215 raw physical-line growth; inspect genuine duplication and ownership boundaries in these groups while preserving required behavior and performance. Distinct cross-subsystem pair count is unchanged; 19 of 26 added raw edges are within these natural subsystem groups. Track actual intermodule and cross-subsystem relationships without hiding raw edges."
+}

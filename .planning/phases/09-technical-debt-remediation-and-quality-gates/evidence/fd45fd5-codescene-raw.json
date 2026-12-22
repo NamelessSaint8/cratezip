@@ -1,0 +1,1417 @@
+{
+  "mobile/android/DocumentStore.java": {
+    "path": "mobile/android/DocumentStore.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/build-preview.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "mobile/android/test/CoverageProbe.java": {
+    "path": "mobile/android/test/CoverageProbe.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/test/build-stream-probe.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "mobile/ios/CrateZipApp.swift": {
+    "path": "mobile/ios/CrateZipApp.swift",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/ios/test/WorkflowTests.swift": {
+    "path": "mobile/ios/test/WorkflowTests.swift",
+    "review": [],
+    "score": 10.0
+  },
+  "packaging/far/src/lib.rs": {
+    "path": "packaging/far/src/lib.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "packaging/windows.nsi": "Unsupported file type \".nsi\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "scripts/fixture_evidence.py": {
+    "path": "scripts/fixture_evidence.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/package-macos.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "scripts/quality/check.test.mjs": {
+    "path": "scripts/quality/check.test.mjs",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/quality/rust-metrics.mjs": {
+    "path": "scripts/quality/rust-metrics.mjs",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/verify-age-interop.py": {
+    "path": "scripts/verify-age-interop.py",
+    "review": [],
+    "score": 10.0
+  },
+  "src/apple_sparse.rs": {
+    "path": "src/apple_sparse.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/archive_inputs.rs": {
+    "path": "src/archive_inputs.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/archive_read.rs": {
+    "path": "src/archive_read.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cabinet.rs": {
+    "path": "src/cabinet.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_compat/parser.rs": {
+    "path": "src/cli_compat/parser.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_hash.rs": {
+    "path": "src/cli_hash.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/desktop/browse.rs": {
+    "path": "src/desktop/browse.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/desktop_pq.rs": {
+    "path": "src/desktop_pq.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/edit_members.rs": {
+    "path": "src/edit_members.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/extract_overwrite.rs": {
+    "path": "src/extract_overwrite.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 6",
+            "end-line": 41,
+            "start-line": 24,
+            "title": "extract_overwriting",
+            "url": ""
+          },
+          {
+            "details": "Arguments = 7",
+            "end-line": 54,
+            "start-line": 44,
+            "title": "extract_overwriting_controlled",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "src/ios_bridge/tests.rs": {
+    "path": "src/ios_bridge/tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/main.rs": {
+    "path": "src/main.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/pe_sfx.rs": {
+    "path": "src/pe_sfx.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 5",
+            "end-line": 118,
+            "start-line": 110,
+            "title": "create_self_extractor",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "src/selection.rs": {
+    "path": "src/selection.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/streams.rs": {
+    "path": "src/streams.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_image/tests.rs": {
+    "path": "src/wim_image/tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_links.rs": {
+    "path": "src/wim_links.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_native/tests.rs": {
+    "path": "src/wim_native/tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_write/directory.rs": {
+    "path": "src/wim_write/directory.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_write/xml.rs": {
+    "path": "src/wim_write/xml.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/ar_cpio_formats.rs": {
+    "path": "tests/ar_cpio_formats.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/cabinet_archives.rs": {
+    "path": "tests/cabinet_archives.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/creation_compatibility.rs": {
+    "path": "tests/creation_compatibility.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/dmg_encrypted_images.rs": {
+    "path": "tests/dmg_encrypted_images.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/initramfs_archives.rs": {
+    "path": "tests/initramfs_archives.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/modern_cli.rs": {
+    "path": "tests/modern_cli.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/phase2_failures.rs": {
+    "path": "tests/phase2_failures.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/rpm_archives.rs": {
+    "path": "tests/rpm_archives.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/squash_images.rs": {
+    "path": "tests/squash_images.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/support/phase2.rs": {
+    "path": "tests/support/phase2.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/test_tooling_quality.py": {
+    "path": "tests/test_tooling_quality.py",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/zip_span_infozip.rs": {
+    "path": "tests/zip_span_infozip.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/codec.rs": {
+    "path": "vendor/sevenz-rust2/src/codec.rs",
+    "review": [],
+    "score": null
+  },
+  "vendor/sevenz-rust2/src/decoder.rs": {
+    "path": "vendor/sevenz-rust2/src/decoder.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 6",
+            "end-line": 262,
+            "start-line": 241,
+            "title": "add_decoder",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "vendor/sevenz-rust2/src/encryption.rs": {
+    "path": "vendor/sevenz-rust2/src/encryption.rs",
+    "review": [],
+    "score": null
+  },
+  "vendor/sevenz-rust2/src/lib.rs": {
+    "path": "vendor/sevenz-rust2/src/lib.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/reader/coder_graph.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/coder_graph.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/reader/framing.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/framing.rs",
+    "review": [
+      {
+        "category": "Complex Method",
+        "description": "A Complex Method has a high cyclomatic complexity. The recommended threshold for the Rust language is a cyclomatic complexity lower than 9.\n\nSeverity: Brain Method - Complex Method - Long Method.",
+        "functions": [
+          {
+            "details": "cc = 9",
+            "end-line": 285,
+            "start-line": 234,
+            "title": "DeclaredSizeReader.read",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "vendor/sevenz-rust2/src/reader/stream_map.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/stream_map.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/util.rs": {
+    "path": "vendor/sevenz-rust2/src/util.rs",
+    "review": [],
+    "score": null
+  },
+  "vendor/sevenz-rust2/src/util/limits.rs": {
+    "path": "vendor/sevenz-rust2/src/util/limits.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/writer/encoded.rs": {
+    "path": "vendor/sevenz-rust2/src/writer/encoded.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/writer/seq_reader.rs": {
+    "path": "vendor/sevenz-rust2/src/writer/seq_reader.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/MainActivity.java": {
+    "path": "mobile/android/MainActivity.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/compile-android.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "mobile/android/test/FixtureDocuments.java": {
+    "path": "mobile/android/test/FixtureDocuments.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/test/jacoco-to-lcov.py": {
+    "path": "mobile/android/test/jacoco-to-lcov.py",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/ios/CrateZipBridge.h": {
+    "path": "mobile/ios/CrateZipBridge.h",
+    "review": [],
+    "score": null
+  },
+  "mobile/ios/test/run-picker-tests.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "packaging/far/src/panel.rs": {
+    "path": "packaging/far/src/panel.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "packaging/windows.rc": "Unsupported file type \".rc\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "scripts/generate-cutover-fixture.py": {
+    "path": "scripts/generate-cutover-fixture.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/package-windows.ps1": {
+    "path": "scripts/package-windows.ps1",
+    "review": [],
+    "score": null
+  },
+  "scripts/quality/headless-coverage.mjs": {
+    "path": "scripts/quality/headless-coverage.mjs",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/quality/xccov-to-lcov.py": {
+    "path": "scripts/quality/xccov-to-lcov.py",
+    "review": [],
+    "score": 10.0
+  },
+  "src/android_sparse.rs": {
+    "path": "src/android_sparse.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/apple_sparse/windows.rs": {
+    "path": "src/apple_sparse/windows.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/archive_paths.rs": {
+    "path": "src/archive_paths.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/archive_staging.rs": {
+    "path": "src/archive_staging.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cabinet/part.rs": {
+    "path": "src/cabinet/part.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_compat/parser/archive_switches.rs": {
+    "path": "src/cli_compat/parser/archive_switches.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_listfile.rs": {
+    "path": "src/cli_listfile.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/desktop/create.rs": {
+    "path": "src/desktop/create.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/dmg_encrypted.rs": {
+    "path": "src/dmg_encrypted.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/edit_seven.rs": {
+    "path": "src/edit_seven.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/extraction_control.rs": {
+    "path": "src/extraction_control.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/iso_image.rs": {
+    "path": "src/iso_image.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/manifest.rs": {
+    "path": "src/manifest.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/pq.rs": {
+    "path": "src/pq.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/seven/mod.rs": {
+    "path": "src/seven/mod.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_image.rs": {
+    "path": "src/wim_image.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_image/tree.rs": {
+    "path": "src/wim_image/tree.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_links/tests.rs": {
+    "path": "src/wim_links/tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_restore.rs": {
+    "path": "src/wim_restore.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_write/image.rs": {
+    "path": "src/wim_write/image.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/zip_span.rs": {
+    "path": "src/zip_span.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/archive.rs": {
+    "path": "tests/archive.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/cli_compat.rs": {
+    "path": "tests/cli_compat.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/debian_interop.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "tests/dmg_images.rs": {
+    "path": "tests/dmg_images.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/iso_image_interop.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "tests/native_encryption.rs": {
+    "path": "tests/native_encryption.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/post_quantum.rs": {
+    "path": "tests/post_quantum.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/rpm_fixtures/fixture.spec": "Unsupported file type \".spec\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "tests/stream_archives.rs": {
+    "path": "tests/stream_archives.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/support/phase3.rs": {
+    "path": "tests/support/phase3.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/test_xccov_quality.py": {
+    "path": "tests/test_xccov_quality.py",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/archive.rs": {
+    "path": "vendor/sevenz-rust2/src/archive.rs",
+    "review": [
+      {
+        "category": "Bumpy Road Ahead",
+        "description": "A Bumpy Road is a function that contains multiple chunks of nested conditional logic inside the same function. The deeper the nesting and the more bumps, the lower the code health.\n\nA bumpy code road represents a lack of encapsulation which becomes an obstacle to comprehension. In imperative languages there\u2019s also an increased risk for feature entanglement, which leads to complex state management. CodeScene considers the following rules for the code health impact: 1) The deeper the nested conditional logic of each bump, the higher the tax on our working memory. 2) The more bumps inside a function, the more expensive it is to refactor as each bump represents a missing abstraction. 3) The larger each bump \u2013 that is, the more lines of code it spans \u2013 the harder it is to build up a mental model of the function. The nesting depth for what is considered a bump is 2 levels of conditionals.",
+        "functions": [
+          {
+            "details": "bumps = 2",
+            "end-line": 261,
+            "start-line": 207,
+            "title": "ArchiveEntry.from_path",
+            "url": ""
+          }
+        ],
+        "indication": 3
+      },
+      {
+        "category": "Complex Method",
+        "description": "A Complex Method has a high cyclomatic complexity. The recommended threshold for the Rust language is a cyclomatic complexity lower than 9.\n\nSeverity: Brain Method - Complex Method - Long Method.",
+        "functions": [
+          {
+            "details": "cc = 12",
+            "end-line": 261,
+            "start-line": 207,
+            "title": "ArchiveEntry.from_path",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.51
+  },
+  "vendor/sevenz-rust2/src/codec/brotli.rs": {
+    "path": "vendor/sevenz-rust2/src/codec/brotli.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/decoder/deflate64.rs": {
+    "path": "vendor/sevenz-rust2/src/decoder/deflate64.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/encryption/aes.rs": {
+    "path": "vendor/sevenz-rust2/src/encryption/aes.rs",
+    "review": [
+      {
+        "category": "Bumpy Road Ahead",
+        "description": "A Bumpy Road is a function that contains multiple chunks of nested conditional logic inside the same function. The deeper the nesting and the more bumps, the lower the code health.\n\nA bumpy code road represents a lack of encapsulation which becomes an obstacle to comprehension. In imperative languages there\u2019s also an increased risk for feature entanglement, which leads to complex state management. CodeScene considers the following rules for the code health impact: 1) The deeper the nested conditional logic of each bump, the higher the tax on our working memory. 2) The more bumps inside a function, the more expensive it is to refactor as each bump represents a missing abstraction. 3) The larger each bump \u2013 that is, the more lines of code it spans \u2013 the harder it is to build up a mental model of the function. The nesting depth for what is considered a bump is 2 levels of conditionals.",
+        "functions": [
+          {
+            "details": "bumps = 2",
+            "end-line": 373,
+            "start-line": 334,
+            "title": "Aes256Sha256Encoder.write",
+            "url": ""
+          }
+        ],
+        "indication": 3
+      },
+      {
+        "category": "Primitive Obsession",
+        "description": "Code that uses a high degree of built-in, primitives such as integers, strings, floats, lacks a domain language that encapsulates the validation and semantics of function arguments. Primitive Obsession has several consequences: 1) In a statically typed language, the compiler will detect less erroneous assignments. 2) Security impact since the possible value range of a variable/argument isn't retricted.\n\nIn this module, 38 % of all functions have primitive types as arguments.",
+        "indication": 2
+      }
+    ],
+    "score": 9.53
+  },
+  "vendor/sevenz-rust2/src/reader.rs": {
+    "path": "vendor/sevenz-rust2/src/reader.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/reader/decode.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/decode.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/reader/header.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/header.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 5",
+            "end-line": 263,
+            "start-line": 230,
+            "title": "Archive.init_archive",
+            "url": ""
+          },
+          {
+            "details": "Arguments = 5",
+            "end-line": 350,
+            "start-line": 300,
+            "title": "Archive.read_encoded_header",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "vendor/sevenz-rust2/src/reader/streaming_hardening_tests.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/streaming_hardening_tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/util/compress.rs": {
+    "path": "vendor/sevenz-rust2/src/util/compress.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/util/wasm.rs": {
+    "path": "vendor/sevenz-rust2/src/util/wasm.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 6",
+            "end-line": 55,
+            "start-line": 36,
+            "title": "decompress_with_limits",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "vendor/sevenz-rust2/src/writer/lazy_file_reader.rs": {
+    "path": "vendor/sevenz-rust2/src/writer/lazy_file_reader.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/writer/source_reader.rs": {
+    "path": "vendor/sevenz-rust2/src/writer/source_reader.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "assets/style.css": "Unsupported file type \".css\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "mobile/android/MobileStreams.java": {
+    "path": "mobile/android/MobileStreams.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/test/CoverageActivity.java": {
+    "path": "mobile/android/test/CoverageActivity.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/test/PipeProvider.java": {
+    "path": "mobile/android/test/PipeProvider.java",
+    "review": [
+      {
+        "category": "Primitive Obsession",
+        "description": "Code that uses a high degree of built-in, primitives such as integers, strings, floats, lacks a domain language that encapsulates the validation and semantics of function arguments. Primitive Obsession has several consequences: 1) In a statically typed language, the compiler will detect less erroneous assignments. 2) Security impact since the possible value range of a variable/argument isn't retricted.\n\nIn this module, 94 % of all functions have primitive types as arguments.",
+        "indication": 2
+      },
+      {
+        "category": "String Heavy Function Arguments",
+        "description": "String is a generic type that fail to capture the constraints of the domain object it represents. In this module, 94 % of all function arguments are string types.",
+        "indication": 2
+      }
+    ],
+    "score": 9.38
+  },
+  "mobile/android/test/run-coverage.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "mobile/ios/build-simulator.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "packaging/far/src/abi.rs": {
+    "path": "packaging/far/src/abi.rs",
+    "review": [],
+    "score": null
+  },
+  "packaging/far/src/tests.rs": {
+    "path": "packaging/far/src/tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/bundle-macos.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "scripts/generate-mobile-fixture.py": {
+    "path": "scripts/generate-mobile-fixture.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/phase5-compatibility.py": {
+    "path": "scripts/phase5-compatibility.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/quality/measure-languages.py": {
+    "path": "scripts/quality/measure-languages.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/test-codec-interoperability.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "src/android_worker.rs": {
+    "path": "src/android_worker.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/ar_cpio.rs": {
+    "path": "src/ar_cpio.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/archive_publish.rs": {
+    "path": "src/archive_publish.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 6",
+            "end-line": 46,
+            "start-line": 29,
+            "title": "extract_into_directory",
+            "url": ""
+          },
+          {
+            "details": "Arguments = 7",
+            "end-line": 63,
+            "start-line": 49,
+            "title": "extract_into_directory_controlled",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "src/archive_write.rs": {
+    "path": "src/archive_write.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 5",
+            "end-line": 165,
+            "start-line": 157,
+            "title": "create_from_reader",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "src/cabinet/stream.rs": {
+    "path": "src/cabinet/stream.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_compat/parser/switches.rs": {
+    "path": "src/cli_compat/parser/switches.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/debian.rs": {
+    "path": "src/debian.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/desktop/dialogs.rs": {
+    "path": "src/desktop/dialogs.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/dmg_image.rs": {
+    "path": "src/dmg_image.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/edit_time.rs": {
+    "path": "src/edit_time.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/initramfs.rs": {
+    "path": "src/initramfs.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/lib.rs": {
+    "path": "src/lib.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/nsis_archive.rs": {
+    "path": "src/nsis_archive.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/rar.rs": {
+    "path": "src/rar.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/split.rs": {
+    "path": "src/split.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_image/catalogue.rs": {
+    "path": "src/wim_image/catalogue.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_integrity.rs": {
+    "path": "src/wim_integrity.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_native.rs": {
+    "path": "src/wim_native.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_write.rs": {
+    "path": "src/wim_write.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_write/tests.rs": {
+    "path": "src/wim_write/tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/android_sparse.rs": {
+    "path": "tests/android_sparse.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/archive_editing.rs": {
+    "path": "tests/archive_editing.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/compatibility.rs": {
+    "path": "tests/compatibility.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/debian_packages.rs": {
+    "path": "tests/debian_packages.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/everyday_formats.rs": {
+    "path": "tests/everyday_formats.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/iso_images.rs": {
+    "path": "tests/iso_images.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/nsis_archives.rs": {
+    "path": "tests/nsis_archives.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/publication.rs": {
+    "path": "tests/publication.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/sevenz_writer.rs": {
+    "path": "tests/sevenz_writer.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/support/apple_images.rs": {
+    "path": "tests/support/apple_images.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/test_jacoco_quality.py": {
+    "path": "tests/test_jacoco_quality.py",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/wim_parts.rs": {
+    "path": "tests/wim_parts.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/bitset.rs": {
+    "path": "vendor/sevenz-rust2/src/bitset.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/codec/lz4.rs": {
+    "path": "vendor/sevenz-rust2/src/codec/lz4.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/encoder.rs": {
+    "path": "vendor/sevenz-rust2/src/encoder.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/encryption/password.rs": {
+    "path": "vendor/sevenz-rust2/src/encryption/password.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/reader/bcj2_completion_tests.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/bcj2_completion_tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/reader/entries.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/entries.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 5",
+            "end-line": 37,
+            "start-line": 22,
+            "title": "BlockDecoder.new",
+            "url": ""
+          },
+          {
+            "details": "Arguments = 6",
+            "end-line": 61,
+            "start-line": 43,
+            "title": "BlockDecoder.new_with_memory_limit",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "vendor/sevenz-rust2/src/reader/header_primitives.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/header_primitives.rs",
+    "review": [
+      {
+        "category": "Bumpy Road Ahead",
+        "description": "A Bumpy Road is a function that contains multiple chunks of nested conditional logic inside the same function. The deeper the nesting and the more bumps, the lower the code health.\n\nA bumpy code road represents a lack of encapsulation which becomes an obstacle to comprehension. In imperative languages there\u2019s also an increased risk for feature entanglement, which leads to complex state management. CodeScene considers the following rules for the code health impact: 1) The deeper the nested conditional logic of each bump, the higher the tax on our working memory. 2) The more bumps inside a function, the more expensive it is to refactor as each bump represents a missing abstraction. 3) The larger each bump \u2013 that is, the more lines of code it spans \u2013 the harder it is to build up a mental model of the function. The nesting depth for what is considered a bump is 2 levels of conditionals.",
+        "functions": [
+          {
+            "details": "bumps = 2",
+            "end-line": 276,
+            "start-line": 244,
+            "title": "NamesReader.next",
+            "url": ""
+          }
+        ],
+        "indication": 3
+      }
+    ],
+    "score": 9.84
+  },
+  "vendor/sevenz-rust2/src/reader/tests.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/util/decompress.rs": {
+    "path": "vendor/sevenz-rust2/src/util/decompress.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 5",
+            "end-line": 210,
+            "start-line": 202,
+            "title": "decompress_with_extract_fn_password_and_limits",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "vendor/sevenz-rust2/src/writer.rs": {
+    "path": "vendor/sevenz-rust2/src/writer.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 5",
+            "end-line": 270,
+            "start-line": 255,
+            "title": "ArchiveWriter.push_raw_block",
+            "url": ""
+          },
+          {
+            "details": "Arguments = 5",
+            "end-line": 542,
+            "start-line": 519,
+            "title": "write_file_bits",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "vendor/sevenz-rust2/src/writer/pack_info.rs": {
+    "path": "vendor/sevenz-rust2/src/writer/pack_info.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/writer/unpack_info.rs": {
+    "path": "vendor/sevenz-rust2/src/writer/unpack_info.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/ArchiveJob.java": {
+    "path": "mobile/android/ArchiveJob.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/android/build-play.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "mobile/android/test/CoverageInstrumentation.java": {
+    "path": "mobile/android/test/CoverageInstrumentation.java",
+    "review": [],
+    "score": null
+  },
+  "mobile/android/test/StreamProbe.java": {
+    "path": "mobile/android/test/StreamProbe.java",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/ios/ArchiveWorkflow.swift": {
+    "path": "mobile/ios/ArchiveWorkflow.swift",
+    "review": [],
+    "score": 10.0
+  },
+  "mobile/ios/test/PickerTests.swift": {
+    "path": "mobile/ios/test/PickerTests.swift",
+    "review": [],
+    "score": 10.0
+  },
+  "packaging/far/src/callback.rs": {
+    "path": "packaging/far/src/callback.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "packaging/install-linux.py": {
+    "path": "packaging/install-linux.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/capture-upstream-baseline.py": {
+    "path": "scripts/capture-upstream-baseline.py",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/package-linux.sh": "Unsupported file type \".sh\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "scripts/quality/check.mjs": {
+    "path": "scripts/quality/check.mjs",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/quality/normalize-coverage.mjs": {
+    "path": "scripts/quality/normalize-coverage.mjs",
+    "review": [],
+    "score": 10.0
+  },
+  "scripts/test-phase5-readers.py": {
+    "path": "scripts/test-phase5-readers.py",
+    "review": [],
+    "score": 10.0
+  },
+  "src/android_worker/tests.rs": {
+    "path": "src/android_worker/tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/archive_extract.rs": {
+    "path": "src/archive_extract.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 5",
+            "end-line": 167,
+            "start-line": 152,
+            "title": "extract_selected",
+            "url": ""
+          },
+          {
+            "details": "Arguments = 6",
+            "end-line": 179,
+            "start-line": 170,
+            "title": "extract_selected_controlled",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "src/archive_query.rs": {
+    "path": "src/archive_query.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/bin/cratezip-gui.rs": {
+    "path": "src/bin/cratezip-gui.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_compat.rs": {
+    "path": "src/cli_compat.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/cli_compat/source.rs": {
+    "path": "src/cli_compat/source.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/desktop.rs": {
+    "path": "src/desktop.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/desktop/ui_tests.rs": {
+    "path": "src/desktop/ui_tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/edit.rs": {
+    "path": "src/edit.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 5",
+            "end-line": 89,
+            "start-line": 76,
+            "title": "write_update_archive",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "src/edit_zip.rs": {
+    "path": "src/edit_zip.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/ios_bridge.rs": {
+    "path": "src/ios_bridge.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 5",
+            "end-line": 44,
+            "start-line": 29,
+            "title": "seven_ios_run",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "src/mac_services.rs": {
+    "path": "src/mac_services.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/numbered_write.rs": {
+    "path": "src/numbered_write.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 5",
+            "end-line": 26,
+            "start-line": 13,
+            "title": "create_numbered",
+            "url": ""
+          },
+          {
+            "details": "Arguments = 6",
+            "end-line": 42,
+            "start-line": 28,
+            "title": "create_numbered_with_options",
+            "url": ""
+          },
+          {
+            "details": "Arguments = 5",
+            "end-line": 128,
+            "start-line": 120,
+            "title": "create_numbered_beside",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "src/rpm_archive.rs": {
+    "path": "src/rpm_archive.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/squash_image.rs": {
+    "path": "src/squash_image.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_image/part.rs": {
+    "path": "src/wim_image/part.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_integrity/tests.rs": {
+    "path": "src/wim_integrity/tests.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_native/security.rs": {
+    "path": "src/wim_native/security.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_write/capture.rs": {
+    "path": "src/wim_write/capture.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/wim_write/tests/native.rs": {
+    "path": "src/wim_write/tests/native.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/apple_sparse_images.rs": {
+    "path": "tests/apple_sparse_images.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/archive_selection.rs": {
+    "path": "tests/archive_selection.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/compression_settings.rs": {
+    "path": "tests/compression_settings.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/desktop_cutover.rs": {
+    "path": "tests/desktop_cutover.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/fixtures/nsis/reader.nsi": "Unsupported file type \".nsi\". CodeScene Code Health analysis supports these file types: .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .ipp, .cs, .java, .groovy, .js, .mjs, .cjs, .sj, .ts, .mts, .cts, .jsx, .tsx, .vue, .m, .mm, .scala, .py, .pyi, .swift, .go, .dart, .vb, .php, .rs, .rb, .kt, .kts, .pl, .pm, .erl, .hrl, .ex, .exs, .clj, .cljc, .cljs, .ps1, .psm1, .psd1, .tcl, .cls, .trigger, .tgr, .brs, .bs, .efx, .emx.\n\nSee https://codescene.io/docs/usage/language-support.html for details.",
+  "tests/mobile_extraction.rs": {
+    "path": "tests/mobile_extraction.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/numbered_writes.rs": {
+    "path": "tests/numbered_writes.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/rar_archives.rs": {
+    "path": "tests/rar_archives.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/sfx_archives.rs": {
+    "path": "tests/sfx_archives.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/support/cpio.rs": {
+    "path": "tests/support/cpio.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/test_language_quality.py": {
+    "path": "tests/test_language_quality.py",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/wim_writes.rs": {
+    "path": "tests/wim_writes.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/block.rs": {
+    "path": "vendor/sevenz-rust2/src/block.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/codec/zstd.rs": {
+    "path": "vendor/sevenz-rust2/src/codec/zstd.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/encoder_options.rs": {
+    "path": "vendor/sevenz-rust2/src/encoder_options.rs",
+    "review": [
+      {
+        "category": "Primitive Obsession",
+        "description": "Code that uses a high degree of built-in, primitives such as integers, strings, floats, lacks a domain language that encapsulates the validation and semantics of function arguments. Primitive Obsession has several consequences: 1) In a statically typed language, the compiler will detect less erroneous assignments. 2) Security impact since the possible value range of a variable/argument isn't retricted.\n\nIn this module, 37 % of all functions have primitive types as arguments.",
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "vendor/sevenz-rust2/src/error.rs": {
+    "path": "vendor/sevenz-rust2/src/error.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/reader/block_header.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/block_header.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/reader/files.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/files.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/reader/stream_headers.rs": {
+    "path": "vendor/sevenz-rust2/src/reader/stream_headers.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/time.rs": {
+    "path": "vendor/sevenz-rust2/src/time.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/util/entry_path.rs": {
+    "path": "vendor/sevenz-rust2/src/util/entry_path.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/writer/counting_writer.rs": {
+    "path": "vendor/sevenz-rust2/src/writer/counting_writer.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "vendor/sevenz-rust2/src/writer/raw.rs": {
+    "path": "vendor/sevenz-rust2/src/writer/raw.rs",
+    "review": [],
+    "score": 10.0
+  }
+}
