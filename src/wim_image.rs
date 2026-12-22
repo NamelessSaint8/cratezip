@@ -9,7 +9,6 @@ use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 
 mod catalogue;
 mod part;
-mod tree;
 
 use catalogue::Catalogue;
 pub(crate) use part::split_identity;
@@ -21,8 +20,6 @@ pub(crate) const VERSION: u32 = 0x10d00;
 const READ_ONLY: u32 = 0x04;
 const WRITE_IN_PROGRESS: u32 = 0x40;
 pub(crate) const REPARSE_FIXUP: u32 = 0x80;
-const MAX_CHUNK: u64 = 64 * 1024 * 1024;
-const MAX_CHUNKS: u64 = 1_000_000;
 const MEMBER_WRITE_BYTES: usize = 64 * 1024;
 const MAX_ENTRIES: usize = 1_000_000;
 
@@ -70,13 +67,7 @@ pub(crate) struct EditDentry {
     pub extra: ExtraDentryMetadata,
 }
 
-#[derive(Clone, Default, PartialEq, Eq)]
-pub(crate) struct ExtraDentryMetadata {
-    pub reserved: [u8; 16],
-    pub reserved_tail: [u8; 4],
-    pub reparse_tail: [u8; 4],
-    pub tagged: Vec<u8>,
-}
+pub(crate) use burnout_wim::RawDentryMetadata as ExtraDentryMetadata;
 
 pub(crate) fn numbered_member(name: &str) -> Result<(usize, &str)> {
     let (number, member) = name.split_once('/').unwrap_or((name, ""));
@@ -335,7 +326,6 @@ impl Write for PacketWriter<'_> {
 pub(crate) struct HashingWriter<W> {
     output: W,
     digest: Sha1,
-    bytes: u64,
 }
 
 impl<W: Write> HashingWriter<W> {
@@ -343,12 +333,11 @@ impl<W: Write> HashingWriter<W> {
         Self {
             output,
             digest: Sha1::new(),
-            bytes: 0,
         }
     }
 
     pub(crate) fn finish(self) -> (u64, Digest) {
-        (self.bytes, self.digest.finish())
+        (self.digest.bytes_hashed(), self.digest.finish())
     }
 }
 
@@ -356,7 +345,6 @@ impl<W: Write> Write for HashingWriter<W> {
     fn write(&mut self, input: &[u8]) -> io::Result<usize> {
         let count = self.output.write(input)?;
         self.digest.update(&input[..count]);
-        self.bytes += count as u64;
         Ok(count)
     }
 

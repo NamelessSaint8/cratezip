@@ -2,18 +2,27 @@ use super::{
     EditDentry, EditImage, EditMetadata, ExtraDentryMetadata, MAX_ENTRIES, MAX_METADATA,
     MemberStream, REPARSE_FIXUP,
     part::{Part, Resources},
-    tree::validate_tree,
 };
 use crate::{
     ArchiveReadOptions, Entry, EntryBudget, EntryKind, MemberMetadata, MemberTime, safe_path,
     wim_restore::{RestoreEntry, RestoreLocation},
 };
 use anyhow::{Context, Result, ensure};
-use burnout_wim::{Dentry, Metadata, parse_metadata, sha1::sha1};
+use burnout_wim::{
+    Dentry, DetailedMetadata, Metadata, MetadataLimits, RawFields, parse_metadata_strict,
+    sha1::sha1,
+};
 use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
     sync::Arc,
+};
+
+const METADATA_LIMITS: MetadataLimits = MetadataLimits {
+    max_entries: MAX_ENTRIES,
+    max_depth: 128,
+    max_path_bytes: 32_768,
+    max_total_path_bytes: 128 * 1024 * 1024,
 };
 
 pub(super) struct Catalogue {
@@ -75,14 +84,17 @@ impl Catalogue {
         let bytes = part.read_metadata(blob.resource)?;
         ensure!(sha1(&bytes) == blob.hash, "WIM directory checksum mismatch");
         let fix_links = self.restore_links && part.header.flags & REPARSE_FIXUP != 0;
-        let retain_fields = self.edit.is_some();
-        let mut extra = HashMap::new();
-        validate_tree(
-            &bytes,
-            (retain_fields || fix_links).then_some(&mut extra),
-            retain_fields,
-        )?;
-        let Metadata { security, entries } = parse_metadata(&bytes).map_err(anyhow::Error::msg)?;
+        let fields = if self.edit.is_some() {
+            RawFields::All
+        } else if fix_links {
+            RawFields::Reparse
+        } else {
+            RawFields::None
+        };
+        let DetailedMetadata {
+            metadata: Metadata { security, entries },
+            extra,
+        } = parse_metadata_strict(&bytes, METADATA_LIMITS, fields).map_err(anyhow::Error::msg)?;
         let security = self.read_security(security)?;
         let mut image = Image {
             number: image_number,

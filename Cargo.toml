@@ -88,3 +88,4 @@ windows-sys = { version = "0.61.2", features = ["Wdk_Foundation", "Wdk_Storage_F
 
 [patch.crates-io]
 sevenz-rust2 = { path = "vendor/sevenz-rust2" }
+burnout-wim = { path = "vendor/burnout-wim" }

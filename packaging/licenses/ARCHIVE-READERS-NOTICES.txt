@@ -3,6 +3,9 @@ The following notices cover the WIM, NSIS and 7z readers in CrateZip.
 burnout-core and burnout-wim 3.4.1 — MIT (burnout-MIT.txt)
 Source: https://github.com/Stiven-Gjekaj/burnout
 
+RustCrypto sha1 0.10.7 — Apache-2.0 (Apache-2.0.txt, NOTICE)
+Source: https://github.com/RustCrypto/hashes/tree/0b32162344ab2bbc3749889370927ae49137d4ae/sha1
+
 deflate64 0.1.12 — MIT (deflate64-MIT.txt)
 Source: https://github.com/anatawa12/deflate64-rs
 

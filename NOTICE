@@ -1,2 +1,8 @@
 CrateZip
 Copyright (c) 2026 NamelessSaint8 and contributors
+
+RustCrypto SHA-1 0.10.7 (Apache-2.0)
+Copyright (c) 2006-2009 Graydon Hoare
+Copyright (c) 2009-2013 Mozilla Foundation
+Copyright (c) 2016 Artyom Pavlov
+Source: https://github.com/RustCrypto/hashes/tree/0b32162344ab2bbc3749889370927ae49137d4ae/sha1
