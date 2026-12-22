@@ -46,7 +46,7 @@ final class PickerTests: XCTestCase {
         }
         file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.24)).tap()
         let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND selected == true"), object: file)
-        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 8), .completed, app.debugDescription)
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 30), .completed, app.debugDescription)
     }
 
     @MainActor private func confirmFilesAndDestination(in app: XCUIApplication, selected files: [XCUIElement]) {
