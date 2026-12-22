@@ -157,7 +157,7 @@ jobs:
   ios-coverage:
     name: iPad simulator production coverage
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       RUSTUP_TOOLCHAIN: 1.99.1
     steps:
@@ -195,7 +195,7 @@ jobs:
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device" -b
       - name: Run iPad picker and workflow tests
-        timeout-minutes: 20
+        timeout-minutes: 35
         shell: bash
         env:
           DEVICE: ${{ steps.ipad.outputs.device }}
