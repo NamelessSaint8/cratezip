@@ -1,0 +1,31 @@
+{
+  "covered": 13,
+  "total": 13,
+  "perFile": {
+    "src/archive_read.rs": {
+      "covered": 3,
+      "total": 3,
+      "uncovered": []
+    },
+    "src/archive_staging.rs": {
+      "covered": 3,
+      "total": 3,
+      "uncovered": []
+    },
+    "src/initramfs.rs": {
+      "covered": 2,
+      "total": 2,
+      "uncovered": []
+    },
+    "src/split.rs": {
+      "covered": 5,
+      "total": 5,
+      "uncovered": []
+    },
+    "src/streams.rs": {
+      "covered": 0,
+      "total": 0,
+      "uncovered": []
+    }
+  }
+}

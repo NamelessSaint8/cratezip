@@ -1,0 +1,37 @@
+{
+  "src/initramfs.rs": {
+    "path": "src/initramfs.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/archive_staging.rs": {
+    "path": "src/archive_staging.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/split.rs": {
+    "path": "src/split.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/streams.rs": {
+    "path": "src/streams.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "src/archive_read.rs": {
+    "path": "src/archive_read.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/initramfs_archives.rs": {
+    "path": "tests/initramfs_archives.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/mobile_extraction.rs": {
+    "path": "tests/mobile_extraction.rs",
+    "review": [],
+    "score": 10.0
+  }
+}

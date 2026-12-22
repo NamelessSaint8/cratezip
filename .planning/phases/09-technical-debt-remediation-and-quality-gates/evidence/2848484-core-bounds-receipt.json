@@ -1,0 +1,170 @@
+{
+  "source": "2848484fec7ad1da2d0c314a367265d65b97c72d",
+  "previous": "ef5c209",
+  "changes": [
+    "Reuse the physical initramfs reader buffer for signature probes, including across buffer boundaries.",
+    "Stop bounded output ancestor traversal at an already admitted path while retaining the hard depth and unique-item bounds.",
+    "Read the available six-to-eight-byte archive signature with one bounded read and share allocation-free case-insensitive suffix matching."
+  ],
+  "rust": {
+    "files": 72,
+    "ploc": 17214,
+    "lloc": 4482,
+    "functions": 1417,
+    "decisionPoints": 2828,
+    "meanCC": 3,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 14.02
+  },
+  "exactMean": 2.995765702187721,
+  "moduleEdges": 91,
+  "duplicateLines": 0,
+  "architectureViolations": [],
+  "tests": {
+    "fullPassed": 292,
+    "headlessPassed": 271,
+    "intentionalIgnored": 14,
+    "focusedFinalPassed": 7,
+    "newBoundaryTests": [
+      "Mixed initramfs header crosses the 64 KiB physical reader boundary with successful listing, integrity and extraction; trailing truncation still rejects publication.",
+      "130 empty ZIP files share nested parents; exactly 4096 unique items accepted, 4097 rejected with no publication."
+    ]
+  },
+  "coverage": {
+    "count": 10266,
+    "covered": 10060,
+    "percent": 97.99
+  },
+  "changedExecutableLines": {
+    "covered": 13,
+    "total": 13,
+    "perFile": {
+      "src/archive_read.rs": {
+        "covered": 3,
+        "total": 3,
+        "uncovered": []
+      },
+      "src/archive_staging.rs": {
+        "covered": 3,
+        "total": 3,
+        "uncovered": []
+      },
+      "src/initramfs.rs": {
+        "covered": 2,
+        "total": 2,
+        "uncovered": []
+      },
+      "src/split.rs": {
+        "covered": 5,
+        "total": 5,
+        "uncovered": []
+      },
+      "src/streams.rs": {
+        "covered": 0,
+        "total": 0,
+        "uncovered": []
+      }
+    }
+  },
+  "codescene": {
+    "sourceRevision": "2848484fec7ad1da2d0c314a367265d65b97c72d",
+    "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+    "attempted": 231,
+    "scored": 206,
+    "mean": 9.966699029126213,
+    "optimal": 186,
+    "green": 20,
+    "yellow": 0,
+    "red": 0,
+    "below9_50": {
+      "mobile/android/test/PipeProvider.java": 9.38
+    },
+    "newDirectReviews": [
+      "src/archive_read.rs",
+      "src/archive_staging.rs",
+      "src/initramfs.rs",
+      "src/split.rs",
+      "src/streams.rs",
+      "tests/initramfs_archives.rs",
+      "tests/mobile_extraction.rs"
+    ],
+    "reusedPreviousInventoryScoresForUnchangedExactHashes": 224
+  },
+  "safeguard": "7/7 eligible files, passed",
+  "incrementalChangeSet": "passed",
+  "actualMainBase": "raw failure results identical to previous reviewed 46 files, no new findings",
+  "performance": {
+    "list": {
+      "samples": 12,
+      "median_ms": {
+        "before": 12.116124969907105,
+        "after": 7.520791958086193
+      },
+      "change_pct": -37.92741510370988,
+      "output_identical": true,
+      "median_rss_bytes": {
+        "before": 7036928.0,
+        "after": 7004160.0
+      },
+      "rss_change_pct": -0.465657741559955
+    },
+    "test": {
+      "samples": 12,
+      "median_ms": {
+        "before": 10.362979606725276,
+        "after": 5.872374982573092
+      },
+      "change_pct": -43.33314157289193,
+      "output_identical": true,
+      "median_rss_bytes": {
+        "before": 6914048.0,
+        "after": 6856704.0
+      },
+      "rss_change_pct": -0.8293838862559189
+    },
+    "manifest": {
+      "samples": 12,
+      "median_ms": {
+        "before": 19.087041495367885,
+        "after": 14.747417066246271
+      },
+      "change_pct": -22.735972100101364,
+      "output_identical": true,
+      "median_rss_bytes": {
+        "before": 7307264.0,
+        "after": 7282688.0
+      },
+      "rss_change_pct": -0.33632286995515237
+    },
+    "short_signatures": {
+      "cases": 8,
+      "all_identical": true
+    }
+  },
+  "remainingStaticFailures": [
+    "Production physical LOC increased",
+    "Detected module coupling increased",
+    "Standing Rust maintainability target unmet"
+  ],
+  "remainingGaps": {
+    "physicalLines": 2207,
+    "edges": 26,
+    "MI": 5.98
+  },
+  "nativeCI": "pending",
+  "physicalApple": "owner-deferred",
+  "vendorWim": "isolated pending compliance",
+  "artifacts": [
+    "2848484-actual-base-codescene.json",
+    "2848484-changed-coverage.json",
+    "2848484-codescene-after.json",
+    "2848484-codescene-before.json",
+    "2848484-codescene-summary.json",
+    "2848484-codescene.tsv",
+    "2848484-incremental-codescene.json",
+    "2848484-macos-headless.json",
+    "2848484-performance.json",
+    "2848484-safeguard.json"
+  ]
+}
