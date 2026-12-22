@@ -1,0 +1,26 @@
+{
+  "covered": 38,
+  "total": 38,
+  "perFile": {
+    "scripts/quality/check.mjs": {
+      "total": 1,
+      "covered": 1,
+      "uncovered": []
+    },
+    "scripts/quality/check.test.mjs": {
+      "total": 21,
+      "covered": 21,
+      "uncovered": []
+    },
+    "scripts/quality/headless-coverage.mjs": {
+      "total": 1,
+      "covered": 1,
+      "uncovered": []
+    },
+    "scripts/quality/rust-metrics.mjs": {
+      "total": 15,
+      "covered": 15,
+      "uncovered": []
+    }
+  }
+}

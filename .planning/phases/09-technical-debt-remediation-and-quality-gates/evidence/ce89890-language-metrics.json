@@ -1,0 +1,530 @@
+{
+  "Java": {
+    "files": 4,
+    "functions": 56,
+    "decisionPoints": 77.0,
+    "meanCC": 2.38,
+    "maxCC": 5.0,
+    "above15": 0,
+    "hotspots": [
+      {
+        "file": "mobile/android/ArchiveJob.java",
+        "name": "run",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/DocumentStore.java",
+        "name": "copyOutput",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/MainActivity.java",
+        "name": "onCreate",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/MainActivity.java",
+        "name": "onActivityResult",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/MainActivity.java",
+        "name": "readSelectedFiles",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/MainActivity.java",
+        "name": "complete",
+        "cc": 5.0
+      },
+      {
+        "file": "mobile/android/ArchiveJob.java",
+        "name": "reapWorker",
+        "cc": 4.0
+      },
+      {
+        "file": "mobile/android/ArchiveJob.java",
+        "name": "process",
+        "cc": 4.0
+      },
+      {
+        "file": "mobile/android/DocumentStore.java",
+        "name": "validateFilenames",
+        "cc": 4.0
+      },
+      {
+        "file": "mobile/android/DocumentStore.java",
+        "name": "readChildren",
+        "cc": 4.0
+      }
+    ],
+    "analyzer": "rust-code-analysis-cli 0.0.25",
+    "meanMI": 21.58,
+    "ploc": 595.0,
+    "lloc": 313.0,
+    "byFile": [
+      {
+        "file": "mobile/android/ArchiveJob.java",
+        "ploc": 147.0,
+        "lloc": 80.0,
+        "mi": 20.14076232656639
+      },
+      {
+        "file": "mobile/android/DocumentStore.java",
+        "ploc": 185.0,
+        "lloc": 90.0,
+        "mi": 13.018266719899048
+      },
+      {
+        "file": "mobile/android/MainActivity.java",
+        "ploc": 232.0,
+        "lloc": 128.0,
+        "mi": 11.652107199343412
+      },
+      {
+        "file": "mobile/android/MobileStreams.java",
+        "ploc": 31.0,
+        "lloc": 15.0,
+        "mi": 41.50502615957701
+      }
+    ]
+  },
+  "Python": {
+    "files": 10,
+    "functions": 69,
+    "decisionPoints": 137.0,
+    "meanCC": 2.99,
+    "maxCC": 7.0,
+    "above15": 0,
+    "hotspots": [
+      {
+        "file": "packaging/install-linux.py",
+        "name": "main",
+        "cc": 7.0
+      },
+      {
+        "file": "scripts/quality/measure-languages.py",
+        "name": "regression_failures",
+        "cc": 6.0
+      },
+      {
+        "file": "scripts/test-phase5-readers.py",
+        "name": "compare",
+        "cc": 6.0
+      },
+      {
+        "file": "packaging/install-linux.py",
+        "name": "menu_scripts",
+        "cc": 5.0
+      },
+      {
+        "file": "packaging/install-linux.py",
+        "name": "remove_paths",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/capture-upstream-baseline.py",
+        "name": "format_fields",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/capture-upstream-baseline.py",
+        "name": "write_inventory",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/quality/measure-languages.py",
+        "name": "rca_profile",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/quality/measure-languages.py",
+        "name": "measure",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/quality/xccov-to-lcov.py",
+        "name": "executable_lines",
+        "cc": 5.0
+      }
+    ],
+    "analyzer": "rust-code-analysis-cli 0.0.25",
+    "meanMI": 30.36,
+    "ploc": 785.0,
+    "lloc": 588.0,
+    "byFile": [
+      {
+        "file": "packaging/install-linux.py",
+        "ploc": 98.0,
+        "lloc": 78.0,
+        "mi": 23.65518478929135
+      },
+      {
+        "file": "scripts/capture-upstream-baseline.py",
+        "ploc": 120.0,
+        "lloc": 95.0,
+        "mi": 20.377850754365
+      },
+      {
+        "file": "scripts/fixture_evidence.py",
+        "ploc": 12.0,
+        "lloc": 11.0,
+        "mi": 54.75825917126648
+      },
+      {
+        "file": "scripts/generate-cutover-fixture.py",
+        "ploc": 107.0,
+        "lloc": 70.0,
+        "mi": 24.444313792103106
+      },
+      {
+        "file": "scripts/generate-mobile-fixture.py",
+        "ploc": 43.0,
+        "lloc": 35.0,
+        "mi": 38.39843464648642
+      },
+      {
+        "file": "scripts/phase5-compatibility.py",
+        "ploc": 60.0,
+        "lloc": 45.0,
+        "mi": 32.10522532445103
+      },
+      {
+        "file": "scripts/quality/measure-languages.py",
+        "ploc": 100.0,
+        "lloc": 63.0,
+        "mi": 21.529895086749182
+      },
+      {
+        "file": "scripts/quality/xccov-to-lcov.py",
+        "ploc": 39.0,
+        "lloc": 27.0,
+        "mi": 39.34212539116382
+      },
+      {
+        "file": "scripts/test-phase5-readers.py",
+        "ploc": 104.0,
+        "lloc": 73.0,
+        "mi": 25.24882810446669
+      },
+      {
+        "file": "scripts/verify-age-interop.py",
+        "ploc": 102.0,
+        "lloc": 91.0,
+        "mi": 23.71178689550723
+      }
+    ]
+  },
+  "JavaScript": {
+    "files": 4,
+    "functions": 98,
+    "decisionPoints": 72.0,
+    "meanCC": 1.73,
+    "maxCC": 6.0,
+    "above15": 0,
+    "hotspots": [
+      {
+        "file": "scripts/quality/normalize-coverage.mjs",
+        "name": "normalizeCoverage",
+        "cc": 6.0
+      },
+      {
+        "file": "scripts/quality/rust-metrics.mjs",
+        "name": "childModules",
+        "cc": 6.0
+      },
+      {
+        "file": "scripts/quality/check.mjs",
+        "name": "checkObjectives",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/quality/check.mjs",
+        "name": "checkReport",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/quality/normalize-coverage.mjs",
+        "name": "relativeInside",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/quality/rust-metrics.mjs",
+        "name": "<anonymous>",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/quality/rust-metrics.mjs",
+        "name": "relativeTarget",
+        "cc": 5.0
+      },
+      {
+        "file": "scripts/quality/check.mjs",
+        "name": "checkStatic",
+        "cc": 4.0
+      },
+      {
+        "file": "scripts/quality/headless-coverage.mjs",
+        "name": "readCoverageLines",
+        "cc": 4.0
+      },
+      {
+        "file": "scripts/quality/normalize-coverage.mjs",
+        "name": "<anonymous>",
+        "cc": 4.0
+      }
+    ],
+    "analyzer": "rust-code-analysis-cli 0.0.25",
+    "meanMI": 22.59,
+    "ploc": 414.0,
+    "lloc": 293.0,
+    "byFile": [
+      {
+        "file": "scripts/quality/check.mjs",
+        "ploc": 87.0,
+        "lloc": 77.0,
+        "mi": 24.892864881978472
+      },
+      {
+        "file": "scripts/quality/headless-coverage.mjs",
+        "ploc": 47.0,
+        "lloc": 31.0,
+        "mi": 33.76765657056769
+      },
+      {
+        "file": "scripts/quality/normalize-coverage.mjs",
+        "ploc": 80.0,
+        "lloc": 64.0,
+        "mi": 24.601655361643335
+      },
+      {
+        "file": "scripts/quality/rust-metrics.mjs",
+        "ploc": 200.0,
+        "lloc": 121.0,
+        "mi": 7.09648454750599
+      }
+    ]
+  },
+  "FAR Rust": {
+    "files": 4,
+    "ploc": 550,
+    "lloc": 110,
+    "functions": 59,
+    "decisionPoints": 55,
+    "meanCC": 1.93,
+    "maxCC": 9,
+    "above15": 0,
+    "meanMI": 23.86,
+    "analyzer": "rust-code-analysis-cli 0.0.25 (production AST mask)",
+    "byFile": [
+      {
+        "file": "packaging/far/src/abi.rs",
+        "ploc": 153,
+        "lloc": 0,
+        "maintainability": 29.04
+      },
+      {
+        "file": "packaging/far/src/callback.rs",
+        "ploc": 76,
+        "lloc": 15,
+        "maintainability": 29.51
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "ploc": 154,
+        "lloc": 54,
+        "maintainability": 18.16
+      },
+      {
+        "file": "packaging/far/src/panel.rs",
+        "ploc": 167,
+        "lloc": 41,
+        "maintainability": 18.73
+      }
+    ],
+    "hotspots": [
+      {
+        "file": "packaging/far/src/callback.rs",
+        "name": "path",
+        "line": 20,
+        "cc": 9
+      },
+      {
+        "file": "packaging/far/src/panel.rs",
+        "name": "navigate",
+        "line": 102,
+        "cc": 7
+      },
+      {
+        "file": "packaging/far/src/panel.rs",
+        "name": "open",
+        "line": 30,
+        "cc": 6
+      },
+      {
+        "file": "packaging/far/src/callback.rs",
+        "name": "copy_inputs",
+        "line": 42,
+        "cc": 5
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "<anonymous>",
+        "line": 86,
+        "cc": 5
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "<anonymous>",
+        "line": 153,
+        "cc": 5
+      },
+      {
+        "file": "packaging/far/src/panel.rs",
+        "name": "<anonymous>",
+        "line": 128,
+        "cc": 5
+      },
+      {
+        "file": "packaging/far/src/callback.rs",
+        "name": "text",
+        "line": 73,
+        "cc": 3
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "<anonymous>",
+        "line": 100,
+        "cc": 3
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "<anonymous>",
+        "line": 129,
+        "cc": 3
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "<anonymous>",
+        "line": 164,
+        "cc": 3
+      },
+      {
+        "file": "packaging/far/src/callback.rs",
+        "name": "info",
+        "line": 82,
+        "cc": 2
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "insert_panel",
+        "line": 30,
+        "cc": 2
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "<anonymous>",
+        "line": 116,
+        "cc": 2
+      },
+      {
+        "file": "packaging/far/src/lib.rs",
+        "name": "<anonymous>",
+        "line": 166,
+        "cc": 2
+      },
+      {
+        "file": "packaging/far/src/panel.rs",
+        "name": "prefix",
+        "line": 64,
+        "cc": 2
+      },
+      {
+        "file": "packaging/far/src/panel.rs",
+        "name": "<anonymous>",
+        "line": 81,
+        "cc": 2
+      },
+      {
+        "file": "packaging/far/src/panel.rs",
+        "name": "<anonymous>",
+        "line": 82,
+        "cc": 2
+      },
+      {
+        "file": "packaging/far/src/panel.rs",
+        "name": "<anonymous>",
+        "line": 83,
+        "cc": 2
+      },
+      {
+        "file": "packaging/far/src/panel.rs",
+        "name": "copy_request",
+        "line": 121,
+        "cc": 2
+      }
+    ]
+  },
+  "Swift": {
+    "files": 2,
+    "functions": 30,
+    "decisionPoints": 59,
+    "meanCC": 2.97,
+    "maxCC": 10,
+    "above15": 0,
+    "hotspots": [
+      {
+        "file": "mobile/ios/CrateZipApp.swift",
+        "name": "body",
+        "cc": 10
+      },
+      {
+        "file": "mobile/ios/ArchiveWorkflow.swift",
+        "name": "run",
+        "cc": 7
+      },
+      {
+        "file": "mobile/ios/ArchiveWorkflow.swift",
+        "name": "volumeStem",
+        "cc": 6
+      },
+      {
+        "file": "mobile/ios/CrateZipApp.swift",
+        "name": "selected",
+        "cc": 6
+      },
+      {
+        "file": "mobile/ios/ArchiveWorkflow.swift",
+        "name": "validateInputs",
+        "cc": 5
+      },
+      {
+        "file": "mobile/ios/ArchiveWorkflow.swift",
+        "name": "stageInput",
+        "cc": 4
+      },
+      {
+        "file": "mobile/ios/ArchiveWorkflow.swift",
+        "name": "publish",
+        "cc": 4
+      },
+      {
+        "file": "mobile/ios/ArchiveWorkflow.swift",
+        "name": "copyBytes",
+        "cc": 4
+      },
+      {
+        "file": "mobile/ios/ArchiveWorkflow.swift",
+        "name": "coordinated",
+        "cc": 4
+      },
+      {
+        "file": "mobile/ios/ArchiveWorkflow.swift",
+        "name": "displayedNames",
+        "cc": 3
+      }
+    ],
+    "analyzer": "lizard 1.26.2",
+    "meanMI": null
+  }
+}

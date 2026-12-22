@@ -5,8 +5,8 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Exact 2848484 qualified locally; three retained structural targets remain and hosted verification is pending.
-last_updated: "2026-12-22T05:09:49Z"
+stopped_at: Owner-approved first-party structural correction qualified at ce89890; JavaScript tooling reference approval pending.
+last_updated: "2026-12-22T06:47:55Z"
 last_activity: 2026-12-22
 last_activity_desc: Shared archive probing and bounded extraction improve performance and reduce measured Rust debt.
 progress:
@@ -63,6 +63,8 @@ Last activity: 2026-12-22. Dedicated branch quality/phase-9-remediation and [PR 
 - The baseline inventories record advertised upstream capabilities for macOS and Windows ARM64. Verified CrateZip behavior is recorded as scoped cases in the matrix.
 
 ## Next Action
+
+First-party Rust adjustment `ce89890` passes real local static and coverage, 292/271 tests, CodeScene 10 for all four changed scripts, 38/38 changed executable lines and ten negative gate cases. Corrected MI14.71 and exact approved PLOC17214/edges91 satisfy the first-party check. JavaScript measured tooling references await owner review before protected CI publication. Vendor remains isolated pending separate approval. [Exact receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/ce89890-local-recalibration-receipt.json).
 
 Exact `2848484` local qualification D2828/F1417 (mean 2.995765702), PLOC/LLOC17214/4482, MI14.02, edges91, max15, duplicate0, full/headless292/271, Mac97.99%, changed13/13. All seven files CodeScene10, staged/incremental checks pass, raw actual-main findings identical, direct inventory 206/231 with zero yellow/red. Real mixed initramfs listing/test/manifest median −37.93/−43.33/−22.74% with identical output and slightly lower peak RSS. Three retained gaps PLOC2207, coupling26, MI5.98. Owner approved the tighter decision, logical LOC and exact-mean references. Native CI for this source pending. [Exact local receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/2848484-core-bounds-receipt.json).
 

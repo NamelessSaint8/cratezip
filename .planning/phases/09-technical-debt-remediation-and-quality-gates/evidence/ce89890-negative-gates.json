@@ -1,0 +1,15 @@
+{
+  "actualReportPass": true,
+  "independentRegressionsRejected": [
+    "physical LOC",
+    "logical LOC",
+    "decisions",
+    "exact mean",
+    "coupling",
+    "MI",
+    "max CC",
+    "duplication",
+    "architecture",
+    "coverage"
+  ]
+}
