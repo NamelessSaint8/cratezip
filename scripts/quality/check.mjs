@@ -4,8 +4,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { measureRust, round } from './rust-metrics.mjs';
 import { measureCoverage } from './headless-coverage.mjs';
+import { checkCoverage, checkCoverageObjectives, checkVendorCoverage } from './coverage-policy.mjs';
 
 export { readCoverageLines, criticalCoverage } from './headless-coverage.mjs';
+export { checkVendorCoverage } from './coverage-policy.mjs';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 
@@ -43,12 +45,7 @@ function checkObjectives(report, objectives, check) {
   check(rust.meanMI >= (objectives.firstPartyRustMeanMaintainability ?? objectives.meanMaintainability), 'Standing Rust maintainability target unmet');
   check(duplicate.lines <= objectives.duplicateLines, 'Standing duplication target unmet');
   check(architecture.violations.length === 0, 'Standing architecture compliance target unmet');
-  if (coverage) {
-    check(coverage.production.percent >= objectives.productionCoverage, 'Standing production coverage target unmet');
-    for (const [file, measure] of Object.entries(coverage.critical)) {
-      if (measure) check(measure.percent >= objectives.criticalCoverage, `Standing critical coverage target unmet: ${file}`);
-    }
-  }
+  checkCoverageObjectives(coverage, objectives, check);
 }
 
 export function checkReport(report, policy, targets = false) {
@@ -60,27 +57,17 @@ export function checkReport(report, policy, targets = false) {
   if (report.coverage) {
     const reference = [policy.ratchet.coverage, ...Object.values(policy.coverageReferences ?? {})].find((item) => item?.host === report.coverage.host);
     assert.ok(reference, `Missing comparable coverage reference for ${report.coverage.host}`);
-    checkCoverage(report.coverage, reference, check);
+    checkCoverage(report, reference, check, policy.vendorWim?.coverageRelocations ?? {});
   }
   if (targets) checkObjectives(report, policy.objectives, check);
   if (failures.length) throw new Error(`Quality policy regressions:\n${failures.join('\n')}`);
   console.log(report.coverage ? 'Quality policy passed.' : 'Static quality policy passed (coverage not measured).');
 }
 
-function checkCoverage(current, limit, check) {
-  assert.equal(current.profile, limit.profile, 'Coverage profile changed');
-  assert.equal(current.host, limit.host, 'Coverage host changed');
-  assert.equal(current.rustc, limit.rustc, 'Coverage compiler changed');
-  check(current.production.percent >= round(limit.production - 0.1), 'Production coverage regressed');
-  for (const [file, floor] of Object.entries(limit.critical)) {
-    assert.ok(Number.isFinite(floor) && Number.isFinite(current.critical[file]?.percent), `Missing coverage measure: ${file}`);
-    check(current.critical[file].percent >= round(floor - 0.1), `Critical coverage regressed: ${file}`);
-  }
-}
 
-export function measure(root, coverage = false) {
+export function measure(root, coverage = false, reportDir) {
   root = fs.realpathSync(root);
-  const reportDir = path.join(root, 'target/quality');
+  reportDir ??= path.join(root, 'target/quality');
   fs.mkdirSync(reportDir, { recursive: true });
   const { files, report } = measureRust(root, reportDir);
   report.coverage = coverage ? measureCoverage(root, reportDir, files) : null;
@@ -88,9 +75,35 @@ export function measure(root, coverage = false) {
   return report;
 }
 
+export function qualityScope(root, policy, flags) {
+  const coverage = flags.has('--coverage');
+  if (!flags.has('--vendor-wim')) return { root, coverage, ratchet: policy.ratchet, objectives: policy.objectives };
+  assert.ok(!coverage, 'WIM vendor coverage uses the separate dependency and example union');
+  return {
+    root: path.join(root, 'vendor/burnout-wim'),
+    reportDir: path.join(root, 'target/quality/vendor-wim-static'),
+    coverage,
+    ratchet: policy.vendorWim.ratchet,
+    objectives: { ...policy.objectives, firstPartyRustMeanMaintainability: undefined },
+  };
+}
+
+export function runQualityCommand(root, policy, flags) {
+  if (flags.has('--vendor-wim-coverage')) {
+    const coverage = checkVendorCoverage(root, path.join(root, 'target/quality/vendor.info'), policy);
+    console.log(JSON.stringify(coverage, null, 2));
+    return coverage;
+  }
+  const scope = qualityScope(root, policy, flags);
+  const report = measure(scope.root, scope.coverage, scope.reportDir);
+  console.log(JSON.stringify({ rust: report.rust, duplicate: report.duplicate, architecture: report.architecture, coverage: report.coverage?.production ?? null, critical: report.coverage?.critical ?? null }, null, 2));
+  if (!flags.has('--measure')) checkReport(report, { ...policy, objectives: scope.objectives, ratchet: scope.ratchet }, flags.has('--targets'));
+  return report;
+}
+
 if (import.meta.main) {
   const flags = new Set(process.argv.slice(2));
-  const report = measure(path.resolve(directory, '../..'), flags.has('--coverage'));
-  console.log(JSON.stringify({ rust: report.rust, duplicate: report.duplicate, architecture: report.architecture, coverage: report.coverage?.production ?? null, critical: report.coverage?.critical ?? null }, null, 2));
-  if (!flags.has('--measure')) checkReport(report, JSON.parse(fs.readFileSync(path.join(directory, 'policy.json'), 'utf8')), flags.has('--targets'));
+  const root = path.resolve(directory, '../..');
+  const policy = JSON.parse(fs.readFileSync(path.join(directory, 'policy.json'), 'utf8'));
+  runQualityCommand(root, policy, flags);
 }

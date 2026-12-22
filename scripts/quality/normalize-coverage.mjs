@@ -53,7 +53,12 @@ export function normalizeCoverage(root, contents, folders) {
 }
 
 export function normalizeVendorCoverage(root, contents) {
-  return normalizeCoverage(root, contents, ['vendor/sevenz-rust2']);
+  return normalizeCoverage(root, contents, [
+    'vendor/sevenz-rust2',
+    'vendor/burnout-wim/src',
+    'vendor/burnout-wim/tests',
+    'vendor/burnout-wim/examples',
+  ]);
 }
 
 export function normalizeWorkspaceCoverage(root, contents) {

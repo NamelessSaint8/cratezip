@@ -1,0 +1,123 @@
+{
+  "sourceRevision": "b2e665c38fdac89af5cecae8c62f9961886e4f43",
+  "run": 51000570038,
+  "runUrl": "https://github.com/NamelessSaint8/cratezip/actions/runs/51000570038",
+  "attempt": 1,
+  "passedChecks": 14,
+  "checkNames": [
+    "Code quality non-regression",
+    "Native production coverage (macos-15)",
+    "Native production coverage (windows-2025)",
+    "Native production coverage (ubuntu-24.04)",
+    "iPad simulator production coverage",
+    "Python tooling and packaging coverage",
+    "Android emulator production coverage",
+    "test (macos-15)",
+    "test (windows-2025)",
+    "test (windows-11-vs2026-arm)",
+    "test (ubuntu-24.04)",
+    "CodeScene coverage integration",
+    "CodeScene Code Coverage (main)",
+    "CodeScene Code Health Review (main)"
+  ],
+  "nativeCodeScene": {
+    "analysisUrl": "https://codescene.io/projects/89507/delta/results/9002216",
+    "gates": 6,
+    "improvedFiles": 26,
+    "approvedSuppressions": 15,
+    "overallCoverage": 96.8,
+    "changedCoverage": 97.2
+  },
+  "productionCoverage": {
+    "windows": {
+      "count": 10979,
+      "covered": 10643,
+      "percent": 96.94
+    },
+    "macosLocal": {
+      "count": 10266,
+      "covered": 10060,
+      "percent": 97.99
+    },
+    "android": {
+      "count": 365,
+      "covered": 362,
+      "percent": 99.18
+    },
+    "ipadSimulator": {
+      "count": 349,
+      "covered": 334,
+      "percent": 95.7
+    }
+  },
+  "hostedIpadTestStepSeconds": 979,
+  "physicalIpadTestsPassed": 6,
+  "physicalIpadTestsFailed": 0,
+  "localFullTestsPassed": 292,
+  "localHeadlessTestsPassed": 271,
+  "windowsRustSourceHashesMatchNormalized": 72,
+  "windowsLanguageProfilesMatchLocal": 5,
+  "rust": {
+    "files": 72,
+    "ploc": 17214,
+    "lloc": 4482,
+    "functions": 1417,
+    "decisionPoints": 2828,
+    "meanCC": 3,
+    "maxCC": 15,
+    "above15": 0,
+    "meanMI": 14.71
+  },
+  "detectedEdges": 91,
+  "duplication": {
+    "lines": 0,
+    "percent": 0,
+    "clones": 0
+  },
+  "architectureViolations": [],
+  "ruleset": {
+    "id": 30025902,
+    "active": true,
+    "bypassActorCount": 0,
+    "requiredContexts": [
+      "test (windows-11-vs2026-arm)",
+      "test (macos-15)",
+      "test (ubuntu-24.04)",
+      "test (windows-2025)",
+      "CodeScene Code Health Review (main)",
+      "Code quality non-regression",
+      "CodeScene coverage integration"
+    ]
+  },
+  "directCodeSceneInventory": {
+    "sourceRevision": "b2e665c38fdac89af5cecae8c62f9961886e4f43",
+    "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+    "attempted": 231,
+    "scored": 206,
+    "mean": 9.966699029126213,
+    "optimal": 186,
+    "green": 20,
+    "yellow": 0,
+    "red": 0,
+    "below9_50": {
+      "mobile/android/test/PipeProvider.java": 9.38
+    },
+    "newDirectReviews": [
+      "scripts/quality/check.mjs",
+      "scripts/quality/check.test.mjs",
+      "scripts/quality/headless-coverage.mjs",
+      "scripts/quality/rust-metrics.mjs"
+    ],
+    "reusedPreviousInventoryScoresForUnchangedExactHashes": 227
+  },
+  "pullRequest": {
+    "url": "https://github.com/NamelessSaint8/cratezip/pull/2",
+    "state": "MERGED",
+    "mergeState": "UNKNOWN",
+    "mergeCommit": {
+      "oid": "12a7ff4bbc975324bb003aac7da9da3da9311367"
+    },
+    "mergeTreeMatchesTestedHead": true,
+    "testedTree": "41c1fed30166c4974e4b01370576846105425123"
+  }
+}

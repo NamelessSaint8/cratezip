@@ -1,0 +1,545 @@
+{
+  "sourceRevision": "d5233586bc25dc4dba04f625fc9ec17d7777ccf5",
+  "baseRevision": "12a7ff4bbc975324bb003aac7da9da3da9311367",
+  "vendorPristineSourceRevision": "93c59ed20f92ec090876cff22063a22879113981",
+  "vendorQualifiedSourceRevision": "46d79e47b6bd2f14acf9647da4bee436bde11445",
+  "vendorPristine": {
+    "rust": {
+      "files": 14,
+      "ploc": 2867,
+      "lloc": 1222,
+      "functions": 196,
+      "decisionPoints": 442,
+      "meanCC": 3.26,
+      "maxCC": 37,
+      "above15": 8,
+      "meanMI": 15.37
+    },
+    "duplicate": {
+      "lines": 47,
+      "percent": 1.32,
+      "clones": 7
+    },
+    "architecture": {
+      "edges": [
+        "blobs -> header",
+        "blobs -> sha1",
+        "lib -> blobs",
+        "lib -> header",
+        "lib -> metadata",
+        "lib -> resource",
+        "lib -> xml",
+        "lzx -> huffman",
+        "metadata -> sha1",
+        "resource -> blobs",
+        "resource -> header",
+        "resource -> lzms",
+        "resource -> lzx",
+        "resource -> xpress",
+        "xpress -> huffman"
+      ],
+      "violations": []
+    },
+    "versions": {
+      "rca": "0.0.25",
+      "astGrep": "0.51.4",
+      "rustGrammar": "0.0.8",
+      "jscpd": "5.4.4",
+      "llvmCov": "0.9.4",
+      "mi": "production-only-v1"
+    }
+  },
+  "vendorIntegrated": {
+    "rust": {
+      "files": 21,
+      "ploc": 3041,
+      "lloc": 972,
+      "functions": 341,
+      "decisionPoints": 387,
+      "meanCC": 2.13,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 21.84
+    },
+    "duplicate": {
+      "lines": 0,
+      "percent": 0,
+      "clones": 0
+    },
+    "architecture": {
+      "edges": [
+        "blobs -> header",
+        "lib -> blobs",
+        "lib -> header",
+        "lib -> metadata",
+        "lib -> resource",
+        "lib -> xml",
+        "lzms -> huffman",
+        "lzms -> lz77",
+        "lzx -> huffman",
+        "lzx -> lz77",
+        "resource -> blobs",
+        "resource -> header",
+        "resource -> lzms",
+        "resource -> lzx",
+        "resource -> xpress",
+        "xpress -> huffman",
+        "xpress -> lz77"
+      ],
+      "violations": []
+    },
+    "versions": {
+      "rca": "0.0.25",
+      "astGrep": "0.51.4",
+      "rustGrammar": "0.0.8",
+      "jscpd": "5.4.4",
+      "llvmCov": "0.9.4",
+      "mi": "production-only-v1"
+    }
+  },
+  "firstPartyIntegrated": {
+    "rust": {
+      "files": 71,
+      "ploc": 16929,
+      "lloc": 4372,
+      "functions": 1398,
+      "decisionPoints": 2779,
+      "meanCC": 2.99,
+      "maxCC": 15,
+      "above15": 0,
+      "meanMI": 14.78
+    },
+    "duplicate": {
+      "lines": 0,
+      "percent": 0,
+      "clones": 0
+    },
+    "architecture": {
+      "edges": [
+        "android_sparse -> split",
+        "archive_extract -> split",
+        "archive_inputs -> archive_paths",
+        "archive_publish -> split",
+        "archive_read -> android_sparse",
+        "archive_read -> apple_sparse",
+        "archive_read -> ar_cpio",
+        "archive_read -> cabinet",
+        "archive_read -> debian",
+        "archive_read -> dmg_encrypted",
+        "archive_read -> dmg_image",
+        "archive_read -> initramfs",
+        "archive_read -> iso_image",
+        "archive_read -> nsis_archive",
+        "archive_read -> pe_sfx",
+        "archive_read -> rar",
+        "archive_read -> rpm_archive",
+        "archive_read -> seven",
+        "archive_read -> split",
+        "archive_read -> squash_image",
+        "archive_read -> streams",
+        "archive_read -> wim_image",
+        "archive_read -> zip_span",
+        "archive_staging -> wim_native",
+        "archive_staging -> wim_restore",
+        "archive_write -> edit_time",
+        "archive_write -> seven",
+        "archive_write -> split",
+        "archive_write -> streams",
+        "archive_write -> wim_write",
+        "bin -> desktop",
+        "cabinet -> split",
+        "cli_compat -> manifest",
+        "desktop -> split",
+        "desktop_pq -> pq",
+        "edit -> archive_write",
+        "edit -> edit_time",
+        "edit -> seven",
+        "edit -> split",
+        "edit -> wim_image",
+        "edit -> wim_write",
+        "edit_members -> archive_paths",
+        "edit_members -> edit_time",
+        "edit_seven -> edit_members",
+        "edit_seven -> edit_time",
+        "edit_seven -> seven",
+        "edit_zip -> archive_write",
+        "edit_zip -> edit_members",
+        "edit_zip -> edit_time",
+        "extract_overwrite -> archive_publish",
+        "extract_overwrite -> split",
+        "lib -> archive_extract",
+        "lib -> archive_inputs",
+        "lib -> archive_paths",
+        "lib -> archive_publish",
+        "lib -> archive_query",
+        "lib -> archive_read",
+        "lib -> archive_write",
+        "lib -> edit",
+        "lib -> extract_overwrite",
+        "lib -> extraction_control",
+        "lib -> manifest",
+        "lib -> numbered_write",
+        "lib -> pe_sfx",
+        "lib -> selection",
+        "lib -> split",
+        "main -> desktop",
+        "main -> manifest",
+        "main -> pq",
+        "numbered_write -> archive_write",
+        "numbered_write -> split",
+        "pe_sfx -> archive_write",
+        "pe_sfx -> seven",
+        "pe_sfx -> split",
+        "pq -> split",
+        "split -> wim_image",
+        "streams -> split",
+        "wim_image -> wim_integrity",
+        "wim_image -> wim_restore",
+        "wim_native -> archive_paths",
+        "wim_native -> wim_links",
+        "wim_restore -> archive_paths",
+        "wim_restore -> wim_image",
+        "wim_restore -> wim_links",
+        "wim_restore -> wim_native",
+        "wim_write -> archive_paths",
+        "wim_write -> wim_image",
+        "wim_write -> wim_integrity",
+        "wim_write -> wim_links",
+        "wim_write -> wim_native",
+        "zip_span -> split"
+      ],
+      "violations": []
+    },
+    "versions": {
+      "rca": "0.0.25",
+      "astGrep": "0.51.4",
+      "rustGrammar": "0.0.8",
+      "jscpd": "5.4.4",
+      "llvmCov": "0.9.4",
+      "mi": "production-only-v1"
+    }
+  },
+  "integratedSourceCodeScene": {
+    "passedStagedSafeguard": true,
+    "passedActualBase": true,
+    "scores": {
+      "src/wim_image.rs": {
+        "score": 10.0,
+        "sha256": "4f7290a098a144404c97d72f26e12638d7e2d8fc33ff8255bad8332f86bb143a"
+      },
+      "src/wim_image/catalogue.rs": {
+        "score": 10.0,
+        "sha256": "1683decc74cdeb3f12c49106e1ffd7f8081802c651c3808cf2227b13c78f1951"
+      },
+      "src/wim_image/part.rs": {
+        "score": 10.0,
+        "sha256": "836246129a51dedde4953ef8c5d07c8293e65f0eab1239569d715a315a6f59c2"
+      },
+      "tests/wim_parts.rs": {
+        "score": 10.0,
+        "sha256": "5c377dae715da01be0eb4edafa440a655d73f712bcb48727a3f6d3e793ffc99f"
+      },
+      "vendor/burnout-wim/examples/install_image.rs": {
+        "score": 10.0,
+        "sha256": "1516707dca688822ab1218aabf2d33dd83ed99e6f4e3869645b01a3a1bd80b14"
+      },
+      "vendor/burnout-wim/examples/wim_check.rs": {
+        "score": 10.0,
+        "sha256": "526375796e42e0263e168b736a1d41350aa2130a351b13711ab2affcd9d7098f"
+      },
+      "vendor/burnout-wim/examples/wim_ntfs.rs": {
+        "score": 10.0,
+        "sha256": "f253c17cf9bee7c39a3b58ec3d8d8629d7ee1d0f174989ab00bd19651b42864c"
+      },
+      "vendor/burnout-wim/examples/wim_ntfs/image.rs": {
+        "score": 10.0,
+        "sha256": "adeff2c543d81cffccb02eb29e639304ee63a712f38db40ba4297785c582d711"
+      },
+      "vendor/burnout-wim/examples/wim_ntfs/layout.rs": {
+        "score": 10.0,
+        "sha256": "6722d65504e276bc44c70f0b142751b174713b131cf223a4836f732f4f595ecb"
+      },
+      "vendor/burnout-wim/examples/wim_tree.rs": {
+        "score": 10.0,
+        "sha256": "ddac0865b05c2884412cd018d1fd4f342894b313173d79cf83be940811267d66"
+      },
+      "vendor/burnout-wim/src/blobs.rs": {
+        "score": 10.0,
+        "sha256": "d22d57964fe116d0d104fa43e8910554c3cfd574a74de3bc1ffb5503a0c34b52"
+      },
+      "vendor/burnout-wim/src/header.rs": {
+        "score": 10.0,
+        "sha256": "b86e70352ba7a71020c29e0eeaf947ad43068b8b716e470b58cae08f244b4672"
+      },
+      "vendor/burnout-wim/src/huffman.rs": {
+        "score": 10.0,
+        "sha256": "036f2ece3bcec870f1d6ebe6bc9b1359344379d1fa16c77c683f8928047bc8fc"
+      },
+      "vendor/burnout-wim/src/lib.rs": {
+        "score": 10.0,
+        "sha256": "f3d227b4543fd8a358135c4a98de0c092002ba0528bcf324fee14cd7388f852a"
+      },
+      "vendor/burnout-wim/src/lz77.rs": {
+        "score": 10.0,
+        "sha256": "53af18674783e5314b2df587fdab4af9a6fcef1501d6570f8fb7cde400284489"
+      },
+      "vendor/burnout-wim/src/lzms/adaptive.rs": {
+        "score": 10.0,
+        "sha256": "2e8774f881ae83b6967ac15f4c1680bcb07a79609f14f58ce6db70323bef630f"
+      },
+      "vendor/burnout-wim/src/lzms/bitstream.rs": {
+        "score": 10.0,
+        "sha256": "5c3d6cb419e9d96c9976a177071103fe3f16aeb528706c9ae1787ebe6de3b584"
+      },
+      "vendor/burnout-wim/src/lzms/huffman.rs": {
+        "score": 10.0,
+        "sha256": "e291b0e4c861b9ea918518a10536af6f34db353548621e9dfd08dad55e15f7f3"
+      },
+      "vendor/burnout-wim/src/lzms/matches.rs": {
+        "score": 10.0,
+        "sha256": "8f276e295fbd413e0e9841135aba3974a015d5b55ee1f3a4d2971a52f52b800c"
+      },
+      "vendor/burnout-wim/src/lzms/mod.rs": {
+        "score": 10.0,
+        "sha256": "b93f5f7d0b5146e4c6aba8aaea960d28b5d0ebfe6171e90f725aa485a91325e6"
+      },
+      "vendor/burnout-wim/src/lzms/range.rs": {
+        "score": 10.0,
+        "sha256": "d7a76bd0ffd1c9fdcfc114fe5ead0bde6fbee164eb28afff6a0d990adc237ce5"
+      },
+      "vendor/burnout-wim/src/lzms/tables.rs": {
+        "score": 10.0,
+        "sha256": "cacdfea8c9a8bc4780bc35389271f4183b42c8d5f3085f116ef264d1c82f7229"
+      },
+      "vendor/burnout-wim/src/lzms/test_encoder.rs": {
+        "score": 10.0,
+        "sha256": "eeb554d98fc3c2e7343ab45db7f39fb248b095bb713d28d2478c7dcf3cb6478f"
+      },
+      "vendor/burnout-wim/src/lzms/x86.rs": {
+        "score": 10.0,
+        "sha256": "971f3032a38add184afa0a5d2ed7461a5b248967bbb31b4959a75fe6463a861b"
+      },
+      "vendor/burnout-wim/src/lzx.rs": {
+        "score": 10.0,
+        "sha256": "a32d775b073ba659219be4a6bae9b25174cc9c1f7df6c833b7182f6e258818a8"
+      },
+      "vendor/burnout-wim/src/metadata.rs": {
+        "score": 10.0,
+        "sha256": "b52db55763ad10e723f5b225a74b9a2e7f00372958679a6c1f390f33868c11b0"
+      },
+      "vendor/burnout-wim/src/metadata/strict.rs": {
+        "score": 10.0,
+        "sha256": "6843ca1de7db999ddcd6315eacaf4280feae4d8cbd9c4684d246f2bcc796dc46"
+      },
+      "vendor/burnout-wim/src/resource.rs": {
+        "score": 10.0,
+        "sha256": "d9053466642e9a1b792f1d89a370d01cacc96916f9a0929f846d16ddf1354e97"
+      },
+      "vendor/burnout-wim/src/resource/bounded_tests.rs": {
+        "score": 10.0,
+        "sha256": "5df699f2a55d9f0f17839912a53887f590a55016d6287e422f8faea460989bc9"
+      },
+      "vendor/burnout-wim/src/resource/index.rs": {
+        "score": 10.0,
+        "sha256": "c28b2dd0b44ecc9f35f2e15b70dcc821a2f941c20e8c469fc216bbeb8c7872ff"
+      },
+      "vendor/burnout-wim/src/sha1.rs": {
+        "score": 10.0,
+        "sha256": "a7d7134d9bf916db025ebdc021eaa70f195283e9fe57b8c426882fe3320f5d51"
+      },
+      "vendor/burnout-wim/src/xml.rs": {
+        "score": 10.0,
+        "sha256": "03429eb0909eacf55b8dbbe1038d32561455c47189724570a838d982b5279b27"
+      },
+      "vendor/burnout-wim/src/xpress.rs": {
+        "score": 10.0,
+        "sha256": "d8d8eace2f9ea53b2ccb932a15a04fb0395c6e0e4c0e7d197ce8590f0023c917"
+      },
+      "vendor/burnout-wim/tests/streams.rs": {
+        "score": 10.0,
+        "sha256": "5f9b702153bd454ab742c7fc9e16eadd2fd164e379b074f187cd0ef138369d64"
+      }
+    }
+  },
+  "toolingCodeScene": {
+    "passedStagedSafeguard": true,
+    "scores": {
+      "scripts/quality/check.mjs": {
+        "score": 10.0,
+        "sha256": "1cba62dfb719c207a7c98965cc12c1041ee605582a5571d2f3bb04708660a1d0"
+      },
+      "scripts/quality/check.test.mjs": {
+        "score": 10.0,
+        "sha256": "ccfc2237d8cc2faddb60566abfbc365a0c3b40dbe0e755a506e759a8a3402dfb"
+      },
+      "scripts/quality/headless-coverage.mjs": {
+        "score": 10.0,
+        "sha256": "012fef28a88a608486422502284e84736895fde8f5c4d397690fd33c9ed8d24d"
+      },
+      "scripts/quality/coverage-policy.mjs": {
+        "score": 10.0,
+        "sha256": "2ddc5cdaf928353c0230e9ca21afadd436416885a3b7c201580e4f0212bdfa7e"
+      },
+      "scripts/quality/normalize-coverage.mjs": {
+        "score": 10.0,
+        "sha256": "ddbc28f7a95f5755be2f45e532632245fc521c6f14358e346f9b84b18f6589a5"
+      }
+    },
+    "lineCoverage": 99.06,
+    "testsPassed": 10
+  },
+  "tests": {
+    "full": {
+      "passed": 293,
+      "failed": 0,
+      "ignored": 14
+    },
+    "headless": {
+      "passed": 272,
+      "failed": 0,
+      "ignored": 14
+    },
+    "linuxArm64Rust195Vendor": {
+      "passed": 114,
+      "failed": 0,
+      "ignored": 0
+    },
+    "vendorRust1772": {
+      "passed": 114,
+      "failed": 0,
+      "ignored": 0
+    },
+    "vendorPinned": {
+      "passed": 114,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "iosSimulatorRustCheck": true,
+  "nativeExamplesPassed": true,
+  "firstPartyProductionCoverage": {
+    "count": 10033,
+    "covered": 9829,
+    "percent": 97.97
+  },
+  "vendorCoverage": {
+    "production": {
+      "count": 2178,
+      "covered": 2164,
+      "percent": 99.36
+    },
+    "byFile": {
+      "vendor/burnout-wim/src/blobs.rs": {
+        "count": 46,
+        "covered": 46,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/header.rs": {
+        "count": 61,
+        "covered": 61,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/huffman.rs": {
+        "count": 168,
+        "covered": 168,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/lib.rs": {
+        "count": 170,
+        "covered": 166,
+        "percent": 97.65
+      },
+      "vendor/burnout-wim/src/lz77.rs": {
+        "count": 31,
+        "covered": 31,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/lzms/adaptive.rs": {
+        "count": 79,
+        "covered": 79,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/lzms/bitstream.rs": {
+        "count": 42,
+        "covered": 42,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/lzms/huffman.rs": {
+        "count": 126,
+        "covered": 126,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/lzms/matches.rs": {
+        "count": 67,
+        "covered": 67,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/lzms/mod.rs": {
+        "count": 83,
+        "covered": 82,
+        "percent": 98.8
+      },
+      "vendor/burnout-wim/src/lzms/range.rs": {
+        "count": 75,
+        "covered": 75,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/lzms/x86.rs": {
+        "count": 50,
+        "covered": 50,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/lzx.rs": {
+        "count": 158,
+        "covered": 157,
+        "percent": 99.37
+      },
+      "vendor/burnout-wim/src/metadata.rs": {
+        "count": 232,
+        "covered": 232,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/metadata/strict.rs": {
+        "count": 62,
+        "covered": 62,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/resource.rs": {
+        "count": 307,
+        "covered": 305,
+        "percent": 99.35
+      },
+      "vendor/burnout-wim/src/resource/index.rs": {
+        "count": 148,
+        "covered": 143,
+        "percent": 96.62
+      },
+      "vendor/burnout-wim/src/sha1.rs": {
+        "count": 26,
+        "covered": 26,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/xml.rs": {
+        "count": 165,
+        "covered": 164,
+        "percent": 99.39
+      },
+      "vendor/burnout-wim/src/xpress.rs": {
+        "count": 63,
+        "covered": 63,
+        "percent": 100
+      },
+      "vendor/burnout-wim/src/lzms/tables.rs": {
+        "count": 19,
+        "covered": 19,
+        "percent": 100
+      }
+    },
+    "uninstrumented": []
+  },
+  "toolingReferenceRevision": "8b260f564d9794980db76f13c0a1cdbdf64c4518",
+  "referenceApproval": {
+    "vendor": "2026-12-22",
+    "tooling": "2026-12-22"
+  }
+}

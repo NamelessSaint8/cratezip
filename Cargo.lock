@@ -532,10 +532,9 @@ checksum = "044b6c7d6ac982afdb861e625fb8c92e690771c843fd4ee566df634064ec3bd4"
 [[package]]
 name = "burnout-wim"
 version = "3.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d5cb37a45c1bf7804a4e528714008ac549cf7fa8b988fe252c49fea2673a197a"
 dependencies = [
  "burnout-core",
+ "sha1 0.10.7",
 ]
 
 [[package]]

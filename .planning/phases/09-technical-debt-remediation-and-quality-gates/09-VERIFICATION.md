@@ -1,45 +1,30 @@
 ---
 phase: 09-technical-debt-remediation-and-quality-gates
-verified: 2026-12-22T04:42:18Z
-status: gaps_found
-score: 5/7 must-haves verified
-behavior_unverified: 2
+verified: 2026-12-22T07:49:24Z
+status: passed
+scope: first-party plans 09-01 through 09-06
+score: 7/7 must-haves verified
+behavior_unverified: 0
 overrides_applied: 0
-gaps:
-  - truth: "Comparable production metrics meet the standing complexity, MI, duplication, architecture, LOC and coupling objectives."
-    status: failed
-    reason: "Exact hosted f9686d4 and local 77eb5f3 Rust 2830 decisions/1417 functions, exact mean2.997177 passes mandatory <3; MI14.02, PLOC17222, edges91. Max15, zero above15, LLOC4485, duplication and explicit violations0 pass. All five unchanged other production-language scopes pass mandatory mean <3 in exact hosted CI. Three structural targets remain: physical2215, coupling26, MI5.98. Owner-approved tighter D/LLOC/exact mean references. Exact latest Windows report matches all72 normalized source hashes and all language profiles."
-    artifacts:
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/f9686d4-windows-headless.json"
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/77eb5f3-iso-catalogue-receipt.json"
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/f9686d4-ci-language-metrics.json"
-    missing: ["Further genuine shared logic consolidation and measured target compliance."]
-  - truth: "Affected behavior and actual CI and native CodeScene gates pass without weakened scope."
-    status: failed
-    reason: "Exact f9686d4 hosted 13/14 after exact targeted Android retry for emulator launcher ANR. All four native platform tests, three native production coverage jobs, Python, Android99.18%, iPad95.70% (all eleven tests), six native CodeScene health gates and both combined coverage gates96.8/97.2% pass. Approved iPad timeout correction demonstrably allows complete reporting. Windows96.94%, local Mac97.99%, full291/headless270, changed34/34 across two production packages. Structural gate fails only physical LOC, coupling and MI. Physical Apple smoke owner-deferred; isolated WIM compliance and protected merge remain open."
-    artifacts:
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/f9686d4-hosted-receipt.json"
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/b469419-ipad-ci-timeout-review.json"
-      - path: ".planning/phases/09-technical-debt-remediation-and-quality-gates/evidence/6f1d739-ipad-selection-receipt.json"
-    missing: ["Physical Apple smoke when available and structural target compliance before protected merge."]
+follow_up: Separate pinned WIM dependency plan 09-07 remains open.
 ---
 
 # Phase 9 verification
 
-Phase goal remains open. The initial independent GSD verifier assessed 3/7 must-haves as verified. The owner-reviewed typed migration and actual passing native CodeScene health check at `a134cf8` verify a fifth must-have with the exact approved compatibility exceptions. The direct inventory retains the original source scores and the raw actual-base review status. The follow-up evidence verifies a fourth must-have through the passing native CodeScene overall and changed-line coverage gates at `6e8162d` and `9c16c17`. The final exact `7d8aadb` candidate passed the same native coverage gates and all hosted platform coverage/test jobs. See the [execution record](09-EXECUTION.md) for comparable baseline and platform details.
+First-party plans 09-01 through 09-06 meet the owner-reviewed acceptance criteria on exact revision `b2e665c`. GitHub merged the identical tree into `main` at `12a7ff4bbc975324bb003aac7da9da3da9311367`. [Hosted receipt](evidence/b2e665c-hosted-receipt.json).
 
 ## Goal achievement
 
 | Requirement | Status | Current evidence |
 |---|---|---|
-| QUAL-01 Versioned quality policy and inventory | Verified | `QUALITY.md`, original frozen reference, release-derived policy, direct file hashes, pinned analyzers, actual Git comparison. |
-| QUAL-02 Direct and native CodeScene | Verified with approved exceptions | `f9686d4` matches all231 inventory file hashes, 206 scored mean9.96670, 186 optimal,20 green, zero yellow/red; existing approved Android framework9.38. Six native health gates,26 files improve,15 prior approved suppressions. [Direct inventory](evidence/6f1d739-codescene.tsv) · [Exact checks](evidence/f9686d4-codescene-checks.json). |
-| QUAL-03 Complexity and MI | Open | Exact local and hosted Rust2830 decisions/1417 functions, exact mean2.997177 passes mandatory <3, max15, MI14.02. All five additional scopes meet mandatory <3; stretch <2 retained. MI gap5.98. [Exact Rust report](evidence/f9686d4-windows-headless.json) · [Languages](evidence/f9686d4-ci-language-metrics.json). |
-| QUAL-04 Production and native coverage | Verified at `f9686d4` | Actual CodeScene96.8% overall and97.2% changed. macOS97.99%, Windows96.94%, Android99.18%, iPad95.70%; all comparable critical floors pass. Changed34/34 across the two production packages. |
-| QUAL-05 Duplication, architecture and growth | Open | Zero measured clones and explicit architecture violations, max15. Local decisions2830 and LLOC4485 meet owner-approved tighter ceilings. PLOC17222 and edges91 exceed frozen15007 and65. |
-| QUAL-06 Behavioral and gate acceptance | Open | Local full291/headless270 pass. Exact hosted `f9686d4` passes13/14 after targeted Android retry, all four native platform tests, three native production coverage jobs, Python, eleven iPad tests, Android and both CodeScene gates. Windows drag owner confirmed, Linux scoped native drop verified. Physical Apple smoke, three structural targets and isolated vendor compliance remain open. |
+| QUAL-01 Versioned quality policy and inventory | Verified | `QUALITY.md`, preserved frozen reference, reviewed first-party references, direct file hashes and pinned language analyzers. |
+| QUAL-02 Direct and native CodeScene | Verified with approved exceptions | 206 scored files, mean 9.96670, 186 optimal and 20 green, zero yellow or red. The approved Android framework score remains 9.38. Six native health gates pass with 26 improvements and 15 approved suppressions. [Inventory](evidence/b2e665c-codescene.tsv) · [CodeScene analysis 9002216](https://codescene.io/projects/89507/delta/results/9002216). |
+| QUAL-03 Complexity and MI | Verified against approved references | 2,828 decisions across 1,417 Rust functions, mean 2.995765702 and max 15. Corrected MI 14.71 meets the owner-approved first-party reference. All five additional language profiles pass. [Rust report](evidence/b2e665c-windows-headless.json) · [Language profiles](evidence/b2e665c-ci-language-metrics.json). |
+| QUAL-04 Production and native coverage | Verified | Native CodeScene 96.8% overall and 97.2% changed. Headless macOS 97.99%, Windows 96.94%, Android 99.18% and iPad Swift 95.70%. All critical coverage floors pass. [Hosted receipt](evidence/b2e665c-hosted-receipt.json). |
+| QUAL-05 Duplication, architecture and growth | Verified against approved references | Zero measured clones and explicit architecture violations. 17,214 physical lines, 4,482 logical lines and 91 detected dependencies meet the reviewed first-party ceilings. |
+| QUAL-06 Behavioral and gate acceptance | Verified | 292 local full tests, 271 instrumented headless tests, all 14 hosted checks, six physical iPad picker tests and independently verified archive outputs. Seven main requirements enforced throughout the merge. [Hosted receipt](evidence/b2e665c-hosted-receipt.json) · [Physical iPad receipt](evidence/b2e665c-physical-ipad-receipt.json) |
 
-The verified must-haves include the versioned policy and frozen reference, the direct CodeScene inventory, the checked-in classic spanned-ZIP fixture verified through normal library entry points, actual coverage gate acceptance and the actual owner-reviewed native CodeScene health gate at `9170068`. Two broader must-haves remain open.
+The pinned WIM dependency candidate remains isolated under plan 09-07. Its independent structural acceptance and integration against the merged main tree are pending.
 
 ## Earlier behavioral and integration evidence
 
@@ -245,3 +230,7 @@ The existing directed module edges, source hashes, complexity totals, hotspot po
 The required analyzer change adds nine physical and five logical JavaScript lines. Decisions remain 72, the exact mean improves from 1.75 to 1.7347, maximum stays 6, and MI22.59 passes the standing 20 objective. The separately measured JavaScript tooling references are the only remaining local failures. Owner review is requested for the exact measured 414 PLOC, 293 LLOC and 22.59 MI references. The approved Rust changes are committed in the isolated worktree while that decision is pending. The published head `0ecb729` passes 13/14 of the original required checks, with the three historic structural targets accounting for the sole failed check. [Local receipt](evidence/ce89890-local-recalibration-receipt.json) · [Structural assessment](09-STRUCTURAL-TARGET-ASSESSMENT.md).
 
 The owner approved proceeding with the measured JavaScript tooling references on 2026-12-22. The exact tool change at `ce89890` measures 414 physical lines, 293 logical lines, 72 decisions across 98 functions, maximum complexity 6 and MI 22.59. Decision count and maximum complexity retain their prior limits, the exact mean tightens from 72/96 to 72/98, and the standing JavaScript MI requirement remains 20. The earlier measured references remain in the validation receipt. Publish the locally qualified scope for protected CI. The isolated WIM references remain separately owned. [Validation receipt](evidence/ce89890-local-recalibration-receipt.json).
+
+### Physical Apple smoke accepted on exact `b2e665c`
+
+The owner connected and authorized the paired physical iPad Pro. The signed isolated iPadOS 27.2.1 app ran six picker cases with zero failures. Both split ZIP extraction trees match the independent fixture manifest, the created ZIP passes Python's ZIP integrity and byte comparison, all input hashes match, and the destination contains exactly the three expected publications. The test-only app and runner were removed after the fixture was recovered. Original Rust and Swift application source hashes match the candidate. The separate hosted simulator coverage continues under the existing protected checks. [Physical device evidence](evidence/b2e665c-physical-ipad-receipt.json).

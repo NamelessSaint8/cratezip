@@ -257,6 +257,88 @@ fn malformed_solid_resources_fail_before_publication() {
 }
 
 #[test]
+fn malformed_directory_graph_and_path_budgets_fail_before_publication() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("file.txt");
+    fs::write(&source, b"payload").unwrap();
+    let archive = temp.path().join("tree.wim");
+    cratezip::create(&[source], &archive).unwrap();
+    let original = fs::read(&archive).unwrap();
+    let table = table_range(&original);
+    let record = original[table.clone()]
+        .chunks_exact(BLOB_BYTES)
+        .position(|record| record[7] & Resource::METADATA != 0)
+        .unwrap();
+    let blob = parse_blobs(&original[table.clone()], "tree.wim")
+        .unwrap()
+        .into_iter()
+        .find(|blob| blob.is_metadata())
+        .unwrap();
+    let start = blob.resource.offset as usize;
+    let end = start + blob.resource.stored_bytes as usize;
+    let root = u32::from_le_bytes(original[start..start + 4].try_into().unwrap()) as usize;
+    let output = temp.path().join("output");
+    for (offset, replacement, message) in [
+        (
+            root + 0x10,
+            (root as u64).to_le_bytes().to_vec(),
+            "Invalid or repeated WIM directory entry",
+        ),
+        (
+            root + 0x10,
+            (root as u64 + 1).to_le_bytes().to_vec(),
+            "Invalid WIM directory offset",
+        ),
+        (
+            root + 0x64,
+            u16::MAX.to_le_bytes().to_vec(),
+            "WIM paths exceed metadata limit",
+        ),
+        (
+            4,
+            1_000_001u32.to_le_bytes().to_vec(),
+            "Invalid WIM security metadata",
+        ),
+    ] {
+        let mut bytes = original.clone();
+        bytes[start + offset..start + offset + replacement.len()].copy_from_slice(&replacement);
+        let digest = burnout_wim::sha1::sha1(&bytes[start..end]);
+        let hash = table.start + record * BLOB_BYTES + 30;
+        bytes[hash..hash + 20].copy_from_slice(&digest);
+        fs::write(&archive, &bytes).unwrap();
+        assert_error(cratezip::extract(&archive, &output), message);
+        assert!(!output.exists());
+        assert_eq!(fs::read(&archive).unwrap(), bytes);
+    }
+}
+
+#[test]
+fn malformed_normal_chunk_offsets_fail_before_publication() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut bytes = TWO_IMAGES.to_vec();
+    let header = Header::parse(&bytes, "normal.wim").unwrap();
+    let blobs = burnout_wim::parse_blobs(&bytes[table_range(&bytes)], "normal.wim").unwrap();
+    let blob = blobs
+        .iter()
+        .find(|blob| {
+            !blob.is_metadata()
+                && blob.resource.is_compressed()
+                && blob.resource.original_bytes > u64::from(header.chunk_bytes)
+        })
+        .unwrap();
+    let offset = blob.resource.offset as usize;
+    bytes[offset..offset + 4].copy_from_slice(&0u32.to_le_bytes());
+    let archive = temp.path().join("normal.wim");
+    fs::write(&archive, bytes).unwrap();
+    let output = temp.path().join("output");
+    assert_error(
+        cratezip::extract(&archive, &output),
+        "Invalid WIM packed chunk size",
+    );
+    assert!(!output.exists());
+}
+
+#[test]
 fn conflicting_wim_blob_lengths_are_rejected() {
     let temp = tempfile::tempdir().unwrap();
     let mut bytes = TWO_IMAGES.to_vec();

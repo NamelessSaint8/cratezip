@@ -1,15 +1,26 @@
 use super::{
-    EditMetadata, HashingWriter, MAX_CHUNK, MAX_CHUNKS, MAX_ENTRIES, MAX_METADATA,
-    MAX_WRITE_IMAGES, READ_ONLY, REPARSE_FIXUP, VERSION, WRITE_IN_PROGRESS,
+    EditMetadata, HashingWriter, MAX_ENTRIES, MAX_METADATA, MAX_WRITE_IMAGES, READ_ONLY,
+    REPARSE_FIXUP, VERSION, WRITE_IN_PROGRESS,
 };
 use crate::ArchiveSource;
 use anyhow::{Context, Result, ensure};
 use burnout_wim::sha1::Digest;
-use burnout_wim::{Blob, BlobReader, HEADER_BYTES, Header, Resource, parse_blobs, read_resource};
-use std::collections::{HashMap, HashSet};
+use burnout_wim::{
+    Blob, BlobReader, BlobRequest, HEADER_BYTES, Header, Resource, ResourceContext, ResourceLimits,
+    parse_blobs,
+};
+use std::collections::HashMap;
 use std::fs::{self, File};
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::{Read, Write};
 use std::path::Path;
+
+const RESOURCE_LIMITS: ResourceLimits = ResourceLimits {
+    minimum_offset: HEADER_BYTES as u64,
+    max_chunk_bytes: 64 * 1024 * 1024,
+    max_chunks: 1_000_000,
+    max_index_entries: MAX_METADATA as usize / std::mem::size_of::<u64>(),
+    max_cached_resources: 4096,
+};
 
 pub(super) struct Part {
     pub(super) source: ArchiveSource,
@@ -17,7 +28,6 @@ pub(super) struct Part {
     pub(super) header: Header,
     guid: [u8; 16],
     reader: BlobReader,
-    solid_size: Option<u64>,
     integrity_verified: bool,
 }
 
@@ -28,19 +38,11 @@ fn read_wim_header(input: &mut impl Read, length: u64, name: &str) -> Result<(He
     let header = Header::parse(&bytes, name)?;
     for resource in [header.xml, header.boot_metadata, header.integrity] {
         ensure!(
-            resource.stored_bytes == 0 || resource_in_part(resource, length),
+            resource.stored_bytes == 0 || RESOURCE_LIMITS.resource_end(&resource, length).is_some(),
             "WIM header resource exceeds its part"
         );
     }
     Ok((header, bytes[0x18..0x28].try_into().unwrap()))
-}
-
-fn resource_in_part(resource: Resource, length: u64) -> bool {
-    resource.offset >= HEADER_BYTES as u64
-        && resource
-            .offset
-            .checked_add(resource.stored_bytes)
-            .is_some_and(|end| end <= length)
 }
 
 fn split_stem(path: &Path, part: u16) -> Option<&str> {
@@ -112,8 +114,7 @@ impl Part {
             name,
             header,
             guid,
-            reader: BlobReader::new(),
-            solid_size: None,
+            reader: BlobReader::with_limits(RESOURCE_LIMITS),
             integrity_verified: false,
         })
     }
@@ -153,13 +154,8 @@ impl Part {
             resource.original_bytes <= MAX_METADATA && resource.stored_bytes <= MAX_METADATA,
             "WIM metadata exceeds the 64 MiB limit"
         );
-        self.validate_resource(resource)?;
-        Ok(read_resource(
-            &mut self.source,
-            &self.header,
-            &resource,
-            &self.name,
-        )?)
+        Ok(ResourceContext::new(&resource, &self.name, RESOURCE_LIMITS)
+            .read_resource(&mut self.source, &self.header)?)
     }
 
     pub(super) fn verify_integrity(&mut self, check: impl FnMut() -> Result<()>) -> Result<()> {
@@ -181,38 +177,14 @@ impl Part {
     }
 
     pub(super) fn copy(&mut self, blob: &Blob, output: impl Write) -> Result<u64> {
-        if let Some(run) = &blob.solid {
-            if self.solid_size.is_none() {
-                let mut size = 0u64;
-                let mut offsets = HashSet::new();
-                for resource in run.iter() {
-                    ensure!(
-                        offsets.insert(resource.offset),
-                        "Duplicate WIM solid resource offset"
-                    );
-                    size = size
-                        .checked_add(self.validate_solid(*resource)?)
-                        .context("WIM solid resource length overflow")?;
-                }
-                self.solid_size = Some(size);
-            }
-            ensure!(
-                blob.resource
-                    .offset
-                    .checked_add(blob.bytes())
-                    .is_some_and(|end| end <= self.solid_size.unwrap()),
-                "WIM file exceeds its solid resources"
-            );
-        } else {
-            self.validate_resource(blob.resource)?;
-        }
-
         let mut output = HashingWriter::new(output);
-        self.reader.copy(
+        self.reader.copy_blob(
             &mut self.source,
-            &self.header,
-            blob,
-            &self.name,
+            BlobRequest {
+                header: &self.header,
+                blob,
+                name: &self.name,
+            },
             &mut output,
         )?;
         let (bytes, digest) = output.finish();
@@ -222,102 +194,6 @@ impl Part {
         );
         Ok(bytes)
     }
-
-    fn check_resource_range(&mut self, resource: Resource) -> Result<()> {
-        ensure!(
-            resource.flags & (Resource::SPANNED | Resource::FREE) == 0,
-            "Unsupported WIM resource flags"
-        );
-        ensure!(
-            resource_in_part(resource, self.source.length()),
-            "WIM resource exceeds its part"
-        );
-        self.source.seek(SeekFrom::Start(resource.offset))?;
-        Ok(())
-    }
-
-    fn validate_resource(&mut self, resource: Resource) -> Result<()> {
-        self.check_resource_range(resource)?;
-        if !resource.is_compressed() {
-            ensure!(
-                resource.stored_bytes == resource.original_bytes,
-                "Invalid WIM resource size"
-            );
-            return Ok(());
-        }
-        let original = resource.original_bytes;
-        let chunk = u64::from(self.header.chunk_bytes);
-        let count = chunk_count(original, chunk)?;
-        let width = if original > u64::from(u32::MAX) { 8 } else { 4 };
-        let data = resource
-            .stored_bytes
-            .checked_sub((count - 1) * width)
-            .context("Incomplete WIM chunk table")?;
-        let mut previous = 0;
-        for index in 0..count {
-            let next = if index + 1 == count {
-                data
-            } else {
-                let mut bytes = [0; 8];
-                self.source.read_exact(&mut bytes[..width as usize])?;
-                u64::from_le_bytes(bytes)
-            };
-            ensure!(
-                next <= data
-                    && valid_chunk_size(next.saturating_sub(previous), original, index, chunk),
-                "Invalid WIM packed chunk size"
-            );
-            previous = next;
-        }
-        Ok(())
-    }
-
-    fn validate_solid(&mut self, resource: Resource) -> Result<u64> {
-        self.check_resource_range(resource)?;
-        ensure!(
-            resource.stored_bytes >= 16,
-            "Incomplete WIM solid resource header"
-        );
-        let mut header = [0; 16];
-        self.source.read_exact(&mut header)?;
-        let original = u64::from_le_bytes(header[..8].try_into().unwrap());
-        let chunk = u64::from(u32::from_le_bytes(header[8..12].try_into().unwrap()));
-        let count = chunk_count(original, chunk)?;
-        let data = resource
-            .stored_bytes
-            .checked_sub(16 + count * 4)
-            .context("Incomplete WIM solid chunk table")?;
-        let mut total = 0;
-        for index in 0..count {
-            let mut bytes = [0; 4];
-            self.source.read_exact(&mut bytes)?;
-            let packed = u64::from(u32::from_le_bytes(bytes));
-            ensure!(
-                valid_chunk_size(packed, original, index, chunk),
-                "Invalid WIM solid chunk size"
-            );
-            total += packed;
-        }
-        ensure!(total <= data, "WIM solid chunks exceed their resource");
-        Ok(original)
-    }
-}
-
-fn valid_chunk_size(packed: u64, original: u64, index: u64, chunk: u64) -> bool {
-    (1..=(original - index * chunk).min(chunk)).contains(&packed)
-}
-
-fn chunk_count(original: u64, chunk: u64) -> Result<u64> {
-    ensure!(
-        chunk.is_power_of_two() && chunk <= MAX_CHUNK,
-        "Unsupported WIM chunk size"
-    );
-    let count = original.div_ceil(chunk);
-    ensure!(
-        (1..=MAX_CHUNKS).contains(&count),
-        "Unsupported WIM chunk count"
-    );
-    Ok(count)
 }
 
 pub(super) struct Resources {

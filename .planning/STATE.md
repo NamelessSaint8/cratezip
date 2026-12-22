@@ -5,15 +5,15 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Owner-approved Rust and JavaScript structural references qualify locally; protected CI publication pending.
-last_updated: "2026-12-22T07:28:16Z"
+stopped_at: WIM integration and approved vendor and tooling references pass local acceptance; protected hosted CI pending.
+last_updated: "2026-12-22T08:17:21Z"
 last_activity: 2026-12-22
-last_activity_desc: Shared archive probing and bounded extraction improve performance and reduce measured Rust debt.
+last_activity_desc: First-party structural, platform and CodeScene acceptance passed before the protected merge.
 progress:
   total_phases: 9
   completed_phases: 7
-  total_plans: 40
-  completed_plans: 38
+  total_plans: 41
+  completed_plans: 40
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md
 ## Current Position
 
 Phase: 09 of 9 (Technical Debt Remediation and Quality Gates)
-Plan: 09-01 through 09-04 complete; 09-05 and 09-06 executing. See the [execution record](phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md).
+Plans 09-01 through 09-06 are complete. Isolated vendor plan 09-07 remains open. See the [execution record](phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md).
 Status: The Apache-licensed desktop release is public on GitHub. The v1.0.0 tag points to commit 5a8c1721d76730ea6f5d057d651069f5f6f47e31.
 Last activity: 2026-12-22. Dedicated branch quality/phase-9-remediation and [PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
 
@@ -62,7 +62,15 @@ Last activity: 2026-12-22. Dedicated branch quality/phase-9-remediation and [PR 
 - Physical Android, physical iPhone and iPad Simulator passed the planned mobile cases, including missing-middle rejection and destination picker cancellation.
 - The baseline inventories record advertised upstream capabilities for macOS and Windows ARM64. Verified CrateZip behavior is recorded as scoped cases in the matrix.
 
+## Latest Acceptance
+
+On exact `b2e665c`, the physical iPad Pro passed all six real picker tests with unchanged input hashes, two independently verified extracted trees, and a byte-verified created ZIP. Temporary bundles were removed. All 14 hosted and CodeScene checks passed. GitHub merged the tested tree at `12a7ff4`. [Hosted receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/b2e665c-hosted-receipt.json). [Physical receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/b2e665c-physical-ipad-receipt.json).
+
 ## Next Action
+
+Verify the exact protected hosted run for the WIM integration before merging. The port and approved references pass local structural, CodeScene, coverage, Rust 1.77.2 and pinned test, interoperability and performance checks. [Plan 09-07](phases/09-technical-debt-remediation-and-quality-gates/09-07-PLAN.md).
+
+## Prior Checkpoints
 
 First-party Rust adjustment `ce89890` passes real local static and coverage, 292/271 tests, CodeScene 10 for all four changed scripts, 38/38 changed executable lines and ten negative gate cases. Corrected MI14.71 and exact approved PLOC17214/edges91 satisfy the first-party check. Measured JavaScript tooling references are owner-approved at 414/293 lines, 72/98 decisions/functions and MI22.59. Publish for exact protected CI. Vendor remains isolated pending separate approval. [Exact receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/ce89890-local-recalibration-receipt.json).
 
