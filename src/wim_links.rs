@@ -1,4 +1,4 @@
-use crate::safe_path;
+use crate::{safe_path, validate_path};
 use anyhow::{Context, Result, ensure};
 use std::path::{Path, PathBuf};
 
@@ -122,7 +122,7 @@ fn validate_target(member: &Path, target: &str) -> Result<()> {
             }
             part => {
                 ensure!(!part.is_empty(), "Invalid WIM symbolic link target");
-                safe_path(part)?;
+                validate_path(part)?;
                 depth += 1;
             }
         }

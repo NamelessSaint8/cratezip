@@ -126,13 +126,7 @@ impl Archive {
         if let Some(archive) = Self::open_special_path(request.path)? {
             return Ok(archive);
         }
-        let mut source = ArchiveSource::open(request.path)?;
-        if dmg_encrypted::detects(&mut source)? {
-            let count = source.volume_count();
-            let length = source.length();
-            return Self::open_encrypted_dmg(source, request.options.password, count, length);
-        }
-        Self::open_detected(source, request)
+        Self::open_detected(ArchiveSource::open(request.path)?, request)
     }
 
     fn open_detected(
@@ -141,11 +135,19 @@ impl Archive {
     ) -> Result<(Self, usize, u64)> {
         let count = source.volume_count();
         let length = source.length();
-        let mut magic = [0; 6];
-        source
-            .read_exact(&mut magic)
-            .context("Archive is empty or incomplete")?;
+        let mut magic = [0; 8];
+        if length >= magic.len() as u64 {
+            source.read_exact(&mut magic)?;
+        } else {
+            source
+                .read_exact(&mut magic[..6])
+                .context("Archive is empty or incomplete")?;
+        }
         source.rewind()?;
+        if &magic == dmg_encrypted::MAGIC {
+            return Self::open_encrypted_dmg(source, request.options.password, count, length);
+        }
+        let magic = *magic.first_chunk::<6>().expect("six-byte signature prefix");
         if let Some(payload) = Self::executable_payload(&mut source, &magic)? {
             return Self::open_executable(source, payload, request.options.password)
                 .map(|archive| (archive, count, length));

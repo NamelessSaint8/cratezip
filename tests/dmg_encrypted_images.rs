@@ -102,3 +102,15 @@ fn cli_unlocks_apple_encrypted_apfs_using_stdin() {
     );
     assert!(fs::symlink_metadata(destination.join("Applications")).is_err());
 }
+
+#[test]
+fn encrypted_dmg_signature_crosses_numbered_volume_boundary() {
+    let tmp = tempfile::tempdir().unwrap();
+    let prefix = tmp.path().join("encrypted.dmg.001");
+    let remainder = tmp.path().join("encrypted.dmg.002");
+    fs::write(&prefix, &AES128[..7]).unwrap();
+    fs::write(&remainder, &AES128[7..]).unwrap();
+    let info = inspect_with_password(&remainder, Some(PASSWORD)).unwrap();
+    assert_eq!((info.format, info.volumes), (Format::Dmg, 2));
+    assert!(info.password_protected);
+}

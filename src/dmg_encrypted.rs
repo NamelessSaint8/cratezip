@@ -7,19 +7,8 @@ use std::{
     sync::Arc,
 };
 
-const MAGIC: &[u8; 8] = b"encrcdsa";
+pub(super) const MAGIC: &[u8; 8] = b"encrcdsa";
 const MAX_HEADER: usize = 4096;
-
-pub(crate) fn detects(source: &mut ArchiveSource) -> Result<bool> {
-    if source.length() < 8 {
-        return Ok(false);
-    }
-    let mut magic = [0; 8];
-    source.seek(SeekFrom::Start(0))?;
-    source.read_exact(&mut magic)?;
-    source.seek(SeekFrom::Start(0))?;
-    Ok(&magic == MAGIC)
-}
 
 pub(crate) fn open(mut source: ArchiveSource, password: &[u8]) -> Result<Arc<dyn BlockSource>> {
     ensure!(
@@ -142,8 +131,13 @@ mod tests {
     fn encrypted_block_reader_reports_geometry_and_truncated_data() {
         let fixture = tempfile::tempdir().unwrap();
         let path = fixture.path().join("image.dmg");
-        std::fs::write(&path, b"short").unwrap();
-        assert!(!detects(&mut ArchiveSource::open(&path).unwrap()).unwrap());
+        for length in 0..MAGIC.len() {
+            std::fs::write(&path, &MAGIC[..length]).unwrap();
+            let error = crate::inspect(&path).err().expect("truncated DMG rejected");
+            if length < 6 {
+                assert!(error.to_string().contains("Archive is empty or incomplete"));
+            }
+        }
         std::fs::write(
             &path,
             include_bytes!("../tests/fixtures/dmg_encrypted/aes256.dmg"),

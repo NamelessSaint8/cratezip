@@ -1,4 +1,4 @@
-use super::{ArchiveSource, Entry, EntryBudget, EntryKind, Format, record_output, safe_path};
+use super::{ArchiveSource, Entry, EntryBudget, EntryKind, Format, record_output, validate_path};
 use anyhow::{Context, Result, bail, ensure};
 use atlas_dmg::udif::UdifSource;
 use atlas_fs_core::{
@@ -376,6 +376,7 @@ impl VolumeWalk<'_> {
         dir: &Directory,
         batch: &mut DirBatch,
     ) -> Result<()> {
+        self.names.clear();
         let mut stream = self
             .filesystem
             .read_dir(dir.node)
@@ -411,9 +412,9 @@ impl VolumeWalk<'_> {
             Some(index) => format!("{}/{}", catalogue.entries[index].name, child.name),
             None => child.name.to_owned(),
         };
-        safe_path(&name)?;
+        validate_path(&name)?;
         ensure!(
-            self.names.insert(name.clone()),
+            self.names.insert(child.name.to_owned()),
             "Duplicate Apple image path: {name}"
         );
         let (kind, size) = match child.kind {

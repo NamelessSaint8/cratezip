@@ -82,7 +82,7 @@ pub use numbered_write::{
 #[cfg(any(target_os = "ios", test))]
 pub(crate) use archive_extract::extract_controlled;
 pub(crate) use archive_inputs::{InputEntry, InputPaths};
-pub(crate) use archive_paths::{existing_metadata, safe_path};
+pub(crate) use archive_paths::{existing_metadata, safe_path, validate_path};
 pub(crate) use archive_publish::{
     publish_directory, publish_new_entries, publish_staged_entry, require_new_path,
 };

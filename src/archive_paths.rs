@@ -17,11 +17,20 @@ pub(crate) fn existing_metadata(path: &Path) -> io::Result<Option<Metadata>> {
 }
 
 pub(crate) fn safe_path(name: &str) -> Result<PathBuf> {
+    let mut path = PathBuf::new();
+    visit_path(name, |component| path.push(component))?;
+    Ok(path)
+}
+
+pub(crate) fn validate_path(name: &str) -> Result<()> {
+    visit_path(name, |_| {})
+}
+
+fn visit_path(name: &str, mut visit: impl FnMut(&str)) -> Result<()> {
     ensure!(
         !name.is_empty() && !name.starts_with(['/', '\\']),
         "Unsafe archive path: {name:?}"
     );
-    let mut path = PathBuf::new();
     for component in name
         .split(['/', '\\'])
         .filter(|part| !part.is_empty() && *part != ".")
@@ -32,9 +41,9 @@ pub(crate) fn safe_path(name: &str) -> Result<PathBuf> {
         );
         #[cfg(windows)]
         validate_windows_component(component, name)?;
-        path.push(component);
+        visit(component);
     }
-    Ok(path)
+    Ok(())
 }
 #[cfg(windows)]
 fn validate_windows_component(component: &str, name: &str) -> Result<()> {
@@ -115,6 +124,10 @@ mod tests {
         for name in names {
             let error = safe_path(name).unwrap_err();
             assert_eq!(error.to_string(), format!("Unsafe archive path: {name:?}"));
+            assert_eq!(
+                validate_path(name).unwrap_err().to_string(),
+                error.to_string()
+            );
         }
     }
 
@@ -125,6 +138,8 @@ mod tests {
             PathBuf::from("folder").join("nested").join("file.txt")
         );
         assert_eq!(safe_path(".").unwrap(), PathBuf::new());
+        validate_path("folder//./nested\\file.txt").unwrap();
+        validate_path(".").unwrap();
     }
 
     #[test]
@@ -207,6 +222,7 @@ mod tests {
         ]);
         for name in ["COM0.log", "COM10", "LPT4-data", "CONSOLE", "résumé.txt"] {
             assert_eq!(safe_path(name).unwrap(), PathBuf::from(name));
+            validate_path(name).unwrap();
         }
     }
 

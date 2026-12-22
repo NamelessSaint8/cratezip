@@ -1,4 +1,4 @@
-use crate::{archive_paths::validate_layout, safe_path};
+use crate::{archive_paths::validate_layout, validate_path};
 use anyhow::{Context, Result, ensure};
 use std::collections::HashSet;
 use std::fs;
@@ -90,7 +90,7 @@ fn collect_input(
         !name.contains('\\'),
         "Source name contains a backslash: {name:?}"
     );
-    safe_path(&name)?;
+    validate_path(&name)?;
     let metadata = path
         .symlink_metadata()
         .with_context(|| format!("Read {}", path.display()))?;
