@@ -103,6 +103,13 @@ test('real metrics and coverage enforce the comparable reference', (t) => {
   const objectives = structuredClone(reference);
   objectives.objectives = { meanCyclomaticBelow: 100, maxCyclomatic: 100, meanMaintainability: 0, duplicateLines: 100, productionCoverage: 80, criticalCoverage: 90 };
   checkReport(report, objectives, true);
+  objectives.objectives.meanMaintainability = 101;
+  objectives.objectives.firstPartyRustMeanMaintainability = report.rust.meanMI;
+  checkReport(report, objectives, true);
+  objectives.objectives.firstPartyRustMeanMaintainability = 101;
+  assert.throws(() => checkReport(report, objectives, true), /Standing Rust maintainability target unmet/);
+  delete objectives.objectives.firstPartyRustMeanMaintainability;
+  objectives.objectives.meanMaintainability = 0;
   const activeObjectives = JSON.parse(fs.readFileSync(new URL('./policy.json', import.meta.url), 'utf8')).objectives;
   assert.equal(activeObjectives.meanCyclomaticBelow, 3);
   assert.equal(activeObjectives.stretchMeanCyclomaticBelow, 2);
@@ -151,12 +158,25 @@ test('real metrics and coverage enforce the comparable reference', (t) => {
   assert.throws(() => measure(root), /Rust AST parse failed/);
 });
 
+test('production MI is invariant when inline tests grow', (t) => {
+  const root = fixture(t);
+  const source = path.join(root, 'src/lib.rs');
+  const before = measure(root);
+  fs.appendFileSync(source, `#[cfg(test)]\nmod more_tests {\n${'    // test only\n'.repeat(100)}    #[test]\n    fn passes() {}\n}\n`);
+  const after = measure(root);
+  assert.deepEqual(after.rust, before.rust);
+  assert.deepEqual(after.files, before.files);
+  assert.deepEqual(after.hotspots, before.hotspots);
+  assert.deepEqual(after.architecture, before.architecture);
+  assert.deepEqual(after.duplicate, before.duplicate);
+});
+
 test('coverage parser merges repeated source records and masks only test lines', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cratezip-lcov-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const lcov = path.join(root, 'coverage.info');
   fs.writeFileSync(lcov, 'SF:src/lib.rs\nDA:1,0\nDA:2,9\nDA:3,0\nend_of_record\nSF:src/not-mapped.rs\nDA:1,5\nend_of_record\nSF:src/lib.rs\nDA:1,1\nend_of_record\n');
-  const files = [{ name: 'src/lib.rs', testLines: [[2, 2]] }];
+  const files = [{ name: 'src/lib.rs', testLines: new Set([2]) }];
   assert.deepEqual(readCoverageLines(root, lcov, files), new Map([['src/lib.rs', new Map([[1, 1], [3, 0]])]]));
   assert.throws(() => readCoverageLines(root, path.join(root, 'missing'), files), /ENOENT/);
   fs.writeFileSync(lcov, 'SF:src/lib.rs\nDA:2,1\nend_of_record\n');

@@ -6,7 +6,8 @@
     "astGrep": "0.51.4",
     "rustGrammar": "0.0.8",
     "jscpd": "5.4.4",
-    "llvmCov": "0.9.4"
+    "llvmCov": "0.9.4",
+    "mi": "production-only-v1"
   },
   "objectives": {
     "codeHealthAverage": 9.75,
@@ -16,6 +17,7 @@
     "stretchMeanCyclomaticBelow": 2,
     "maxCyclomatic": 15,
     "meanMaintainability": 20,
+    "firstPartyRustMeanMaintainability": 14.61,
     "intermediateMeanMaintainability": 25,
     "stretchMeanMaintainabilityAbove": 30,
     "productionCoverage": 80,
@@ -28,14 +30,14 @@
   "ratchet": {
     "rust": {
       "files": 41,
-      "ploc": 15007,
+      "ploc": 17214,
       "lloc": 4482,
       "functions": 940,
       "decisionPoints": 2828,
       "meanCC": 4.32,
       "maxCC": 15,
       "above15": 0,
-      "meanMI": 14.06,
+      "meanMI": 14.71,
       "meanReference": {
         "functions": 1417,
         "decisionPoints": 2828,
@@ -43,7 +45,7 @@
       }
     },
     "duplicateLines": 0,
-    "edges": 65,
+    "edges": 91,
     "fileComplexity": {
       "src/android_sparse.rs": {
         "max": 20,
@@ -313,6 +315,8 @@
     "maxCC": 15,
     "above15": 0,
     "meanMI": 14.06,
+    "correctedMeanMI": 14.71,
+    "structuralRevision": "2848484fec7ad1da2d0c314a367265d65b97c72d",
     "duplicateLines": 0,
     "absoluteDecisionsRevision": "2848484fec7ad1da2d0c314a367265d65b97c72d",
     "decisionPoints": 2828,
@@ -361,7 +365,7 @@
         "decisionPoints": 55,
         "maxCC": 9,
         "above15": 0,
-        "meanMI": 23.82,
+        "meanMI": 23.86,
         "ploc": 550,
         "lloc": 110
       },

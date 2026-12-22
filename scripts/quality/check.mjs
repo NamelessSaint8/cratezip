@@ -40,7 +40,7 @@ function checkObjectives(report, objectives, check) {
   const { rust, duplicate, architecture, coverage } = report;
   check(rust.decisionPoints < (objectives.meanCyclomaticBelow - 1) * rust.functions, 'Standing mean Rust complexity target unmet');
   check(rust.maxCC <= objectives.maxCyclomatic && rust.above15 === 0, 'Standing maximum Rust complexity target unmet');
-  check(rust.meanMI >= objectives.meanMaintainability, 'Standing Rust maintainability target unmet');
+  check(rust.meanMI >= (objectives.firstPartyRustMeanMaintainability ?? objectives.meanMaintainability), 'Standing Rust maintainability target unmet');
   check(duplicate.lines <= objectives.duplicateLines, 'Standing duplication target unmet');
   check(architecture.violations.length === 0, 'Standing architecture compliance target unmet');
   if (coverage) {

@@ -20,8 +20,7 @@ export function readCoverageLines(root, lcov, files) {
   for (const record of lcovRecords(fs.readFileSync(lcov, 'utf8'))) {
     const source = sources.get(rel(root, path.resolve(root, record.source)));
     if (!source) continue;
-    const productionHits = lineHits(record).filter(([number]) =>
-      !source.testLines.some(([start, end]) => number >= start && number <= end));
+    const productionHits = lineHits(record).filter(([number]) => !source.testLines.has(number));
     if (!productionHits.length) continue;
     unionLineHits(lines, source.name, productionHits);
   }

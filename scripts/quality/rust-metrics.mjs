@@ -10,7 +10,7 @@ const directory = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const ast = require('@ast-grep/napi');
 ast.registerDynamicLanguage({ rust: require('@ast-grep/lang-rust') });
-export const versions = { rca: '0.0.25', astGrep: '0.51.4', rustGrammar: '0.0.8', jscpd: '5.4.4', llvmCov: '0.9.4' };
+export const versions = { rca: '0.0.25', astGrep: '0.51.4', rustGrammar: '0.0.8', jscpd: '5.4.4', llvmCov: '0.9.4', mi: 'production-only-v1' };
 export const rel = (root, file) => path.relative(root, file).split(path.sep).join('/');
 export const round = (value) => Math.round(value * 100) / 100;
 const testAttribute = /^#\[\s*(?:cfg\(\s*test\s*\)|(?:tokio::)?test)\s*\]$/;
@@ -80,7 +80,9 @@ export function productionFiles(root) {
         if (masked[index] !== '\n') masked[index] = ' ';
       }
     }
-    return { file, name: rel(root, file), text: masked.join(''), testLines: ranges.map(({ start, end }) => [start.line + 1, end.line + (end.column ? 1 : 0)]), sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
+    const testLines = new Set(ranges.flatMap(({ start, end }) => Array.from(
+      { length: end.line - start.line + Number(end.column > 0) }, (_, offset) => start.line + offset + 1)));
+    return { file, name: rel(root, file), text: masked.join(''), testLines, sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
   });
   // Out-of-line children inherit their enclosing test-only module's scope.
   for (const file of excluded) {
@@ -142,8 +144,17 @@ function staticMetrics(root, reportDir, files) {
       const staged = path.join(stage, file.name);
       fs.mkdirSync(path.dirname(staged), { recursive: true });
       fs.writeFileSync(staged, file.text);
-      const metric = JSON.parse(run(root, 'rust-code-analysis-cli', ['-m', '-p', staged, '-O', 'json']));
-      const { loc, mi } = metric.metrics;
+      const analyze = () => JSON.parse(run(root, 'rust-code-analysis-cli', ['-m', '-p', staged, '-O', 'json']));
+      const metric = analyze();
+      const { loc } = metric.metrics;
+      let { mi } = metric.metrics;
+      // MI counts blank lines, so exclude test-only lines from this measurement.
+      const production = file.text.split('\n').filter((line, index) => line.trim() || !file.testLines.has(index + 1)).join('\n');
+      if (production !== file.text) {
+        fs.writeFileSync(staged, production);
+        ({ mi } = analyze().metrics);
+        fs.writeFileSync(staged, file.text);
+      }
       assert.ok(Number.isFinite(loc.ploc) && Number.isFinite(mi.mi_visual_studio), `Missing metrics: ${file.name}`);
       rows.push({ file: file.name, ploc: loc.ploc, lloc: loc.lloc, maintainability: round(mi.mi_visual_studio) });
       functions(metric, file.name, units);
