@@ -546,6 +546,11 @@ pub(crate) fn archive_base(path: &Path) -> String {
     base.to_owned()
 }
 
+pub(super) fn has_suffix(name: &str, suffix: &str) -> bool {
+    name.as_bytes()[name.len().saturating_sub(suffix.len())..]
+        .eq_ignore_ascii_case(suffix.as_bytes())
+}
+
 pub(crate) fn archive_stem(path: &Path) -> String {
     if let Some((stem, _, _)) = super::wim_image::split_identity(path) {
         return stem.to_owned();
@@ -554,15 +559,10 @@ pub(crate) fn archive_stem(path: &Path) -> String {
     if let Some((stem, _, _)) = rar_part_name(&base) {
         return stem.to_owned();
     }
-    let lower = base.to_ascii_lowercase();
     let compound = [".tar.gz", ".tar.bz2", ".tar.xz", ".tar.lz", ".tar.zst"];
     let stem = compound
         .iter()
-        .find_map(|suffix| {
-            lower
-                .ends_with(suffix)
-                .then(|| &base[..base.len() - suffix.len()])
-        })
+        .find_map(|suffix| has_suffix(&base, suffix).then(|| &base[..base.len() - suffix.len()]))
         .or_else(|| Path::new(&base).file_stem().and_then(|part| part.to_str()));
     stem.filter(|stem| !stem.is_empty() && *stem != "." && *stem != "..")
         .unwrap_or("archive")

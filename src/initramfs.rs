@@ -104,13 +104,12 @@ impl PlainReader for Initramfs {
     }
 }
 
-fn read_member_format(physical: &mut (impl Read + Seek)) -> Result<Option<Format>> {
-    let offset = physical.stream_position()?;
+fn read_member_format(physical: &mut BufReader<impl Read + Seek>) -> Result<Option<Format>> {
     let mut header = [0; 6];
     physical
         .read_exact(&mut header)
         .context("Incomplete initramfs member")?;
-    physical.seek(SeekFrom::Start(offset))?;
+    physical.seek_relative(-6)?;
     Ok(encoding(&header))
 }
 

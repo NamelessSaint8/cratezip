@@ -1,4 +1,4 @@
-use super::{ArchiveSource, Entry, EntryKind, Format, InputEntry, safe_path};
+use super::{ArchiveSource, Entry, EntryKind, Format, InputEntry, safe_path, split::has_suffix};
 use crate::{MemberVisitor, PlainReader};
 use anyhow::{Context, Result, bail, ensure};
 use bzip2::{Compression as BzipLevel, read::MultiBzDecoder, write::BzEncoder};
@@ -18,11 +18,6 @@ const TAR_CODECS: [(Format, Format); 6] = [
     (Format::TarLzip, Format::Lzip),
     (Format::TarZstd, Format::Zstd),
 ];
-
-fn has_suffix(name: &str, suffix: &str) -> bool {
-    name.as_bytes()[name.len().saturating_sub(suffix.len())..]
-        .eq_ignore_ascii_case(suffix.as_bytes())
-}
 
 pub(super) fn compression_format(magic: &[u8]) -> Option<Format> {
     match magic {

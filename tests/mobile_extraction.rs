@@ -48,3 +48,33 @@ fn bounded_extraction_rejects_directory_trees_beyond_the_depth_limit() {
     assert!(format!("{error:#}").contains("directory depth limit"));
     assert!(!output.exists());
 }
+
+#[test]
+fn bounded_extraction_counts_shared_ancestors_only_once() {
+    let lab = tempfile::tempdir().unwrap();
+    let path = lab.path().join("shared.zip");
+    let mut archive = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let options = zip::write::SimpleFileOptions::default();
+    for branch in 0..65 {
+        let parent = format!("shared/{branch}/{}", "d/".repeat(60));
+        for name in ["a", "b"] {
+            archive
+                .start_file(format!("{parent}{name}"), options)
+                .unwrap();
+        }
+    }
+    let mut accepted = archive.finish().unwrap();
+    std::fs::write(&path, accepted.get_ref()).unwrap();
+    let output = lab.path().join("accepted");
+    let report = extract_with_output_limit(&path, &output, Default::default(), 1).unwrap();
+    assert_eq!(report.entries, 130);
+
+    let mut archive = zip::ZipWriter::new_append(&mut accepted).unwrap();
+    archive.start_file("shared/overflow", options).unwrap();
+    archive.finish().unwrap();
+    std::fs::write(&path, accepted.get_ref()).unwrap();
+    let output = lab.path().join("rejected");
+    let error = extract_with_output_limit(&path, &output, Default::default(), 1).unwrap_err();
+    assert!(format!("{error:#}").contains("output item limit"));
+    assert!(!output.exists());
+}

@@ -136,13 +136,9 @@ impl Archive {
         let count = source.volume_count();
         let length = source.length();
         let mut magic = [0; 8];
-        if length >= magic.len() as u64 {
-            source.read_exact(&mut magic)?;
-        } else {
-            source
-                .read_exact(&mut magic[..6])
-                .context("Archive is empty or incomplete")?;
-        }
+        source
+            .read_exact(&mut magic[..length.clamp(6, 8) as usize])
+            .context("Archive is empty or incomplete")?;
         source.rewind()?;
         if &magic == dmg_encrypted::MAGIC {
             return Self::open_encrypted_dmg(source, request.options.password, count, length);

@@ -256,7 +256,10 @@ impl<'a> EntryStager<'a> {
             .ancestors()
             .filter(|path| !path.as_os_str().is_empty())
         {
-            paths.insert(ancestor.to_owned());
+            // Previously admitted ancestors already include their parents.
+            if !paths.insert(ancestor.to_owned()) {
+                break;
+            }
             ensure!(
                 paths.len() <= 4096,
                 "Extraction would exceed the output item limit"

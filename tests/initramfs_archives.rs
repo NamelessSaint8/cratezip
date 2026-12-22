@@ -23,7 +23,8 @@ fn walks_raw_gzip_and_zstd_members_without_running_any_payload() {
     let root = tempfile::tempdir().unwrap();
     let archive = root.path().join("initramfs-mixed.img");
     let mut raw = single("early.txt", b"early file", true);
-    raw.extend([0; 8]);
+    // Start the next header one byte before the physical read buffer boundary.
+    raw.resize(64 * 1024 - 1, 0);
     raw.extend(gzip(&single("middle.txt", b"gzip file", false)));
     raw.extend([0; 12]);
     raw.extend(
