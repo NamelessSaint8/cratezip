@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Exact 26a557d confirms mandatory mean <3 and all eleven hosted iPad tests pass; owner-approved timeout correction needed for coverage; three structural targets remain.
-last_updated: "2026-12-22T04:10:04Z"
+stopped_at: Exact f9686d4 hosted 13/14; mandatory mean achieved, all native/CodeScene checks pass; three retained structural targets remain.
+last_updated: "2026-12-22T04:42:18Z"
 last_activity: 2026-12-22
-last_activity_desc: Two archive admission and catalogue packages pass local tests, performance and CodeScene; approved exact mean reference tightened.
+last_activity_desc: Two measured archive packages, the iPad picker synchronization fix and approved timeout pass exact native and CodeScene validation.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -64,7 +64,7 @@ Last activity: 2026-12-22. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Exact `77eb5f3` / hosted `add2c49` Rust D2830/F1417, exact mean2.997177 mandatory <3 achieved, PLOC/LLOC17222/4485, MI14.02, edges91, max15, zero duplicate/explicit violations. Full291/headless270 pass, Mac97.99%, changed34/34 across two packages. Direct206/231 mean9.96670 zero yellow/red, all edited-file safeguards pass. DMG listing −3.75% time/−9.67% RSS, true admission −25% alloc calls/−6.13% time, ISO listing −3.47% time/−12.52% RSS, stdin ZIP −6.48% time, exact data oracles. Owner reviewed D2830/LLOC4485/exact mean ceilings. Hosted `ce53232` 10/13 due iPad timeout, `add2c49` 10/13 after all native tests/coverage, Python, Android99.18% and six CodeScene health gates pass, Windows96.94%, exact structural check only PLOC/coupling/MI. Second iPad retry ten passed and one slow selection waiter, late snapshot selected. Test-only `6f1d739` same assertions local11/11 and local iPad95.63%; exact hosted `26a557d` all11 pass, step reaches 20m timeout during result/coverage processing. Owner-approved `b469419` step20→35/job30→45, parsed YAML exact two-field change. Keep PR #2 protected, verify exact newer hosted coverage. Three structural gaps physical2215, coupling26, MI5.98. Windows drag owner-confirmed, Linux scoped native drop complete; physical Apple smoke deferred. Isolated WIM ef2ac2f needs PLOC176, edges2, MI2.32. [Second production receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/77eb5f3-iso-catalogue-receipt.json) · [Second hosted receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/add2c49-hosted-receipt.json) · [Test stabilization](phases/09-technical-debt-remediation-and-quality-gates/evidence/6f1d739-ipad-selection-receipt.json).
+Exact `f9686d4` run50969568868 completes13/14 after targeted same-head Android retry for emulator launcher ANR. All four platform tests, three native coverage, Python, Android99.18%, iPad95.70% all11 and native CodeScene six health gates and96.8%/97.2% coverage pass. Approved longer iPad timeout completes build/test/coverage in20m37s. Windows96.94%, local Mac97.99%, all72 normalized Rust hashes and five additional language profiles match. Direct206/231 mean9.96670 zero yellow/red, all231 source/test hashes match. Rust D2830/F1417 exact mean2.997177 mandatory <3 achieved, PLOC/LLOC17222/4485, MI14.02, max15, edges91, dup0. Full291/headless270 pass, new production changed34/34. DMG listing −3.75% time/−9.67% RSS, actual admission −25% calls/−6.13% time; ISO listing −3.47% time/−12.52% RSS, stdin ZIP −6.48% time, exact independent data checks. Three retained structural targets remain physical2215, coupling26, MI5.98; ruleset30025902 active seven contexts/no bypass, PR #2 blocked. Release comparison shows D−291, LLOC−181, physical+2215, 19/26 new edges within subsystem groups, distinct cross-subsystem pairs unchanged15. Continue actual shared core, WIM, CLI and desktop simplification using grouped diagnostic. Windows drag owner-confirmed, Linux scoped native drop complete; physical Apple smoke owner-deferred. Isolated vendor ef2ac2f requires PLOC176, edges2, MI2.32 before integration. [Exact hosted receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/f9686d4-hosted-receipt.json) · [Release-growth diagnostic](phases/09-technical-debt-remediation-and-quality-gates/evidence/77eb5f3-release-growth-diagnostic.json).
 
 ## Accumulated Context
 
