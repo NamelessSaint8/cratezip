@@ -5,8 +5,8 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: First-party plans merged at 12a7ff4 after all 14 checks and physical iPad acceptance. Isolated WIM plan stays open.
-last_updated: "2026-12-22T07:49:24Z"
+stopped_at: WIM integration and approved vendor and tooling references pass local acceptance; protected hosted CI pending.
+last_updated: "2026-12-22T08:17:21Z"
 last_activity: 2026-12-22
 last_activity_desc: First-party structural, platform and CodeScene acceptance passed before the protected merge.
 progress:
@@ -68,7 +68,7 @@ On exact `b2e665c`, the physical iPad Pro passed all six real picker tests with 
 
 ## Next Action
 
-Continue the isolated pinned WIM dependency plan 09-07. Verify its structural acceptance and replay behavior, compatibility and performance against the merged first-party tree before integration.
+Verify the exact protected hosted run for the WIM integration before merging. The port and approved references pass local structural, CodeScene, coverage, Rust 1.77.2 and pinned test, interoperability and performance checks. [Plan 09-07](phases/09-technical-debt-remediation-and-quality-gates/09-07-PLAN.md).
 
 ## Prior Checkpoints
 
