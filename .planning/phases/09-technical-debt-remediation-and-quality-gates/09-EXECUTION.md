@@ -549,3 +549,11 @@ Native CodeScene passes six health gates with 26 improved files and 15 previousl
 GitHub merged [PR #2](https://github.com/NamelessSaint8/cratezip/pull/2) into `main` at `12a7ff4bbc975324bb003aac7da9da3da9311367` after all checks passed. The merge tree equals the tested candidate tree. Main ruleset 30025902 remains active with seven required contexts and zero bypass actors. [Hosted receipt](evidence/b2e665c-hosted-receipt.json).
 
 The pinned WIM dependency candidate remains isolated under plan 09-07. Its independent structural acceptance and integration against the merged main tree are pending.
+
+### Qualified decoder closes plan 09-07
+
+All 14 checks pass on exact revision `699e044`. The hosted Windows first-party coverage is 10412/10746 (96.89%), and the native decoder union covers 2164/2178 (99.36%). Each relocated metadata file retains 100%. The pinned static profiles, 71 first-party Rust hashes, 21 decoder Rust hashes and all 5 additional language profiles agree across the local and hosted builds. Native CodeScene passes 6 health gates, with 96.8% overall coverage and 98.5% coverage on changed code. The direct inventory scores 236 files at mean 9.97093, with zero yellow or red. [Exact hosted run](https://github.com/NamelessSaint8/cratezip/actions/runs/51008911378) · [Native CodeScene analysis](https://codescene.io/projects/89507/delta/results/9002794).
+
+GitHub merged [PR #3](https://github.com/NamelessSaint8/cratezip/pull/3) into protected `main` at `02ad72563c4a27a5446e1e72f3cc29e649dc1e06` after all checks passed. The merge tree matches the tested PR head. The existing seven required contexts remained enforced with no bypass actors. [Hosted receipt](evidence/699e044-wim-hosted-receipt.json).
+
+[Completion summary](09-07-SUMMARY.md).

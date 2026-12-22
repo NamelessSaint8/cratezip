@@ -4,16 +4,16 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
-status: executing
-stopped_at: WIM integration and approved vendor and tooling references pass local acceptance; protected hosted CI pending.
-last_updated: "2026-12-22T08:17:21Z"
+status: complete
+stopped_at: Phase 9 complete. The qualified WIM decoder merged at 02ad725 after all 14 checks passed.
+last_updated: "2026-12-22T08:37:39Z"
 last_activity: 2026-12-22
-last_activity_desc: First-party structural, platform and CodeScene acceptance passed before the protected merge.
+last_activity_desc: Protected WIM merge closes the technical debt remediation phase.
 progress:
   total_phases: 9
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 41
-  completed_plans: 40
+  completed_plans: 41
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md
 ## Current Position
 
 Phase: 09 of 9 (Technical Debt Remediation and Quality Gates)
-Plans 09-01 through 09-06 are complete. Isolated vendor plan 09-07 remains open. See the [execution record](phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md).
+Plans 09-01 through 09-07 are complete. Protected main contains the verified WIM integration at `02ad725`. See the [execution record](phases/09-technical-debt-remediation-and-quality-gates/09-EXECUTION.md).
 Status: The Apache-licensed desktop release is public on GitHub. The v1.0.0 tag points to commit 5a8c1721d76730ea6f5d057d651069f5f6f47e31.
 Last activity: 2026-12-22. Dedicated branch quality/phase-9-remediation and [PR #2](https://github.com/NamelessSaint8/cratezip/pull/2).
 
@@ -68,7 +68,7 @@ On exact `b2e665c`, the physical iPad Pro passed all six real picker tests with 
 
 ## Next Action
 
-Verify the exact protected hosted run for the WIM integration before merging. The port and approved references pass local structural, CodeScene, coverage, Rust 1.77.2 and pinned test, interoperability and performance checks. [Plan 09-07](phases/09-technical-debt-remediation-and-quality-gates/09-07-PLAN.md).
+Phase 9 is complete. Store packaging and the remaining parity audit retain their existing plans. [Protected WIM acceptance](phases/09-technical-debt-remediation-and-quality-gates/09-07-SUMMARY.md).
 
 ## Prior Checkpoints
 

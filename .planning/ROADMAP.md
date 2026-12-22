@@ -16,7 +16,7 @@ Earn “I can uninstall 7-Zip” for the declared desktop workflows first, then 
 - [x] **Phase 6: Usable Mobile Archive Workflows** - Use device-native document providers instead of assuming desktop file access. (completed 2026-12-16)
 - [x] **Phase 7: Post-Quantum Archive UX** - Verify the separate hybrid age workflow on supported platforms. (completed 2026-12-16)
 - [x] **Phase 8: Release and Parity Audit** - Ship with reproducible evidence and an honest support contract. (1.0 released 2026-12-17)
-- [ ] **Phase 9: Technical Debt Remediation and Quality Gates** - Meet the shared engineering quality policy using CodeScene, measured regression gates and behavior-preserving remediation.
+- [x] **Phase 9: Technical Debt Remediation and Quality Gates** - Meet the shared engineering quality policy using CodeScene, measured regression gates and behavior-preserving remediation.
 
 ## Phase Details
 
@@ -226,7 +226,7 @@ separately. The Android sparse v1 fixture now passes its reader replay.
 - [x] 09-04 Remediate format readers/writers, WIM metadata, split volumes and security-sensitive paths.
 - [x] 09-05 Remediate desktop, Android, iOS and native integration workflows with platform coverage.
 - [x] 09-06 Close first-party scored-file, duplication, complexity and coverage gaps against the owner-reviewed references and verify the protected merge.
-- [ ] 09-07 Finish acceptance of the isolated pinned WIM dependency before integration.
+- [x] 09-07 Verify and merge the pinned WIM dependency under the existing protected checks.
 
 [Baseline and execution plan](phases/09-technical-debt-remediation-and-quality-gates/09-01-PLAN.md) · [CodeScene inventory](phases/09-technical-debt-remediation-and-quality-gates/09-CODESCENE-BASELINE.tsv)
 
@@ -244,4 +244,4 @@ CrateZip 1.0.0 is live on GitHub. Store packaging and the remaining parity audit
 | 6. Usable Mobile Archive Workflows | 4/4 | Complete    | 2026-12-16 |
 | 7. Post-Quantum Archive UX | 2/2 | Complete    | 2026-12-16 |
 | 8. Release and Parity Audit | 2/2 | Complete for 1.0 | 2026-12-17 |
-| 9. Technical Debt Remediation and Quality Gates | 6/7 | First-party merged, isolated WIM pending | — |
+| 9. Technical Debt Remediation and Quality Gates | 7/7 | Complete | 2026-12-22 |

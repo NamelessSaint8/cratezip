@@ -1,12 +1,11 @@
 ---
 phase: 09-technical-debt-remediation-and-quality-gates
-verified: 2026-12-22T07:49:24Z
+verified: 2026-12-22T08:37:39Z
 status: passed
-scope: first-party plans 09-01 through 09-06
+scope: phase 09 plans 09-01 through 09-07
 score: 7/7 must-haves verified
 behavior_unverified: 0
 overrides_applied: 0
-follow_up: Separate pinned WIM dependency plan 09-07 remains open.
 ---
 
 # Phase 9 verification
@@ -24,7 +23,13 @@ First-party plans 09-01 through 09-06 meet the owner-reviewed acceptance criteri
 | QUAL-05 Duplication, architecture and growth | Verified against approved references | Zero measured clones and explicit architecture violations. 17,214 physical lines, 4,482 logical lines and 91 detected dependencies meet the reviewed first-party ceilings. |
 | QUAL-06 Behavioral and gate acceptance | Verified | 292 local full tests, 271 instrumented headless tests, all 14 hosted checks, six physical iPad picker tests and independently verified archive outputs. Seven main requirements enforced throughout the merge. [Hosted receipt](evidence/b2e665c-hosted-receipt.json) · [Physical iPad receipt](evidence/b2e665c-physical-ipad-receipt.json) |
 
-The pinned WIM dependency candidate remains isolated under plan 09-07. Its independent structural acceptance and integration against the merged main tree are pending.
+## Plan 09-07 acceptance
+
+All 14 checks pass on exact revision `699e044`. The hosted Windows first-party coverage is 10412/10746 (96.89%), and the native decoder union covers 2164/2178 (99.36%). Each relocated metadata file retains 100%. The pinned static profiles, 71 first-party Rust hashes, 21 decoder Rust hashes and all 5 additional language profiles agree across the local and hosted builds. Native CodeScene passes 6 health gates, with 96.8% overall coverage and 98.5% coverage on changed code. The direct inventory scores 236 files at mean 9.97093, with zero yellow or red. [Exact hosted run](https://github.com/NamelessSaint8/cratezip/actions/runs/51008911378) · [Native CodeScene analysis](https://codescene.io/projects/89507/delta/results/9002794).
+
+GitHub merged [PR #3](https://github.com/NamelessSaint8/cratezip/pull/3) into protected `main` at `02ad72563c4a27a5446e1e72f3cc29e649dc1e06` after all checks passed. The merge tree matches the tested PR head. The existing seven required contexts remained enforced with no bypass actors. [Hosted receipt](evidence/699e044-wim-hosted-receipt.json).
+
+[Completion summary](09-07-SUMMARY.md).
 
 ## Earlier behavioral and integration evidence
 
