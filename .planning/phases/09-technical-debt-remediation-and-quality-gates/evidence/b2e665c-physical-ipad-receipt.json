@@ -1,0 +1,104 @@
+{
+  "sourceRevision": "b2e665c38fdac89af5cecae8c62f9961886e4f43",
+  "device": "Physical 12.9-inch iPad Pro (6th generation)",
+  "deviceOS": "iPadOS 27.2.1",
+  "signing": "Apple Development, tested with an isolated bundle ID and fixture container",
+  "tests": [
+    {
+      "name": "testBrowseGrantedFolderAfterCancellingSelection",
+      "seconds": 46.969
+    },
+    {
+      "name": "testCancelDestination",
+      "seconds": 27.74
+    },
+    {
+      "name": "testCancelFilesPicker",
+      "seconds": 7.161
+    },
+    {
+      "name": "testCreateFromFiles",
+      "seconds": 46.57
+    },
+    {
+      "name": "testFolderGrantedRoundtripAndMissingPart",
+      "seconds": 78.029
+    },
+    {
+      "name": "testIndividualPartsOutOfOrder",
+      "seconds": 54.105
+    }
+  ],
+  "testCount": 6,
+  "inputHashesIdentical": true,
+  "outputInventory": [
+    "Archive.zip",
+    "Extracted",
+    "Extracted 2"
+  ],
+  "extracted": {
+    "Extracted": {
+      "empty.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "folder/hello.txt": {
+        "bytes": 720,
+        "sha256": "18e0037394acff047fa5a5747111602c202eee0f72be74b166843756e7fe0d7a"
+      }
+    },
+    "Extracted 2": {
+      "empty.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "folder/hello.txt": {
+        "bytes": 720,
+        "sha256": "18e0037394acff047fa5a5747111602c202eee0f72be74b166843756e7fe0d7a"
+      }
+    }
+  },
+  "createdZip": {
+    "sha256": "916305a17f882ddfa7522492ecec75ab2193f29f7017e1eb66d821c67c852cd6",
+    "members": [
+      "hello.txt"
+    ],
+    "inputHash": {
+      "bytes": 720,
+      "sha256": "18e0037394acff047fa5a5747111602c202eee0f72be74b166843756e7fe0d7a"
+    }
+  },
+  "noUnexpectedPublicationOrStagingResidue": true,
+  "deviceBuild": {
+    "deploymentTarget": "iOS 18.0",
+    "rustTarget": "aarch64-apple-ios",
+    "rustToolchain": "1.99.1",
+    "sdk": "iPhoneOS (Xcode 27.3)",
+    "appExecutableSha256": "af5777348f1c4c7fc9447e3b2090112fd5d10467a4afb3a5d752cf72177eb810",
+    "testRunnerExecutableSha256": "72f5d6dcba9499819d562a77160270021029ab128b108d973fbde5ee6704bd73"
+  },
+  "cleanup": "Verified temporary test app and XCTest runner absent after test fixture recovery.",
+  "xcresult": {
+    "passedTests": 6,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "result": "Passed"
+  },
+  "fixtureContainer": "Documents/Phase6-Fixture in separate local.seven.phase9.smoke application container",
+  "archiveInputs": [
+    "three-part numbered ZIP",
+    "out-of-order individual ZIP parts",
+    "same archive with missing middle part",
+    "ordinary file for ZIP creation"
+  ],
+  "verifiedAt": "2026-12-22T07:44:37+00:00",
+  "fixtureMatchBeforeTests": true,
+  "sourceSha256": {
+    "CrateZipApp.swift": "bde4492fa01fc71d0eec29b6b2d065f6355e03231c1d77f31596d7a645bdb403",
+    "ArchiveWorkflow.swift": "50f14960876306641491bd2c54ff288f47cf324783a9ea5b56628c03515b000a",
+    "CrateZipBridge.h": "6d143cc4e774101df5de1d0424133ed99c22f3fd14c651ed0877718e5c366a30",
+    "test/PickerTests.swift": "241ec8abe494f6837523a9bc60cd328588fa7eae7535785fcf6816325edd9d57"
+  },
+  "testVariant": "The scratch deployment changes only the app and runner bundle identifiers, the device platform and display label in Info.plist, and the matching Files picker container label in the UI tests.",
+  "testDurationSeconds": 260.574
+}

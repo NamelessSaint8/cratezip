@@ -213,19 +213,20 @@ separately. The Android sparse v1 fixture now passes its reader replay.
 
 **Success criteria:**
 
-1. CodeScene project 89507 and the local inventory are reconciled with the actual release-derived source. Scored-file mean is at least 9.75 and each score at least 9.50. New code passes the native CodeScene 10/10 gate.
-2. Comparable production metrics meet the versioned targets in [QUALITY.md](../QUALITY.md), including mandatory mean complexity below 3 with a stretch objective below 2, maximum complexity at most 15, MI at least 20, zero measured duplication and full architecture-rule compliance.
+1. CodeScene project 89507 and the local inventory are reconciled with the actual release-derived source. Scored-file mean is at least 9.75 and each score at least 9.50, subject to owner-approved contract exceptions. New code passes the native CodeScene 10/10 gate.
+2. Comparable production metrics meet the versioned targets in [QUALITY.md](../QUALITY.md), including mandatory mean complexity below 3 with a stretch objective below 2, maximum complexity at most 15, the owner-reviewed first-party MI reference with standing improvement milestones, zero measured duplication and full architecture-rule compliance.
 3. Overall production line coverage is at least 80%, critical modules at least 90%, and native CodeScene new/changed coverage at least 95%. Platform-specific and unsupported measurement scopes are explicit.
 4. All affected normal entry points, failure and cancellation paths, upstream interoperability, device storage and native platform checks pass. The actual CI and CodeScene checks pass without weakened scoring or coverage scope.
 
-**Plans:** Six sequential remediation batches. Review and tighten the measured non-regression reference after each verified improvement.
+**Plans:** Six first-party remediation batches and the isolated pinned WIM dependency follow-up. Review and tighten the measured non-regression reference after each verified improvement.
 
 - [x] 09-01 Establish the CodeScene and pinned quality baseline, integrate existing policy, and add portable spanned ZIP regression coverage.
 - [x] 09-02 Reconcile the release and quality PR source, verify real coverage submission and measured deficits, and validate normal and failing CI checks.
 - [x] 09-03 Remediate the CLI, archive core, and transactional archive edit hotspots.
 - [x] 09-04 Remediate format readers/writers, WIM metadata, split volumes and security-sensitive paths.
-- [ ] 09-05 Remediate desktop, Android, iOS and native integration workflows with platform coverage.
-- [ ] 09-06 Close remaining scored-file, duplication, complexity and coverage gaps and run the release-wide regression audit.
+- [x] 09-05 Remediate desktop, Android, iOS and native integration workflows with platform coverage.
+- [x] 09-06 Close first-party scored-file, duplication, complexity and coverage gaps against the owner-reviewed references and verify the protected merge.
+- [ ] 09-07 Finish acceptance of the isolated pinned WIM dependency before integration.
 
 [Baseline and execution plan](phases/09-technical-debt-remediation-and-quality-gates/09-01-PLAN.md) · [CodeScene inventory](phases/09-technical-debt-remediation-and-quality-gates/09-CODESCENE-BASELINE.tsv)
 
@@ -243,4 +244,4 @@ CrateZip 1.0.0 is live on GitHub. Store packaging and the remaining parity audit
 | 6. Usable Mobile Archive Workflows | 4/4 | Complete    | 2026-12-16 |
 | 7. Post-Quantum Archive UX | 2/2 | Complete    | 2026-12-16 |
 | 8. Release and Parity Audit | 2/2 | Complete for 1.0 | 2026-12-17 |
-| 9. Technical Debt Remediation and Quality Gates | 4/6 | In progress | — |
+| 9. Technical Debt Remediation and Quality Gates | 6/7 | First-party merged, isolated WIM pending | — |
