@@ -14,13 +14,13 @@ fn typed_and_legacy_reader_creation_preserve_member_bytes() {
     let options = CreationOptions::new(CreateEncryption::None, Default::default());
     assert_eq!(
         options
-            .from_reader("data.txt", payload.as_slice(), &typed)
+            .from_reader("folder//./nested\\data.txt", payload.as_slice(), &typed)
             .unwrap(),
         1
     );
     assert_eq!(
         create_from_reader(
-            "data.txt",
+            "folder/nested/data.txt",
             payload.as_slice(),
             &legacy,
             CreateEncryption::None,
@@ -33,7 +33,10 @@ fn typed_and_legacy_reader_creation_preserve_member_bytes() {
         assert_eq!(test(&archive).unwrap(), 1);
         let out = archive.with_extension("out");
         assert_eq!(extract(&archive, &out).unwrap(), 1);
-        assert_eq!(fs::read(out.join("data.txt")).unwrap(), payload);
+        assert_eq!(
+            fs::read(out.join("folder/nested/data.txt")).unwrap(),
+            payload
+        );
     }
 }
 

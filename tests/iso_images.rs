@@ -124,3 +124,39 @@ fn iso9660_posix_attributes_allow_regular_files_and_reject_links() {
     assert!(format!("{error:#}").contains("ISO9660 special files are not supported"));
     assert!(!rejected.exists());
 }
+
+#[test]
+fn iso_duplicate_names_are_scoped_to_directory_across_sectors() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("directories.iso");
+    let out = root.path().join("out");
+    let mut bytes = image(
+        &[
+            record(b"A", 20, 2 * SECTOR as u32, true),
+            record(b"B", 22, SECTOR as u32, true),
+        ]
+        .concat(),
+    );
+    bytes.resize(23 * SECTOR, 0);
+    both32(&mut bytes[16 * SECTOR + 80..16 * SECTOR + 88], 23);
+    let member = record(b"FILE.TXT;1", 19, CONTENT.len() as u32, false);
+    for sector in [20, 22] {
+        let start = sector * SECTOR;
+        bytes[start..start + member.len()].copy_from_slice(&member);
+    }
+    fs::write(&path, &bytes).unwrap();
+    assert_eq!(extract(&path, &out).unwrap(), 4);
+    for directory in ["A", "B"] {
+        assert_eq!(
+            fs::read(out.join(directory).join("FILE.TXT")).unwrap(),
+            CONTENT
+        );
+    }
+    let duplicate = record(b"FILE.TXT;2", 19, CONTENT.len() as u32, false);
+    bytes[21 * SECTOR..21 * SECTOR + duplicate.len()].copy_from_slice(&duplicate);
+    fs::write(&path, bytes).unwrap();
+    let rejected = root.path().join("rejected");
+    let error = extract(&path, &rejected).unwrap_err();
+    assert!(format!("{error:#}").contains("ISO9660 name limit or duplicate member"));
+    assert!(!rejected.exists());
+}

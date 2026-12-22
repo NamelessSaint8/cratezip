@@ -159,7 +159,7 @@ fn primary_geometry(sector: &[u8; SECTOR as usize], length: u64) -> Result<(u64,
 struct Directory {
     offset: u64,
     size: u64,
-    prefix: String,
+    parent: Option<usize>,
     depth: usize,
 }
 
@@ -193,6 +193,7 @@ impl Index {
             self.directory_bytes <= 64 * 1024 * 1024,
             "ISO9660 directory data limit exceeded"
         );
+        self.names.clear();
         source.seek(SeekFrom::Start(dir.offset))?;
         let mut sector = [0; SECTOR as usize];
         for _ in 0..dir.size / SECTOR {
@@ -221,20 +222,20 @@ impl Index {
 
     fn add_member(&mut self, r: Record<'_>, dir: &Directory) -> Result<()> {
         let name = member_name(&r)?;
-        let path = if dir.prefix.is_empty() {
-            name.to_owned()
+        let path = if let Some(index) = dir.parent {
+            format!("{}/{name}", self.entries[index].name)
         } else {
-            format!("{}/{name}", dir.prefix)
+            name.to_owned()
         };
         ensure!(
-            self.budget.record(path.len()) && self.names.insert(path.clone()),
+            self.budget.record(path.len()) && self.names.insert(name.to_owned()),
             "ISO9660 name limit or duplicate member"
         );
         let (kind, size) = if r.dir {
             self.pending.push(Directory {
                 offset: r.offset,
                 size: r.size,
-                prefix: path.clone(),
+                parent: Some(self.entries.len()),
                 depth: dir.depth + 1,
             });
             (EntryKind::Directory, 0)
@@ -273,7 +274,7 @@ impl IsoArchive {
         index.pending.push(Directory {
             offset,
             size,
-            prefix: String::new(),
+            parent: None,
             depth: 0,
         });
         while let Some(dir) = index.pending.pop() {

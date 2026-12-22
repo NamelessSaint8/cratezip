@@ -1,10 +1,10 @@
 use crate::{
-    Format, InputEntry, InputPaths, WimImageOptions, edit_time, require_new_path, safe_path,
-    selection, seven, split::parent_dir, streams, test, wim_write,
+    Format, InputEntry, InputPaths, WimImageOptions, edit_time, require_new_path, safe_path, seven,
+    split::parent_dir, streams, test, wim_write,
 };
 use anyhow::{Context, Result, ensure};
 use std::fs::File;
-use std::io::{self, Read, Seek, Write};
+use std::io::{self, Read, Seek};
 use std::path::{Path, PathBuf};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
@@ -180,11 +180,10 @@ impl<'a> CreationOptions<'a> {
         destination: &Path,
     ) -> Result<usize> {
         require_new_path(destination)?;
-        let name = selection::slash_path(&safe_path(name)?);
+        let name = safe_path(name)?.to_string_lossy().replace('\\', "/");
         ensure!(!name.is_empty(), "Provide an archive member name for stdin");
         let mut source = tempfile::NamedTempFile::new_in(parent_dir(destination))?;
         let size = io::copy(&mut input, &mut source).context("Read archive data from stdin")?;
-        source.flush()?;
         let entry = InputEntry {
             path: source.path().to_owned(),
             name,
