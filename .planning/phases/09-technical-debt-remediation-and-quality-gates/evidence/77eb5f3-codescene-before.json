@@ -1,0 +1,37 @@
+{
+  "src/archive_write.rs": {
+    "path": "src/archive_write.rs",
+    "review": [
+      {
+        "category": "Excess Number of Function Arguments",
+        "description": "Functions with many arguments indicate either a) low cohesion where the function has too many responsibilities, or b) a missing abstraction that encapsulates those arguments.\n\nThe threshold for the Rust language is 4 function arguments.",
+        "functions": [
+          {
+            "details": "Arguments = 5",
+            "end-line": 165,
+            "start-line": 157,
+            "title": "create_from_reader",
+            "url": ""
+          }
+        ],
+        "indication": 2
+      }
+    ],
+    "score": 9.68
+  },
+  "src/iso_image.rs": {
+    "path": "src/iso_image.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/creation_compatibility.rs": {
+    "path": "tests/creation_compatibility.rs",
+    "review": [],
+    "score": 10.0
+  },
+  "tests/iso_images.rs": {
+    "path": "tests/iso_images.rs",
+    "review": [],
+    "score": 10.0
+  }
+}

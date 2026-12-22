@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 09
 current_phase_name: Technical Debt Remediation and Quality Gates
 status: executing
-stopped_at: Exact local 170a72f passes mandatory Rust mean <3; three structural targets remain and exact hosted validation pending.
-last_updated: "2026-12-22T02:54:30Z"
+stopped_at: Exact local 77eb5f3 passes mandatory Rust mean <3, removes real module dependency; three structural targets remain.
+last_updated: "2026-12-22T03:05:38Z"
 last_activity: 2026-12-22
-last_activity_desc: Archive signature and path allocation cleanup passes local full/headless tests, performance and CodeScene; approved mean reference tightened.
+last_activity_desc: Two archive admission and catalogue packages pass local tests, performance and CodeScene; approved exact mean reference tightened.
 progress:
   total_phases: 9
   completed_phases: 7
@@ -64,7 +64,7 @@ Last activity: 2026-12-22. Dedicated branch quality/phase-9-remediation and [PR 
 
 ## Next Action
 
-Exact local `170a72f` passes mandatory Rust mean <3 (D2831/F1417, exact2.997883). Full290/headless269 tests pass, Mac97.98%, changed26/26, all critical floors pass; CodeScene eight updated files10.0 and actual-parent safeguard passes. Direct206/231 mean9.96670 zero red/yellow, previous actual main-base result file set unchanged. DMG listing −3.75% time/−9.67% RSS, ZIP listing unchanged, ZIP creation +1.55% elapsed, true admission −25.00% allocation calls/−6.13% median time. Approved tighter decision, exact mean and logical LOC references. Three standing structural targets: frozen physical2215, coupling27, MI5.99 (14.01 actual, within measured tolerance). Publish for exact protected hosted verification; remove remaining debt with genuine shared logic consolidation and representative performance tests. Prior `b9d03a7` hosted13/14 all native and CodeScene checks passed, Windows drag owner-confirmed and Linux scoped native drop complete. Physical Apple smoke owner-deferred. Isolated vendor ef2ac2f requires PLOC176, edges2 and MI2.32 improvements before integration. [Exact local receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/170a72f-path-probe-receipt.json).
+Exact local `77eb5f3` passes mandatory Rust mean <3 (D2830/F1417, exact2.997177), PLOC/LLOC17222/4485, MI14.02, edges91, max15, zero duplicates/explicit violations. Full291/headless270 tests pass, Mac97.99%, changed8/8 second and26/26 first, all critical floors pass. CodeScene 206/231 mean9.96670 zero yellow/red; twelve affected file reviews and safeguards pass with existing 9.68 wrapper. Prior source `170a72f` qualified DMG listing −3.75% time/−9.67% RSS and admission −25% allocation calls/−6.13% time. `77eb5f3` ISO listing −3.47% elapsed/−12.52% RSS, stdin ZIP −6.48% elapsed, exact independent hashes. Owner-approved D2830/LLOC4485/exact mean ceilings. Hosted `ce53232` run50958311949 in progress, Windows 96.92%, exact structural stage now only three retained size/coupling/MI failures. Actual four native tests pass. Keep PR #2 protected and publish second exact source after the first hosted run is recorded; pursue frozen physical2215, coupling26 and MI5.98 with genuine architecture and code-size consolidation. Windows drag owner-confirmed, Linux scoped native drop complete. Physical Apple smoke deferred. Isolated vendor ef2ac2f requires PLOC176, edges2 and MI2.32 before integration. [First local receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/170a72f-path-probe-receipt.json) · [Second local receipt](phases/09-technical-debt-remediation-and-quality-gates/evidence/77eb5f3-iso-catalogue-receipt.json).
 
 ## Accumulated Context
 

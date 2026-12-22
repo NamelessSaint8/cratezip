@@ -1,0 +1,16 @@
+{
+  "covered": 8,
+  "total": 8,
+  "perFile": {
+    "src/archive_write.rs": {
+      "covered": 1,
+      "total": 1,
+      "uncovered": []
+    },
+    "src/iso_image.rs": {
+      "covered": 7,
+      "total": 7,
+      "uncovered": []
+    }
+  }
+}

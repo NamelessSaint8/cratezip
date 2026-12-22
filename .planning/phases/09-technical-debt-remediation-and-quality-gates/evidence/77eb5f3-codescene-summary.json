@@ -1,0 +1,21 @@
+{
+  "sourceRevision": "77eb5f3d991b0b58f9219e9aed309055bc18ec18",
+  "analyzer": "CodeScene CodeHealth MCP 1.5.28",
+  "attempted": 231,
+  "scored": 206,
+  "mean": 9.966699029126213,
+  "optimal": 186,
+  "green": 20,
+  "yellow": 0,
+  "red": 0,
+  "below9_50": {
+    "mobile/android/test/PipeProvider.java": 9.38
+  },
+  "newDirectReviews": [
+    "src/archive_write.rs",
+    "src/iso_image.rs",
+    "tests/creation_compatibility.rs",
+    "tests/iso_images.rs"
+  ],
+  "reusedPreviousInventoryScoresForUnchangedExactHashes": 227
+}

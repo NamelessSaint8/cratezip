@@ -31,15 +31,15 @@
       "ploc": 15007,
       "lloc": 4485,
       "functions": 940,
-      "decisionPoints": 2831,
+      "decisionPoints": 2830,
       "meanCC": 4.32,
       "maxCC": 15,
       "above15": 0,
       "meanMI": 14.06,
       "meanReference": {
         "functions": 1417,
-        "decisionPoints": 2831,
-        "sourceRevision": "170a72f51759b27483f159284d9a373e00f3da04"
+        "decisionPoints": 2830,
+        "sourceRevision": "77eb5f3d991b0b58f9219e9aed309055bc18ec18"
       }
     },
     "duplicateLines": 0,
@@ -314,8 +314,8 @@
     "above15": 0,
     "meanMI": 14.06,
     "duplicateLines": 0,
-    "absoluteDecisionsRevision": "170a72f51759b27483f159284d9a373e00f3da04",
-    "decisionPoints": 2831,
+    "absoluteDecisionsRevision": "77eb5f3d991b0b58f9219e9aed309055bc18ec18",
+    "decisionPoints": 2830,
     "lloc": 4485
   },
   "languageRatchet": {
