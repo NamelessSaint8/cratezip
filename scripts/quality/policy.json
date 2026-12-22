@@ -379,5 +379,149 @@
         "measurementRevision": "5cf30bebdd4c589c824d3b2266b92ce6166bd033"
       }
     }
+  },
+  "vendorWim": {
+    "pristineRevision": "93c59ed20f92ec090876cff22063a22879113981",
+    "measuredRevision": "d5233586bc25dc4dba04f625fc9ec17d7777ccf5",
+    "ratchet": {
+      "rust": {
+        "files": 21,
+        "ploc": 3041,
+        "lloc": 972,
+        "functions": 341,
+        "decisionPoints": 387,
+        "meanCC": 2.13,
+        "maxCC": 15,
+        "above15": 0,
+        "meanMI": 21.84,
+        "meanReference": {
+          "functions": 341,
+          "decisionPoints": 387,
+          "sourceRevision": "d5233586bc25dc4dba04f625fc9ec17d7777ccf5"
+        }
+      },
+      "duplicateLines": 0,
+      "edges": 17,
+      "fileComplexity": {
+        "src/blobs.rs": {
+          "max": 5,
+          "above15": 0
+        },
+        "src/header.rs": {
+          "max": 6,
+          "above15": 0
+        },
+        "src/huffman.rs": {
+          "max": 7,
+          "above15": 0
+        },
+        "src/lib.rs": {
+          "max": 14,
+          "above15": 0
+        },
+        "src/lz77.rs": {
+          "max": 5,
+          "above15": 0
+        },
+        "src/lzms/adaptive.rs": {
+          "max": 2,
+          "above15": 0
+        },
+        "src/lzms/bitstream.rs": {
+          "max": 3,
+          "above15": 0
+        },
+        "src/lzms/huffman.rs": {
+          "max": 6,
+          "above15": 0
+        },
+        "src/lzms/matches.rs": {
+          "max": 5,
+          "above15": 0
+        },
+        "src/lzms/mod.rs": {
+          "max": 8,
+          "above15": 0
+        },
+        "src/lzms/range.rs": {
+          "max": 2,
+          "above15": 0
+        },
+        "src/lzms/tables.rs": {
+          "max": 3,
+          "above15": 0
+        },
+        "src/lzms/x86.rs": {
+          "max": 10,
+          "above15": 0
+        },
+        "src/lzx.rs": {
+          "max": 10,
+          "above15": 0
+        },
+        "src/metadata.rs": {
+          "max": 8,
+          "above15": 0
+        },
+        "src/metadata/strict.rs": {
+          "max": 5,
+          "above15": 0
+        },
+        "src/resource.rs": {
+          "max": 15,
+          "above15": 0
+        },
+        "src/resource/index.rs": {
+          "max": 9,
+          "above15": 0
+        },
+        "src/sha1.rs": {
+          "max": 1,
+          "above15": 0
+        },
+        "src/xml.rs": {
+          "max": 10,
+          "above15": 0
+        },
+        "src/xpress.rs": {
+          "max": 10,
+          "above15": 0
+        }
+      }
+    },
+    "coverageScope": "Standalone upstream tests and actual examples plus instrumented root dependency coverage, merged repository-relative in native coverage jobs",
+    "coverage": {
+      "production": 99.05,
+      "critical": {
+        "vendor/burnout-wim/src/blobs.rs": 100,
+        "vendor/burnout-wim/src/header.rs": 96.97,
+        "vendor/burnout-wim/src/huffman.rs": 100,
+        "vendor/burnout-wim/src/lib.rs": 97.56,
+        "vendor/burnout-wim/src/lz77.rs": 100,
+        "vendor/burnout-wim/src/lzms/adaptive.rs": 100,
+        "vendor/burnout-wim/src/lzms/bitstream.rs": 100,
+        "vendor/burnout-wim/src/lzms/huffman.rs": 100,
+        "vendor/burnout-wim/src/lzms/matches.rs": 100,
+        "vendor/burnout-wim/src/lzms/mod.rs": 98.8,
+        "vendor/burnout-wim/src/lzms/range.rs": 100,
+        "vendor/burnout-wim/src/lzms/tables.rs": 100,
+        "vendor/burnout-wim/src/lzms/x86.rs": 100,
+        "vendor/burnout-wim/src/lzx.rs": 99.37,
+        "vendor/burnout-wim/src/metadata.rs": 100,
+        "vendor/burnout-wim/src/metadata/strict.rs": 100,
+        "vendor/burnout-wim/src/resource.rs": 98.55,
+        "vendor/burnout-wim/src/resource/index.rs": 96.71,
+        "vendor/burnout-wim/src/sha1.rs": 96.97,
+        "vendor/burnout-wim/src/xml.rs": 99.37,
+        "vendor/burnout-wim/src/xpress.rs": 100
+      },
+      "sourceRevision": "c47c0912545429f3e33f4c278609d9b02156f432"
+    },
+    "coverageRelocations": {
+      "src/wim_image/tree.rs": [
+        "vendor/burnout-wim/src/metadata.rs",
+        "vendor/burnout-wim/src/metadata/strict.rs"
+      ]
+    }
   }
 }

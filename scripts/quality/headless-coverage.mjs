@@ -39,14 +39,19 @@ export function criticalCoverage(files, byFile) {
   return critical;
 }
 
+export function productionCoverage(root, lcov, files) {
+  const lines = readCoverageLines(root, lcov, files);
+  const byFile = Object.fromEntries([...lines].map(([name, values]) => [name, stats([...values.values()])]));
+  const production = stats([...lines.values()].flatMap((values) => [...values.values()]));
+  assert.ok(production.count > 0, 'No production coverage lines');
+  return { production, byFile, uninstrumented: files.filter(({ name }) => !byFile[name]).map(({ name }) => name) };
+}
+
 export function measureCoverage(root, reportDir, files) {
   const tool = process.env.CRATEZIP_COVERAGE_TOOL ?? 'cargo';
   assert.equal(run(root, tool, ['llvm-cov', '--version']).trim(), `cargo-llvm-cov ${versions.llvmCov}`);
   const lcov = path.join(reportDir, 'coverage.lcov');
   execFileSync(tool, ['llvm-cov', '--locked', '--no-default-features', '--no-fail-fast', '--lcov', '--output-path', lcov], { cwd: root, stdio: 'inherit', windowsHide: true });
-  const lines = readCoverageLines(root, lcov, files);
-  const byFile = Object.fromEntries([...lines].map(([name, values]) => [name, stats([...values.values()])]));
-  const production = stats([...lines.values()].flatMap((values) => [...values.values()]));
-  assert.ok(production.count > 0, 'No production coverage lines');
-  return { profile: 'headless-default-disabled-all-tests', rustc: run(root, 'rustc', ['--version']).trim(), host: run(root, 'rustc', ['-vV']).match(/^host: (.+)$/m)[1].trim(), production, critical: criticalCoverage(files, byFile), uninstrumented: files.filter(({ name }) => !byFile[name]).map(({ name }) => name), byFile };
+  const measured = productionCoverage(root, lcov, files);
+  return { profile: 'headless-default-disabled-all-tests', rustc: run(root, 'rustc', ['--version']).trim(), host: run(root, 'rustc', ['-vV']).match(/^host: (.+)$/m)[1].trim(), ...measured, critical: criticalCoverage(files, measured.byFile) };
 }

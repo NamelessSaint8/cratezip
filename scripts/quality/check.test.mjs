@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { checkReport, criticalCoverage, measure, readCoverageLines } from './check.mjs';
+import { checkReport, checkVendorCoverage, criticalCoverage, measure, qualityScope, readCoverageLines, runQualityCommand } from './check.mjs';
 import { mergeCoverage, normalizeCoverage, normalizeVendorCoverage, normalizeWorkspaceCoverage } from './normalize-coverage.mjs';
 
 function fixture(t) {
@@ -83,6 +83,21 @@ function policy(report) {
   };
 }
 
+test('WIM dependency uses its own pinned reference and separate report directory', () => {
+  const root = path.resolve('quality-fixture');
+  const configuration = { ratchet: { edges: 65 }, vendorWim: { ratchet: { edges: 15 } }, objectives: { meanMaintainability: 20, firstPartyRustMeanMaintainability: 14.61 } };
+  const native = qualityScope(root, configuration, new Set(['--coverage']));
+  assert.deepEqual(native, { root, coverage: true, ratchet: configuration.ratchet, objectives: configuration.objectives });
+  const vendor = qualityScope(root, configuration, new Set(['--vendor-wim']));
+  assert.equal(vendor.root, path.join(root, 'vendor/burnout-wim'));
+  assert.equal(vendor.reportDir, path.join(root, 'target/quality/vendor-wim-static'));
+  assert.equal(vendor.coverage, false);
+  assert.equal(vendor.ratchet, configuration.vendorWim.ratchet);
+  assert.equal(vendor.objectives.meanMaintainability, 20);
+  assert.equal(vendor.objectives.firstPartyRustMeanMaintainability, undefined);
+  assert.throws(() => qualityScope(root, configuration, new Set(['--vendor-wim', '--coverage'])), /separate dependency and example union/);
+});
+
 test('real metrics and coverage enforce the comparable reference', (t) => {
   const root = fixture(t);
   const report = measure(root, true);
@@ -125,9 +140,12 @@ test('real metrics and coverage enforce the comparable reference', (t) => {
   assert.throws(() => checkReport(equalMean, equalPolicy, true), /Standing mean Rust complexity target unmet/);
   Object.assign(objectives.objectives, { meanCyclomaticBelow: 1, maxCyclomatic: 0, meanMaintainability: 101, duplicateLines: -1, productionCoverage: 101, criticalCoverage: 101 });
   assert.throws(() => checkReport(report, objectives, true), /Standing mean Rust complexity target unmet[\s\S]*Standing maximum Rust complexity target unmet[\s\S]*Standing Rust maintainability target unmet[\s\S]*Standing duplication target unmet[\s\S]*Standing production coverage target unmet[\s\S]*Standing critical coverage target unmet/);
-  const staticReport = measure(root);
+  const dedicatedReportDir = path.join(root, 'target/quality/separate-scope');
+  const staticReport = measure(root, false, dedicatedReportDir);
   checkReport(staticReport, reference);
   assert.deepEqual(staticReport.rust, report.rust);
+  assert.deepEqual(staticReport.sourceHashes, report.sourceHashes);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dedicatedReportDir, 'report.json'), 'utf8')), staticReport);
 
   const tightened = structuredClone(reference);
   Object.assign(tightened.ratchet.rust, { decisionPoints: 0, maxCC: 1, above15: -1, meanMI: 100, ploc: 0, lloc: 0 });
@@ -151,6 +169,10 @@ test('real metrics and coverage enforce the comparable reference', (t) => {
   const absent = structuredClone(report);
   absent.coverage.critical['src/lib.rs'] = null;
   assert.throws(() => checkReport(absent, reference), /Missing coverage measure/);
+  const relocated = { ...reference, vendorWim: { coverageRelocations: { 'src/lib.rs': ['vendor/burnout-wim/src/lib.rs'] } } };
+  assert.throws(() => checkReport(absent, relocated), /Missing coverage measure/);
+  delete absent.sourceHashes['src/lib.rs'];
+  checkReport(absent, relocated);
   const invalid = structuredClone(reference);
   invalid.ratchet.rust.functions = 0;
   assert.throws(() => checkReport(report, invalid), /Invalid quality function count/);
@@ -169,6 +191,41 @@ test('production MI is invariant when inline tests grow', (t) => {
   assert.deepEqual(after.hotspots, before.hotspots);
   assert.deepEqual(after.architecture, before.architecture);
   assert.deepEqual(after.duplicate, before.duplicate);
+});
+
+test('real vendor production coverage enforces relocated critical floors', (t) => {
+  const root = fixture(t);
+  const vendor = path.join(root, 'vendor/burnout-wim');
+  fs.mkdirSync(vendor, { recursive: true });
+  for (const name of ['src', 'Cargo.toml', 'Cargo.lock']) fs.cpSync(path.join(root, name), path.join(vendor, name), { recursive: true });
+  const report = measure(vendor, true);
+  const raw = fs.readFileSync(path.join(vendor, 'target/quality/coverage.lcov'), 'utf8');
+  const lcov = path.join(root, 'target/quality/vendor.info');
+  fs.mkdirSync(path.dirname(lcov), { recursive: true });
+  fs.writeFileSync(lcov, normalizeVendorCoverage(root, raw.replace(/^SF:([^\r\n]+)/gm, (_, file) => `SF:${path.resolve(vendor, file)}`)));
+  const config = policy(report);
+  config.objectives = { productionCoverage: 80, criticalCoverage: 90 };
+  config.vendorWim = { ratchet: config.ratchet, coverage: { production: 80, critical: {} }, coverageRelocations: { 'src/lib.rs': ['vendor/burnout-wim/src/lib.rs'] } };
+  const coverage = runQualityCommand(root, config, new Set(['--vendor-wim-coverage']));
+  assert.deepEqual(coverage.production, report.coverage.production);
+  const staticVendor = runQualityCommand(root, config, new Set(['--vendor-wim']));
+  assert.deepEqual(staticVendor.rust, report.rust);
+  assert.deepEqual(runQualityCommand(root, config, new Set(['--vendor-wim', '--measure'])).sourceHashes, report.sourceHashes);
+  const regressed = structuredClone(config);
+  regressed.vendorWim.coverage.production = 101;
+  assert.throws(() => checkVendorCoverage(root, lcov, regressed), /production coverage regressed/i);
+  regressed.vendorWim.coverage.production = 80;
+  regressed.objectives.criticalCoverage = 101;
+  assert.throws(() => checkVendorCoverage(root, lcov, regressed), /critical coverage target unmet/);
+  regressed.objectives.criticalCoverage = 90;
+  regressed.vendorWim.coverage.critical['vendor/burnout-wim/src/lib.rs'] = 101;
+  assert.throws(() => checkVendorCoverage(root, lcov, regressed), /Critical coverage regressed/);
+  regressed.vendorWim.coverage.critical = {};
+  regressed.ratchet.coverage.critical['src/lib.rs'] = 101;
+  assert.throws(() => checkVendorCoverage(root, lcov, regressed), /Relocated critical coverage regressed/);
+  const missing = structuredClone(config);
+  missing.vendorWim.coverageRelocations = { 'missing.rs': ['vendor/burnout-wim/src/lib.rs'] };
+  assert.throws(() => checkVendorCoverage(root, lcov, missing), /Missing original coverage floor/);
 });
 
 test('coverage parser merges repeated source records and masks only test lines', (t) => {
@@ -206,21 +263,36 @@ test('normalization retains real source records and rejects missing or outside s
 });
 
 
-test('vendor report includes local patched dependency records only', (t) => {
+test('vendor report includes only the explicit local dependency source scopes', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cratezip-vendor-coverage-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  fs.mkdirSync(path.join(root, 'vendor/sevenz-rust2/src'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'vendor/sevenz-rust2/src/lib.rs'), 'fn value() {}');
-  const report = `SF:${process.execPath}\nDA:1,0\nend_of_record\nSF:vendor/sevenz-rust2/src/lib.rs\nDA:1,1\nend_of_record\n`;
-  assert.equal(normalizeVendorCoverage(root, report), 'SF:vendor/sevenz-rust2/src/lib.rs\nDA:1,1\nend_of_record\n');
-  assert.throws(() => normalizeVendorCoverage(root, 'SF:unrelated.rs\nDA:1,1\nend_of_record\n'), /Missing instrumented source lines/);
+  const included = ['vendor/sevenz-rust2/src/lib.rs', 'vendor/burnout-wim/src/resource.rs',
+    'vendor/burnout-wim/tests/streams.rs', 'vendor/burnout-wim/examples/wim_check.rs'];
+  const excluded = ['vendor/burnout-wim/Cargo.toml', 'vendor/burnout-wim-neighbor/src/lib.rs', 'src/lib.rs'];
+  for (const source of [...included, ...excluded]) {
+    const file = path.join(root, source);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'one\ntwo\n');
+  }
+  const record = source => `SF:${source}\nDA:1,1\nDA:2,0\nend_of_record\n`;
+  const report = [...included.map(source => path.join(root, source)), ...excluded, process.execPath].map(record).join('');
+  const expected = included.map(record).join('');
+  assert.equal(normalizeVendorCoverage(root, report), expected);
+  assert.throws(() => normalizeVendorCoverage(root, record('vendor/burnout-wim/Cargo.toml')), /Missing instrumented source lines/);
+  assert.throws(() => normalizeVendorCoverage(root, record('vendor/burnout-wim/src/missing.rs')), /ENOENT/);
+  fs.symlinkSync(path.join(root, 'src'), path.join(root, 'vendor/burnout-wim/src/linked'), 'junction');
+  assert.throws(() => normalizeVendorCoverage(root, record('vendor/burnout-wim/src/linked/lib.rs')), /outside requested scope/);
+  const input = path.join(root, 'raw.info'); const output = path.join(root, 'normalized.info');
+  fs.writeFileSync(input, report);
+  execFileSync(process.execPath, [fileURLToPath(new URL('./normalize-coverage.mjs', import.meta.url)), input, output, '--vendor'], { cwd: root });
+  assert.equal(fs.readFileSync(output, 'utf8'), expected);
 });
 
 test('unfiltered workspace report retains actual source and test records only', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cratezip-workspace-coverage-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const included = ['src/desktop/ui_tests.rs', 'tests/desktop_cutover.rs', 'packaging/far/src/tests.rs', 'packaging/far/tests/callbacks.rs'];
-  const excluded = ['vendor/sevenz-rust2/src/lib.rs', 'target/build.rs', 'src-neighbor/fixture.rs'];
+  const excluded = ['vendor/sevenz-rust2/src/lib.rs', 'vendor/burnout-wim/src/resource.rs', 'vendor/burnout-wim/tests/streams.rs', 'vendor/burnout-wim/examples/wim_check.rs', 'target/build.rs', 'src-neighbor/fixture.rs'];
   for (const source of [...included, ...excluded]) {
     const file = path.join(root, source);
     fs.mkdirSync(path.dirname(file), { recursive: true });

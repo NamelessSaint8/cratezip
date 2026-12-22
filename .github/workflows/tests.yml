@@ -31,7 +31,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force target/quality
-          node --test --experimental-test-coverage --test-coverage-include=scripts/quality/check.mjs --test-coverage-include=scripts/quality/rust-metrics.mjs --test-coverage-include=scripts/quality/headless-coverage.mjs --test-coverage-include=scripts/quality/normalize-coverage.mjs --test-coverage-lines=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=target/quality/quality-checker.info scripts/quality/check.test.mjs
+          node --test --experimental-test-coverage --test-coverage-include=scripts/quality/check.mjs --test-coverage-include=scripts/quality/rust-metrics.mjs --test-coverage-include=scripts/quality/headless-coverage.mjs --test-coverage-include=scripts/quality/coverage-policy.mjs --test-coverage-include=scripts/quality/normalize-coverage.mjs --test-coverage-lines=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=target/quality/quality-checker.info scripts/quality/check.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/quality/normalize-coverage.mjs target/quality/quality-checker.info target/quality/quality-checker.info
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -41,6 +41,9 @@ jobs:
           node scripts/quality/normalize-coverage.mjs target/quality/quality-test.info target/quality/quality-test.info
       - run: node scripts/quality/check.mjs --coverage --targets
         if: ${{ !cancelled() }}
+      - name: Check pinned WIM decoder structure
+        if: ${{ !cancelled() }}
+        run: node scripts/quality/check.mjs --vendor-wim --targets
       - uses: actions/setup-python@v5
         id: quality-python
         if: ${{ !cancelled() }}
@@ -63,6 +66,7 @@ jobs:
             target/quality/quality-checker.info
             target/quality/quality-test.info
             target/quality/report.json
+            target/quality/vendor-wim-static/report.json
             target/quality/languages.json
           if-no-files-found: error
           retention-days: 7
@@ -139,12 +143,92 @@ jobs:
           node scripts/quality/normalize-coverage.mjs target/quality/oracles.lcov target/quality/oracles.info --workspace
           node scripts/quality/normalize-coverage.mjs --merge target/quality/native-merged.info target/quality/native.info target/quality/oracles.info
           mv target/quality/native-merged.info target/quality/native.info
-      - name: Measure and normalize vendored code
+      - name: Measure and normalize vendored dependencies
         shell: pwsh
         run: |
-          cargo llvm-cov --locked --no-fail-fast --all-features --dep-coverage sevenz-rust2 --no-default-ignore-filename-regex --lcov --output-path target/quality/vendor.lcov
+          cargo llvm-cov --locked --no-fail-fast --all-features --dep-coverage 'sevenz-rust2,burnout-wim' --no-default-ignore-filename-regex --lcov --output-path target/quality/vendor-dependencies.lcov
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/quality/normalize-coverage.mjs target/quality/vendor.lcov target/quality/vendor.info --vendor
+          node scripts/quality/normalize-coverage.mjs target/quality/vendor-dependencies.lcov target/quality/vendor-dependencies.info --vendor
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($prefix in @('vendor/sevenz-rust2/', 'vendor/burnout-wim/src/')) {
+            if (-not (Select-String -Path target/quality/vendor-dependencies.info -Pattern "^SF:$prefix" -Quiet)) {
+              throw "Missing instrumented dependency records: $prefix"
+            }
+          }
+      - name: Measure upstream WIM unit and fixture coverage
+        shell: pwsh
+        run: |
+          $env:CARGO_TARGET_DIR = Join-Path $PWD 'target/vendor-wim-coverage'
+          cargo llvm-cov --locked --manifest-path vendor/burnout-wim/Cargo.toml --no-fail-fast --all-targets --no-default-ignore-filename-regex --lcov --output-path target/quality/vendor-wim.lcov
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/quality/normalize-coverage.mjs target/quality/vendor-wim.lcov target/quality/vendor-wim.info --vendor
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($scope in @('src', 'tests', 'examples')) {
+            if (-not (Select-String -Path target/quality/vendor-wim.info -Pattern "^SF:vendor/burnout-wim/$scope/" -Quiet)) {
+              throw "Missing instrumented WIM records: $scope"
+            }
+          }
+      - if: runner.os == 'macOS'
+        name: Exercise WIM examples with synthetic ISO and disk images
+        shell: bash
+        run: |
+          set -euo pipefail
+          lab="$(mktemp -d "$RUNNER_TEMP/wim-examples.XXXXXX")"
+          trap 'rm -rf "$lab"' EXIT
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/vendor-wim-coverage"
+          manifest="$GITHUB_WORKSPACE/vendor/burnout-wim/Cargo.toml"
+          fixtures="$GITHUB_WORKSPACE/vendor/burnout-wim/tests/data"
+          mkdir -p "$lab/upstream/sources" "$lab/created/sources" "$lab/tree/docs"
+          cp "$fixtures/to-go.wim" "$lab/upstream/sources/install.wim"
+          printf 'Synthetic WIM member\n' > "$lab/tree/docs/data.txt"
+          LLVM_PROFILE_FILE="$lab/create.profraw" "$GITHUB_WORKSPACE/target/llvm-cov-target/debug/cratezip" create "$lab/created/sources/install.wim" "$lab/tree"
+          hdiutil makehybrid -iso -joliet -o "$lab/upstream.iso" "$lab/upstream"
+          hdiutil makehybrid -iso -joliet -o "$lab/created.iso" "$lab/created"
+          cargo llvm-cov run --locked --manifest-path "$manifest" --no-report --example wim_check -- "$fixtures/lzms-solid.wim" all
+          cargo llvm-cov run --locked --manifest-path "$manifest" --no-report --example wim_check -- "$lab/upstream.iso"
+          cargo llvm-cov run --locked --manifest-path "$manifest" --no-report --example wim_check -- "$lab/upstream.iso" 2
+          cargo llvm-cov run --locked --manifest-path "$manifest" --no-report --example wim_tree -- "$lab/created.iso"
+          cargo llvm-cov run --locked --manifest-path "$manifest" --no-report --example wim_ntfs -- "$lab/upstream.iso" 1 "$lab/ntfs.img" 1
+          WIM_NTFS_START_MIB=512 WIM_NTFS_TO_GO=1 cargo llvm-cov run --locked --manifest-path "$manifest" --no-report --example wim_ntfs -- "$lab/upstream.iso" 1 "$lab/togo.img" 2
+          expect_status() {
+            local expected="$1" actual=0
+            shift
+            cargo llvm-cov run --locked --manifest-path "$manifest" --no-report "$@" || actual=$?
+            test "$actual" -eq "$expected"
+          }
+          for example in wim_check wim_tree wim_ntfs; do
+            expect_status 2 --example "$example"
+          done
+          expect_status 2 --example wim_check -- "$lab/upstream.iso" invalid
+          expect_status 1 --example wim_ntfs -- "$lab/upstream.iso" 0 "$lab/invalid.img" 1
+          expect_status 1 --example wim_ntfs -- "$lab/upstream.iso" 1 "$lab/invalid.img" 0
+          expect_status 1 --example wim_ntfs -- "$lab/upstream.iso" 1 "$lab/invalid.img" invalid
+          WIM_NTFS_TO_GO=1 expect_status 1 --example wim_ntfs -- "$lab/upstream.iso" 1 "$lab/invalid.img" 1
+          test ! -e "$lab/invalid.img"
+          python3 - "$lab" <<'PY'
+          from pathlib import Path
+          import sys
+          lab = Path(sys.argv[1])
+          for name, gib, gpt in [('ntfs.img', 1, False), ('togo.img', 2, True)]:
+              image = lab / name
+              assert image.stat().st_size == gib * 1024**3
+              with image.open('rb') as stream:
+                  header = stream.read(1024)
+              assert header[510:512] == b'\x55\xaa'
+              assert (header[512:520] == b'EFI PART') == gpt
+          wim = bytearray((lab / 'created/sources/install.wim').read_bytes())
+          payload = b'Synthetic WIM member\n'
+          assert wim.count(payload) == 1
+          wim[wim.index(payload)] ^= 1
+          (lab / 'corrupt.wim').write_bytes(wim)
+          PY
+          expect_status 1 --example wim_check -- "$lab/corrupt.wim" all
+          expect_status 1 --example wim_tree -- "$lab/corrupt.wim"
+          expect_status 1 --example wim_check -- "$lab/tree/docs/data.txt" all
+          cargo llvm-cov report --manifest-path "$manifest" --no-default-ignore-filename-regex --lcov --output-path target/quality/vendor-wim.lcov
+          node scripts/quality/normalize-coverage.mjs target/quality/vendor-wim.lcov target/quality/vendor-wim.info --vendor
+      - name: Merge vendored coverage
+        run: node scripts/quality/normalize-coverage.mjs --merge target/quality/vendor.info target/quality/vendor-dependencies.info target/quality/vendor-wim.info
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: codescene-native-${{ matrix.os }}
@@ -429,6 +513,16 @@ jobs:
           node scripts/quality/normalize-coverage.mjs --merge coverage/combined.info coverage/codescene-*/*.info
           test -s coverage/combined.info
           "$RUNNER_TEMP/cs-coverage/cs-coverage" check --project-id 89507 --coverage-files "$GITHUB_WORKSPACE/coverage/combined.info"
+      - name: Verify WIM vendor production and relocated critical coverage
+        if: ${{ !cancelled() }}
+        run: |
+          npm ci --prefix scripts/quality --no-audit --no-fund --ignore-scripts
+          mkdir -p target/quality
+          for os in macos-15 windows-2025 ubuntu-24.04; do
+            test -s "coverage/codescene-native-$os/vendor.info"
+          done
+          node scripts/quality/normalize-coverage.mjs --merge target/quality/vendor.info coverage/codescene-native-*/vendor.info
+          node scripts/quality/check.mjs --vendor-wim-coverage
 
   test:
     strategy:
