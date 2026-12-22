@@ -350,14 +350,14 @@
       },
       "JavaScript": {
         "analyzer": "rust-code-analysis-cli 0.0.25",
-        "functions": 96,
+        "functions": 98,
         "decisionPoints": 72.0,
         "maxCC": 6.0,
         "above15": 0,
-        "meanMI": 22.76,
-        "ploc": 405.0,
-        "lloc": 288.0,
-        "measurementRevision": "7a0f91b544f79ff4cd77a83002fb57264f2ebb79"
+        "meanMI": 22.59,
+        "ploc": 414.0,
+        "lloc": 293.0,
+        "measurementRevision": "ce8989069712626d7afc160d3540014e07dcc856"
       },
       "FAR Rust": {
         "analyzer": "rust-code-analysis-cli 0.0.25 (production AST mask)",
