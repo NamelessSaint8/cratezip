@@ -57,9 +57,9 @@ pub extern "system" fn GetGlobalInfoW(pointer: *mut GlobalInfo) {
             ..Default::default()
         };
         output.version = Version {
-            major: 0,
-            minor: 3,
-            revision: 9,
+            major: 1,
+            minor: 0,
+            revision: 1,
             ..Default::default()
         };
         output.guid = windows_sys::core::GUID::from_u128(0xa03ffd9a_a3bf_4924_a5ee_c6ea4072e551);

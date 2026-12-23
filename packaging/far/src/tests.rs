@@ -146,6 +146,18 @@ fn exported_plugin_identity_and_analysis_validate_abi() {
     let mut output = callback!(GlobalInfo);
     GetGlobalInfoW(&mut output);
     assert_eq!(output.minimum.major, 3);
+    assert_eq!(
+        output.version.major.to_string(),
+        env!("CARGO_PKG_VERSION_MAJOR")
+    );
+    assert_eq!(
+        output.version.minor.to_string(),
+        env!("CARGO_PKG_VERSION_MINOR")
+    );
+    assert_eq!(
+        output.version.revision.to_string(),
+        env!("CARGO_PKG_VERSION_PATCH")
+    );
     assert_eq!(unsafe { text(output.title) }.unwrap(), "CrateZip");
     let mut plugin = callback!(PluginInfo);
     GetPluginInfoW(&mut plugin);
