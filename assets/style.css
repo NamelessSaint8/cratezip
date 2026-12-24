@@ -48,7 +48,8 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; paddi
 .title-block { min-width: 0; }
 h1 { font-size: 25px; font-weight: 680; letter-spacing: -.55px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .toolbar p { margin-top: 5px; color: var(--muted); }
-.actions { display: flex; gap: 7px; }
+.actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.archive-actions { justify-content: flex-end; }
 .pane { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 .empty { align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
 .empty h2 { font-size: 22px; letter-spacing: -.35px; }

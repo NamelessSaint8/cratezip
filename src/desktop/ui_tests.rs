@@ -743,8 +743,14 @@ fn drop_zones_reject_relative_paths_and_open_valid_archives() {
         &[PathBuf::from("relative.zip")],
     );
     ui.wait("Choose an archive or its numbered parts");
+    let replacement = temp.path().join("replacement.zip");
+    fs::copy(&archive, &replacement).unwrap();
     ui.drop_files("Drop or choose an archive", &[archive]);
     ui.wait("source/alpha.txt");
+    ui.drop_files("Archive contents", &[replacement]);
+    ui.wait("replacement.zip");
+    #[cfg(target_os = "macos")]
+    assert!(!ui.text().contains("Browse files…"));
     ui.click("Create archive");
     ui.drop_files(
         "Drop files or folders here to compress",
@@ -866,17 +872,26 @@ fn sparse_bundle_picker_and_main_drop_actions_use_real_archive() {
     ui.wait("Apple sparse bundle");
     ui.wait("nested/data.txt");
     let archive = zip_fixture(temp.path());
-    ui.drop_files("or drop an archive here to extract next to it", &[archive]);
+    let source_file = temp.path().join("source/beta.txt");
+    if cfg!(target_os = "macos") {
+        ui.drop_files("Archive contents", &[archive]);
+        ui.wait("fixture.zip");
+        ui.click("Extract here");
+    } else {
+        ui.drop_files("or drop an archive here to extract next to it", &[archive]);
+    }
     ui.wait("Extracted 3");
     assert_eq!(
         fs::read(temp.path().join("fixture/source/alpha.txt")).unwrap(),
         b"alpha"
     );
-    ui.click("Compress files…");
-    ui.drop_files(
-        "or drop files and folders here",
-        &[temp.path().join("source/beta.txt")],
-    );
+    if cfg!(target_os = "macos") {
+        ui.click("Create archive");
+        ui.drop_files("Drop files or folders here to compress", &[source_file]);
+    } else {
+        ui.click("Compress files…");
+        ui.drop_files("or drop files and folders here", &[source_file]);
+    }
     ui.wait("1 selected");
     ui.form("change", "Archive format", "tar");
     let tar = temp.path().join("created.tar");

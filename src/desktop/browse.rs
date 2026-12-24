@@ -325,7 +325,10 @@ pub(super) fn Browse(workspace: Workspace, state: BrowseState) -> Element {
                 div { class: "archive-icon", aria_hidden: "true", span {} }
                 h2 { "Open an archive" }
                 p { "Drop or choose an archive. For split archives, use any part." }
-                button { class: "primary", disabled: working, onclick: move |_| pick_archive(workspace), "Choose archive…" }
+                div { class: "actions",
+                    button { class: "primary", disabled: working, onclick: move |_| pick_archive(workspace), "Choose archive…" }
+                    MacSparseBundlePicker { workspace }
+                }
             }
         }
     }
@@ -359,8 +362,9 @@ fn ArchiveToolbar(workspace: Workspace, state: BrowseState) -> Element {
                     } else if archive.info.volumes == 1 { "1 volume" } else { "{archive.info.volumes} volumes" }
                 }
             }
-            div { class: "actions",
+            div { class: "actions archive-actions",
                 button { disabled: working, onclick: move |_| pick_archive(workspace), "Open" }
+                MacSparseBundlePicker { workspace }
                 button { disabled: working, onclick: move |_| state.test(workspace), "Test" }
                 button { disabled: working, onclick: move |_| state.extract(workspace, true),
                     "{extract} to…"
@@ -369,6 +373,15 @@ fn ArchiveToolbar(workspace: Workspace, state: BrowseState) -> Element {
                     "{extract} here"
                 }
             }
+        }
+    }
+}
+
+#[component]
+fn MacSparseBundlePicker(workspace: Workspace) -> Element {
+    rsx! {
+        if cfg!(target_os = "macos") {
+            button { disabled: workspace.working(), onclick: move |_| pick_sparse_bundle(workspace), "Open sparse bundle…" }
         }
     }
 }
@@ -453,6 +466,8 @@ fn ArchiveContents(workspace: Workspace, state: BrowseState) -> Element {
     };
     rsx! {
         section { class: "pane", aria_label: "Archive contents",
+            ondragover: move |event| event.prevent_default(),
+            ondrop: move |event| drop_archive(workspace, event, ShellAction::Open),
             ArchiveSearch { workspace, state, total, query_empty }
             if total == 0 {
                 p { class: "empty-list",

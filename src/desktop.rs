@@ -225,7 +225,7 @@ fn app() -> Element {
         div { class: "app",
             Sidebar { workspace, browse }
             main {
-                if view() != View::PostQuantum {
+                if !cfg!(target_os = "macos") && view() != View::PostQuantum {
                     DropActions { workspace, create }
                 }
                 match view() {
