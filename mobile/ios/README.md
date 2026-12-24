@@ -22,3 +22,11 @@ Run `bash mobile/ios/test/run-picker-tests.sh SIMULATOR_UUID NEW_RESULTS_DIR`
 with XcodeGen and a dedicated booted iPad Simulator. The tests use a synthetic
 fixture in the preview's Files folder and keep the XCTest results in the
 chosen results directory.
+
+For a device archive, run `bash mobile/ios/archive-store.sh PATH.xcarchive`
+with XcodeGen, the iOS SDK and Rust's `aarch64-apple-ios` target. Set
+`CRATEZIP_BUNDLE_ID`, `CRATEZIP_VERSION` and `CRATEZIP_BUILD` to the values
+for the App Store Connect record. The archive is unsigned by default. Set
+`CRATEZIP_APPLE_TEAM` to enable Xcode's automatic signing. Set
+`CRATEZIP_ALLOW_PROVISIONING_UPDATES=1` when Xcode may update provisioning
+in the signed-in developer account.

@@ -39,6 +39,12 @@ Build packages on each target OS. The [test workflow](.github/workflows/tests.ym
 | Windows | `./scripts/package-windows.ps1` | MSVC build tools and NSIS. Running the app requires WebView2. Pass `-Target aarch64-pc-windows-msvc` for ARM64. |
 | Linux | `./scripts/package-linux.sh` | GTK 3, WebKitGTK 4.1, libxdo, and the Dioxus desktop build dependencies. The portable app uses the system webview. |
 
+For the sandboxed Mac App Store build, run `bash scripts/build-macos-store.sh OUTPUT`
+with `CRATEZIP_BUNDLE_ID`, `CRATEZIP_VERSION` and `CRATEZIP_BUILD` set for the
+store record. The default signature is for local testing. Set
+`CRATEZIP_MAC_APP_IDENTITY` and `CRATEZIP_MAC_INSTALLER_IDENTITY` to the
+store distribution identities to produce a signed submission installer.
+
 ## Archives
 
 | Format | Browse and test | Extract | Create |
