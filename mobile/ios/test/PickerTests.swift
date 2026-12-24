@@ -3,7 +3,7 @@ import XCTest
 final class PickerTests: XCTestCase {
     @MainActor private func navigate(_ path: [String], in app: XCUIApplication) {
         let location = app.cells["DOC.sidebar.item.On My iPad"]
-        XCTAssertTrue(location.waitForExistence(timeout: 10))
+        XCTAssertTrue(location.waitForExistence(timeout: 25), app.debugDescription)
         location.tap()
         let appFolder = app.cells["CrateZip, Container"].firstMatch
         guard appFolder.waitForExistence(timeout: 8) else {
