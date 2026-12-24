@@ -71,8 +71,9 @@ pub fn launch(initial_action: Option<ShellAction>) {
         .with_window(window)
         .with_background_color((16, 20, 27, 255))
         .with_custom_head(format!(
-            "<style>{}</style>",
-            include_str!("../assets/style.css")
+            "<script>{}</script><style>{}</style>",
+            include_str!("../assets/appearance.js"),
+            include_str!("../assets/style.css"),
         ));
     #[cfg(target_os = "linux")]
     let config = config.with_icon(
@@ -319,6 +320,14 @@ fn Sidebar(mut workspace: Workspace, browse: BrowseState) -> Element {
                     } else {
                         span { "{archive.info.format} · {byte_size(archive.info.packed_size)}" }
                     }
+                }
+            }
+            label { class: "appearance",
+                "Appearance"
+                select { id: "appearance",
+                    option { value: "system", "System" }
+                    option { value: "light", "Light" }
+                    option { value: "dark", "Dark" }
                 }
             }
         }

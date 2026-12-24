@@ -208,6 +208,8 @@ Hybrid age is available in the desktop app and CLI. Use either to restore the ar
 
 ### File picker and drag and drop
 
+Use **Appearance** in the desktop sidebar to choose **Light**, **Dark** or **System**.
+
 Use **Choose archive…** or **Open** to open the native picker. Select a supported archive, any one numbered piece, or selected parts of the same
 set. CrateZip discovers the rest and refuses gaps. This covers continuous byte
 splits, native RAR volume sets, and classic non-ZIP64 ZIP spanning.
