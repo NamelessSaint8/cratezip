@@ -46,8 +46,12 @@ impl ShellAction {
 
 type ShellInbox = Rc<RefCell<Option<mpsc::UnboundedReceiver<ShellAction>>>>;
 
+#[derive(Clone, Copy)]
+struct FolderGrants(bool);
+
 fn workspace_dom(
     initial_action: Option<ShellAction>,
+    folder_grants: bool,
 ) -> (mpsc::UnboundedSender<ShellAction>, VirtualDom) {
     let (sender, receiver) = mpsc::unbounded();
     if let Some(action) = initial_action {
@@ -56,11 +60,14 @@ fn workspace_dom(
     let mut dom = VirtualDom::new(app);
     let inbox: ShellInbox = Rc::new(RefCell::new(Some(receiver)));
     dom.insert_any_root_context(Box::new(inbox));
+    dom.insert_any_root_context(Box::new(FolderGrants(folder_grants)));
     (sender, dom)
 }
 
 pub fn launch(initial_action: Option<ShellAction>) {
-    let (sender, dom) = workspace_dom(initial_action);
+    let folder_grants =
+        cfg!(target_os = "macos") && option_env!("CRATEZIP_MAC_APP_STORE").is_some();
+    let (sender, dom) = workspace_dom(initial_action, folder_grants);
     #[cfg(not(target_os = "macos"))]
     let _shell_sender = sender;
     let window = WindowBuilder::new()
@@ -145,15 +152,17 @@ struct Workspace {
     busy: Signal<Option<&'static str>>,
     notice: Signal<Option<Notice>>,
     shell_actions: Signal<VecDeque<ShellAction>>,
+    folder_grants: bool,
 }
 
 impl Workspace {
-    fn new() -> Self {
+    fn new(folder_grants: bool) -> Self {
         Self {
             view: use_signal(|| View::Browse),
             busy: use_signal(|| None::<&'static str>),
             notice: use_signal(|| None::<Notice>),
             shell_actions: use_signal(VecDeque::new),
+            folder_grants,
         }
     }
 
@@ -217,7 +226,7 @@ impl Workspace {
 }
 
 fn app() -> Element {
-    let workspace = Workspace::new();
+    let workspace = Workspace::new(use_context::<FolderGrants>().0);
     let browse = BrowseState::new();
     let create = CreateState::new();
     use_shell_actions(workspace, browse, create);
@@ -460,7 +469,7 @@ mod tests {
 
     #[test]
     fn shell_compression_queue_updates_create_sources() {
-        let (sender, mut dom) = workspace_dom(None);
+        let (sender, mut dom) = workspace_dom(None, false);
         dom.rebuild_in_place();
         dom.render_immediate_to_vec();
 

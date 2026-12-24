@@ -33,8 +33,12 @@ impl Ui {
     }
 
     fn with_initial_action(initial_action: Option<ShellAction>) -> Self {
+        Self::with_folder_grants(initial_action, false)
+    }
+
+    fn with_folder_grants(initial_action: Option<ShellAction>, folder_grants: bool) -> Self {
         set_event_converter(Box::new(SerializedHtmlEventConverter));
-        let (sender, mut dom) = workspace_dom(initial_action);
+        let (sender, mut dom) = workspace_dom(initial_action, folder_grants);
         let answers: Rc<RefCell<VecDeque<DialogAnswer>>> = Rc::new(RefCell::new(VecDeque::new()));
         let script = answers.clone();
         let requests = Rc::new(RefCell::new(Vec::new()));
@@ -385,6 +389,101 @@ fn browse_picker_filter_test_and_selected_extraction() {
     ui.click("Clear selection (1)");
     ui.form("input", "Filter contents", "not present");
     ui.wait("No entries match your filter.");
+    ui.dialogs_complete();
+}
+
+#[test]
+fn sandboxed_output_uses_the_granted_directory() {
+    let temp = tempfile::tempdir().unwrap();
+    let archive = zip_fixture(temp.path());
+    let granted = temp.path().join("granted");
+    fs::create_dir(&granted).unwrap();
+    fs::write(granted.join("fixture"), b"keep this file").unwrap();
+    let mut ui = Ui::with_folder_grants(Some(ShellAction::Open(archive)), true);
+    ui.wait("source/alpha.txt");
+    assert!(!ui.text().contains("Extract here"));
+    ui.answer(DialogKind::Folder, "Choose the extraction folder", None);
+    ui.click("Extract to…");
+    ui.wait("Ready");
+    assert!(!granted.join("fixture 2").exists());
+
+    ui.answer(
+        DialogKind::Folder,
+        "Choose the extraction folder",
+        Some(vec![granted.clone()]),
+    );
+    ui.click("Extract to…");
+    ui.wait("Extracted 3");
+    let extracted = granted.join("fixture 2/source/alpha.txt");
+    assert_eq!(fs::read(&extracted).unwrap(), b"alpha");
+    assert_eq!(
+        fs::read(granted.join("fixture")).unwrap(),
+        b"keep this file"
+    );
+
+    ui.click("Create archive");
+    ui.answer(DialogKind::Files, "Add files", Some(vec![extracted]));
+    ui.click("Add files");
+    ui.wait("1 selected");
+    ui.form("change", "Archive format", "zip");
+    let named = temp.path().join("named.zip");
+    ui.answer(
+        DialogKind::Save,
+        "Save new archive",
+        Some(vec![named.clone()]),
+    );
+    ui.answer(
+        DialogKind::Folder,
+        "Choose the output folder",
+        Some(vec![granted.clone()]),
+    );
+    ui.click("Save archive…");
+    ui.wait("Archived 1 entries");
+    assert_eq!(crate::test(&granted.join("named.zip")).unwrap(), 1);
+    assert!(!named.exists());
+    ui.dialogs_complete();
+}
+
+#[cfg(unix)]
+#[test]
+fn sandboxed_split_input_requests_the_containing_folder() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let temp = tempfile::tempdir().unwrap();
+    let bytes = fs::read(zip_fixture(temp.path())).unwrap();
+    let parts = temp.path().join("split");
+    fs::create_dir(&parts).unwrap();
+    let first = parts.join("split.zip.001");
+    let second = parts.join("split.zip.002");
+    fs::write(first, &bytes[..bytes.len() / 2]).unwrap();
+    fs::write(&second, &bytes[bytes.len() / 2..]).unwrap();
+    fs::set_permissions(&parts, fs::Permissions::from_mode(0o300)).unwrap();
+
+    let mut ui = Ui::with_folder_grants(None, true);
+    let title = "Choose the folder containing the archive";
+    ui.answer(DialogKind::Folder, title, None);
+    ui.shell("open", second.clone());
+    ui.wait("Permission denied");
+
+    let release = ui.hold_answer(DialogKind::Folder, title, Some(vec![parts.clone()]));
+    ui.shell("open", second);
+    let start = Instant::now();
+    while ui.requests.borrow().len() < 2 {
+        ui.dom.render_immediate_to_vec();
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "Missing folder picker"
+        );
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    fs::set_permissions(&parts, fs::Permissions::from_mode(0o700)).unwrap();
+    assert_eq!(
+        ui.last_request().directory.as_deref(),
+        Some(parts.as_path())
+    );
+    release.send(()).unwrap();
+    ui.wait("2 volumes");
+    ui.wait("source/alpha.txt");
     ui.dialogs_complete();
 }
 
@@ -945,6 +1044,7 @@ fn encryption_workspace_rejects_invalid_recipient_and_occupied_identity() {
 
 fn running_status_fixture(control: crate::ExtractionControl) -> Element {
     let workspace = Workspace {
+        folder_grants: false,
         view: use_signal(|| View::Browse),
         busy: use_signal(|| Some("Extracting archive…")),
         notice: use_signal(|| None::<Notice>),
