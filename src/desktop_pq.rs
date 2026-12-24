@@ -75,7 +75,10 @@ impl PqState {
         let details = request.details();
         workspace.notice.set(None);
         let Some(output) = workspace
-            .choose(details.choosing, details.dialog.choose_one())
+            .choose(
+                details.choosing,
+                details.dialog.choose_output(workspace.folder_grants),
+            )
             .await
         else {
             return;
@@ -340,7 +343,7 @@ mod tests {
 
     fn cancelling_transfer_fixture(control: ExtractionControl) -> Element {
         let mut state = PqState::new();
-        let mut workspace = Workspace::new();
+        let mut workspace = Workspace::new(false);
         use_hook(move || {
             workspace.busy.set(Some("Sealing archive…"));
             state.transfer.set(Some(control));

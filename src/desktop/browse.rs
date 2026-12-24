@@ -8,6 +8,7 @@ use futures_channel::mpsc;
 use futures_util::StreamExt;
 use std::{
     collections::BTreeSet,
+    io,
     path::{Path, PathBuf},
 };
 
@@ -79,7 +80,7 @@ impl BrowseState {
         path: PathBuf,
         extract_with_picker: Option<bool>,
     ) {
-        let archive = match background(move || Opened::inspect(path, None)).await {
+        let archive = match inspect_with_folder_access(path, workspace.folder_grants).await {
             Ok(archive) => archive,
             Err(error) => {
                 workspace.error(format!("{error:#}"));
@@ -92,7 +93,7 @@ impl BrowseState {
         };
         if archive.info.password_protected {
             self.show(archive);
-            let button = if choose {
+            let button = if choose || workspace.folder_grants {
                 "Extract to…"
             } else {
                 "Extract here"
@@ -286,19 +287,45 @@ pub(super) async fn pick_sparse_bundle(mut workspace: Workspace) {
     }
 }
 
+async fn inspect_with_folder_access(path: PathBuf, folder_grants: bool) -> Result<Opened> {
+    let selected = path.clone();
+    let result = background(move || Opened::inspect(selected, None)).await;
+    let Err(error) = result else { return result };
+    let denied = error.chain().any(|cause| {
+        cause
+            .downcast_ref::<io::Error>()
+            .is_some_and(|error| error.kind() == io::ErrorKind::PermissionDenied)
+    });
+    if !folder_grants || !denied {
+        return Err(error);
+    }
+    let parent = crate::parent_dir(&path);
+    let directory = DialogRequest::new(
+        DialogKind::Folder,
+        "Choose the folder containing the archive",
+    )
+    .directory(Some(parent))
+    .choose_one()
+    .await;
+    if directory.as_deref() != Some(parent) {
+        return Err(error);
+    }
+    background(move || Opened::inspect(path, None)).await
+}
+
 // The outer option distinguishes a cancelled picker from extraction beside the archive.
 async fn extraction_destination(
     workspace: Workspace,
     path: &Path,
     choose: bool,
 ) -> Option<Option<PathBuf>> {
-    if !choose {
+    if !choose && !workspace.folder_grants {
         return Some(None);
     }
     workspace
         .choose(
             "Choosing an extraction location…",
-            pick_extraction_destination(path),
+            pick_extraction_destination(workspace, path),
         )
         .await
         .map(Some)
@@ -325,7 +352,10 @@ pub(super) fn Browse(workspace: Workspace, state: BrowseState) -> Element {
                 div { class: "archive-icon", aria_hidden: "true", span {} }
                 h2 { "Open an archive" }
                 p { "Drop or choose an archive. For split archives, use any part." }
-                button { class: "primary", disabled: working, onclick: move |_| pick_archive(workspace), "Choose archive…" }
+                div { class: "actions",
+                    button { class: "primary", disabled: working, onclick: move |_| pick_archive(workspace), "Choose archive…" }
+                    MacSparseBundlePicker { workspace }
+                }
             }
         }
     }
@@ -359,16 +389,29 @@ fn ArchiveToolbar(workspace: Workspace, state: BrowseState) -> Element {
                     } else if archive.info.volumes == 1 { "1 volume" } else { "{archive.info.volumes} volumes" }
                 }
             }
-            div { class: "actions",
+            div { class: "actions archive-actions",
                 button { disabled: working, onclick: move |_| pick_archive(workspace), "Open" }
+                MacSparseBundlePicker { workspace }
                 button { disabled: working, onclick: move |_| state.test(workspace), "Test" }
-                button { disabled: working, onclick: move |_| state.extract(workspace, true),
+                button { class: if workspace.folder_grants { "primary" } else { "" },
+                    disabled: working, onclick: move |_| state.extract(workspace, true),
                     "{extract} to…"
                 }
-                button { class: "primary", disabled: working, onclick: move |_| state.extract(workspace, false),
-                    "{extract} here"
+                if !workspace.folder_grants {
+                    button { class: "primary", disabled: working, onclick: move |_| state.extract(workspace, false),
+                        "{extract} here"
+                    }
                 }
             }
+        }
+    }
+}
+
+#[component]
+fn MacSparseBundlePicker(workspace: Workspace) -> Element {
+    rsx! {
+        if cfg!(target_os = "macos") {
+            button { disabled: workspace.working(), onclick: move |_| pick_sparse_bundle(workspace), "Open sparse bundle…" }
         }
     }
 }
@@ -453,6 +496,8 @@ fn ArchiveContents(workspace: Workspace, state: BrowseState) -> Element {
     };
     rsx! {
         section { class: "pane", aria_label: "Archive contents",
+            ondragover: move |event| event.prevent_default(),
+            ondrop: move |event| drop_archive(workspace, event, ShellAction::Open),
             ArchiveSearch { workspace, state, total, query_empty }
             if total == 0 {
                 p { class: "empty-list",
@@ -601,7 +646,25 @@ mod tests {
     }
 }
 
-async fn pick_extraction_destination(path: &Path) -> Option<PathBuf> {
+async fn pick_extraction_destination(workspace: Workspace, path: &Path) -> Option<PathBuf> {
+    if workspace.folder_grants {
+        let directory = DialogRequest::new(DialogKind::Folder, "Choose the extraction folder")
+            .directory(path.parent())
+            .choose_one()
+            .await?;
+        let destination = if directory.is_dir() {
+            crate::suggested_destination(&directory.join(path.file_name()?))
+        } else {
+            Err(anyhow::anyhow!("Choose an existing extraction folder."))
+        };
+        return match destination {
+            Ok(destination) => Some(destination),
+            Err(error) => {
+                workspace.error(error);
+                None
+            }
+        };
+    }
     let name = crate::suggested_destination(path)
         .ok()
         .map(|default| file_name(&default));

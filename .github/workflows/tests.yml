@@ -39,6 +39,12 @@ jobs:
           node --test --experimental-test-coverage --test-coverage-exclude="**/node_modules/**" --test-coverage-include=scripts/quality/check.test.mjs --test-reporter=lcov --test-reporter-destination=target/quality/quality-test.info scripts/quality/check.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/quality/normalize-coverage.mjs target/quality/quality-test.info target/quality/quality-test.info
+      - name: Test desktop appearance and collect coverage
+        shell: pwsh
+        run: |
+          node --test --experimental-test-coverage --test-coverage-exclude="**/node_modules/**" --test-coverage-include=assets/appearance.js --test-coverage-include=tests/desktop-appearance.test.mjs --test-coverage-lines=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=target/quality/appearance.info tests/desktop-appearance.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/quality/normalize-coverage.mjs target/quality/appearance.info target/quality/appearance.info
       - run: node scripts/quality/check.mjs --coverage --targets
         if: ${{ !cancelled() }}
       - name: Check pinned WIM decoder structure
@@ -65,6 +71,7 @@ jobs:
             target/quality/headless.info
             target/quality/quality-checker.info
             target/quality/quality-test.info
+            target/quality/appearance.info
             target/quality/report.json
             target/quality/vendor-wim-static/report.json
             target/quality/languages.json
@@ -501,6 +508,7 @@ jobs:
           test -s coverage/codescene-headless/headless.info
           test -s coverage/codescene-headless/quality-checker.info
           test -s coverage/codescene-headless/quality-test.info
+          test -s coverage/codescene-headless/appearance.info
           test -s coverage/codescene-ios/ios.info
           test -s coverage/codescene-ios/xccov-python.info
           test -s coverage/codescene-android/android.info
