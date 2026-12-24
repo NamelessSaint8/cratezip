@@ -413,7 +413,7 @@ fn sandboxed_output_uses_the_granted_directory() {
         Some(vec![granted.join("fixture")]),
     );
     ui.click("Extract to…");
-    ui.wait("Check ");
+    ui.wait("Choose an existing extraction folder.");
 
     ui.answer(
         DialogKind::Folder,

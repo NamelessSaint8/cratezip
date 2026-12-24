@@ -652,7 +652,12 @@ async fn pick_extraction_destination(workspace: Workspace, path: &Path) -> Optio
             .directory(path.parent())
             .choose_one()
             .await?;
-        return match crate::suggested_destination(&directory.join(path.file_name()?)) {
+        let destination = if directory.is_dir() {
+            crate::suggested_destination(&directory.join(path.file_name()?))
+        } else {
+            Err(anyhow::anyhow!("Choose an existing extraction folder."))
+        };
+        return match destination {
             Ok(destination) => Some(destination),
             Err(error) => {
                 workspace.error(error);
