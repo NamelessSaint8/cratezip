@@ -931,7 +931,7 @@ dependencies = [
 
 [[package]]
 name = "cratezip"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "age",
  "anyhow",
@@ -984,7 +984,7 @@ dependencies = [
 
 [[package]]
 name = "cratezip-far"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "anyhow",
  "cratezip",

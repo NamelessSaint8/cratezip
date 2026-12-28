@@ -54,6 +54,8 @@ pub use edit::{
 pub use extract_overwrite::{OverwriteMode, extract_overwriting, extract_overwriting_controlled};
 pub use manifest::{ArchiveManifestEntry, MemberMetadata, MemberTime, manifest};
 pub use pe_sfx::create_self_extractor;
+#[cfg(feature = "desktop")]
+pub(crate) use selection::MemberScope;
 pub use selection::Selection;
 
 pub use archive_extract::{
