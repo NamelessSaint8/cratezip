@@ -4,7 +4,9 @@
 
 CrateZip is a Rust archive manager with a desktop app and a command-line interface for macOS, Windows, and Linux. It runs independently of 7-Zip. Use 7-Zip as a comparator if you're testing archive compatibility.
 
-**Version:** CrateZip 1.0 for desktop. The Android and iOS projects are device-tested previews. See the [format matrix](PARITY.md), [test results](PLATFORM-TESTS.md), and [license](LICENSE).
+**[Download CrateZip](https://github.com/NamelessSaint8/cratezip/releases/latest)** for Apple Silicon Macs, Windows (x64 or ARM64), and Linux (x64 or ARM64). Choose an installer for file-manager integration or a portable package to run directly.
+
+The Android and iOS projects are device-tested previews. See the [format matrix](PARITY.md), [test results](PLATFORM-TESTS.md), and [license](LICENSE).
 
 CrateZip is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Earlier releases retain their [MIT license](LICENSE-MIT). Third-party components carry their own licenses.
 
@@ -117,10 +119,12 @@ with a locked or unreadable volume is rejected rather than partially extracted.
 Windows sparse bundles use handle-relative reads that refuse reparse points and
 hard-linked members. Native Windows ARM64 CLI tests cover HFS+ and APFS bundles.
 
-Open format gaps include ZIP64 spans, classic ZIP span creation, native CAB
-spanning and Quantum, thin AR, PWB CPIO, Joliet, UDF, WIM, ESD, and NSIS. ISO uses the primary filesystem names and rejects Rock Ridge features that
-would otherwise change the output. Archive extraction does not restore links or
-special files. The 7z decoder limits header/codec memory.
+Open format gaps include ZIP64 spans, classic ZIP span creation, thin AR, PWB
+CPIO, Joliet, and UDF. See the [format matrix](PARITY.md) for remaining WIM,
+ESD, and NSIS coverage. ISO uses the primary filesystem names and rejects Rock
+Ridge features that would change the output. Most formats skip links and special
+files during extraction. WIM has the opt-in restoration modes described above.
+The 7z decoder limits header and codec memory.
 
 ## Command line
 

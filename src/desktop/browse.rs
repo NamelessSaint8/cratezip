@@ -1,13 +1,13 @@
 use super::dialogs::{DialogKind, DialogRequest};
 use super::{ShellAction, Workspace, background, byte_size, dropped_paths, file_name};
-use crate::{ArchiveInfo, EntryKind};
+use crate::{ArchiveInfo, Entry, EntryKind, MemberScope};
 use anyhow::Result;
 use dioxus::core::Task;
 use dioxus::prelude::*;
 use futures_channel::mpsc;
 use futures_util::StreamExt;
 use std::{
-    collections::BTreeSet,
+    collections::BTreeMap,
     path::{Path, PathBuf},
 };
 
@@ -34,7 +34,8 @@ impl Opened {
 #[derive(Clone, Copy, PartialEq)]
 pub(super) struct BrowseState {
     pub(super) opened: Signal<Option<Opened>>,
-    selected: Signal<BTreeSet<String>>,
+    selected: Signal<BTreeMap<String, MemberScope>>,
+    selection_anchor: Signal<Option<usize>>,
     filter: Signal<String>,
     apple_volume: Signal<Option<usize>>,
     archive_password: Signal<String>,
@@ -47,7 +48,8 @@ impl BrowseState {
     pub(super) fn new() -> Self {
         Self {
             opened: use_signal(|| None::<Opened>),
-            selected: use_signal(BTreeSet::new),
+            selected: use_signal(BTreeMap::new),
+            selection_anchor: use_signal(|| None),
             filter: use_signal(String::new),
             apple_volume: use_signal(|| None::<usize>),
             archive_password: use_signal(String::new),
@@ -67,10 +69,105 @@ impl BrowseState {
     }
 
     fn replace_archive(mut self, archive: Opened) {
-        self.selected.write().clear();
+        self.clear_selection();
         self.opened.set(Some(archive));
         self.apple_volume.set(None);
         self.page.set(0);
+    }
+
+    fn clear_selection(mut self) {
+        self.selected.write().clear();
+        self.selection_anchor.set(None);
+    }
+
+    fn volume_prefix(self) -> Option<String> {
+        (self.apple_volume)().map(|n| format!("Volume {n}"))
+    }
+
+    fn query(self) -> String {
+        self.filter.read().trim().to_lowercase()
+    }
+
+    fn select_entries(mut self, query: &str) {
+        let volume = self.volume_prefix();
+        let current = self.opened.read();
+        let Some(archive) = current.as_ref() else {
+            return;
+        };
+        self.selected.set(
+            archive
+                .info
+                .entries
+                .iter()
+                .filter(|entry| bulk_matches(entry, query, volume.as_deref()))
+                .map(|entry| (entry.name.clone(), MemberScope::Exact))
+                .collect(),
+        );
+        self.selection_anchor.set(None);
+    }
+
+    fn can_select_entries(self, query: &str) -> bool {
+        let volume = self.volume_prefix();
+        self.opened
+            .read()
+            .iter()
+            .flat_map(|archive| &archive.info.entries)
+            .any(|entry| bulk_matches(entry, query, volume.as_deref()))
+    }
+
+    fn check_member(mut self, index: usize, name: &str, checked: bool) {
+        if checked {
+            self.selected
+                .write()
+                .insert(name.to_owned(), MemberScope::Recursive);
+        } else {
+            self.selected.write().remove(name);
+        }
+        self.selection_anchor.set(Some(index));
+    }
+
+    fn select_row(mut self, indices: &[usize], position: usize, modifiers: Modifiers) {
+        let opened = self.opened.read();
+        let Some(archive) = opened.as_ref() else {
+            return;
+        };
+        let index = indices[position];
+        let Some(entry) = archive.info.entries.get(index) else {
+            return;
+        };
+        let toggle = if cfg!(target_os = "macos") {
+            Modifiers::META
+        } else {
+            Modifiers::CONTROL
+        };
+        let additive = modifiers.contains(toggle);
+        let range_start = self.range_start(indices, modifiers);
+        let mut selected = self.selected.write();
+        if let Some(start) = range_start {
+            if !additive {
+                selected.clear();
+            }
+            let range = start.min(position)..=start.max(position);
+            selected.extend(
+                indices[range]
+                    .iter()
+                    .filter_map(|index| archive.info.entries.get(*index))
+                    .filter(|entry| entry.kind != EntryKind::Special)
+                    .map(|entry| (entry.name.clone(), MemberScope::Recursive)),
+            );
+            return;
+        }
+        toggle_row(&mut selected, &entry.name, additive);
+        self.selection_anchor.set(Some(index));
+    }
+
+    fn range_start(self, indices: &[usize], modifiers: Modifiers) -> Option<usize> {
+        if !modifiers.contains(Modifiers::SHIFT) {
+            return None;
+        }
+        // shortcut: ranges use the current page, revisit if pagination becomes a continuous list.
+        let anchor = (self.selection_anchor)()?;
+        indices.iter().position(|index| *index == anchor)
     }
 
     pub(super) async fn open_shell(
@@ -157,16 +254,19 @@ impl BrowseState {
         let Some(path) = self.current_path() else {
             return;
         };
-        let mut selection = crate::Selection::default();
-        if let Err(error) = self
-            .selected
-            .read()
-            .iter()
-            .try_for_each(|name| selection.add("--member", name))
-        {
-            workspace.error(error);
-            return;
-        }
+        let selection = crate::Selection::from_members(
+            self.selected
+                .read()
+                .iter()
+                .map(|(name, scope)| (name.as_str(), *scope)),
+        );
+        let selection = match selection {
+            Ok(selection) => selection,
+            Err(error) => {
+                workspace.error(error);
+                return;
+            }
+        };
         let Some(destination) = extraction_destination(workspace, &path, choose).await else {
             return;
         };
@@ -204,9 +304,7 @@ impl BrowseState {
                     )
                     .extract(&request.path, request.destination.as_deref())
                 },
-                |(output, count)| {
-                    workspace.success(format!("Extracted {count} to {}", output.display()))
-                },
+                |(output, report)| workspace.extracted(output, report),
             )
             .await;
         updates.cancel();
@@ -308,24 +406,26 @@ async fn extraction_destination(
 pub(super) fn Browse(workspace: Workspace, state: BrowseState) -> Element {
     let working = workspace.working();
     rsx! {
-        if state.opened.read().is_some() {
-            ArchiveToolbar { workspace, state }
-            ArchiveOptions { workspace, state }
-            ArchiveContents { workspace, state }
-        } else {
-            header { class: "toolbar",
-                div { class: "title-block",
-                    h1 { "Browse archive" }
-                    p { "Inspect, test, or extract an archive." }
+        section { class: "browse", aria_label: "Archive browser",
+            ondragover: move |event| event.prevent_default(),
+            ondrop: move |event| drop_archive(workspace, event, ShellAction::Open),
+            if state.opened.read().is_some() {
+                ArchiveToolbar { workspace, state }
+                ArchiveOptions { workspace, state }
+                ArchiveContents { workspace, state }
+            } else {
+                header { class: "toolbar",
+                    div { class: "title-block",
+                        h1 { "Browse archive" }
+                        p { "Inspect, test, or extract an archive." }
+                    }
                 }
-            }
-            section { class: "pane empty",
-                ondragover: move |event| event.prevent_default(),
-                ondrop: move |event| drop_archive(workspace, event, ShellAction::Open),
-                div { class: "archive-icon", aria_hidden: "true", span {} }
-                h2 { "Open an archive" }
-                p { "Drop or choose an archive. For split archives, use any part." }
-                button { class: "primary", disabled: working, onclick: move |_| pick_archive(workspace), "Choose archive…" }
+                section { class: "pane empty",
+                    div { class: "archive-icon", aria_hidden: "true", span {} }
+                    h2 { "Open an archive" }
+                    p { "Drop or choose an archive. For split archives, use any part." }
+                    button { class: "primary", disabled: working, onclick: move |_| pick_archive(workspace), "Choose archive…" }
+                }
             }
         }
     }
@@ -344,7 +444,7 @@ fn ArchiveToolbar(workspace: Workspace, state: BrowseState) -> Element {
         "Extract selected"
     };
     rsx! {
-        header { class: "toolbar",
+        header { class: "toolbar browse-toolbar",
             div { class: "title-block",
                 h1 { title: "{archive.path.display()}", "{file_name(&archive.path)}" }
                 p {
@@ -357,16 +457,21 @@ fn ArchiveToolbar(workspace: Workspace, state: BrowseState) -> Element {
                     if !archive.info.apple_volumes.is_empty() {
                         "{archive.info.apple_volumes.len()} APFS volumes"
                     } else if archive.info.volumes == 1 { "1 volume" } else { "{archive.info.volumes} volumes" }
+                    if archive.info.packed_size > 0 {
+                        " · {byte_size(archive.info.packed_size)}"
+                    }
                 }
             }
-            div { class: "actions",
+            div { class: "actions", role: "group", aria_label: "Archive actions",
                 button { disabled: working, onclick: move |_| pick_archive(workspace), "Open" }
                 button { disabled: working, onclick: move |_| state.test(workspace), "Test" }
-                button { disabled: working, onclick: move |_| state.extract(workspace, true),
-                    "{extract} to…"
-                }
-                button { class: "primary", disabled: working, onclick: move |_| state.extract(workspace, false),
-                    "{extract} here"
+                div { class: "extract-actions", role: "group", aria_label: "Extraction",
+                    button { disabled: working, onclick: move |_| state.extract(workspace, true),
+                        aria_label: "{extract} to…", "Extract to…"
+                    }
+                    button { class: "primary", disabled: working, onclick: move |_| state.extract(workspace, false),
+                        aria_label: "{extract} here", "Extract here"
+                    }
                 }
             }
         }
@@ -419,8 +524,8 @@ fn ArchiveOptions(workspace: Workspace, state: BrowseState) -> Element {
 #[component]
 fn ArchiveContents(workspace: Workspace, state: BrowseState) -> Element {
     let filtered = use_memo(move || {
-        let query = state.filter.read().trim().to_lowercase();
-        let prefix = (state.apple_volume)().map(|n| format!("Volume {n}"));
+        let query = state.query();
+        let prefix = state.volume_prefix();
         (!query.is_empty() || prefix.is_some()).then(|| {
             state
                 .opened
@@ -486,11 +591,12 @@ fn ArchiveSearch(
     query_empty: bool,
 ) -> Element {
     let working = workspace.working();
-    let mut selected = state.selected;
     let mut filter = state.filter;
     let mut page = state.page;
+    let can_select_all = use_memo(move || state.can_select_entries(""));
+    let can_select_matches = use_memo(move || state.can_select_entries(&state.query()));
     rsx! {
-        div { class: "list-tools",
+        div { class: "list-tools archive-search",
             label { class: "search",
                 span { class: "sr-only", "Filter contents" }
                 input {
@@ -502,14 +608,47 @@ fn ArchiveSearch(
                     },
                 }
             }
-            if !query_empty {
-                span { class: "muted", "{total} matches" }
-            }
-            if !selected.read().is_empty() {
-                button { disabled: working,
-                    onclick: move |_| selected.write().clear(),
-                    "Clear selection ({selected.read().len()})"
+            div { class: "selection-actions", role: "group", aria_label: "File selection",
+                if !query_empty && can_select_matches() {
+                    button { disabled: working, onclick: move |_| state.select_entries(&state.query()), "Select matching files" }
                 }
+                if can_select_all() {
+                    button { disabled: working, onclick: move |_| state.select_entries(""), "Select all items" }
+                }
+                if !state.selected.read().is_empty() {
+                    button { disabled: working, aria_label: "Clear selection ({state.selected.read().len()})",
+                        onclick: move |_| state.clear_selection(), "Clear"
+                    }
+                }
+            }
+            SelectionScope { state, total, query_empty }
+        }
+    }
+}
+
+#[component]
+fn SelectionScope(state: BrowseState, total: usize, query_empty: bool) -> Element {
+    let selected = state.selected.read();
+    let count = selected.len();
+    let hidden = if query_empty {
+        0
+    } else {
+        let query = state.query();
+        selected
+            .keys()
+            .filter(|name| !entry_matches(name, &query, None))
+            .count()
+    };
+    rsx! {
+        div { class: "selection-scope muted", role: "status",
+            if !query_empty { span { "{total} matches" } }
+            if count == 0 {
+                span { "Extract all files" }
+            } else {
+                span { "{count} selected" }
+            }
+            if hidden > 0 {
+                span { "{hidden} hidden by filter" }
             }
         }
     }
@@ -518,8 +657,10 @@ fn ArchiveSearch(
 #[component]
 fn ArchiveTable(workspace: Workspace, state: BrowseState, indices: Vec<usize>) -> Element {
     let working = workspace.working();
-    let mut selected = state.selected;
-    let selection = selected.read();
+    let select_row = {
+        let indices = indices.clone();
+        use_callback(move |(position, modifiers)| state.select_row(&indices, position, modifiers))
+    };
     let current = state.opened.read();
     let Some(archive) = current.as_ref() else {
         return rsx! {};
@@ -536,43 +677,81 @@ fn ArchiveTable(workspace: Workspace, state: BrowseState, indices: Vec<usize>) -
                     }
                 }
                 tbody {
-                    for entry in indices.iter().filter_map(|index| archive.info.entries.get(*index)) {
-                        tr {
-                            td {
-                                input {
-                                    r#type: "checkbox",
-                                    aria_label: "Select {entry.name}",
-                                    checked: selection.contains(&entry.name),
-                                    disabled: working || entry.kind == EntryKind::Special,
-                                    onchange: {
-                                        let name = entry.name.clone();
-                                        move |event: Event<FormData>| {
-                                            if event.checked() {
-                                                selected.write().insert(name.clone());
-                                            } else {
-                                                selected.write().remove(&name);
-                                            }
-                                        }
-                                    },
-                                }
-                            }
-                            td { class: "entry-name", title: "{entry.name}", "{entry.name}" }
-                            td { class: "muted",
-                                match entry.kind {
-                                    EntryKind::File => "File",
-                                    EntryKind::Directory => "Folder",
-                                    EntryKind::Special => "Special",
-                                }
-                            }
-                            td { class: "numeric muted",
-                                if entry.kind == EntryKind::Directory { "—" } else { "{byte_size(entry.size)}" }
-                            }
-                        }
+                    for (position, &index) in indices.iter().enumerate() {
+                        {archive_row(state, (index, &archive.info.entries[index]), working,
+                            move |modifiers| select_row.call((position, modifiers)))}
                     }
                 }
             }
         }
     }
+}
+
+fn archive_row(
+    state: BrowseState,
+    (index, entry): (usize, &Entry),
+    working: bool,
+    select: impl Fn(Modifiers) + 'static,
+) -> Element {
+    let checked = state.selected.read().contains_key(&entry.name);
+    let disabled = working || entry.kind == EntryKind::Special;
+    let (parent, name) = entry
+        .name
+        .trim_end_matches('/')
+        .rsplit_once('/')
+        .unwrap_or(("", &entry.name));
+    rsx! {
+        tr {
+            class: if checked { "selected" },
+            onclick: move |event| {
+                if !disabled {
+                    select(event.modifiers());
+                }
+            },
+            td { class: "selection-column",
+                label { onclick: move |event| event.stop_propagation(),
+                    input {
+                        r#type: "checkbox", aria_label: "Select {entry.name}", checked, disabled,
+                        onchange: {
+                            let name = entry.name.clone();
+                            move |event: Event<FormData>| state.check_member(index, &name, event.checked())
+                        },
+                    }
+                }
+            }
+            td { class: "entry-name", title: "{entry.name}",
+                span { class: "sr-only", "{entry.name}" }
+                span { aria_hidden: "true", "{name}" }
+                small { class: "entry-parent muted", aria_hidden: "true", "{parent}" }
+            }
+            td { class: "muted",
+                match entry.kind {
+                    EntryKind::File => "File",
+                    EntryKind::Directory => "Folder",
+                    EntryKind::Special => "Special",
+                }
+            }
+            td { class: "numeric muted",
+                if entry.kind == EntryKind::Directory { "—" } else { "{byte_size(entry.size)}" }
+            }
+        }
+    }
+}
+
+fn toggle_row(selected: &mut BTreeMap<String, MemberScope>, name: &str, additive: bool) {
+    let deselect = (additive || selected.len() == 1) && selected.remove(name).is_some();
+    if !additive {
+        selected.clear();
+    }
+    if !deselect {
+        selected.insert(name.to_owned(), MemberScope::Recursive);
+    }
+}
+
+fn bulk_matches(entry: &Entry, query: &str, volume: Option<&str>) -> bool {
+    entry.kind != EntryKind::Special
+        && (query.is_empty() || entry.kind == EntryKind::File)
+        && entry_matches(&entry.name, query, volume)
 }
 
 fn entry_matches(name: &str, query: &str, volume: Option<&str>) -> bool {
