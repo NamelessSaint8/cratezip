@@ -1,3 +1,4 @@
+mod reveal;
 mod selection;
 
 use super::dialogs::{DialogKind, DialogRequest, DialogService};
