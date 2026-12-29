@@ -840,7 +840,7 @@ fn drop_zones_reject_relative_paths_and_open_valid_archives() {
     fs::copy(&archive, &replacement).unwrap();
     ui.drop_files("Drop or choose an archive", &[archive]);
     ui.wait("source/alpha.txt");
-    ui.drop_files("Archive contents", &[replacement]);
+    ui.drop_files("Archive browser", &[replacement]);
     ui.wait("replacement.zip");
     #[cfg(target_os = "macos")]
     assert!(!ui.text().contains("Browse files…"));

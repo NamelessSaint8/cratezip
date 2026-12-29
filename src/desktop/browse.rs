@@ -596,8 +596,6 @@ fn ArchiveContents(workspace: Workspace, state: BrowseState) -> Element {
     };
     rsx! {
         section { class: "pane", aria_label: "Archive contents",
-            ondragover: move |event| event.prevent_default(),
-            ondrop: move |event| drop_archive(workspace, event, ShellAction::Open),
             ArchiveSearch { workspace, state, total, query_empty }
             if total == 0 {
                 p { class: "empty-list",
