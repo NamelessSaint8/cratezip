@@ -142,6 +142,7 @@ enum Notice {
 struct Workspace {
     view: Signal<View>,
     busy: Signal<Option<&'static str>>,
+    creation: Signal<Option<crate::creation_progress::CreationUpdate>>,
     notice: Signal<Option<Notice>>,
     shell_actions: Signal<VecDeque<ShellAction>>,
 }
@@ -151,6 +152,7 @@ impl Workspace {
         Self {
             view: use_signal(|| View::Browse),
             busy: use_signal(|| None::<&'static str>),
+            creation: use_signal(|| None),
             notice: use_signal(|| None::<Notice>),
             shell_actions: use_signal(VecDeque::new),
         }
@@ -345,7 +347,9 @@ fn Status(workspace: Workspace, browse: BrowseState) -> Element {
     let notice = workspace.notice;
     rsx! {
         footer { class: "status",
-            if let Some(message) = busy() {
+            if let Some(update) = (workspace.creation)() {
+                CreationStatus { update }
+            } else if let Some(message) = busy() {
                 RunningStatus { workspace, browse, message }
             } else {
                 match notice.read().as_ref() {
@@ -424,6 +428,38 @@ fn open_directory(path: &Path) -> Result<()> {
         .status()?;
     anyhow::ensure!(status.success(), "The file manager returned {status}");
     Ok(())
+}
+
+#[component]
+fn CreationStatus(update: crate::creation_progress::CreationUpdate) -> Element {
+    use crate::creation_progress::{CreationStage, CreationUpdate};
+    let (message, input) = match update {
+        CreationUpdate::Preparing => ("Scanning archive sources…", None),
+        CreationUpdate::Writing {
+            bytes,
+            total,
+            stage,
+        } => (
+            match stage {
+                CreationStage::Source => "Creating archive…",
+                CreationStage::Volumes => "Writing archive volumes…",
+            },
+            total.filter(|total| *total > 0).map(|total| (bytes, total)),
+        ),
+        CreationUpdate::Finalizing => ("Saving archive…", None),
+    };
+    rsx! {
+        p { role: "status", class: "running", "{message}" }
+        if let Some((bytes, total)) = input {
+            progress {
+                class: "archive-progress", aria_label: "Archive input processed",
+                max: "{total}", value: "{bytes}",
+            }
+            span { "{byte_size(bytes)} of {byte_size(total)} processed" }
+        } else {
+            progress { class: "archive-progress", aria_label: "{message}" }
+        }
+    }
 }
 
 #[component]

@@ -1,4 +1,10 @@
-use crate::{ArchiveWriteOptions, Entry, EntryKind, InputEntry};
+mod parallel;
+
+use crate::{
+    ArchiveWriteOptions, Entry, EntryKind, InputEntry,
+    archive_inputs::ArchiveSources,
+    creation_progress::{CreationProgress, CreationReader},
+};
 use anyhow::{Context, Result, bail, ensure};
 use sevenz_rust2::{
     Archive as Metadata, ArchiveEntry, ArchiveReader, ArchiveWriter, EncoderConfiguration,
@@ -178,21 +184,24 @@ fn entry_for_input(item: &InputEntry) -> ArchiveEntry {
 }
 
 pub(crate) fn create(
-    items: &[InputEntry],
+    sources: ArchiveSources<'_>,
     file: &mut File,
     password: Option<(&[u8], bool)>,
     settings: ArchiveWriteOptions,
 ) -> Result<()> {
     ensure!(
-        items.len() <= MAX_ENTRIES,
+        sources.entries.len() <= MAX_ENTRIES,
         "Too many files for a 7z archive"
     );
     let mut writer = ArchiveWriter::new(BufWriter::new(file))?;
     writer.set_content_methods(vec![compression(settings.level)]);
-    match settings.solid {
-        Some(true) => write_solid(items, &mut writer),
-        _ => write_independent(items, &mut writer, password, settings.level),
-    }?;
+    if settings.solid == Some(true) {
+        write_solid(sources, &mut writer)?;
+    } else if password.is_none() && settings.level != Some(0) {
+        parallel::write(sources, &mut writer, settings.level.unwrap_or(3))?;
+    } else {
+        write_independent(sources, &mut writer, password, settings.level)?;
+    }
     writer
         .finish()?
         .into_inner()
@@ -201,7 +210,7 @@ pub(crate) fn create(
 }
 
 fn write_independent<W: io::Write + Seek>(
-    items: &[InputEntry],
+    sources: ArchiveSources<'_>,
     writer: &mut ArchiveWriter<W>,
     password: Option<(&[u8], bool)>,
     level: Option<u32>,
@@ -214,7 +223,7 @@ fn write_independent<W: io::Write + Seek>(
     let encryption = key.as_ref().zip(salt);
     writer.set_encrypt_header(hide_names);
 
-    for item in items {
+    for item in sources.entries {
         if item.directory || item.size == 0 {
             push_empty_entry(writer, item)?;
             continue;
@@ -223,9 +232,7 @@ fn write_independent<W: io::Write + Seek>(
             // Share a salt for content in this archive only; each block has a fresh IV.
             writer.set_content_methods(encrypted_methods(key, salt, level)?);
         }
-        let input = BufReader::with_capacity(128 * 1024, File::open(&item.path)?);
-        let result = writer.push_archive_entry(entry_for_input(item), Some(input))?;
-        ensure!(result.size == item.size, "Source changed: {}", item.name);
+        push_input(writer, item, sources.progress)?;
     }
     // Header encryption uses this final coder configuration, irrespective of
     // whether the archive contained any nonempty file. Give it independent salt and IV.
@@ -236,6 +243,17 @@ fn write_independent<W: io::Write + Seek>(
             level,
         )?);
     }
+    Ok(())
+}
+
+fn push_input<W: io::Write + Seek>(
+    writer: &mut ArchiveWriter<W>,
+    item: &InputEntry,
+    progress: Option<&CreationProgress>,
+) -> Result<()> {
+    let input = item.reader(128 * 1024, progress)?;
+    let result = writer.push_archive_entry(entry_for_input(item), Some(input))?;
+    ensure!(result.size == item.size, "Source changed: {}", item.name);
     Ok(())
 }
 
@@ -257,10 +275,11 @@ fn push_empty_entry<W: io::Write + Seek>(
 }
 
 fn write_solid<W: io::Write + Seek>(
-    mut items: &[InputEntry],
+    sources: ArchiveSources<'_>,
     writer: &mut ArchiveWriter<W>,
 ) -> Result<()> {
     const MAX_GROUP_BYTES: u64 = 32 * 1024 * 1024;
+    let mut items = sources.entries;
     while let Some(first) = items.first() {
         if first.directory || first.size == 0 {
             push_empty_entry(writer, first)?;
@@ -283,7 +302,7 @@ fn write_solid<W: io::Write + Seek>(
         for item in batch {
             entries.push(entry_for_input(item));
             readers.push(SourceReader::new(ExactInput {
-                file: BufReader::new(File::open(&item.path)?),
+                file: item.reader(8 * 1024, sources.progress)?,
                 remaining: item.size,
             }));
         }
@@ -293,12 +312,12 @@ fn write_solid<W: io::Write + Seek>(
     Ok(())
 }
 
-struct ExactInput {
-    file: BufReader<File>,
+struct ExactInput<'a> {
+    file: CreationReader<'a, BufReader<File>>,
     remaining: u64,
 }
 
-impl Read for ExactInput {
+impl Read for ExactInput<'_> {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         if buffer.is_empty() {
             return Ok(0);
@@ -350,7 +369,10 @@ mod tests {
 
     fn write_items(items: &[InputEntry], path: &Path, solid: bool) -> Result<()> {
         create(
-            items,
+            ArchiveSources {
+                entries: items,
+                progress: None,
+            },
             &mut File::create(path)?,
             None,
             ArchiveWriteOptions {
@@ -426,7 +448,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let input = item(root.path(), "file", b"x");
         let mut reader = ExactInput {
-            file: BufReader::new(File::open(input.path).unwrap()),
+            file: input.reader(8 * 1024, None).unwrap(),
             remaining: 1,
         };
         assert_eq!(reader.read(&mut []).unwrap(), 0);

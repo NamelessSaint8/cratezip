@@ -1,6 +1,7 @@
 use crate::{
     ArchiveWriteOptions, CreateEncryption, Format, InputPaths,
     archive_write::CreationOptions,
+    creation_progress::{CreationReader, CreationStage},
     publish_directory, publish_new_entries, require_new_path, safe_path,
     split::{self, parent_dir},
 };
@@ -95,13 +96,17 @@ impl NumberedDestination<'_> {
             _ => bail!("Numbered split creation supports .7z and .zip"),
         };
         let (mut archive, items) = options.stage_payload(paths, &parent.join(filename), format)?;
-        let mut input = io::BufReader::with_capacity(128 * 1024, archive.as_file_mut());
-        let length = input.get_ref().metadata()?.len();
+        let length = archive.as_file().metadata()?.len();
         let count = length.div_ceil(bytes_per_volume);
         ensure!(
             count > 0 && count <= 4096,
             "Choose a larger volume size; at most 4096 volumes are supported"
         );
+        if let Some(progress) = options.progress {
+            progress.start(Some(length), CreationStage::Volumes);
+        }
+        let input = io::BufReader::with_capacity(128 * 1024, archive.as_file_mut());
+        let mut input = CreationReader(input, options.progress);
         let staging = tempfile::Builder::new()
             .prefix(".seven-volumes-")
             .tempdir_in(parent)?;
@@ -121,6 +126,9 @@ impl NumberedDestination<'_> {
         }
         drop(input);
         archive.close()?;
+        if let Some(progress) = options.progress {
+            progress.finalize();
+        }
         Ok((staging, (items, count as usize)))
     }
 }

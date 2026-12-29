@@ -13,6 +13,7 @@ mod archive_read;
 mod archive_staging;
 mod archive_write;
 mod cabinet;
+mod creation_progress;
 mod debian;
 #[cfg(feature = "desktop")]
 pub mod desktop;

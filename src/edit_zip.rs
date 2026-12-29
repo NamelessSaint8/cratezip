@@ -130,7 +130,7 @@ fn add_zip_members(
         let options = SimpleFileOptions::default()
             .compression_method(CompressionMethod::Deflated)
             .large_file(!item.directory);
-        write_zip_input(writer, &item, options, None)?;
+        write_zip_input(writer, (&item, None), options, None)?;
     }
     Ok(())
 }
