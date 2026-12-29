@@ -453,6 +453,20 @@ mod tests {
         assert_eq!(fs::read(&parent).unwrap(), b"new occupant");
     }
 
+    #[test]
+    fn publication_leaves_a_replaced_destination_root_untouched() {
+        let temporary = tempfile::tempdir().unwrap();
+        let root = temporary.path().join("destination");
+        let incoming = temporary.path().join("incoming");
+        fs::write(&root, b"new occupant").unwrap();
+        fs::write(&incoming, b"staged data").unwrap();
+
+        let error = move_below(&root, &incoming, &root.join("output")).unwrap_err();
+        assert_eq!(error.to_string(), "Extraction destination changed");
+        assert_eq!(fs::read(&root).unwrap(), b"new occupant");
+        assert_eq!(fs::read(&incoming).unwrap(), b"staged data");
+    }
+
     #[cfg(unix)]
     #[test]
     fn move_below_refuses_changed_parent_symlink() {
