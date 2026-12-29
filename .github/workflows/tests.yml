@@ -494,10 +494,33 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          zip="$RUNNER_TEMP/cs-coverage.zip"
-          curl --fail --silent --show-error --location "https://downloads.codescene.io/enterprise/cli/cs-coverage-linux-amd64-latest.zip" -o "$zip"
-          echo "9537b418a06fceccdde7cde1960f06762fc8237ed62207de8a99fbef7d127c94  $zip" | sha256sum --check --strict
-          unzip -q "$zip" -d "$RUNNER_TEMP/cs-coverage"
+          download=$(mktemp -d "$RUNNER_TEMP/cs-coverage-download.XXXXXX")
+          cd "$download"
+          base=https://downloads.codescene.io/enterprise
+          archive=cs-coverage-linux-amd64-latest.zip
+          # https://helpcenter.codescene.com/articles/0621781-verifying-the-cs-coverage-cli-download-with-gpg
+          fingerprint=2E8DD144459EDC185E2591183C04140BD929767D
+          curl --fail --silent --show-error --location "$base/keys/codescene-cli-gpg-public.asc" -o codescene.asc
+          for file in "$archive" cs-coverage.sha256 cs-coverage.sha256.asc; do
+            curl --fail --silent --show-error --location "$base/cli/$file" -o "$file"
+          done
+          export GNUPGHOME="$download/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --no-options --dearmor < codescene.asc > trusted.gpg
+          downloaded_fingerprint=$(gpg --batch --no-options --with-colons --with-fingerprint --show-keys trusted.gpg |
+            awk -F: '$1 == "pub" { primary = 1 } $1 == "fpr" && primary { print $10; primary = 0 }')
+          if [[ "$downloaded_fingerprint" != "$fingerprint" ]]; then
+            echo "::error::CodeScene CLI signing key did not match the pinned fingerprint."
+            exit 1
+          fi
+          gpgv --keyring "$download/trusted.gpg" cs-coverage.sha256.asc cs-coverage.sha256
+          digest=$(awk -v archive="$archive" '$2 == archive || $2 == "*" archive { print $1 }' cs-coverage.sha256)
+          if [[ ! "$digest" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo "::error::The signed CodeScene manifest must contain exactly one checksum for the Linux archive."
+            exit 1
+          fi
+          printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --strict
+          unzip -q "$archive" -d "$RUNNER_TEMP/cs-coverage"
           chmod +x "$RUNNER_TEMP/cs-coverage/cs-coverage"
           "$RUNNER_TEMP/cs-coverage/cs-coverage" version
       - name: Submit pull request coverage result to CodeScene
