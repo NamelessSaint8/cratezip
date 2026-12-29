@@ -45,6 +45,8 @@ The [vendor inventory](.planning/phases/09-technical-debt-remediation-and-qualit
 
 ## Executable policy
 
+On 2026-12-29 the owner approved a first-party Rust physical ceiling of 17,287 lines for the 1.0.2 Apple Store candidate. The prior 17,214 reference was measured before the desktop appearance control and sandbox folder access were integrated with 1.0.2.
+
 Install the pinned development tools using the repository root. The CLI and library test matrix remains pinned to Rust 1.95. The independent Windows x64 coverage reference uses Rust 1.99.1 and its matching LLVM tools.
 
 ```sh

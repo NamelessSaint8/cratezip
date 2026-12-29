@@ -1,4 +1,3 @@
-use crate::Format;
 use anyhow::{Context, Result};
 use dioxus::desktop::{Config, LogicalSize, WindowBuilder, launch::launch_virtual_dom};
 use dioxus::html::HasFileData;
@@ -143,6 +142,7 @@ enum View {
 
 enum Notice {
     Success(String),
+    Extracted(PathBuf, crate::ExtractionReport),
     Error(String),
 }
 
@@ -212,6 +212,10 @@ impl Workspace {
         self.notice.set(Some(Notice::Success(message)));
     }
 
+    fn extracted(mut self, path: PathBuf, report: crate::ExtractionReport) {
+        self.notice.set(Some(Notice::Extracted(path, report)));
+    }
+
     fn working(self) -> bool {
         self.busy.read().is_some()
     }
@@ -233,17 +237,17 @@ fn app() -> Element {
     let view = workspace.view;
     rsx! {
         div { class: "app",
-            Sidebar { workspace, browse }
+            Sidebar { workspace }
             main {
-                if !cfg!(target_os = "macos") && view() != View::PostQuantum {
-                    DropActions { workspace, create }
-                }
                 match view() {
                     View::Browse => rsx! { Browse { workspace, state: browse } },
                     View::Create => rsx! { Create { workspace, state: create, browse } },
                     View::PostQuantum => rsx! {},
                 }
                 PostQuantum { active: view() == View::PostQuantum, workspace }
+                if view() != View::PostQuantum {
+                    DropActions { workspace, create }
+                }
                 Status { workspace, browse }
             }
         }
@@ -294,10 +298,9 @@ fn use_shell_actions(mut workspace: Workspace, browse: BrowseState, mut create: 
 }
 
 #[component]
-fn Sidebar(mut workspace: Workspace, browse: BrowseState) -> Element {
+fn Sidebar(mut workspace: Workspace) -> Element {
     let view = workspace.view;
     let working = workspace.working();
-    let current = browse.opened.read();
     rsx! {
         aside { class: "sidebar",
             div { class: "brand",
@@ -320,17 +323,6 @@ fn Sidebar(mut workspace: Workspace, browse: BrowseState) -> Element {
                     }
                 }
             }
-            if let Some(archive) = current.as_ref() {
-                div { class: "sidebar-file", title: "{archive.path.display()}",
-                    span { "Open archive" }
-                    strong { "{file_name(&archive.path)}" }
-                    if archive.info.packed_size == 0 && archive.info.format == Format::SparseBundle {
-                        span { "{archive.info.format}" }
-                    } else {
-                        span { "{archive.info.format} · {byte_size(archive.info.packed_size)}" }
-                    }
-                }
-            }
             label { class: "appearance",
                 "Appearance"
                 select { id: "appearance",
@@ -344,22 +336,22 @@ fn Sidebar(mut workspace: Workspace, browse: BrowseState) -> Element {
 }
 
 #[component]
-fn DropActions(mut workspace: Workspace, create: CreateState) -> Element {
+fn DropActions(workspace: Workspace, create: CreateState) -> Element {
     let working = workspace.working();
     rsx! {
-        div { class: "drop-row", aria_label: "Drag and drop actions",
+        div { class: "drop-row", role: "group", aria_label: "Archive shortcuts",
             div { class: "drop-action", ondragover: move |event| event.prevent_default(),
                 ondrop: move |event| browse::drop_archive(workspace, event, ShellAction::ExtractHere),
-                button { disabled: working, onclick: move |_| browse::pick_archive(workspace), "Browse files…" }
-                if cfg!(any(windows, target_vendor = "apple", target_os = "linux", target_os = "android")) {
-                    button { disabled: working, onclick: move |_| browse::pick_sparse_bundle(workspace), "Open sparse bundle…" }
-                }
-                span { "or drop an archive here to extract next to it" }
+                "Drop to extract here"
             }
-            div { class: "drop-action", ondragover: move |event| event.prevent_default(),
-                ondrop: move |event| create.drop_sources(workspace, event),
-                button { disabled: working, onclick: move |_| workspace.view.set(View::Create), "Compress files…" }
-                span { "or drop files and folders here" }
+            if (workspace.view)() == View::Browse {
+                div { class: "drop-action", ondragover: move |event| event.prevent_default(),
+                    ondrop: move |event| create.drop_sources(workspace, event),
+                    "Drop files to compress"
+                }
+            }
+            if cfg!(any(windows, target_vendor = "apple", target_os = "linux", target_os = "android")) {
+                button { disabled: working, onclick: move |_| browse::pick_sparse_bundle(workspace), "Open sparse bundle…" }
             }
         }
     }
@@ -377,11 +369,79 @@ fn Status(workspace: Workspace, browse: BrowseState) -> Element {
                 match notice.read().as_ref() {
                     Some(Notice::Error(message)) => rsx! { p { role: "alert", class: "error", "{message}" } },
                     Some(Notice::Success(message)) => rsx! { p { role: "status", class: "success", "{message}" } },
+                    Some(Notice::Extracted(path, report)) => {
+                        let path = path.clone();
+                        rsx! {
+                            div { class: "extraction-result",
+                                p { role: "status", class: "success", "Extracted {report} to {path.display()}" }
+                                button { onclick: move |_| show_extracted(workspace, path.clone()), "Show extracted files" }
+                            }
+                        }
+                    }
                     None => rsx! { p { role: "status", "Ready" } },
                 }
             }
         }
     }
+}
+
+async fn show_extracted(workspace: Workspace, path: PathBuf) {
+    let open = move || {
+        let path = std::path::absolute(path)?;
+        anyhow::ensure!(
+            path.is_dir(),
+            "The extracted folder is unavailable at {}",
+            path.display()
+        );
+        open_directory(&path)
+            .with_context(|| format!("Could not open the extracted folder at {}", path.display()))
+    };
+    // The Windows desktop thread already has the OLE apartment Explorer needs.
+    #[cfg(windows)]
+    let result = open();
+    #[cfg(not(windows))]
+    let result = background(open).await;
+    if let Err(error) = result {
+        workspace.error(format!("{error:#}"));
+    }
+}
+
+#[cfg(windows)]
+fn open_directory(path: &Path) -> Result<()> {
+    use std::{os::windows::ffi::OsStrExt, ptr::null};
+    use windows_sys::{
+        Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
+        w,
+    };
+
+    let directory: Vec<_> = path.as_os_str().encode_wide().chain([0]).collect();
+    // The verb and directory are NUL-terminated, and the optional arguments are null.
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            w!("explore"),
+            directory.as_ptr(),
+            null(),
+            null(),
+            SW_SHOWNORMAL,
+        )
+    } as isize;
+    anyhow::ensure!(result > 32, "Explorer returned error {result}");
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn open_directory(path: &Path) -> Result<()> {
+    let program = if cfg!(target_os = "macos") {
+        "/usr/bin/open"
+    } else {
+        "xdg-open"
+    };
+    let status = std::process::Command::new(program)
+        .arg(path.join(""))
+        .status()?;
+    anyhow::ensure!(status.success(), "The file manager returned {status}");
+    Ok(())
 }
 
 #[component]

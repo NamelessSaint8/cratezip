@@ -1,3 +1,6 @@
+mod reveal;
+mod selection;
+
 use super::dialogs::{DialogKind, DialogRequest, DialogService};
 use super::*;
 use dioxus::core::{
@@ -101,6 +104,18 @@ impl Ui {
 
     fn click(&mut self, label: &str) {
         self.event("click", label, Box::<SerializedMouseData>::default());
+    }
+
+    fn click_with(&mut self, label: &str, modifiers: Modifiers) {
+        use dioxus::html::geometry::Coordinates;
+        let coordinates = Coordinates::new(
+            (0., 0.).into(),
+            (0., 0.).into(),
+            (0., 0.).into(),
+            (0., 0.).into(),
+        );
+        let data = SerializedMouseData::new(None, Default::default(), coordinates, modifiers);
+        self.event("click", label, Box::new(data));
     }
 
     fn form(&mut self, event: &str, label: &str, value: &str) {
@@ -316,6 +331,17 @@ impl ControlQuery<'_> {
         if matches!(self.event, "dragover" | "drop") {
             return content.contains(self.label);
         }
+        if self.event == "click"
+            && let TemplateNode::Element {
+                tag: "tr",
+                children,
+                ..
+            } = node
+        {
+            return children
+                .iter()
+                .any(|cell| attribute_text(vnode, cell, "title").as_deref() == Some(self.label));
+        }
         content.trim() == self.label || self.wrapped_label(vnode, path)
     }
 
@@ -368,11 +394,14 @@ fn browse_picker_filter_test_and_selected_extraction() {
     ui.form("input", "Filter contents", "ALPHA");
     ui.wait("1 matches");
     assert!(!ui.text().contains("source/beta.txt"));
-    ui.form("change", "Select source/alpha.txt", "true");
-    ui.wait("Clear selection (1)");
+    for selected in [true, false, true, false, true] {
+        ui.click("source/alpha.txt");
+        assert_eq!(ui.text().contains("1 selected"), selected);
+    }
     ui.answer(DialogKind::Save, "Extract to a new folder", None);
     ui.click("Extract selected to…");
     ui.wait("Verified 3 entries");
+    assert!(!ui.text().contains("Show extracted files"));
     let output = temp.path().join("selected");
     ui.answer(
         DialogKind::Save,
@@ -381,11 +410,15 @@ fn browse_picker_filter_test_and_selected_extraction() {
     );
     ui.click("Extract selected to…");
     ui.wait("Extracted");
+    ui.wait("Show extracted files");
     let request = ui.last_request();
     assert_eq!(request.directory.as_deref(), Some(temp.path()));
     assert_eq!(request.name.as_deref(), Some("fixture"));
     assert_eq!(fs::read(output.join("source/alpha.txt")).unwrap(), b"alpha");
     assert!(!output.join("source/beta.txt").exists());
+    fs::rename(&output, temp.path().join("moved")).unwrap();
+    ui.click("Show extracted files");
+    ui.wait("The extracted folder is unavailable");
     ui.click("Clear selection (1)");
     ui.form("input", "Filter contents", "not present");
     ui.wait("No entries match your filter.");
@@ -575,53 +608,6 @@ fn shell_dispatches_extraction_and_reports_missing_archive() {
         fs::read(destination.join("source/alpha.txt")).unwrap(),
         b"alpha"
     );
-    ui.dialogs_complete();
-}
-
-#[test]
-fn browse_pages_and_toggles_selection() {
-    let temp = tempfile::tempdir().unwrap();
-    let folder = temp.path().join("many");
-    fs::create_dir(&folder).unwrap();
-    for index in 0..151 {
-        fs::write(folder.join(format!("member-{index:03}.txt")), []).unwrap();
-    }
-    let archive = temp.path().join("many.zip");
-    crate::create(&[folder], &archive).unwrap();
-    let mut ui = Ui::new();
-    ui.shell("open", archive);
-    ui.wait("Page 1 of 2");
-    ui.click("Next");
-    ui.wait("Page 2 of 2");
-    ui.form("change", "Select many/member-150.txt", "true");
-    ui.wait("Clear selection (1)");
-    ui.click("Previous");
-    ui.wait("Page 1 of 2");
-    ui.wait("Clear selection (1)");
-    ui.form("input", "Filter contents", "member-150");
-    ui.wait("1 matches");
-    assert!(!ui.text().contains("Page 1 of 2"));
-    ui.form("change", "Select many/member-150.txt", "false");
-    assert!(!ui.text().contains("Clear selection"));
-    ui.form("input", "Filter contents", "");
-    ui.wait("Page 1 of 2");
-    for index in 0..129 {
-        ui.form(
-            "change",
-            &format!("Select many/member-{index:03}.txt"),
-            "true",
-        );
-    }
-    ui.wait("Clear selection (129)");
-    ui.click("Extract selected to…");
-    ui.wait("Choose at most 128 member selectors");
-    ui.wait("Clear selection (129)");
-    ui.form("input", "Filter contents", "member-150");
-    ui.wait("1 matches");
-    ui.shell("open", zip_fixture(temp.path()));
-    ui.wait("source/alpha.txt");
-    assert!(!ui.text().contains("Clear selection"));
-    assert!(!ui.text().contains("1 matches"));
     ui.dialogs_complete();
 }
 
@@ -879,6 +865,51 @@ fn drop_zones_reject_relative_paths_and_open_valid_archives() {
 }
 
 #[test]
+fn dropping_a_different_multipart_archive_replaces_the_open_archive() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let make_set = |name: &str| {
+        let source = root.join(format!("{name}.txt"));
+        fs::write(&source, name.repeat(512)).unwrap();
+        let archive = root.join(format!("{name}.zip"));
+        let (_, volumes) = crate::create_numbered_beside(
+            &[source],
+            &archive,
+            1024,
+            crate::CreateEncryption::None,
+            crate::ArchiveWriteOptions {
+                level: Some(0),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(volumes >= 2);
+        let parts = [1, 2].map(|part| root.join(format!("{name}.zip.{part:03}")));
+        (parts, volumes)
+    };
+    let (first, first_volumes) = make_set("first");
+    let (second, second_volumes) = make_set("second");
+    let mut ui = Ui::new();
+
+    ui.drop_files("Drop or choose an archive", &first[1..]);
+    ui.wait("first.txt");
+    ui.wait(&format!("{first_volumes} volumes"));
+    ui.form("input", "Filter contents", "first");
+    ui.form("change", "Select first.txt", "true");
+    ui.wait("1 selected");
+
+    ui.drop_files("first.txt", &[first[0].clone(), second[0].clone()]);
+    ui.wait("Choose parts of one archive from the same folder");
+    assert!(ui.text().contains("first.txt"));
+
+    ui.drop_files("first.txt", &second);
+    ui.wait("second.txt");
+    ui.wait(&format!("{second_volumes} volumes"));
+    assert!(!ui.text().contains("first.zip"));
+    assert!(ui.text().contains("Extract all files"));
+}
+
+#[test]
 fn browse_apfs_volume_selection_controls_real_extraction() {
     let temp = tempfile::tempdir().unwrap();
     let image = temp.path().join("multi.dmg");
@@ -979,26 +1010,16 @@ fn sparse_bundle_picker_and_main_drop_actions_use_real_archive() {
     ui.wait("Apple sparse bundle");
     ui.wait("nested/data.txt");
     let archive = zip_fixture(temp.path());
-    let source_file = temp.path().join("source/beta.txt");
-    if cfg!(target_os = "macos") {
-        ui.drop_files("Archive contents", &[archive]);
-        ui.wait("fixture.zip");
-        ui.click("Extract here");
-    } else {
-        ui.drop_files("or drop an archive here to extract next to it", &[archive]);
-    }
+    ui.drop_files("Drop to extract here", &[archive]);
     ui.wait("Extracted 3");
     assert_eq!(
         fs::read(temp.path().join("fixture/source/alpha.txt")).unwrap(),
         b"alpha"
     );
-    if cfg!(target_os = "macos") {
-        ui.click("Create archive");
-        ui.drop_files("Drop files or folders here to compress", &[source_file]);
-    } else {
-        ui.click("Compress files…");
-        ui.drop_files("or drop files and folders here", &[source_file]);
-    }
+    ui.drop_files(
+        "Drop files to compress",
+        &[temp.path().join("source/beta.txt")],
+    );
     ui.wait("1 selected");
     ui.form("change", "Archive format", "tar");
     let tar = temp.path().join("created.tar");

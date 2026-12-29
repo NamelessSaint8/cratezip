@@ -225,7 +225,7 @@ pub(super) fn Create(workspace: Workspace, state: CreateState, browse: BrowseSta
     let working = workspace.working();
     let mut sources = state.sources;
     rsx! {
-        header { class: "toolbar",
+        header { class: "toolbar create-toolbar",
             div { class: "title-block",
                 h1 { "Create archive" }
                 p { "Pack files and folders into a new archive." }
@@ -236,6 +236,7 @@ pub(super) fn Create(workspace: Workspace, state: CreateState, browse: BrowseSta
             }
         }
         section { class: "pane", aria_label: "Archive sources",
+          div { class: "create-scroll",
             CreateSettings { workspace, state }
             div {
                 class: if sources.read().is_empty() { "drop-action source-drop source-drop-empty" } else { "drop-action source-drop" },
@@ -260,6 +261,7 @@ pub(super) fn Create(workspace: Workspace, state: CreateState, browse: BrowseSta
                     }
                 }
             }
+          }
             div { class: "create-footer",
                 button { class: "primary", disabled: working || sources.read().is_empty(), onclick: move |_| state.save(workspace, browse), "Save archive…" }
             }
@@ -299,8 +301,9 @@ fn CreateSettings(workspace: Workspace, state: CreateState) -> Element {
                 }
                 span { "Saves all numbered parts in a new .parts folder." }
             }
-            div { class: "list-tools",
+            div { class: "list-tools password-settings",
                 label {
+                    class: "protection-toggle",
                     input { r#type: "checkbox", checked: (state.protect_new)(), disabled: working,
                         onchange: move |event| state.set_protection(event.checked())
                     }
