@@ -122,3 +122,52 @@ fn deb_rejects_invalid_ar_padding_and_excess_outer_members() {
     assert!(format!("{error:#}").contains("Debian package member limit exceeded"));
     assert!(!output.exists());
 }
+
+#[test]
+fn deb_rejects_incomplete_and_misordered_members_before_publication() {
+    let scratch = tempfile::tempdir().unwrap();
+    let path = scratch.path().join("fixture.deb");
+    let output = scratch.path().join("out");
+    let control = tar_payload("control", b"Package: synthetic\n");
+    let data = tar_payload("file.txt", b"payload");
+    let control_member = ("control.tar", control.as_slice());
+    let data_member = ("data.tar", data.as_slice());
+    for (version, members, message) in [
+        (
+            b"2.1\n".as_slice(),
+            &[][..],
+            "Unsupported Debian package format version",
+        ),
+        (b"2.0\n  ", &[][..], "Missing Debian format version"),
+        (
+            b"2.0\n",
+            &[control_member][..],
+            "Debian package needs control metadata and data archives",
+        ),
+        (
+            b"2.0\n",
+            &[data_member][..],
+            "Expected control.tar, found data.tar",
+        ),
+        (
+            b"2.0\n",
+            &[("control.tar.zip", control.as_slice())][..],
+            "Unsupported Debian package member compression: control.tar.zip",
+        ),
+        (
+            b"2.0\n",
+            &[control_member, data_member, data_member][..],
+            "Duplicate Debian package member: data.tar",
+        ),
+    ] {
+        let mut package = b"!<arch>\n".to_vec();
+        member(&mut package, "debian-binary", version);
+        for &(name, bytes) in members {
+            member(&mut package, name, bytes);
+        }
+        fs::write(&path, package).unwrap();
+        let error = extract(&path, &output).unwrap_err();
+        assert!(format!("{error:#}").contains(message), "{error:#}");
+        assert!(!output.exists());
+    }
+}

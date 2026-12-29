@@ -11,11 +11,11 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.95.0 --profile minimal
-      - run: cargo +1.95.0 test --locked
+      - run: rustup toolchain install stable --profile minimal --no-self-update
+      - run: cargo test --locked
       - run: ./scripts/package-macos.sh
         env:
-          RUSTUP_TOOLCHAIN: "1.95.0"
+          CARGO_PROFILE_RELEASE_TRIM_PATHS: object
       - uses: actions/upload-artifact@v4
         with:
           name: CrateZip-macOS-arm64
@@ -34,13 +34,11 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.95.0 --profile minimal
-      - run: rustup target add --toolchain 1.95.0 ${{ matrix.target }}
-      - run: cargo +1.95.0 test --locked --target ${{ matrix.target }}
+      - run: rustup toolchain install stable --profile minimal --no-self-update
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo test --locked --target ${{ matrix.target }}
       - run: choco install nsis --no-progress -y
       - run: ./scripts/package-windows.ps1 -Target ${{ matrix.target }}
-        env:
-          RUSTUP_TOOLCHAIN: "1.95.0"
       - uses: actions/upload-artifact@v4
         with:
           name: CrateZip-${{ matrix.runner }}
@@ -56,14 +54,12 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.95.0 --profile minimal
+      - run: rustup toolchain install stable --profile minimal --no-self-update
       - run: |
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-      - run: cargo +1.95.0 test --locked
+      - run: cargo test --locked
       - run: ./scripts/package-linux.sh
-        env:
-          RUSTUP_TOOLCHAIN: "1.95.0"
       - uses: actions/upload-artifact@v4
         with:
           name: CrateZip-${{ matrix.runner }}

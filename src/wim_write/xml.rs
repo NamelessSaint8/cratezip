@@ -30,8 +30,10 @@ pub(super) fn xml_metadata(
             "Invalid WIM XML byte length"
         );
         let units: Vec<_> = source
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&unit| u16::from_le_bytes(unit))
             .collect();
         update_xml(&String::from_utf16(&units)?, packed, images)?
     };

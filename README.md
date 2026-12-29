@@ -12,9 +12,15 @@ CrateZip is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTIC
 
 All contributors follow the [engineering quality policy](QUALITY.md) and [technical debt remediation plan](.planning/phases/09-technical-debt-remediation-and-quality-gates/09-01-PLAN.md).
 
+## Development toolchain
+
+Run `rustup update stable` from the repository root. Development, CI and release packaging follow the repository's Rust stable channel. The root crate and FAR plugin require Rust 1.101.0 or later. [Toolchain configuration](rust-toolchain.toml) · [Coverage verification](QUALITY.md)
+
+See the [migration report](.planning/quick/261224-ta3-rust-1-101-migration/261224-ta3-SUMMARY.md) for the Rust 1.101.0 platform checks and measurements.
+
 ## Open the app
 
-On macOS, builds require Apple Silicon (arm64). Intel Macs and Rosetta are not supported by new Mac packages. Windows and Linux targets are unchanged. Open `dist/CrateZip.app` after building. To build it again with Rust 1.95 or later:
+On macOS, builds require Apple Silicon (arm64). Intel Macs and Rosetta are not supported by new Mac packages. Windows and Linux targets are unchanged. Build and open the app with these commands.
 
 ```sh
 ./scripts/bundle-macos.sh
@@ -40,6 +46,8 @@ Build packages on each target OS. The [test workflow](.github/workflows/tests.ym
 | macOS | `./scripts/package-macos.sh` | Xcode command-line tools. The installer is unsigned. |
 | Windows | `./scripts/package-windows.ps1` | MSVC build tools and NSIS. Running the app requires WebView2. Pass `-Target aarch64-pc-windows-msvc` for ARM64. |
 | Linux | `./scripts/package-linux.sh` | GTK 3, WebKitGTK 4.1, libxdo, and the Dioxus desktop build dependencies. The portable app uses the system webview. |
+
+The macOS package workflow sanitizes embedded Rust build paths. To reproduce that build locally on stable, run `CARGO_PROFILE_RELEASE_TRIM_PATHS=object ./scripts/package-macos.sh`.
 
 ## Archives
 

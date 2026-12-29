@@ -57,7 +57,7 @@ linker="$(printf '%s' "$rust_target" | tr '[:lower:]-' '[:upper:]_')"
 export "CARGO_TARGET_${linker}_LINKER=$toolchain/${rust_target}26-clang"
 export CRATEZIP_TEST_ABI="$abi"
 export CRATEZIP_TEST_KEYSTORE="${CRATEZIP_TEST_KEYSTORE:-$lab/probe.p12}"
-cargo +1.99.1 build --locked --release --no-default-features --target "$rust_target" --bin cratezip
+cargo build --locked --release --no-default-features --target "$rust_target" --bin cratezip
 shasum -a 256 mobile/android/*.java mobile/android/test/*.java > "$lab/source.sha256"
 bash mobile/android/test/build-stream-probe.sh "$lab/probe.apk" "$lab"
 install_args=(-r --no-incremental)

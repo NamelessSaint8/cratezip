@@ -1,6 +1,9 @@
 #[path = "support/phase3.rs"]
 mod support;
 
+#[path = "archive_editing/preservation.rs"]
+mod preservation;
+
 use std::{fs, io::Write, path::Path};
 use support::*;
 
@@ -11,6 +14,10 @@ fn update_without_disk_sources_creates_only_the_requested_output() {
     let output = temp.path().join("empty.zip");
     let mut policy = cratezip::UpdatePolicy::new(false);
     policy.apply("p1").unwrap();
+    for invalid in ["", "p"] {
+        let error = policy.apply(invalid).unwrap_err();
+        assert_eq!(error.to_string(), "Expected update state/action pairs");
+    }
     assert!(policy.apply("p2").is_err());
     assert!(policy.apply("x9").is_err());
     let scope = cratezip::Selection::default();

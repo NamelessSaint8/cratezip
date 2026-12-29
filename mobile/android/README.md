@@ -37,8 +37,8 @@ executable lines. The result fails if any production Java class is missing or
 has less than 90% line coverage. The small test instrumentation bootstrap is
 compiled separately to configure JaCoCo before Android creates the runner.
 
-Use JDK, Rust 1.99.1 and the existing Android SDK/NDK versions. Run against the
-physical tablet with its mounted portable volume UUID:
+Use JDK, the repository's stable Rust toolchain and the existing Android SDK/NDK
+versions. Run against the physical tablet with its mounted portable volume UUID.
 
 ```sh
 bash mobile/android/test/run-coverage.sh DEVICE_SERIAL PORTABLE_UUID /tmp/cratezip-android-coverage

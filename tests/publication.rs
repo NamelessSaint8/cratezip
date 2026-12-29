@@ -131,6 +131,29 @@ fn renaming_does_not_overwrite_existing_or_incoming_numbered_names() {
 }
 
 #[test]
+fn rename_incoming_respects_filesystem_case_aliases() {
+    let fixture = Fixture::new(&[("report.txt", b"new"), ("REPORT_1.TXT", b"independent")]);
+    fixture.file("report.txt", b"old");
+    let renamed = if fixture.output.join("REPORT.TXT").exists() {
+        "report_2.txt"
+    } else {
+        "report_1.txt"
+    };
+
+    assert_eq!(
+        fixture
+            .merge(OverwriteMode::RenameIncoming)
+            .unwrap()
+            .entries,
+        2
+    );
+    fixture.assert_file("report.txt", b"old");
+    fixture.assert_file("REPORT_1.TXT", b"independent");
+    fixture.assert_file(renamed, b"new");
+    assert_eq!(fs::read_dir(&fixture.output).unwrap().count(), 3);
+}
+
+#[test]
 fn replacing_merges_directories_but_never_replaces_a_directory_with_a_file() {
     let fixture = Fixture::new(&[
         ("folder/incoming.txt", b"new"),
@@ -305,6 +328,35 @@ fn cancellation_prevents_merge_publication() {
     );
     fixture.assert_file("file", b"old");
     fixture.assert_no_staging();
+}
+
+#[test]
+fn concurrent_extract_here_publishes_each_complete_result() {
+    let fixture = Fixture::new(&[("file", b"payload")]);
+    let start = std::sync::Barrier::new(4);
+    let results = std::thread::scope(|scope| {
+        let calls: Vec<_> = (0..4)
+            .map(|_| {
+                scope.spawn(|| {
+                    start.wait();
+                    cratezip::extract_here(&fixture.archive).unwrap()
+                })
+            })
+            .collect();
+        calls
+            .into_iter()
+            .map(|call| call.join().unwrap())
+            .collect::<Vec<_>>()
+    });
+    let root = fixture._temp.path();
+    for (destination, count) in results {
+        assert_eq!(count, 1);
+        assert_eq!(fs::read(destination.join("file")).unwrap(), b"payload");
+    }
+    for folder in ["archive", "archive 2", "archive 3", "archive 4"] {
+        assert!(root.join(folder).is_dir());
+    }
+    assert_eq!(fs::read_dir(root).unwrap().count(), 6);
 }
 
 #[test]

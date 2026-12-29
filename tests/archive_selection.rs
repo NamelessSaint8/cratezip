@@ -1,3 +1,5 @@
+#[path = "support/cpio.rs"]
+mod cpio;
 #[path = "support/phase3.rs"]
 mod support;
 
@@ -17,6 +19,130 @@ fn make_zip(path: &Path, members: &[(&str, &[u8])]) {
         writer.write_all(data).unwrap();
     }
     writer.finish().unwrap();
+}
+
+#[test]
+fn extraction_rejects_inapplicable_options_before_publication() {
+    use cratezip::{ArchiveReadOptions, ExtractionControl, ExtractionRequest, Selection};
+
+    let temp = tempfile::tempdir().unwrap();
+    let archive = temp.path().join("input.zip");
+    let output = temp.path().join("output");
+    make_zip(&archive, &[("data.txt", b"archive payload")]);
+    let selection = Selection::default();
+    let control = ExtractionControl::default();
+    for (options, flat, diagnostic) in [
+        (
+            ArchiveReadOptions {
+                apple_volume: Some(1),
+                ..Default::default()
+            },
+            false,
+            "Volume selection is only available for Apple disk images",
+        ),
+        (
+            ArchiveReadOptions {
+                wim_links: true,
+                ..Default::default()
+            },
+            false,
+            "These metadata and image options require a WIM archive",
+        ),
+        (
+            ArchiveReadOptions {
+                wim_links: true,
+                ..Default::default()
+            },
+            true,
+            "WIM links and ACLs require extraction with archive paths",
+        ),
+    ] {
+        let error = ExtractionRequest::new(options, &selection, flat, &control)
+            .extract(&archive, Some(&output))
+            .unwrap_err();
+        assert_eq!(error.to_string(), diagnostic);
+        assert!(!output.exists());
+    }
+    assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 1);
+}
+
+#[test]
+fn extraction_reports_invalid_source_and_missing_destination_parent() {
+    let temp = tempfile::tempdir().unwrap();
+    let output = temp.path().join("missing/output");
+    let error = cratezip::extract(temp.path(), &output).unwrap_err();
+    assert!(error.to_string().ends_with("is not a regular file"));
+
+    let archive = temp.path().join("input.zip");
+    make_zip(&archive, &[("data.txt", b"archive payload")]);
+    let error = cratezip::extract(&archive, &output).unwrap_err();
+    assert!(error.to_string().starts_with("Prepare extraction in "));
+    assert!(!output.parent().unwrap().exists());
+}
+
+#[test]
+fn extraction_rejects_conflicting_staged_members() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let archive = root.join("input.zip");
+    let output = root.join("output");
+    let payload = b"payload".as_slice();
+    for (members, diagnostic) in [
+        (
+            [("first", payload), (".", payload)],
+            "Unsafe archive path: \".\"",
+        ),
+        (
+            [("item", payload), ("./item", payload)],
+            "Duplicate archive entry: ./item",
+        ),
+        (
+            [("folder/item", payload), ("folder", payload)],
+            "Create folder",
+        ),
+    ] {
+        make_zip(&archive, &members);
+        let error = cratezip::extract(&archive, &output).unwrap_err();
+        assert_eq!(error.to_string(), diagnostic);
+        assert!(!output.exists());
+        no_staging(root);
+    }
+}
+
+#[test]
+fn selecting_a_skipped_link_reports_no_extractable_members() {
+    use cratezip::{ArchiveMemberNotFound, ArchiveReadOptions, Selection};
+
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let archive = root.join("initramfs.img");
+    let output = root.join("output");
+    let mut bytes = Vec::new();
+    let format = cpio::Newc {
+        crc: false,
+        inode: 1,
+    };
+    format.append(&mut bytes, cpio::Member::new(0o100644, "file", b"payload"));
+    format.append(&mut bytes, cpio::Member::new(0o120777, "alias", b"file"));
+    format.append(&mut bytes, cpio::Member::new(0, "TRAILER!!!", b""));
+    fs::write(&archive, bytes).unwrap();
+
+    for (member, missing) in [("alias", false), ("absent", true)] {
+        let mut selection = Selection::default();
+        selection.add("--member", member).unwrap();
+        let error = cratezip::extract_selected(
+            &archive,
+            Some(&output),
+            ArchiveReadOptions::default(),
+            &selection,
+            false,
+        )
+        .unwrap_err();
+        assert_eq!(error.to_string(), "No extractable archive members match");
+        assert_eq!(error.is::<ArchiveMemberNotFound>(), missing);
+        assert!(!output.exists());
+        no_staging(root);
+    }
 }
 
 #[test]

@@ -34,11 +34,12 @@ impl UpdatePolicy {
 
     /// Override one or more state/action pairs, preserving defaults for the rest.
     pub fn apply(&mut self, actions: &str) -> Result<()> {
+        let (pairs, remainder) = actions.as_bytes().as_chunks::<2>();
         ensure!(
-            !actions.is_empty() && actions.len() % 2 == 0,
+            !pairs.is_empty() && remainder.is_empty(),
             "Expected update state/action pairs"
         );
-        for pair in actions.as_bytes().chunks_exact(2) {
+        for pair in pairs {
             self.0[state_index(pair[0])?] = update_action(pair)?;
         }
         Ok(())

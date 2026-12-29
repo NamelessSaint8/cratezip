@@ -30,6 +30,13 @@ fn apple_udzo_hfs_plus_can_be_read_without_mounting() {
     let tmp = tempfile::tempdir().unwrap();
     let image = tmp.path().join("installer.dmg");
     fs::write(&image, HFS).unwrap();
+    let locked_out = tmp.path().join("with-password");
+    let error = extract_with_report(&image, &locked_out, Some(b"fixture")).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "This Apple disk image does not use a password"
+    );
+    assert!(!locked_out.exists());
     verify(&image, &tmp.path().join("out"), 1);
     assert_eq!(fs::read(image).unwrap(), HFS);
 }

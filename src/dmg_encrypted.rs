@@ -59,9 +59,10 @@ fn check_header(header: &[u8], len: u64) -> Result<()> {
         table_end <= header.len() && table_end as u64 <= offset,
         "Truncated encrypted DMG key table"
     );
-    let key = header[0x4C..table_end]
-        .chunks_exact(20)
-        .find(|key| u32_at(key, 0) == 1)
+    let keys = header[0x4C..table_end].as_chunks::<20>().0;
+    let key = keys
+        .iter()
+        .find(|&key| u32_at(key, 0) == 1)
         .context("Encrypted DMG has no supported passphrase key")?;
     let start = usize::try_from(u64_at(key, 4)).context("Invalid encrypted DMG key offset")?;
     let key_size = usize::try_from(u64_at(key, 12)).context("Invalid encrypted DMG key size")?;

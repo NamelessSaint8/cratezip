@@ -1,8 +1,9 @@
 use cratezip::{
-    ArchiveWriteOptions, CreateEncryption, CreationOptions, create_from_reader, create_numbered,
-    create_numbered_beside, create_numbered_with_options, extract, inspect, test,
+    ArchiveWriteOptions, CreateEncryption, CreationOptions, WimCaptureOptions, WimImageOptions,
+    create_from_reader, create_numbered, create_numbered_beside, create_numbered_with_options,
+    create_with_options, create_with_relative_paths, extract, inspect, test,
 };
-use std::fs;
+use std::{fs, io, path::Path};
 
 #[test]
 fn typed_and_legacy_reader_creation_preserve_member_bytes() {
@@ -38,6 +39,192 @@ fn typed_and_legacy_reader_creation_preserve_member_bytes() {
             payload
         );
     }
+}
+
+#[test]
+fn creation_rejects_unsupported_options_before_publication() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("payload.txt");
+    fs::write(&source, b"archive payload").unwrap();
+    let input = std::slice::from_ref(&source);
+    let other_platform_capture = WimCaptureOptions {
+        streams: cfg!(not(windows)),
+        unix_data: cfg!(windows),
+        ..Default::default()
+    };
+    let platform_diagnostic = if cfg!(windows) {
+        "Unix metadata capture is available on Unix"
+    } else {
+        "NTFS stream and ACL capture requires Windows"
+    };
+    for (extension, options, diagnostic) in [
+        (
+            "zip",
+            ArchiveWriteOptions {
+                wim_capture: WimCaptureOptions {
+                    hard_links: true,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+            "These metadata switches require a WIM archive",
+        ),
+        (
+            "zip",
+            ArchiveWriteOptions {
+                wim: Some(WimImageOptions::default()),
+                ..Default::default()
+            },
+            "Image selection requires a WIM archive",
+        ),
+        (
+            "wim",
+            ArchiveWriteOptions {
+                level: Some(1),
+                ..Default::default()
+            },
+            "Compression level 1 is unsupported",
+        ),
+        (
+            "zip",
+            ArchiveWriteOptions {
+                solid: Some(true),
+                ..Default::default()
+            },
+            "Solid mode is available only for 7z",
+        ),
+        (
+            "wim",
+            ArchiveWriteOptions {
+                wim_capture: other_platform_capture,
+                ..Default::default()
+            },
+            platform_diagnostic,
+        ),
+    ] {
+        let archive = temp.path().join(format!("out.{extension}"));
+        let error =
+            create_with_options(input, &archive, CreateEncryption::None, options).unwrap_err();
+        assert!(error.to_string().contains(diagnostic), "{error:#}");
+        assert!(!archive.exists());
+    }
+    assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 1);
+}
+
+#[test]
+fn creation_rejects_incompatible_password_settings_before_publication() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let source = root.join("payload.txt");
+    let folder = root.join("empty");
+    fs::write(&source, b"payload").unwrap();
+    fs::create_dir(&folder).unwrap();
+    let password = CreateEncryption::from_password(Some(b"fixture"), false);
+    let defaults = ArchiveWriteOptions::default();
+    for (name, input, encryption, options, diagnostic) in [
+        (
+            "empty-password.zip",
+            &source,
+            CreateEncryption::from_password(Some(b""), false),
+            defaults,
+            "Enter a nonempty password of at most 4096 bytes",
+        ),
+        (
+            "unsupported.tar",
+            &source,
+            password,
+            defaults,
+            "Native password encryption is available only for ZIP and 7z",
+        ),
+        (
+            "solid.7z",
+            &source,
+            password,
+            ArchiveWriteOptions {
+                solid: Some(true),
+                ..defaults
+            },
+            "Solid creation with password protection is unsupported",
+        ),
+        (
+            "directory.7z",
+            &folder,
+            password,
+            defaults,
+            "There is no file data to encrypt",
+        ),
+    ] {
+        let archive = root.join(name);
+        let error = create_with_options(std::slice::from_ref(input), &archive, encryption, options)
+            .unwrap_err();
+        assert!(error.to_string().starts_with(diagnostic), "{error:#}");
+        assert!(!archive.exists());
+    }
+    assert_eq!(fs::read_dir(root).unwrap().count(), 2);
+}
+
+#[test]
+fn creation_rejects_overlapping_and_unreadable_source_paths() {
+    let temp = tempfile::tempdir_in(".").unwrap();
+    let relative = Path::new(temp.path().file_name().unwrap());
+    let folder = relative.join("source");
+    let member = folder.join("member.txt");
+    let archive = temp.path().join("output.zip");
+    fs::create_dir(&folder).unwrap();
+    fs::write(&member, b"payload").unwrap();
+    let error = create_with_relative_paths(
+        &[folder, member],
+        &archive,
+        CreateEncryption::None,
+        ArchiveWriteOptions::default(),
+    )
+    .unwrap_err();
+    assert!(error.to_string().starts_with("Archive member collision: "));
+    let missing = temp.path().join("missing.txt");
+    let error = cratezip::create(std::slice::from_ref(&missing), &archive).unwrap_err();
+    assert_eq!(error.to_string(), format!("Read {}", missing.display()));
+
+    #[cfg(unix)]
+    {
+        let ambiguous = temp.path().join("old\\name.txt");
+        fs::write(&ambiguous, b"payload").unwrap();
+        let error = cratezip::create(&[ambiguous], &archive).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .starts_with("Source name contains a backslash: ")
+        );
+    }
+    assert!(!archive.exists());
+}
+
+#[test]
+fn reader_creation_preserves_a_destination_claimed_during_input() {
+    struct ClaimDestination<'a>(&'a Path);
+
+    impl io::Read for ClaimDestination<'_> {
+        fn read(&mut self, _buffer: &mut [u8]) -> io::Result<usize> {
+            fs::write(self.0, b"other writer's data")?;
+            Ok(0)
+        }
+    }
+
+    let temp = tempfile::tempdir().unwrap();
+    let archive = temp.path().join("existing.zip");
+    let error = create_from_reader(
+        "payload.txt",
+        ClaimDestination(&archive),
+        &archive,
+        CreateEncryption::None,
+        ArchiveWriteOptions::default(),
+    )
+    .unwrap_err();
+    assert!(
+        error.to_string().starts_with("Save archive to "),
+        "{error:#}"
+    );
+    assert_eq!(fs::read(&archive).unwrap(), b"other writer's data");
+    assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 1);
 }
 
 #[test]

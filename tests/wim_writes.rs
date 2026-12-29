@@ -32,6 +32,15 @@ fn cli(arguments: &[&str], directory: &Path) {
     );
 }
 
+fn assert_cli_error(arguments: &[&str], directory: &Path, message: &str) {
+    let result = run_cli(arguments, directory);
+    let error = String::from_utf8_lossy(&result.stderr);
+    assert!(
+        !result.status.success() && error.contains(message),
+        "{arguments:?}: {error}"
+    );
+}
+
 #[test]
 fn wim_create_and_edit_preserve_the_expected_tree() {
     let directory = tempfile::tempdir().unwrap();
@@ -113,6 +122,86 @@ fn failed_wim_edit_keeps_the_archive_bytes() {
     );
     assert!(!result.status.success());
     assert_eq!(fs::read(archive).unwrap(), original);
+    assert_eq!(fs::read_dir(root).unwrap().count(), 2);
+}
+
+#[test]
+fn uneditable_wim_headers_preserve_the_original_archive() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let archive = root.join("uneditable.wim");
+    let flags = u32::from_le_bytes(TWO_IMAGES[0x10..0x14].try_into().unwrap());
+    for (offset, value, message) in [
+        (
+            0x28,
+            0x0002_0001, // Part one of two.
+            "Editing requires a single-file WIM 1.13 archive",
+        ),
+        (0x10, flags | 0x04, "This WIM is read-only"),
+        (0x10, flags | 0x40, "an update is in progress"),
+        (0x78, 3, "Invalid WIM boot index"),
+        (0x2c, 1025, "WIM contains too many images to edit"),
+    ] {
+        let mut bytes = TWO_IMAGES.to_vec();
+        bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+        fs::write(&archive, &bytes).unwrap();
+        assert_cli_error(
+            &["rename", "uneditable.wim", "1/same.txt", "1/renamed.txt"],
+            root,
+            message,
+        );
+        assert_eq!(fs::read(&archive).unwrap(), bytes);
+        assert_eq!(fs::read_dir(root).unwrap().count(), 1);
+    }
+}
+
+#[test]
+fn unsupported_wim_member_edits_preserve_the_original_archive() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::write(root.join("extended.wim"), EXTENDED).unwrap();
+    fs::write(root.join("replacement.txt"), b"replacement").unwrap();
+    let deep_name = format!("{}renamed.txt", "folder/".repeat(129));
+    for (args, message) in [
+        (
+            ["rename", "extended.wim", "regular.txt", &deep_name],
+            "Unsupported WIM member path",
+        ),
+        (
+            ["update", "extended.wim", "link.txt", "replacement.txt"],
+            "Replacing a WIM reparse point is unsupported",
+        ),
+    ] {
+        assert_cli_error(&args, root, message);
+        assert_contents(root, &[("extended.wim", EXTENDED)]);
+        assert_eq!(fs::read_dir(root).unwrap().count(), 2);
+    }
+}
+
+#[test]
+fn invalid_numbered_wim_sources_do_not_publish_an_archive() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::create_dir(root.join("1")).unwrap();
+    fs::write(root.join("1/file.txt"), b"numbered source").unwrap();
+    fs::write(root.join("2"), b"a file instead of an image directory").unwrap();
+    for (args, message) in [
+        (
+            &["a", "invalid.wim", "-mim=1025", "2"][..],
+            "WIM image number exceeds the write limit",
+        ),
+        (
+            &["a", "invalid.wim", "-mim=2", "-mis", "1/file.txt"],
+            "Edit paths must stay in the selected WIM image",
+        ),
+        (
+            &["a", "invalid.wim", "-mis", "2"],
+            "A numbered WIM image root must be a directory",
+        ),
+    ] {
+        assert_cli_error(args, root, message);
+        assert_absent(root, &["invalid.wim"]);
+    }
     assert_eq!(fs::read_dir(root).unwrap().count(), 2);
 }
 
@@ -372,8 +461,10 @@ fn wim_can_create_append_clear_and_remove_images_and_extract_xml() {
     let xml = fs::read(root.join("compacted/[1].xml")).unwrap();
     let xml = String::from_utf16(
         &xml[2..]
-            .chunks_exact(2)
-            .map(|unit| u16::from_le_bytes([unit[0], unit[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&unit| u16::from_le_bytes(unit))
             .collect::<Vec<_>>(),
     )
     .unwrap();
@@ -397,6 +488,43 @@ fn wim_xml_member_is_the_exact_stored_bytes() {
     let xml = run_cli(&["x", "existing.wim", "-so", "[1].xml"], root);
     assert!(xml.status.success());
     assert_eq!(xml.stdout, TWO_IMAGES[offset..offset + length]);
+}
+
+#[test]
+fn invalid_wim_xml_keeps_the_original_archive() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let archive = root.join("invalid.wim");
+    let original = burnout_wim::Header::parse(TWO_IMAGES, "fixture.wim").unwrap();
+    let start = original.xml.offset as usize;
+    let xml_bytes = |xml: &str| xml.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    for (xml, message) in [
+        (Vec::new(), "WIM XML is missing image metadata"),
+        (vec![b'<'], "Invalid WIM XML byte length"),
+        (
+            xml_bytes(r#"<WIM><IMAGE INDEX="0"></IMAGE></WIM>"#),
+            "Invalid WIM XML image index",
+        ),
+        (
+            xml_bytes("<WIM><TOTALBYTES><VALUE>1</VALUE></TOTALBYTES></WIM>"),
+            "Invalid WIM XML structure",
+        ),
+    ] {
+        let mut bytes = TWO_IMAGES.to_vec();
+        let len = xml.len() as u64;
+        let stored = (u64::from(original.xml.flags) << 56) | len;
+        bytes[0x48..0x50].copy_from_slice(&stored.to_le_bytes());
+        bytes[0x58..0x60].copy_from_slice(&len.to_le_bytes());
+        bytes[start..start + xml.len()].copy_from_slice(&xml);
+        fs::write(&archive, &bytes).unwrap();
+        assert_cli_error(
+            &["rename", "invalid.wim", "1/same.txt", "1/renamed.txt"],
+            root,
+            message,
+        );
+        assert_contents(root, &[("invalid.wim", &bytes)]);
+        assert_eq!(fs::read_dir(root).unwrap().count(), 1);
+    }
 }
 
 #[test]
@@ -445,6 +573,33 @@ fn wim_edits_keep_integrity_and_restore_selected_hard_links() {
     assert!(!failed.status.success());
     assert!(String::from_utf8_lossy(&failed.stderr).contains("WIM integrity checksum mismatch"));
     assert_eq!(fs::read(archive).unwrap(), bytes);
+}
+
+#[test]
+fn invalid_wim_integrity_headers_preserve_the_original_archive() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let archive = root.join("extended.wim");
+    let mut out_of_range = EXTENDED.to_vec();
+    out_of_range[0x38..0x40].copy_from_slice(&(EXTENDED.len() as u64).to_le_bytes());
+    let header = burnout_wim::Header::parse(EXTENDED, "extended.wim").unwrap();
+    let mut short_table = EXTENDED.to_vec();
+    let stored = (u64::from(header.integrity.flags) << 56) | 11;
+    short_table[0x7c..0x84].copy_from_slice(&stored.to_le_bytes());
+    short_table[0x8c..0x94].copy_from_slice(&11u64.to_le_bytes());
+    for (bytes, message) in [
+        (out_of_range, "WIM integrity range exceeds its part"),
+        (short_table, "Incomplete WIM integrity table"),
+    ] {
+        fs::write(&archive, &bytes).unwrap();
+        assert_cli_error(
+            &["rename", "extended.wim", "regular.txt", "renamed.txt"],
+            root,
+            message,
+        );
+        assert_contents(root, &[("extended.wim", &bytes)]);
+        assert_eq!(fs::read_dir(root).unwrap().count(), 1);
+    }
 }
 
 #[cfg(unix)]

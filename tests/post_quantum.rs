@@ -91,8 +91,16 @@ fn pq_rejects_invalid_credentials_and_unsupported_recipients() {
     }
     assert!(pq::seal(dir.path(), &output, &recipient).is_err());
     assert!(!output.exists());
+    let missing = path("missing-directory/output.age");
+    let error = pq::seal(&input, &missing, &recipient).unwrap_err();
+    assert!(error.to_string().starts_with("Create temporary file in "));
+    assert!(!missing.exists());
     pq::seal(&input, &output, &format!("  {recipient}\r\n")).unwrap();
     assert!(pq::open(&output, &restored, &invalid).is_err());
+    assert!(!restored.exists());
+    fs::write(&invalid, [0xff]).unwrap();
+    let error = pq::open(&output, &restored, &invalid).unwrap_err();
+    assert!(error.to_string().starts_with("Read private identity "));
     assert!(!restored.exists());
     for contents in [b"".as_slice(), b"invalid key", &[b'x'; 8193]] {
         fs::write(&invalid, contents).unwrap();

@@ -40,7 +40,7 @@ fn split_fixture() -> [Vec<u8>; 2] {
     let table = table_range(&primary);
     // Metadata is on part one. The lookup tables on both parts name file
     // resources on part two, at the original offsets in the fixture.
-    for blob in primary[table].chunks_exact_mut(BLOB_BYTES) {
+    for blob in primary[table].as_chunks_mut::<BLOB_BYTES>().0 {
         if blob[7] & Resource::METADATA == 0 {
             blob[24..26].copy_from_slice(&2u16.to_le_bytes());
         }
@@ -155,7 +155,7 @@ fn solid_fixture(root: &Path) -> SolidFixture {
     let mut table = bytes[table_range(&bytes)].to_vec();
     let blobs = parse_blobs(&table, "plain.wim").unwrap();
     let mut packed = Vec::new();
-    for (blob, record) in blobs.iter().zip(table.chunks_exact_mut(BLOB_BYTES)) {
+    for (blob, record) in blobs.iter().zip(table.as_chunks_mut::<BLOB_BYTES>().0) {
         if !blob.is_metadata() {
             let resource = blob.resource;
             let offset = resource.offset as usize;
@@ -231,6 +231,14 @@ fn malformed_solid_resources_fail_before_publication() {
     let fixture = solid_fixture(root);
     let archive = root.join("solid.wim");
     let destination = root.join("out");
+    let table = table_range(&fixture.bytes);
+    let metadata = fixture.bytes[table.clone()]
+        .as_chunks::<BLOB_BYTES>()
+        .0
+        .iter()
+        .position(|record| record[7] & Resource::METADATA != 0)
+        .unwrap();
+    let metadata_flags = table.start + metadata * BLOB_BYTES + 7;
     for (offset, replacement, message) in [
         (
             fixture.resource_offset + 8,
@@ -247,12 +255,18 @@ fn malformed_solid_resources_fail_before_publication() {
             u64::MAX.to_le_bytes().to_vec(),
             "WIM file exceeds its solid resources",
         ),
+        (
+            metadata_flags,
+            vec![fixture.bytes[metadata_flags] | Resource::SOLID],
+            "Unsupported solid WIM directory metadata",
+        ),
     ] {
         let mut bytes = fixture.bytes.clone();
         bytes[offset..offset + replacement.len()].copy_from_slice(&replacement);
-        fs::write(&archive, bytes).unwrap();
+        fs::write(&archive, &bytes).unwrap();
         assert_error(cratezip::extract(&archive, &destination), message);
         assert!(!destination.exists());
+        assert_eq!(fs::read(&archive).unwrap(), bytes);
     }
 }
 
@@ -266,7 +280,9 @@ fn malformed_directory_graph_and_path_budgets_fail_before_publication() {
     let original = fs::read(&archive).unwrap();
     let table = table_range(&original);
     let record = original[table.clone()]
-        .chunks_exact(BLOB_BYTES)
+        .as_chunks::<BLOB_BYTES>()
+        .0
+        .iter()
         .position(|record| record[7] & Resource::METADATA != 0)
         .unwrap();
     let blob = parse_blobs(&original[table.clone()], "tree.wim")
@@ -276,7 +292,9 @@ fn malformed_directory_graph_and_path_budgets_fail_before_publication() {
         .unwrap();
     let start = blob.resource.offset as usize;
     let end = start + blob.resource.stored_bytes as usize;
-    let root = u32::from_le_bytes(original[start..start + 4].try_into().unwrap()) as usize;
+    let metadata = &original[start..end];
+    let root = u32::from_le_bytes(metadata[..4].try_into().unwrap()) as usize;
+    let child = u64::from_le_bytes(metadata[root + 0x10..root + 0x18].try_into().unwrap()) as usize;
     let output = temp.path().join("output");
     for (offset, replacement, message) in [
         (
@@ -298,6 +316,11 @@ fn malformed_directory_graph_and_path_budgets_fail_before_publication() {
             4,
             1_000_001u32.to_le_bytes().to_vec(),
             "Invalid WIM security metadata",
+        ),
+        (
+            child + 0x66 + "file".len() * 2, // Replace the dot in the UTF-16LE member name.
+            u16::from(b'\\').to_le_bytes().to_vec(),
+            "Invalid or duplicate WIM member",
         ),
     ] {
         let mut bytes = original.clone();
@@ -344,7 +367,9 @@ fn conflicting_wim_blob_lengths_are_rejected() {
     let mut bytes = TWO_IMAGES.to_vec();
     let mut table = bytes[table_range(&bytes)].to_vec();
     let mut duplicate = table
-        .chunks_exact(BLOB_BYTES)
+        .as_chunks::<BLOB_BYTES>()
+        .0
+        .iter()
         .find(|record| record[7] & Resource::METADATA == 0)
         .unwrap()
         .to_vec();
@@ -358,6 +383,38 @@ fn conflicting_wim_blob_lengths_are_rejected() {
         cratezip::inspect(&archive),
         "Conflicting WIM resource sizes",
     );
+}
+
+#[test]
+fn invalid_wim_table_metadata_fails_before_publication() {
+    let temp = tempfile::tempdir().unwrap();
+    let archive = temp.path().join("invalid.wim");
+    let output = temp.path().join("output");
+    let table = table_range(TWO_IMAGES);
+    for (offset, replacement, message) in [
+        (
+            0x2c,
+            3u32.to_le_bytes().to_vec(),
+            "WIM image metadata is incomplete",
+        ),
+        (
+            table.start + 24,
+            2u16.to_le_bytes().to_vec(),
+            "Invalid WIM resource part",
+        ),
+        (
+            0x40,
+            ((64u64 << 20) + 1).to_le_bytes().to_vec(),
+            "WIM metadata exceeds the 64 MiB limit",
+        ),
+    ] {
+        let mut bytes = TWO_IMAGES.to_vec();
+        bytes[offset..offset + replacement.len()].copy_from_slice(&replacement);
+        fs::write(&archive, &bytes).unwrap();
+        assert_error(cratezip::extract(&archive, &output), message);
+        assert!(!output.exists());
+        assert_eq!(fs::read(&archive).unwrap(), bytes);
+    }
 }
 
 #[test]

@@ -148,6 +148,32 @@ fn excessive_volume_count_leaves_the_source_and_destination_intact() {
     assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 1);
 }
 
+#[cfg(unix)]
+#[test]
+fn failed_numbered_publication_discards_staged_volumes() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let source = root.join("source");
+    let bytes = payload(2048);
+    fs::write(&source, &bytes).unwrap();
+    let folder = root.join("volumes/.");
+    let error = cratezip::create_numbered(
+        std::slice::from_ref(&source),
+        &folder,
+        "archive.zip",
+        1024,
+        CreateEncryption::None,
+    )
+    .unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        format!("Save volumes to {}", folder.display())
+    );
+    assert_eq!(fs::read(source).unwrap(), bytes);
+    assert!(!root.join("volumes").exists());
+    assert_eq!(fs::read_dir(root).unwrap().count(), 1);
+}
+
 #[test]
 fn cli_accepts_a_private_password_for_numbered_writes() {
     use std::io::Write;

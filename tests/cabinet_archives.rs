@@ -2,6 +2,7 @@ use cratezip::{Format, extract, inspect, test};
 use std::{
     fs,
     io::{Cursor, Write},
+    path::Path,
     process::Command,
 };
 
@@ -98,6 +99,100 @@ fn invalid_cabinet_folder_reference_and_checksum_are_rejected() {
 }
 
 #[test]
+fn invalid_cabinet_tables_and_frames_leave_no_output() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dir.path().join("invalid.cab");
+    let output = dir.path().join("out");
+    let payload = b"stored fixture";
+    let original = cabinet(cab::CompressionType::None, payload);
+    let table = u32::from_le_bytes(original[16..20].try_into().unwrap()) as usize;
+    let block = u32::from_le_bytes(original[36..40].try_into().unwrap()) as usize;
+    for (offset, value, message) in [
+        (
+            16,
+            0_u32.to_le_bytes().to_vec(),
+            "Invalid CAB file table offset",
+        ),
+        (
+            28,
+            3_u16.to_le_bytes().to_vec(),
+            "Truncated CAB member table",
+        ),
+        (36, 0_u32.to_le_bytes().to_vec(), "Invalid CAB data offset"),
+        (
+            40,
+            100_u16.to_le_bytes().to_vec(),
+            "Overlapping or truncated CAB blocks",
+        ),
+        (
+            42,
+            0x1a03_u16.to_le_bytes().to_vec(),
+            "Unsupported CAB compression method 0x1a03",
+        ),
+        (
+            table + 14,
+            0x10_u16.to_le_bytes().to_vec(),
+            "CAB directory records are unsupported",
+        ),
+        (block - 1, vec![b'x'], "CAB name is too long or truncated"),
+        (
+            block + 4,
+            0_u16.to_le_bytes().to_vec(),
+            "Invalid CAB block size",
+        ),
+        (
+            block + 6,
+            (payload.len() as u16 + 1).to_le_bytes().to_vec(),
+            "Invalid stored CAB block size",
+        ),
+    ] {
+        let mut bytes = original.clone();
+        bytes[offset..offset + value.len()].copy_from_slice(&value);
+        fs::write(&archive, bytes).unwrap();
+        let error = extract(&archive, &output).unwrap_err();
+        assert!(format!("{error:#}").contains(message), "{error:#}");
+        assert!(!output.exists());
+    }
+}
+
+#[test]
+fn mszip_rejects_a_frame_with_a_mismatched_decoded_length() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dir.path().join("invalid.cab");
+    let output = dir.path().join("out");
+    let payload = b"MSZIP fixture";
+    let mut bytes = cabinet(cab::CompressionType::MsZip, payload);
+    let block = u32::from_le_bytes(bytes[36..40].try_into().unwrap()) as usize;
+    bytes[block..block + 4].fill(0); // The optional checksum is absent in this fixture.
+    bytes[block + 6..block + 8].copy_from_slice(&(payload.len() as u16 + 1).to_le_bytes());
+    fs::write(&archive, bytes).unwrap();
+    let error = extract(&archive, &output).unwrap_err();
+    assert!(
+        format!("{error:#}").contains("Invalid MSZIP frame"),
+        "{error:#}"
+    );
+    assert!(!output.exists());
+}
+
+#[test]
+fn cabinet_members_can_share_a_folder_range() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dir.path().join("shared.cab");
+    let output = dir.path().join("out");
+    let payload = b"shared cabinet bytes";
+    let mut bytes = cabinet(cab::CompressionType::None, payload);
+    let table = u32::from_le_bytes(bytes[16..20].try_into().unwrap()) as usize;
+    let second = table + 16 + b"nested/payload.txt\0".len();
+    bytes[second..second + 4].copy_from_slice(&(payload.len() as u32).to_le_bytes());
+    bytes[second + 4..second + 8].fill(0);
+    fs::write(&archive, bytes).unwrap();
+    assert_eq!(extract(&archive, &output).unwrap(), 2);
+    for member in ["nested/payload.txt", "empty.txt"] {
+        assert_eq!(fs::read(output.join(member)).unwrap(), payload);
+    }
+}
+
+#[test]
 fn quantum_cabinet_keeps_history_across_frames() {
     let dir = tempfile::tempdir().unwrap();
     let archive = dir.path().join("quantum.cab");
@@ -132,12 +227,14 @@ fn split_mszip_frame_opens_from_either_volume() {
     let folder = u32::from_le_bytes(original[36..40].try_into().unwrap()) as usize;
     let packed = &original[folder + 8..];
     let split = packed.len() / 2;
+    let reserved = b"cab";
     let make_part = |index: u16, fragment: &[u8], plain: u16, name: &[u8]| {
         let mut part = original[..36].to_vec();
         part[28..30].copy_from_slice(&1u16.to_le_bytes());
-        part[30..32].copy_from_slice(&(2 - index).to_le_bytes());
+        part[30..32].copy_from_slice(&((2 - index) | 4).to_le_bytes());
         part[32..34].copy_from_slice(&42u16.to_le_bytes());
         part[34..36].copy_from_slice(&index.to_le_bytes());
+        part.extend_from_slice(&[0, 0, 0, reserved.len() as u8]);
         part.extend_from_slice(name);
         part.extend_from_slice(b"\0Disk\0");
         let folder_at = part.len();
@@ -153,6 +250,7 @@ fn split_mszip_frame_opens_from_either_volume() {
         part.extend_from_slice(&[0; 4]);
         part.extend_from_slice(&(fragment.len() as u16).to_le_bytes());
         part.extend_from_slice(&plain.to_le_bytes());
+        part.extend_from_slice(reserved);
         part.extend_from_slice(fragment);
         let length = part.len() as u32;
         part[8..12].copy_from_slice(&length.to_le_bytes());
@@ -173,8 +271,45 @@ fn split_mszip_frame_opens_from_either_volume() {
         assert_eq!(extract(part, &output).unwrap(), 1);
         assert_eq!(fs::read(output.join("nested/payload.txt")).unwrap(), data);
     }
-    fs::remove_file(second).unwrap();
     let missing = lab.path().join("missing-part-output");
-    assert!(extract(&first, &missing).is_err());
-    assert!(!missing.exists());
+    verify_split_cabinet_rejections(&first, &second, &missing);
+}
+
+fn verify_split_cabinet_rejections(first: &Path, neighbor: &Path, output: &Path) {
+    let original = fs::read(neighbor).unwrap();
+    let table = u32::from_le_bytes(original[16..20].try_into().unwrap()) as usize;
+    for (offset, replacement, message) in [
+        (
+            32,
+            43_u16,
+            "CAB neighbor does not belong to the selected set",
+        ),
+        (
+            table - 2,
+            0,
+            "CAB folder compression changed between volumes",
+        ),
+        (table + 8, 0, "CAB folder continuation does not match"),
+    ] {
+        let mut bytes = original.clone();
+        bytes[offset..offset + 2].copy_from_slice(&replacement.to_le_bytes());
+        fs::write(neighbor, bytes).unwrap();
+        let error = extract(first, output).unwrap_err();
+        assert!(format!("{error:#}").contains(message), "{error:#}");
+        assert!(!output.exists());
+    }
+    fs::remove_file(neighbor).unwrap();
+    let error = extract(first, output).unwrap_err();
+    assert!(
+        format!("{error:#}").contains("Missing CAB volume"),
+        "{error:#}"
+    );
+    assert!(!output.exists());
+    fs::create_dir(neighbor).unwrap();
+    let error = extract(first, output).unwrap_err();
+    assert!(
+        format!("{error:#}").contains("Invalid or ambiguous CAB volume"),
+        "{error:#}"
+    );
+    assert!(!output.exists());
 }

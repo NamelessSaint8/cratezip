@@ -155,6 +155,7 @@ impl CreationOptions<'_> {
         output.as_file().sync_all()?;
         output
             .persist_noclobber(destination)
+            .map_err(std::io::Error::from)
             .with_context(|| format!("Save {}", destination.display()))?;
         Ok(count)
     }

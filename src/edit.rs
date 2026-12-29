@@ -126,6 +126,7 @@ impl UpdateRequest<'_> {
         }
         staged
             .persist_noclobber(&destination)
+            .map_err(io::Error::from)
             .with_context(|| format!("Save archive to {}", destination.display()))?;
         Ok(destination)
     }

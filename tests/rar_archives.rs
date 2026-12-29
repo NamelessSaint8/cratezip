@@ -135,6 +135,59 @@ fn native_encrypted_volumes_accept_later_part_and_fail_on_gap() {
 }
 
 #[test]
+fn rar_rejects_a_foreign_or_out_of_order_volume_before_extraction() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dir.path().join("set.part1.rar");
+    let next = dir.path().join("set.part2.rar");
+    let output = dir.path().join("out");
+    fs::copy(fixture("numbered.part1.rar"), &archive).unwrap();
+
+    for name in ["solid.rar", "numbered.part3.rar"] {
+        fs::copy(fixture(name), &next).unwrap();
+        let error = extract_with_password(&archive, &output, Some(PASS)).unwrap_err();
+        assert!(
+            format!("{error:#}").contains("Mismatch in RAR volume 2"),
+            "{error:#}"
+        );
+        assert!(!output.exists());
+    }
+    fs::write(&next, b"not a RAR volume").unwrap();
+    let error = extract_with_password(&archive, &output, Some(PASS)).unwrap_err();
+    assert!(
+        format!("{error:#}").contains("Read RAR volume"),
+        "{error:#}"
+    );
+    assert!(!output.exists());
+}
+
+#[test]
+fn rar_requires_the_start_of_a_native_set_and_refuses_nested_splitting() {
+    let dir = tempfile::tempdir().unwrap();
+    let output = dir.path().join("out");
+    let misnamed = dir.path().join("later.rar");
+    fs::copy(fixture("numbered.part2.rar"), &misnamed).unwrap();
+    let error = extract_with_password(&misnamed, &output, Some(PASS)).unwrap_err();
+    assert!(
+        format!("{error:#}").contains("Start with the first RAR volume"),
+        "{error:#}"
+    );
+    assert!(!output.exists());
+
+    let first = dir.path().join("nested.rar.001");
+    let bytes = fs::read(fixture("numbered.part1.rar")).unwrap();
+    let (prefix, suffix) = bytes.split_at(bytes.len() / 2);
+    fs::write(&first, prefix).unwrap();
+    fs::write(dir.path().join("nested.rar.002"), suffix).unwrap();
+    let error = extract_with_password(&first, &output, Some(PASS)).unwrap_err();
+    assert!(
+        format!("{error:#}")
+            .contains("RAR volume sets cannot also be wrapped in numbered byte splits"),
+        "{error:#}"
+    );
+    assert!(!output.exists());
+}
+
+#[test]
 fn incorrect_password_cannot_list_encrypted_rar_headers() {
     let archive = fixture("headers-encrypted.rar");
     let error = inspect_with_password(&archive, Some(b"incorrect"))

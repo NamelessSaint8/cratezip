@@ -1,7 +1,7 @@
 use crate::{
     ArchiveReadOptions, ExtractionControl, ExtractionReport, ExtractionRequest, Selection,
     archive_publish::{PublicationFailure, apply_moves},
-    existing_metadata, publish_staged_entry,
+    existing_metadata, parent_dir, publish_staged_entry,
 };
 use anyhow::{Context, Result, ensure};
 use std::{
@@ -198,14 +198,14 @@ impl Publication<'_> {
         })
     }
 
-    fn plan_collision(&mut self, collision: Collision<'_>) -> Result<()> {
+    fn plan_collision(&mut self, mut collision: Collision<'_>) -> Result<()> {
         match self.mode {
             OverwriteMode::Skip => {
                 self.skipped
                     .insert(collision.from.strip_prefix(self.staging)?.to_owned());
             }
             OverwriteMode::RenameIncoming => {
-                let to = unused_name(collision.destination, &collision.name, collision.reserved)?;
+                let to = unused_name(&mut collision)?;
                 self.moves.push((collision.from, to));
             }
             OverwriteMode::RenameExisting | OverwriteMode::Replace => {
@@ -237,7 +237,7 @@ impl Publication<'_> {
 
     fn save_target(&self, collision: &mut Collision<'_>) -> Result<PathBuf> {
         if self.mode == OverwriteMode::RenameExisting {
-            return unused_name(collision.destination, &collision.name, collision.reserved);
+            return unused_name(collision);
         }
         ensure!(
             collision.existing.is_file(),
@@ -267,12 +267,9 @@ fn same_numbered_set(left: &Path, right: &Path) -> bool {
         .is_some_and(|(left, right)| left == right)
 }
 
-fn unused_name(
-    directory: &Path,
-    name: &OsStr,
-    reserved: &mut HashSet<OsString>,
-) -> Result<PathBuf> {
-    let name = Path::new(name);
+fn unused_name(collision: &mut Collision<'_>) -> Result<PathBuf> {
+    let staged = parent_dir(&collision.from);
+    let name = Path::new(&collision.name);
     let stem = name.file_stem().context("Missing filename")?;
     for suffix in 1..=1_000_000 {
         let mut candidate = stem.to_owned();
@@ -281,12 +278,17 @@ fn unused_name(
             candidate.push(".");
             candidate.push(extension);
         }
-        let path = directory.join(&candidate);
+        let path = collision.destination.join(&candidate);
         let key = name_key(&candidate);
-        if !reserved.contains(&key) && existing_metadata(&path)?.is_none() {
-            reserved.insert(key);
-            return Ok(path);
+        if collision.reserved.contains(&key) || existing_metadata(&path)?.is_some() {
+            continue;
         }
+        // The staging directory also exposes filesystem aliases of incoming names.
+        if existing_metadata(&staged.join(&candidate))?.is_some() {
+            continue;
+        }
+        collision.reserved.insert(key);
+        return Ok(path);
     }
     anyhow::bail!("No unused filename for {}", name.display());
 }

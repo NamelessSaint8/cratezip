@@ -241,8 +241,8 @@ fn find_security(
 ) -> Result<(Option<(u32, &[u8])>, usize)> {
     let table_end = 8 + count as usize * 8;
     let mut offset = table_end;
-    for (index, size) in security[8..table_end].chunks_exact(8).enumerate() {
-        let size = usize::try_from(u64::from_le_bytes(size.try_into().unwrap()))?;
+    for (index, &size) in security[8..table_end].as_chunks::<8>().0.iter().enumerate() {
+        let size = usize::try_from(u64::from_le_bytes(size))?;
         let end = offset
             .checked_add(size)
             .context("Invalid WIM security descriptor range")?;

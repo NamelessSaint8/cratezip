@@ -1,9 +1,10 @@
 # iOS local preview
 
-Run `bash mobile/ios/build-simulator.sh` with Xcode, an installed iOS
-Simulator SDK and Rust's `aarch64-apple-ios-sim` target. The resulting
-Simulator app is ad-hoc signed. Physical iPhone or iPad installation requires
-a development-signed device build.
+Run `rustup target add aarch64-apple-ios-sim` from the repository root to add
+the target to the repository's stable Rust toolchain. Run `bash mobile/ios/build-simulator.sh`
+with Xcode and an installed iOS Simulator SDK. The resulting simulator app is
+ad-hoc signed. Physical iPhone or iPad installation requires a development-signed
+device build.
 
 Use Files to select a source folder and then a numbered part, or select all
 parts individually. Browse shows the archive listing. Extract and Compress

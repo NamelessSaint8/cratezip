@@ -92,10 +92,10 @@ impl<'a> ArHeader<'a> {
             input.stream_position()? == self.end,
             "Invalid AR member boundary"
         );
-        if self.size % 2 != 0 {
+        if !self.size.is_multiple_of(2) {
             let mut pad = [0];
             input.read_exact(&mut pad)?;
-            ensure!(pad == [b'\n'], "Invalid AR alignment padding");
+            ensure!(pad == *b"\n", "Invalid AR alignment padding");
         }
         Ok(())
     }

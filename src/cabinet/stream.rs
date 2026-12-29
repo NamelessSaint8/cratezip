@@ -1,6 +1,6 @@
 use super::{
     FRAME,
-    part::{Block, Folder, u32_at},
+    part::{Block, Folder},
 };
 use crate::ArchiveSource;
 use anyhow::{Context, Result, bail, ensure};
@@ -53,6 +53,7 @@ pub(super) struct FolderStream<'a> {
     blocks: std::slice::Iter<'a, Block>,
     decoder: FolderDecoder,
     frame: Vec<u8>,
+    packed: Vec<u8>,
     cursor: usize,
     pub(super) position: u64,
 }
@@ -76,6 +77,7 @@ impl<'a> FolderStream<'a> {
             blocks: folder.blocks.iter(),
             decoder,
             frame: Vec::new(),
+            packed: Vec::new(),
             cursor: 0,
             position: 0,
         })
@@ -83,33 +85,36 @@ impl<'a> FolderStream<'a> {
 
     fn load_frame(&mut self) -> Result<()> {
         self.frame.clear();
+        self.packed.clear();
         self.cursor = 0;
-        let mut packed = Vec::new();
-        let mut payload = Vec::new();
         while let Some(block) = self.blocks.next() {
             let source = &mut self.parts[block.part];
             source.seek(SeekFrom::Start(block.offset))?;
-            payload.resize(block.packed + block.reserved, 0);
-            source.read_exact(&mut payload)?;
+            let start = self.packed.len();
+            self.packed.resize(start + block.packed + block.reserved, 0);
+            let payload = &mut self.packed[start..];
+            source.read_exact(payload)?;
             if block.checksum != 0 {
                 let size_word = ((block.plain as u32) << 16) | block.packed as u32;
                 ensure!(
-                    checksum(&payload) ^ size_word == block.checksum,
+                    checksum(payload) ^ size_word == block.checksum,
                     "CAB block checksum mismatch"
                 );
             }
-            packed.extend_from_slice(&payload[block.reserved..]);
+            payload.copy_within(block.reserved.., 0);
+            self.packed.truncate(start + block.packed);
             if block.plain == 0 {
                 continue;
             }
-            return self.decode_frame(&mut packed, block);
+            return self.decode_frame(block);
         }
-        ensure!(packed.is_empty(), "Unterminated CAB frame");
+        ensure!(self.packed.is_empty(), "Unterminated CAB frame");
         Ok(())
     }
-    fn decode_frame(&mut self, packed: &mut Vec<u8>, block: &Block) -> Result<()> {
+    fn decode_frame(&mut self, block: &Block) -> Result<()> {
+        let packed = &mut self.packed;
         match &mut self.decoder {
-            FolderDecoder::Store => self.frame.extend_from_slice(packed),
+            FolderDecoder::Store => std::mem::swap(&mut self.frame, packed),
             FolderDecoder::Lzx(decoder) => self
                 .frame
                 .extend_from_slice(decoder.decompress_next(packed, block.plain)?),
@@ -192,10 +197,11 @@ fn decode_mszip(
 }
 
 fn checksum(bytes: &[u8]) -> u32 {
-    let words = bytes.chunks_exact(4);
-    let tail = words
-        .remainder()
+    let (words, remainder) = bytes.as_chunks::<4>();
+    let tail = remainder
         .iter()
         .fold(0, |sum, byte| (sum << 8) | u32::from(*byte));
-    words.fold(tail, |sum, word| sum ^ u32_at(word, 0))
+    words
+        .iter()
+        .fold(tail, |sum, &word| sum ^ u32::from_le_bytes(word))
 }

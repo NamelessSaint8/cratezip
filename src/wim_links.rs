@@ -66,8 +66,10 @@ pub(crate) fn decode(member: &Path, tag: u32, fixed: bool, data: &[u8]) -> Resul
         .get(header + offset..header + offset + length)
         .context("Invalid WIM link name range")?;
     let units: Vec<_> = target
-        .chunks_exact(2)
-        .map(|unit| u16::from_le_bytes([unit[0], unit[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&unit| u16::from_le_bytes(unit))
         .collect();
     let target = String::from_utf16(&units)?.replace('\\', "/");
     if flags == RELATIVE_LINK {

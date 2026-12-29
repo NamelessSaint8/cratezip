@@ -28,12 +28,12 @@ pub(crate) fn verify(
             && range.count() == count,
         "Invalid WIM integrity table"
     );
-    let expected = table[TABLE_HEADER_SIZE..].chunks_exact(CHECKSUM_BYTES);
-    let mut expected = expected.enumerate();
+    let (expected, _) = table[TABLE_HEADER_SIZE..].as_chunks::<CHECKSUM_BYTES>();
+    let mut expected = expected.iter().enumerate();
     checksums(source, range, check, |hash| {
         let (index, expected) = expected.next().context("Missing WIM integrity checksum")?;
         ensure!(
-            hash == expected,
+            hash == *expected,
             "WIM integrity checksum mismatch in chunk {}",
             index + 1
         );

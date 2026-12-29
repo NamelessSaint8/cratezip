@@ -223,6 +223,7 @@ impl<'a> CreationOptions<'a> {
         staged.as_file().sync_all()?;
         staged
             .persist_noclobber(destination)
+            .map_err(io::Error::from)
             .with_context(|| format!("Save archive to {}", destination.display()))
             .map(|_| entries.len())
     }

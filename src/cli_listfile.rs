@@ -72,11 +72,11 @@ impl Charset {
                     "Listfile byte order differs from -scs"
                 );
                 let bytes = bytes.strip_prefix(&bom).unwrap_or(&bytes);
-                ensure!(bytes.len().is_multiple_of(2), "Incomplete UTF-16 listfile");
-                let units: Vec<_> = bytes
-                    .chunks_exact(2)
-                    .map(|pair| {
-                        let bytes = [pair[0], pair[1]];
+                let (units, remainder) = bytes.as_chunks::<2>();
+                ensure!(remainder.is_empty(), "Incomplete UTF-16 listfile");
+                let units: Vec<_> = units
+                    .iter()
+                    .map(|&bytes| {
                         if little {
                             u16::from_le_bytes(bytes)
                         } else {

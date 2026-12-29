@@ -114,6 +114,104 @@ fn classic_span_invalid_volume_rolls_back_extraction() {
 }
 
 #[test]
+fn classic_span_reports_missing_final_and_numbered_disks() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    write_span(root);
+    fs::remove_file(root.join("span.zip")).unwrap();
+    assert_eq!(
+        span_rejection(root, Path::new("span.z02")),
+        "Expected one final .zip disk for span"
+    );
+
+    write_span(root);
+    fs::remove_file(root.join("span.z02")).unwrap();
+    assert_eq!(
+        span_rejection(root, Path::new("span.z02")),
+        "Selected ZIP disk does not exist"
+    );
+    assert_eq!(
+        span_rejection(root, Path::new("span.z01")),
+        "Missing ZIP disk .z02"
+    );
+}
+
+#[test]
+fn classic_span_validates_final_disk_directory_metadata() {
+    // The fixture has no ZIP archive comment.
+    let end = VOLUMES[2].1.len() - 22;
+    for (offset, value, expected) in [
+        (6, 3, "Invalid classic ZIP disk metadata"),
+        (10, 0, "ZIP central directory entry count does not match"),
+        (10, 2, "Truncated ZIP directory"),
+        (10, u16::MAX, "Spanned ZIP64 is not supported"),
+    ] {
+        assert_eq!(
+            final_disk_rejection(&[(end + offset, &value.to_le_bytes())]),
+            expected
+        );
+    }
+    assert_eq!(
+        final_disk_rejection(&[(end + 4, &[1, 0, 1, 0])]),
+        "Selected part is outside the ZIP disk set"
+    );
+    assert_eq!(
+        final_disk_rejection(&[(end + 12, &0u32.to_le_bytes())]),
+        "Unexpected classic ZIP central directory layout"
+    );
+}
+
+#[test]
+fn classic_span_validates_member_disk_and_local_header_offset() {
+    let central = VOLUMES[2]
+        .1
+        .windows(4)
+        .rposition(|bytes| bytes == b"PK\x01\x02")
+        .unwrap();
+    let first_disk_len = VOLUMES[0].1.len() as u32;
+    for (offset, expected) in [
+        (first_disk_len, "ZIP entry offset is outside its disk"),
+        (5, "ZIP disk or member offset does not match"),
+    ] {
+        assert_eq!(
+            final_disk_rejection(&[(central + 42, &offset.to_le_bytes())]),
+            expected
+        );
+    }
+    assert_eq!(
+        final_disk_rejection(&[(central + 34, &u16::MAX.to_le_bytes())]),
+        "Spanned ZIP64 is not supported"
+    );
+    assert_eq!(
+        final_disk_rejection(&[
+            (central + 34, &2u16.to_le_bytes()),
+            (central + 42, &(central as u32).to_le_bytes()),
+        ]),
+        "ZIP local header is outside the data area"
+    );
+}
+
+fn final_disk_rejection(changes: &[(usize, &[u8])]) -> String {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    write_span(root);
+    let (name, original) = VOLUMES[2];
+    let mut bytes = original.to_vec();
+    for &(offset, replacement) in changes {
+        bytes[offset..offset + replacement.len()].copy_from_slice(replacement);
+    }
+    fs::write(root.join(name), bytes).unwrap();
+    span_rejection(root, Path::new("span.z02"))
+}
+
+fn span_rejection(root: &Path, selected: &Path) -> String {
+    let result = cratezip::inspect(&root.join(selected));
+    let error = result.err().expect("malformed span was accepted");
+    check_cli_span_failure(root, selected.to_str().unwrap(), "must-not-publish", None);
+    error.to_string()
+}
+
+#[test]
 fn classic_span_occupied_destination_is_preserved() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

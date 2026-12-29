@@ -10,6 +10,19 @@ fn apple_encrcdsa_dmg_opens_with_password_and_reports_protection() {
     let tmp = tempfile::tempdir().unwrap();
     let path = tmp.path().join("aes128.dmg");
     fs::write(&path, AES128).unwrap();
+    let error = cratezip::inspect_with_options(
+        &path,
+        cratezip::ArchiveReadOptions {
+            apple_volume: Some(1),
+            ..Default::default()
+        },
+    )
+    .err()
+    .expect("locked image must reject volume selection");
+    assert_eq!(
+        error.to_string(),
+        "Enter the DMG password before selecting an Apple image volume"
+    );
     let info = inspect_with_password(&path, Some(PASSWORD)).unwrap();
     assert_eq!(info.format, Format::Dmg);
     assert!(info.password_protected);
@@ -41,6 +54,23 @@ fn apple_encrcdsa_extracts_and_wrong_password_has_no_output() {
         b"CrateZip encrypted image\n"
     );
     assert!(fs::symlink_metadata(out.join("Applications")).is_err());
+}
+
+#[test]
+fn rejects_invalid_encrypted_dmg_password_lengths_before_extracting() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("aes256.dmg");
+    let out = tmp.path().join("out");
+    fs::write(&path, AES256).unwrap();
+
+    for password in [b"".as_slice(), &[b'x'; 1025]] {
+        let error = extract_with_report(&path, &out, Some(password)).unwrap_err();
+        assert!(
+            format!("{error:#}").contains("Invalid DMG password length"),
+            "{error:#}"
+        );
+        assert!(!out.exists());
+    }
 }
 
 #[test]
