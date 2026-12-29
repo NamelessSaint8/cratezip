@@ -1,4 +1,8 @@
-use crate::{archive_paths::validate_layout, validate_path};
+use crate::{
+    archive_paths::validate_layout,
+    creation_progress::{CreationProgress, CreationReader},
+    validate_path,
+};
 use anyhow::{Context, Result, ensure};
 use std::collections::HashSet;
 use std::fs;
@@ -14,9 +18,28 @@ pub(crate) struct InputEntry {
     pub(crate) modified: Option<std::time::SystemTime>,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct ArchiveSources<'a> {
+    pub(crate) entries: &'a [InputEntry],
+    pub(crate) progress: Option<&'a CreationProgress>,
+}
+
 impl InputEntry {
-    pub(crate) fn copy_to(&self, output: &mut impl Write) -> Result<()> {
-        let bytes = io::copy(&mut BufReader::new(fs::File::open(&self.path)?), output)?;
+    pub(crate) fn reader<'a>(
+        &self,
+        capacity: usize,
+        progress: Option<&'a CreationProgress>,
+    ) -> io::Result<CreationReader<'a, BufReader<fs::File>>> {
+        let file = BufReader::with_capacity(capacity, fs::File::open(&self.path)?);
+        Ok(CreationReader(file, progress))
+    }
+
+    pub(crate) fn copy_to(
+        &self,
+        output: &mut impl Write,
+        progress: Option<&CreationProgress>,
+    ) -> Result<()> {
+        let bytes = io::copy(&mut self.reader(8 * 1024, progress)?, output)?;
         ensure!(
             bytes == self.size,
             "Source file changed during compression: {}",

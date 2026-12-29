@@ -45,6 +45,8 @@ The [vendor inventory](.planning/phases/09-technical-debt-remediation-and-qualit
 
 ## Executable policy
 
+On 2026-12-29 the owner approved first-party limits of 17,562 physical lines, 4,551 logical lines, 2,856 decisions and 99 module edges for multicore 7z creation and desktop progress combined with 1.0.2. Those limits reflect the integrated source with 2,856 decisions across 1,472 functions.
+
 Install the pinned development tools using the repository root. The CLI and library test matrix remains pinned to Rust 1.95. The independent Windows x64 coverage reference uses Rust 1.99.1 and its matching LLVM tools.
 
 ```sh

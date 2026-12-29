@@ -120,6 +120,13 @@ impl Lzma2Options {
         }
     }
 
+    /// Estimates the memory required by one LZMA2 encoder in KiB.
+    ///
+    /// Callers also need to budget any parallel input and output chunks.
+    pub fn encoder_memory_kib(&self) -> u32 {
+        self.options.lzma_options.get_memory_usage()
+    }
+
     /// Sets the dictionary size used when encoding.
     ///
     /// Will be clamped between 4096..=4294967280.

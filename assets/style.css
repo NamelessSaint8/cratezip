@@ -111,6 +111,7 @@ tbody tr:hover { background: #1b2631; }
 .extraction-result p { min-width: 0; }
 .extraction-result button { flex: none; padding: 5px 8px; }
 .status .success, .running { color: var(--accent); }
+.archive-progress { display: block; width: min(100%, 320px); accent-color: var(--accent); }
 .status .error { color: #ffb7ae; }
 .status .running::before { display: inline-block; content: ""; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--accent); animation: fade 1s infinite alternate; }
 @keyframes fade { from { opacity: .2; } to { opacity: 1; } }

@@ -1,4 +1,5 @@
-use super::{ArchiveSource, Entry, EntryKind, Format, InputEntry, safe_path, split::has_suffix};
+use super::{ArchiveSource, Entry, EntryKind, Format, safe_path, split::has_suffix};
+use crate::archive_inputs::ArchiveSources;
 use crate::{MemberVisitor, PlainReader};
 use anyhow::{Context, Result, bail, ensure};
 use bzip2::{Compression as BzipLevel, read::MultiBzDecoder, write::BzEncoder};
@@ -295,10 +296,11 @@ fn looks_like_tar(mut source: impl Read, allow_empty: bool) -> Result<bool> {
 
 pub(super) fn create(
     format: Format,
-    entries: &[InputEntry],
+    sources: ArchiveSources<'_>,
     output: &mut File,
     level: Option<u32>,
 ) -> Result<()> {
+    let entries = sources.entries;
     let codec = format.tar_codec();
     let tar = codec.is_some();
     if !tar {
@@ -309,35 +311,35 @@ pub(super) fn create(
     }
     let out = BufWriter::with_capacity(128 * 1024, output);
     let mut out = match codec.unwrap_or(format) {
-        Format::Tar => write_tar(entries, out),
+        Format::Tar => write_tar(sources, out),
         Format::Gzip => {
             let mut builder = flate2::GzBuilder::new();
             if !tar {
                 builder = builder.filename(entries[0].name.as_bytes());
             }
             let writer = builder.write(out, level.map_or_else(GzipLevel::default, GzipLevel::new));
-            write_compressed(tar, entries, writer, flate2::write::GzEncoder::finish)
+            write_compressed(tar, sources, writer, flate2::write::GzEncoder::finish)
         }
         Format::Bzip2 => write_compressed(
             tar,
-            entries,
+            sources,
             BzEncoder::new(out, level.map_or_else(BzipLevel::default, BzipLevel::new)),
             BzEncoder::finish,
         ),
         Format::Xz => write_compressed(
             tar,
-            entries,
+            sources,
             liblzma::write::XzEncoder::new(out, level.unwrap_or(3)),
             liblzma::write::XzEncoder::finish,
         ),
         Format::Zstd => {
             let mut writer = zstd::stream::write::Encoder::new(out, 3)?;
             writer.include_checksum(true)?;
-            write_compressed(tar, entries, writer, zstd::stream::write::Encoder::finish)
+            write_compressed(tar, sources, writer, zstd::stream::write::Encoder::finish)
         }
         Format::Lzip => write_compressed(
             tar,
-            entries,
+            sources,
             LzipWriter::new(out, LzipOptions::with_preset(3)),
             LzipWriter::finish,
         ),
@@ -349,21 +351,21 @@ pub(super) fn create(
 
 fn write_compressed<W: Write, O>(
     tar: bool,
-    entries: &[InputEntry],
+    sources: ArchiveSources<'_>,
     mut writer: W,
     finish: impl FnOnce(W) -> io::Result<O>,
 ) -> Result<O> {
     if tar {
-        write_tar(entries, &mut writer)?;
+        write_tar(sources, &mut writer)?;
     } else {
-        entries[0].copy_to(&mut writer)?;
+        sources.entries[0].copy_to(&mut writer, sources.progress)?;
     }
     Ok(finish(writer)?)
 }
 
-fn write_tar<W: Write>(entries: &[InputEntry], out: W) -> Result<W> {
+fn write_tar<W: Write>(sources: ArchiveSources<'_>, out: W) -> Result<W> {
     let mut builder = tar::Builder::new(out);
-    for item in entries {
+    for item in sources.entries {
         let name = safe_path(&item.name)?;
         let mut header = tar::Header::new_gnu();
         header.set_uid(0);
@@ -378,7 +380,7 @@ fn write_tar<W: Write>(entries: &[InputEntry], out: W) -> Result<W> {
             header.set_entry_type(tar::EntryType::Regular);
             header.set_mode(0o644);
             header.set_size(item.size);
-            let mut input = BufReader::new(File::open(&item.path)?);
+            let mut input = item.reader(8 * 1024, sources.progress)?;
             let mut limited = (&mut input).take(item.size);
             builder.append_data(&mut header, name, &mut limited)?;
             ensure!(

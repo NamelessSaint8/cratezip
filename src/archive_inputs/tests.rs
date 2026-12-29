@@ -105,10 +105,10 @@ fn copying_input_rejects_changes_to_the_collected_size() {
         .entries(false)
         .unwrap();
     let mut output = Vec::new();
-    entries[0].copy_to(&mut output).unwrap();
+    entries[0].copy_to(&mut output, None).unwrap();
     assert_eq!(output, b"abc");
     for bytes in [b"ab".as_slice(), b"abcd".as_slice()] {
         fs::write(&source, bytes).unwrap();
-        assert!(entries[0].copy_to(&mut io::sink()).is_err());
+        assert!(entries[0].copy_to(&mut io::sink(), None).is_err());
     }
 }

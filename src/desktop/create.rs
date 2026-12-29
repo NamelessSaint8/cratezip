@@ -1,10 +1,18 @@
 use super::browse::{BrowseState, Opened, take_archive_password};
 use super::dialogs::{DialogKind, DialogRequest};
 use super::{View, Workspace, dropped_paths, file_name};
-use crate::Format;
+use crate::{
+    CreationOptions, Format, InputPaths,
+    creation_progress::{CreationProgress, CreationUpdate},
+};
 use anyhow::{Context, Result};
-use dioxus::prelude::*;
-use std::path::PathBuf;
+use dioxus::{core::Task, prelude::*};
+use futures_channel::mpsc;
+use futures_util::StreamExt;
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex},
+};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) struct CreateState {
@@ -130,10 +138,19 @@ impl CreateState {
             .then(|| take_archive_password(&mut self.new_password))
             .flatten();
         self.confirm_password.set(String::new());
+        let (progress, updates) = creation_progress(workspace.creation);
         workspace
             .run(
                 "Creating archive…",
-                move || settings.write(items, path, password),
+                move || {
+                    let encryption = crate::CreateEncryption::from_password(
+                        password.as_deref(),
+                        settings.hide_names,
+                    );
+                    let options = CreationOptions::new(encryption, Default::default())
+                        .with_progress(&progress);
+                    settings.write(&items, path, options)
+                },
                 |(count, archive)| {
                     workspace.success(format!("Archived {count} entries in {label}"));
                     browse.clear_password();
@@ -143,7 +160,28 @@ impl CreateState {
                 },
             )
             .await;
+        updates.cancel();
+        workspace.creation.set(None);
     }
+}
+
+fn creation_progress(mut status: Signal<Option<CreationUpdate>>) -> (CreationProgress, Task) {
+    status.set(Some(CreationUpdate::Preparing));
+    let latest = Arc::new(Mutex::new(None));
+    let pending = Arc::clone(&latest);
+    let (mut sender, mut receiver) = mpsc::channel(1);
+    let progress = CreationProgress::new(move |event| {
+        *pending.lock().unwrap() = Some(event);
+        let _ = sender.try_send(());
+    });
+    let updates = spawn(async move {
+        while receiver.next().await.is_some() {
+            if let Some(event) = latest.lock().unwrap().take() {
+                status.set(Some(event));
+            }
+        }
+    });
+    (progress, updates)
 }
 
 struct Settings {
@@ -156,12 +194,10 @@ struct Settings {
 impl Settings {
     fn write(
         self,
-        items: Vec<PathBuf>,
+        items: &[PathBuf],
         path: PathBuf,
-        password: Option<Vec<u8>>,
+        options: CreationOptions<'_>,
     ) -> Result<(usize, Opened)> {
-        let encryption =
-            crate::CreateEncryption::from_password(password.as_deref(), self.hide_names);
         let (count, path) = if let Some(bytes) = self.split_size {
             let name = path
                 .file_name()
@@ -173,16 +209,10 @@ impl Settings {
                 archive_name: name,
                 bytes_per_volume: bytes,
             }
-            .create(
-                &items,
-                crate::CreationOptions::new(encryption, Default::default()),
-            )?;
+            .create(items, options)?;
             (count, folder.join(format!("{name}.001")))
         } else {
-            (
-                crate::create_with_encryption(&items, &path, encryption)?,
-                path,
-            )
+            (options.create(InputPaths::Basenames(items), &path)?, path)
         };
         Ok((count, Opened::inspect(path, None)?))
     }

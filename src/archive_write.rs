@@ -2,6 +2,10 @@ use crate::{
     Format, InputEntry, InputPaths, WimImageOptions, edit_time, require_new_path, safe_path, seven,
     split::parent_dir, streams, test, wim_write,
 };
+use crate::{
+    archive_inputs::ArchiveSources,
+    creation_progress::{CreationProgress, CreationStage},
+};
 use anyhow::{Context, Result, ensure};
 use std::fs::File;
 use std::io::{self, Read, Seek};
@@ -26,6 +30,41 @@ impl<'a> CreateEncryption<'a> {
             hide_names,
         })
     }
+
+    fn password_for(
+        self,
+        format: Format,
+        entries: &[InputEntry],
+    ) -> Result<Option<(&'a [u8], bool)>> {
+        match self {
+            Self::None => Ok(None),
+            Self::Password {
+                password,
+                hide_names,
+            } => {
+                ensure!(
+                    !password.is_empty() && password.len() <= 4096,
+                    "Enter a nonempty password of at most 4096 bytes"
+                );
+                ensure!(
+                    matches!(format, Format::Zip | Format::SevenZip),
+                    "Native password encryption is available only for ZIP and 7z"
+                );
+                ensure!(
+                    !hide_names || format == Format::SevenZip,
+                    "ZIP cannot encrypt file names; select 7z"
+                );
+                ensure!(
+                    hide_names
+                        || entries.iter().any(
+                            |item| !item.directory && (format == Format::Zip || item.size != 0)
+                        ),
+                    "There is no file data to encrypt; enable encrypted 7z names or add a nonempty file"
+                );
+                Ok(Some((password, hide_names)))
+            }
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -41,6 +80,7 @@ pub struct ArchiveWriteOptions {
 pub struct CreationOptions<'a> {
     pub(crate) encryption: CreateEncryption<'a>,
     settings: ArchiveWriteOptions,
+    pub(crate) progress: Option<&'a CreationProgress>,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -169,7 +209,14 @@ impl<'a> CreationOptions<'a> {
         Self {
             encryption,
             settings,
+            progress: None,
         }
+    }
+
+    #[cfg(any(feature = "desktop", test))]
+    pub(crate) fn with_progress(mut self, progress: &'a CreationProgress) -> Self {
+        self.progress = Some(progress);
+        self
     }
 
     /// Write one named file from a stream through the normal archive creation path.
@@ -236,44 +283,28 @@ impl<'a> CreationOptions<'a> {
         let Self {
             encryption,
             settings,
+            progress,
         } = self;
         settings.validate(format, encryption)?;
 
-        let password = match encryption {
-            CreateEncryption::None => None,
-            CreateEncryption::Password {
-                password,
-                hide_names,
-            } => {
-                ensure!(
-                    !password.is_empty() && password.len() <= 4096,
-                    "Enter a nonempty password of at most 4096 bytes"
-                );
-                ensure!(
-                    matches!(format, Format::Zip | Format::SevenZip),
-                    "Native password encryption is available only for ZIP and 7z"
-                );
-                ensure!(
-                    !hide_names || format == Format::SevenZip,
-                    "ZIP cannot encrypt file names; select 7z"
-                );
-                ensure!(
-                    hide_names
-                        || entries.iter().any(
-                            |item| !item.directory && (format == Format::Zip || item.size != 0)
-                        ),
-                    "There is no file data to encrypt; enable encrypted 7z names or add a nonempty file"
-                );
-                Some((password, hide_names))
-            }
-        };
+        let password = encryption.password_for(format, entries)?;
+        if let Some(progress) = progress {
+            let total = (format != Format::Wim).then(|| {
+                entries
+                    .iter()
+                    .filter(|entry| !entry.directory)
+                    .fold(0u64, |sum, entry| sum.saturating_add(entry.size))
+            });
+            progress.start(total, CreationStage::Source);
+        }
+        let sources = ArchiveSources { entries, progress };
         let mut staged = tempfile::Builder::new()
             .prefix(".seven-create-")
             .tempfile_in(parent_dir(destination))?;
         match format {
-            Format::SevenZip => seven::create(entries, staged.as_file_mut(), password, settings),
+            Format::SevenZip => seven::create(sources, staged.as_file_mut(), password, settings),
             Format::Zip => create_zip(
-                entries,
+                sources,
                 staged.as_file_mut(),
                 password.map(|(password, _)| password),
                 settings.level,
@@ -289,14 +320,17 @@ impl<'a> CreationOptions<'a> {
                     .context("Verify the WIM before publication")
                     .map(|_| ())
             }
-            other => streams::create(other, entries, staged.as_file_mut(), settings.level),
+            other => streams::create(other, sources, staged.as_file_mut(), settings.level),
+        }?;
+        if let Some(progress) = progress {
+            progress.finalize();
         }
-        .map(|()| staged)
+        Ok(staged)
     }
 }
 
 fn create_zip(
-    items: &[InputEntry],
+    sources: ArchiveSources<'_>,
     file: &mut File,
     password: Option<&[u8]>,
     level: Option<u32>,
@@ -310,8 +344,8 @@ fn create_zip(
             .compression_method(CompressionMethod::Deflated)
             .compression_level(level.map(i64::from))
     };
-    for item in items {
-        write_zip_input(&mut zip, item, options, password)?;
+    for item in sources.entries {
+        write_zip_input(&mut zip, (item, sources.progress), options, password)?;
     }
     zip.finish()?
         .into_inner()
@@ -321,10 +355,11 @@ fn create_zip(
 
 pub(crate) fn write_zip_input(
     zip: &mut ZipWriter<io::BufWriter<&mut File>>,
-    item: &InputEntry,
+    input: (&InputEntry, Option<&CreationProgress>),
     options: SimpleFileOptions,
     password: Option<&[u8]>,
 ) -> Result<()> {
+    let (item, progress) = input;
     let options = edit_time::zip_write_options(options, item.modified)?;
     if item.directory {
         zip.add_directory(&item.name, options)?;
@@ -334,7 +369,7 @@ pub(crate) fn write_zip_input(
             None => options,
         };
         zip.start_file(&item.name, options)?;
-        item.copy_to(zip)?;
+        item.copy_to(zip, progress)?;
     }
     Ok(())
 }

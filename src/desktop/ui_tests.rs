@@ -962,6 +962,7 @@ fn running_status_fixture(control: crate::ExtractionControl) -> Element {
     let workspace = Workspace {
         view: use_signal(|| View::Browse),
         busy: use_signal(|| Some("Extracting archive…")),
+        creation: use_signal(|| None),
         notice: use_signal(|| None::<Notice>),
         shell_actions: use_signal(VecDeque::new),
     };
@@ -998,5 +999,31 @@ fn extraction_cancel_button_distinguishes_running_and_publishing() {
         };
         assert!(vnode_text(&dom, dom.base_scope().root_node()).contains(expected));
         assert_eq!(control.check_cancelled().is_ok(), publishing);
+    }
+}
+
+fn creation_status_fixture(update: crate::creation_progress::CreationUpdate) -> Element {
+    rsx! { CreationStatus { update } }
+}
+
+#[test]
+fn archive_creation_status_shows_source_bytes_and_finalization() {
+    use crate::creation_progress::{CreationStage, CreationUpdate};
+    let updates = [
+        (CreationUpdate::Preparing, "Scanning archive sources"),
+        (
+            CreationUpdate::Writing {
+                bytes: 4096,
+                total: Some(8192),
+                stage: CreationStage::Source,
+            },
+            "4.0 KiB of 8.0 KiB processed",
+        ),
+        (CreationUpdate::Finalizing, "Saving archive"),
+    ];
+    for (update, expected) in updates {
+        let mut dom = VirtualDom::new_with_props(creation_status_fixture, update);
+        dom.rebuild(&mut NoOpMutations);
+        assert!(vnode_text(&dom, dom.base_scope().root_node()).contains(expected));
     }
 }

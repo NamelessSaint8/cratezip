@@ -30,10 +30,10 @@
   "ratchet": {
     "rust": {
       "files": 41,
-      "ploc": 17214,
-      "lloc": 4482,
+      "ploc": 17562,
+      "lloc": 4551,
       "functions": 940,
-      "decisionPoints": 2828,
+      "decisionPoints": 2856,
       "meanCC": 4.32,
       "maxCC": 15,
       "above15": 0,
@@ -45,7 +45,7 @@
       }
     },
     "duplicateLines": 0,
-    "edges": 91,
+    "edges": 99,
     "fileComplexity": {
       "src/android_sparse.rs": {
         "max": 20,
