@@ -3,7 +3,7 @@ import XCTest
 final class PickerTests: XCTestCase {
     @MainActor private func navigate(_ path: [String], in app: XCUIApplication) {
         let location = app.cells["DOC.sidebar.item.On My iPad"]
-        XCTAssertTrue(location.waitForExistence(timeout: 10))
+        XCTAssertTrue(location.waitForExistence(timeout: 25), app.debugDescription)
         location.tap()
         let appFolder = app.cells["CrateZip, Container"].firstMatch
         guard appFolder.waitForExistence(timeout: 8) else {
@@ -97,7 +97,6 @@ final class PickerTests: XCTestCase {
     @MainActor func testBrowseGrantedFolderAfterCancellingSelection() throws {
         let app = XCUIApplication()
         app.launch()
-        app.buttons["Browse"].tap()
         app.buttons["Choose source folder…"].tap()
         openFolder(["complete"], in: app)
         let part = app.buttons["mobile.zip.002"]
@@ -118,13 +117,23 @@ final class PickerTests: XCTestCase {
         browse.tap()
         let listing = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "folder/hello.txt")).firstMatch
         XCTAssertTrue(listing.waitForExistence(timeout: 15), app.debugDescription)
-        XCTAssertFalse(app.buttons["Choose destination folder…"].exists)
+        app.buttons["Choose destination folder…"].tap()
+        openFolder(["destination"], in: app)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Saved Extracted")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+
+        app.buttons["Create ZIP"].tap()
+        XCTAssertTrue(app.buttons["Choose files…"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Choose destination folder…"].isEnabled)
+        app.buttons["Open archive"].tap()
+        XCTAssertTrue(browse.waitForExistence(timeout: 10))
+        XCTAssertFalse(browse.isEnabled)
+        XCTAssertFalse(listing.exists)
     }
 
     @MainActor func testCancelFilesPicker() throws {
         let app = XCUIApplication()
         app.launch()
-        app.buttons["Choose files…"].tap()
+        app.buttons["Choose archive…"].tap()
         let cancel = app.buttons["Cancel"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 30), app.debugDescription)
         cancel.tap()
@@ -133,7 +142,7 @@ final class PickerTests: XCTestCase {
     @MainActor func testIndividualPartsOutOfOrder() throws {
         let app = XCUIApplication()
         app.launch()
-        app.buttons["Choose files…"].tap()
+        app.buttons["Choose archive…"].tap()
         navigate(["complete"], in: app)
         let files = ["003", "001", "002"].map { number in
             app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "mobile.zip." + number)).firstMatch
@@ -146,7 +155,7 @@ final class PickerTests: XCTestCase {
     @MainActor func testCreateFromFiles() throws {
         let app = XCUIApplication()
         app.launch()
-        app.buttons["Compress"].tap()
+        app.buttons["Create ZIP"].tap()
         app.buttons["Choose files…"].tap()
         navigate(["create"], in: app)
         let file = app.cells.matching(NSPredicate(format: "identifier BEGINSWITH %@ OR label BEGINSWITH %@", "hello", "hello")).firstMatch

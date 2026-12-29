@@ -113,7 +113,7 @@ impl CreateState {
         let Some(path) = workspace
             .choose(
                 "Choosing where to save the archive…",
-                save_archive_path(settings.selected, &items),
+                save_archive_path(settings.selected, &items, workspace.folder_grants),
             )
             .await
         else {
@@ -201,13 +201,17 @@ fn volume_bytes(raw_size: &str) -> Result<Option<u64>> {
         .context("Enter a positive whole number for the volume size.")
 }
 
-async fn save_archive_path(selected: Format, items: &[PathBuf]) -> Option<PathBuf> {
+async fn save_archive_path(
+    selected: Format,
+    items: &[PathBuf],
+    folder_grants: bool,
+) -> Option<PathBuf> {
     let extension = selected.extension();
     let directory = items.first().and_then(|path| path.parent());
     let path = DialogRequest::new(DialogKind::Save, "Save new archive")
         .name(Some(format!("Archive.{extension}")))
         .directory(directory)
-        .choose_one()
+        .choose_output(folder_grants)
         .await?;
     Some(if Format::from_output_path(&path) != Some(selected) {
         path.with_added_extension(extension)

@@ -30,7 +30,7 @@
   "ratchet": {
     "rust": {
       "files": 41,
-      "ploc": 17214,
+      "ploc": 17287,
       "lloc": 4482,
       "functions": 940,
       "decisionPoints": 2828,

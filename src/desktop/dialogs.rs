@@ -51,6 +51,19 @@ impl DialogRequest {
     pub(super) async fn choose_one(self) -> Option<PathBuf> {
         self.choose().await?.into_iter().next()
     }
+
+    pub(super) async fn choose_output(self, folder_grants: bool) -> Option<PathBuf> {
+        let path = self.choose_one().await?;
+        if !folder_grants {
+            return Some(path);
+        }
+        // Atomic writers stage beside the output, so the save panel's file grant is too narrow.
+        let directory = DialogRequest::new(DialogKind::Folder, "Choose the output folder")
+            .directory(path.parent())
+            .choose_one()
+            .await?;
+        Some(directory.join(path.file_name()?))
+    }
 }
 
 type DialogFuture = Pin<Box<dyn Future<Output = Option<Vec<PathBuf>>>>>;

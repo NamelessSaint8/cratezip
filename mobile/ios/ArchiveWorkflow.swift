@@ -1,17 +1,14 @@
 import Darwin
 import Foundation
 
-struct ArchiveOperation: CaseIterable, Hashable, Identifiable, Sendable {
-    static let browse = Self(rawValue: 2, title: "Browse", takesArchive: true, outputName: nil)
-    static let extract = Self(rawValue: 0, title: "Extract", takesArchive: true, outputName: "Extracted")
-    static let compress = Self(rawValue: 1, title: "Compress", takesArchive: false, outputName: "Archive.zip")
-    static let allCases = [browse, extract, compress]
+struct ArchiveOperation: Hashable, Sendable {
+    static let browse = Self(rawValue: 2, takesArchive: true, outputName: nil)
+    static let extract = Self(rawValue: 0, takesArchive: true, outputName: "Extracted")
+    static let compress = Self(rawValue: 1, takesArchive: false, outputName: "Archive.zip")
 
     fileprivate let rawValue: Int32
-    let title: String
     let takesArchive: Bool
     let outputName: String?
-    var id: Int32 { rawValue }
 }
 
 enum ArchiveInput: Sendable {
