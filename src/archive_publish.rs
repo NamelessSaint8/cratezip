@@ -177,15 +177,18 @@ pub(crate) fn publish_directory(from: &Path, to: &Path) -> io::Result<()> {
 
 #[cfg(windows)]
 pub(crate) fn publish_directory(from: &Path, to: &Path) -> io::Result<()> {
-    // Windows cannot replace a directory here and can report a collision as access denied.
-    match fs::rename(from, to) {
-        Err(error)
-            if error.kind() == io::ErrorKind::PermissionDenied && to.symlink_metadata().is_ok() =>
+    use io::ErrorKind::{AlreadyExists, DirectoryNotEmpty, PermissionDenied};
+
+    fs::rename(from, to).map_err(|error| {
+        // Windows can report either error when another writer claims the destination.
+        if matches!(error.kind(), DirectoryNotEmpty | PermissionDenied)
+            && to.symlink_metadata().is_ok()
         {
-            Err(io::ErrorKind::AlreadyExists.into())
+            AlreadyExists.into()
+        } else {
+            error
         }
-        result => result,
-    }
+    })
 }
 
 #[cfg(not(any(
@@ -215,6 +218,28 @@ pub(crate) fn require_new_path(path: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(any(
+        windows,
+        target_vendor = "apple",
+        target_os = "linux",
+        target_os = "android"
+    ))]
+    #[test]
+    fn occupied_extraction_directory_is_a_publication_collision() {
+        let root = tempfile::tempdir().unwrap();
+        let staged = root.path().join("staged");
+        let destination = root.path().join("output");
+        fs::create_dir(&staged).unwrap();
+        fs::create_dir(&destination).unwrap();
+        fs::write(staged.join("file"), b"staged").unwrap();
+        fs::write(destination.join("file"), b"existing").unwrap();
+
+        let error = publish_directory(&staged, &destination).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read(staged.join("file")).unwrap(), b"staged");
+        assert_eq!(fs::read(destination.join("file")).unwrap(), b"existing");
+    }
 
     #[test]
     fn late_collision_restores_already_published_entries() {
